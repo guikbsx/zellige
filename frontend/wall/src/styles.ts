@@ -157,6 +157,66 @@ export const wallStyles = css`
     height: 18px;
     margin-right: 8px;
   }
+  .list {
+    position: absolute;
+    left: 17px;
+    top: 97px;
+    width: 446px;
+    bottom: 17px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .list::-webkit-scrollbar {
+    display: none;
+  }
+  .choice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-sizing: border-box;
+    width: 100%;
+    height: 64px;
+    margin: 0 0 10px;
+    padding: 0 22px;
+    border: 0;
+    border-radius: 22px;
+    background: var(--tile);
+    color: inherit;
+    font: inherit;
+    font-size: 19px;
+    font-weight: 500;
+    letter-spacing: -0.3px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .choice:active {
+    background: var(--paper);
+  }
+  .choice.current {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .choice .label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .choice svg {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    margin-left: 12px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0.6;
+  }
+  .choice.current svg {
+    opacity: 1;
+  }
   .waiting {
     position: absolute;
     left: 40px;

@@ -97,7 +97,11 @@
     "wall_connection_last": "Dernier état connu à {time}.",
     "wall_connection_auto": "Le mur se rétablit tout seul.",
     "wall_retry": "Réessayer",
-    "wall_retrying": "Nouvel essai…"
+    "wall_retrying": "Nouvel essai…",
+    "wall_choose_title": "Choisis un écran",
+    "wall_choose_hint": "Touche celui que ce panneau doit montrer.",
+    "wall_none_title": "En attente d'un écran",
+    "wall_none_hint": "Crée-en un dans l'onglet Zellige de Home Assistant."
   },
   "exceptions": {
     "frontend_missing": {

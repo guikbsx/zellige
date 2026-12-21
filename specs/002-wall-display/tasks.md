@@ -143,8 +143,8 @@ Avant d'écrire une ligne qui touche une API de Home Assistant, ouvrir la règle
 
 **Independent Test** : [quickstart.md](./quickstart.md), ligne « 5 », sur deux navigateurs.
 
-- [ ] T054 [P] [US5] Tester dans `frontend/wall/test/choice.test.ts` : écran d'attente, liste, choix retenu, aucun écran, écran supprimé, appui long sur le nom, stockage local indisponible
-- [ ] T055 [US5] Écrire `frontend/wall/src/memory.ts` (`localStorage`, clé `zellige.wall.screen`) et `frontend/wall/src/waiting.ts`, puis les brancher dans `zellige-wall.ts` et `header.ts` (FR-026, FR-027)
+- [X] T054 [P] [US5] Tester dans `frontend/wall/test/choice.test.ts` : écran d'attente, liste, choix retenu, aucun écran, écran supprimé, appui long sur le nom, stockage local indisponible
+- [X] T055 [US5] Écrire `frontend/wall/src/memory.ts` (`localStorage`, clé `zellige.wall.screen`) et `frontend/wall/src/waiting.ts`, puis les brancher dans `zellige-wall.ts` et `header.ts` (FR-026, FR-027)
 
 ---
 

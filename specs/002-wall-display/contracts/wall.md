@@ -36,5 +36,5 @@ Les empreintes et le nombre d'écrans valent `null` quand l'entrée n'est pas ch
 ## Ce que le mur ne fait pas
 
 - Il ne charge rien d'Internet (B-33, FR-037).
-- Il n'écrit rien dans Home Assistant, hors les actions sur les appareils (FR-027).
+- Il n'écrit rien dans Home Assistant, hors les actions sur les appareils (FR-027) : l'écran choisi reste dans le navigateur du panneau.
 - Il n'ouvre pas la barre latérale et ne navigue pas ailleurs.

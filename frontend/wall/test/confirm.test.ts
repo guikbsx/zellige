@@ -217,7 +217,9 @@ describe('the code of an alarm', () => {
     expect(
       JSON.stringify(waiting, (_key, value) => (typeof value === 'function' ? 'fn' : value)),
     ).not.toContain('4821');
-    expect(localStorage.length).toBe(0);
+    // The only thing the panel keeps is the screen it was given.
+    expect(Object.keys(localStorage)).toEqual(['zellige.wall.screen']);
+    expect(localStorage.getItem('zellige.wall.screen')).toBe('living');
   });
 
   it('is never written to the console', async () => {
