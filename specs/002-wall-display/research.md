@@ -55,7 +55,7 @@ Les règles citées (`A-…`, `B-…`, `C-…`) sont dans [docs/home-assistant/]
 
 **Non documenté.** L'option `resubscribe` n'est pas dans la doc de Home Assistant : elle reste dans ce module, avec un test. Sans elle, le pire est un abonnement en double.
 
-**À vérifier.** Zellige retire ses panneaux quand il est déchargé (A-13). Rien ne dit que l'interface de Home Assistant reste sur `/zellige_wall` pendant que le panneau manque : à regarder dans un Home Assistant d'essai (T082).
+**Vérifié** (2026-12-22, Home Assistant 2026.12.3 d'essai, T082). Zellige retire ses panneaux quand il est déchargé (A-13), et rien ne disait que l'interface de Home Assistant reste sur `/zellige_wall` pendant que le panneau manque. En rechargeant l'entrée de Zellige avec le mur ouvert, la page reste en place, ses carreaux aussi, et le mur reçoit ensuite un changement d'écrans sans être rechargé : il s'est réabonné seul.
 
 ## R6. Agir sur un appareil
 

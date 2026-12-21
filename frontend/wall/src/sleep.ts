@@ -173,7 +173,9 @@ export const sleepStyles = css`
     margin-top: 3vmin;
     font-size: 5.5vmin;
     color: #8c8d86;
-    text-transform: capitalize;
+  }
+  .sleep-date::first-letter {
+    text-transform: uppercase;
   }
   .sleep-line {
     margin-top: 2.5vmin;
