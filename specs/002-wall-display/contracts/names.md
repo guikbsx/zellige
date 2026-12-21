@@ -7,6 +7,7 @@ Ils s'ajoutent à ceux du [socle](../../001-foundation/contracts/names.md). Une 
 | Adresse du mur | `/zellige_wall` |
 | Élément du mur | `zellige-wall` |
 | Script du mur | `/api/zellige/static/wall/zellige-wall.js` |
+| Éléments internes | `zellige-tile`, `zellige-sheet`, `zellige-push`, `zellige-keypad` |
 | Commandes | `zellige/layout/subscribe`, `zellige/layout/save`, `zellige/rooms/subscribe`, `zellige/icons/get` |
 | Clé de stockage | `zellige.layout`, version 1.1 |
 | Clé sur le panneau | `zellige.wall.screen` (`localStorage`) |

@@ -49,14 +49,14 @@ export function shownDevice({ hass, tile, commands, level, localize }: Device): 
   const entityId = tile.entity_id!;
   const domain = domainOf(entityId);
   const { state, status } = commands.view(entityId, hass.states?.[entityId]);
-  const icon = tile.icon ?? iconName(domain, state?.attributes.device_class as string);
+  const drawn = iconName(domain, state?.attributes.device_class as string);
   const name = tile.name || (state && nameOf(hass, state));
   const written = (key: TextKey) => text(localize, key);
   if (!state || state.state === 'unavailable') {
     return {
       name: name || written('wall_missing_device'),
       word: written('wall_unavailable'),
-      icon,
+      icon: tile.icon ?? drawn,
       unavailable: true,
       view: NOTHING,
     };
@@ -64,5 +64,14 @@ export function shownDevice({ hass, tile, commands, level, localize }: Device): 
   const context: Context = { hass, entityId, state, level, text: written };
   const view = templateFor(domain)(context);
   const word = status ? written(STATUS_TEXT[status]) : view.word;
-  return { name: name!, word, icon, unavailable: false, view, context };
+  // Something is on its way: the word of a plain tile is no longer hidden.
+  if (status && view.plain) view.plain = false;
+  return {
+    name: name!,
+    word,
+    icon: tile.icon ?? view.icon ?? drawn,
+    unavailable: false,
+    view,
+    context,
+  };
 }

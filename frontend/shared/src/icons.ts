@@ -20,6 +20,8 @@ export function iconName(domain: string, deviceClass?: string): string {
   return (deviceClass && entry.classes?.[deviceClass]) || entry.icon;
 }
 
+export const hasIcon = (name: string) => `../icons/${name}.svg` in FILES;
+
 /** What goes inside the `<svg>` of an icon. */
 export function iconBody(name: string): string {
   const file = FILES[`../icons/${name}.svg`] ?? FILES[`../icons/${FALLBACK}.svg`]!;

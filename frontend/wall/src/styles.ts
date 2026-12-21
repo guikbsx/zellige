@@ -198,6 +198,23 @@ export const tileStyles = css`
     background-color: var(--accent);
     color: var(--on-accent);
   }
+  .chevron {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    color: var(--sub);
+  }
+  .chevron svg {
+    width: 16px;
+    height: 16px;
+  }
+  .tile.plain.small .word {
+    display: none;
+  }
+  .tile.alert .word,
+  .tile.alert .fill.lit .word {
+    color: var(--warn);
+  }
   .circle.go {
     border-color: var(--ink);
     background-color: var(--ink);

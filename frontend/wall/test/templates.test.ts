@@ -160,13 +160,162 @@ describe('climate', () => {
   });
 });
 
-describe('the domains still to come', () => {
-  it('show their state and do nothing', () => {
+describe('lock', () => {
+  it('opens its full screen from a tap when it is locked, with a chevron', () => {
     const lock = view('lock.door', 'locked');
 
     expect(lock.word).toBe('word locked');
-    expect(lock.tap).toBeUndefined();
-    expect(lock.circle).toBeUndefined();
-    expect(lock.gauge).toBeUndefined();
+    expect(lock.tap).toBe('sheet');
+    expect(lock.circle).toBe('sheet');
+    expect(lock.chevron).toBe(true);
+    expect(lock.icon).toBe('lock');
+    expect(lock.active).toBe(false);
+  });
+
+  it.each(['unlocked', 'open', 'unlocking'])('locks at a tap when it is %s', (state) => {
+    const lock = view('lock.door', state);
+
+    expect(lock.tap).toMatchObject({ domain: 'lock', service: 'lock' });
+    expect(lock.circle).toEqual(lock.tap);
+    expect(lock.action).toEqual({ label: 'Lock', icon: 'lock' });
+    expect(lock.icon).toBe('lock-open');
+    expect(lock.active).toBe(true);
+  });
+
+  it('is shown in the warning colour when it is jammed', () => {
+    expect(view('lock.door', 'jammed').alert).toBe(true);
+  });
+});
+
+describe('siren', () => {
+  it('stops at a tap when it sounds, and is sounded from its full screen', () => {
+    expect(view('siren.hall', 'on', { supported_features: 3 }).tap).toMatchObject({
+      service: 'turn_off',
+    });
+    expect(view('siren.hall', 'off', { supported_features: 3 }).tap).toBe('sheet');
+  });
+
+  it('does nothing that it does not declare', () => {
+    expect(view('siren.hall', 'off', { supported_features: 2 }).tap).toBeUndefined();
+    expect(view('siren.hall', 'on', { supported_features: 1 }).tap).toBeUndefined();
+  });
+});
+
+describe('cover', () => {
+  const shutter = { device_class: 'shutter', supported_features: 15, current_position: 40 };
+
+  it('shows its position and opens a shutter at a tap', () => {
+    const closed = view('cover.shutter', 'closed', shutter);
+
+    expect(closed.tap).toMatchObject({ service: 'open_cover' });
+    expect(closed.figure).toEqual({ value: '0', unit: '%' });
+    expect(view('cover.shutter', 'open', shutter).figure).toEqual({ value: '40', unit: '%' });
+  });
+
+  it('closes what is open, stops what moves', () => {
+    expect(view('cover.shutter', 'open', shutter).tap).toMatchObject({ service: 'close_cover' });
+    expect(view('cover.shutter', 'opening', shutter).tap).toMatchObject({ service: 'stop_cover' });
+  });
+
+  it.each(['garage', 'gate', 'door'])('opens a %s from its full screen only', (deviceClass) => {
+    const closed = view('cover.access', 'closed', { ...shutter, device_class: deviceClass });
+
+    expect(closed.tap).toBe('sheet');
+    expect(closed.circle).toBe('sheet');
+    expect(closed.chevron).toBe(true);
+    expect(closed.gauge?.set(0.5)).toBeUndefined();
+    expect(closed.gauge?.set(1)).toMatchObject({ service: 'open_cover' });
+  });
+
+  it('draws the open and the closed shutter differently', () => {
+    expect(view('cover.shutter', 'open', shutter).icon).toBe('cover-shutter-open');
+    expect(view('cover.shutter', 'closed', shutter).icon).toBe('cover-shutter');
+  });
+
+  it('sets a position on a gauge of a device that has one', () => {
+    const gauge = view('cover.shutter', 'open', shutter).gauge!;
+
+    expect(gauge.label).toBe('Opening');
+    expect(gauge.set(0.3)).toMatchObject({ service: 'set_cover_position', data: { position: 30 } });
+    expect(gauge.set(0)).toMatchObject({ data: { position: 0 } });
+  });
+
+  it('opens at the top and closes at the bottom when it has no position', () => {
+    const gauge = view('cover.shutter', 'open', { supported_features: 3 }).gauge!;
+
+    expect(gauge.set(1)).toMatchObject({ service: 'open_cover' });
+    expect(gauge.set(0)).toMatchObject({ service: 'close_cover' });
+    expect(gauge.set(0.5)).toBeUndefined();
+  });
+});
+
+describe('valve', () => {
+  const water = { device_class: 'water', supported_features: 15, current_position: 0 };
+
+  it('closes at a tap, and is opened from its full screen', () => {
+    expect(view('valve.garden', 'open', water).tap).toMatchObject({ service: 'close_valve' });
+    expect(view('valve.garden', 'closed', water).tap).toBe('sheet');
+  });
+});
+
+describe('scene, action and button', () => {
+  it.each([
+    ['scene.movie', 'scene', 'turn_on', 'Scene'],
+    ['script.tidy', 'script', 'turn_on', 'Action'],
+    ['button.bin', 'button', 'press', 'Button'],
+    ['input_button.bell', 'input_button', 'press', 'Button'],
+  ])('%s runs at a tap and keeps no state', (entityId, domain, service, word) => {
+    const action = view(entityId, 'unknown');
+
+    expect(action.tap).toMatchObject({ domain, service });
+    expect(action.circle).toEqual(action.tap);
+    expect(action.word).toBe(word);
+    expect(action.active).toBe(false);
+    expect(action.sheet).toBe(false);
+  });
+
+  it('a script that runs says so', () => {
+    expect(view('script.tidy', 'on').word).toBe('Running');
+  });
+
+  it('a button that restarts is pressed from its full screen only', () => {
+    const restart = view('button.box', 'unknown', { device_class: 'restart' });
+
+    expect(restart.tap).toBe('sheet');
+    expect(restart.circle).toBe('sheet');
+    expect(restart.sheet).toBe(true);
+  });
+
+  it('is done when its state or its time of use changes', () => {
+    const state: HassState = {
+      entity_id: 'script.tidy',
+      state: 'off',
+      attributes: { last_triggered: 'before' },
+    };
+    const command = view('script.tidy', 'off', { last_triggered: 'before' }).tap as {
+      done: (state: HassState) => boolean;
+    };
+
+    expect(command.done(state)).toBe(false);
+    expect(command.done({ ...state, attributes: { last_triggered: 'after' } })).toBe(true);
+    expect(command.done({ ...state, state: 'on' })).toBe(true);
+  });
+});
+
+describe('alarm', () => {
+  it.each(['disarmed', 'armed_away', 'triggered'])(
+    'opens its full screen from a tap when %s',
+    (state) => {
+      const alarm = view('alarm_control_panel.house', state);
+
+      expect(alarm.tap).toBe('sheet');
+      expect(alarm.circle).toBe('sheet');
+      expect(alarm.active).toBe(state !== 'disarmed');
+      expect(alarm.alert).toBe(state === 'triggered');
+    },
+  );
+
+  it('draws the mode', () => {
+    expect(view('alarm_control_panel.house', 'armed_night').icon).toBe('alarm-night');
   });
 });

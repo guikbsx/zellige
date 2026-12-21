@@ -31,7 +31,11 @@ export class Commands {
 
   constructor(private readonly changed: () => void) {}
 
-  send(hass: Hass, command: Command) {
+  /**
+   * `secret` joins the data of the call and goes no further: it is not in the
+   * pending command, which the screen shows and keeps for a few seconds (FR-012).
+   */
+  send(hass: Hass, command: Command, secret?: Record<string, unknown>) {
     // Nothing is kept to be sent later: a light would turn on an hour after the
     // finger (FR-023).
     if (hass.connected === false || !hass.callService) return;
@@ -42,7 +46,7 @@ export class Commands {
     if (current && command.done(current) && !this.waiting.has(entityId)) this.changed();
     else this.set(sent, ANSWER_WITHIN, () => this.say(sent, 'no_reply'));
     hass
-      .callService(domain, service, { entity_id: entityId, ...data }, undefined, false)
+      .callService(domain, service, { entity_id: entityId, ...data, ...secret }, undefined, false)
       .catch(() => {
         // A newer command may have taken its place.
         if (this.waiting.get(entityId) === sent) this.say(sent, 'failed');

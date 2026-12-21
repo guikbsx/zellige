@@ -2,7 +2,7 @@
 import './setup';
 import { describe, expect, it } from 'vitest';
 
-import { sheetStyles } from '../src/sheets/styles';
+import { keypadStyles, pushStyles, sheetStyles } from '../src/sheets/styles';
 import { tileStyles, wallStyles } from '../src/styles';
 
 const UNKNOWN = [
@@ -19,6 +19,8 @@ describe.each([
   ['the page', wallStyles],
   ['the tiles', tileStyles],
   ['the full screens', sheetStyles],
+  ['the gauge to push', pushStyles],
+  ['the keypad', keypadStyles],
 ])('the styles of %s', (_name, styles) => {
   it('use nothing Chrome 67 lacks', () => {
     const written = styles.cssText.replace(/\/\*[\s\S]*?\*\//g, '');
