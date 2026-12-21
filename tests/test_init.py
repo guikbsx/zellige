@@ -185,7 +185,8 @@ def _address(hass: HomeAssistant) -> str:
 
 async def _wait_for_the_watch(hass: HomeAssistant) -> None:
     async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=3))
-    await hass.async_block_till_done()
+    # Timers run in background tasks, which are not waited for by default.
+    await hass.async_block_till_done(wait_background_tasks=True)
 
 
 async def test_rebuilt_interface_changes_the_address(
