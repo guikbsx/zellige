@@ -37,7 +37,17 @@ const STATES = [
   '12',
 ];
 
-const CLASSES = [undefined, 'garage', 'gate', 'door', 'window', 'water', 'gas', 'restart'];
+const CLASSES = [
+  undefined,
+  'garage',
+  'gate',
+  'door',
+  'window',
+  'water',
+  'gas',
+  'restart',
+  'update',
+];
 
 const EVERYTHING = {
   supported_features: 0xffff,
@@ -63,7 +73,7 @@ function risky(command: Command, deviceClass: string | undefined, value: string)
   if (['lock.unlock', 'lock.open', 'siren.turn_on', 'valve.open_valve'].includes(action)) {
     return true;
   }
-  if (action === 'button.press') return deviceClass === 'restart';
+  if (action === 'button.press') return deviceClass === 'restart' || deviceClass === 'update';
   if (action.startsWith('alarm_control_panel.')) return action.endsWith('disarm');
   // Setting a position opens too, unless the position is "closed".
   const sets =
@@ -180,6 +190,7 @@ describe('the risky ways of the full screens', () => {
     ['cover', 'closed', { ...features, device_class: 'door' }, 'cover.open_cover'],
     ['valve', 'closed', features, 'valve.open_valve'],
     ['button', 'unknown', { device_class: 'restart' }, 'button.press'],
+    ['button', 'unknown', { device_class: 'update' }, 'button.press'],
     [
       'alarm_control_panel',
       'armed_away',

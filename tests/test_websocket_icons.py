@@ -133,6 +133,24 @@ async def test_what_is_not_an_icon_name_is_refused(
 
 
 @pytest.mark.usefixtures("static_dir")
+async def test_the_names_are_counted_before_they_are_looked_at(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+) -> None:
+    """A long list of bad names is refused for its length, not name by name."""
+    await _setup(hass, config_entry)
+    client = await hass_ws_client(hass)
+
+    response = await _get(client, ["Not A Name"] * 5_000)
+
+    assert response["error"]["code"] == "invalid_format"
+    assert response["error"]["message"].startswith(
+        "length of value must be at most 200 at 'names'"
+    )
+
+
+@pytest.mark.usefixtures("static_dir")
 async def test_two_hundred_names_are_allowed(
     hass: HomeAssistant,
     config_entry: MockConfigEntry,

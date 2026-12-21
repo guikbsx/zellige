@@ -210,6 +210,17 @@ describe('the media players', () => {
     expect(view(player('paused', { supported_features: 1 | 16384 })).action?.label).toBe('Play');
   });
 
+  it('ask for a push on the full screen of a button that restarts or installs an update', () => {
+    const restart = controls(state('button.box', 'unknown', { device_class: 'restart' }));
+    const update = controls(state('button.box', 'unknown', { device_class: 'update' }));
+    const plain = controls(state('button.box', 'unknown', { device_class: 'identify' }));
+
+    expect(restart.push).toMatchObject({ label: 'Restart', command: { service: 'press' } });
+    expect(update.push).toMatchObject({ label: 'Update', command: { service: 'press' } });
+    expect(update.help![0]).toMatch(/update/);
+    expect(plain.push).toBeUndefined();
+  });
+
   it('offer only the buttons they declare on the full screen', () => {
     const none = controls(player('playing', { supported_features: 0 }));
     const some = controls(

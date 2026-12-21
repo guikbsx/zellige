@@ -38,17 +38,20 @@ import type { Frame } from './sheets/sheet';
 import './sheets/sheet';
 import { wallStyles } from './styles';
 import './tile';
-import { LIGHTS_OFF } from './templates/lights-off';
+import { lightsOffKey } from './templates/lights-off';
 import { lightsWord } from './templates/room';
 import { reloadPage } from './parent';
-import { delayOf, Sleep, sleepView } from './sleep';
+import { delayOf, SHIELD_TAIL, Sleep, sleepView } from './sleep';
 import { nameOf } from './shown';
 import { choices } from './waiting';
 
 const TOUCHES = ['pointerdown', 'pointermove', 'keydown'];
 
 /** What a tile waits under: its device, or the key of « Tout éteindre ». */
-const pendingKey = (tile: Tile) => tile.entity_id ?? (tile.kind === 'lights_off' ? LIGHTS_OFF : '');
+// A device waits under its entity; « Tout éteindre » under a key of its own, so that the
+// one of a room does not say « Sending… » when the one of the house was pressed.
+const pendingKey = (page: WallPage, tile: Tile) =>
+  tile.entity_id ?? (tile.kind === 'lights_off' ? lightsOffKey(keyOf(page, tile)) : '');
 
 export class ZelligeWall extends LitElement {
   static override properties = {
@@ -167,9 +170,16 @@ export class ZelligeWall extends LitElement {
     if (this.sleep.touch() && event.type === 'pointerdown') this.shield = true;
   };
 
+  // The click comes after the lift, once the page has been drawn again: the shield stays
+  // a little longer, so that it lands on the shield and not on a button underneath.
   private readonly unshield = () => {
-    this.shield = false;
+    clearTimeout(this.unshielding);
+    this.unshielding = setTimeout(() => {
+      this.shield = false;
+    }, SHIELD_TAIL);
   };
+
+  private unshielding: ReturnType<typeof setTimeout> | undefined;
 
   private readonly measure = () => {
     const { width, height } = this.getBoundingClientRect();
@@ -180,6 +190,7 @@ export class ZelligeWall extends LitElement {
     super.connectedCallback();
     installFont(this.ownerDocument);
     this.scale ??= 1;
+    clearTimeout(this.unshielding);
     this.shield = false;
     this.retrying = false;
     this.picking = false;
@@ -201,6 +212,7 @@ export class ZelligeWall extends LitElement {
     this.commands.clear();
     clearTimeout(this.clock);
     clearTimeout(this.retried);
+    clearTimeout(this.unshielding);
     this.held.forEach((stop) => stop());
     this.held.clear();
     this.swiping?.();
@@ -550,7 +562,8 @@ export class ZelligeWall extends LitElement {
       .hass=${this.hass}
       .tile=${tile}
       .commands=${this.commands}
-      .pending=${this.commands.pending(pendingKey(tile))}
+      .pending=${this.commands.pending(pendingKey(page, tile))}
+      .waitKey=${tile.kind === 'lights_off' ? pendingKey(page, tile) : undefined}
       .localize=${this.localize}
       .target=${
         tile.kind === 'screen'
@@ -589,7 +602,7 @@ export class ZelligeWall extends LitElement {
       .scope=${page ? this.scopeOf(page) : undefined}
       .from=${this.open!.from}
       .commands=${this.commands}
-      .pending=${this.commands.pending(pendingKey(tile))}
+      .pending=${page ? this.commands.pending(pendingKey(page, tile)) : undefined}
       .localize=${this.localize}
       @zellige-closed=${() => (this.open = undefined)}
     ></zellige-sheet>`;

@@ -15,7 +15,7 @@ import { Spring } from './motion';
 import type { Scope } from './rooms';
 import { type Shown, shownDevice } from './shown';
 import { tileStyles } from './styles';
-import { LIGHTS_OFF, lightsOff } from './templates/lights-off';
+import { lightsOff } from './templates/lights-off';
 import { percent } from './templates/light';
 import { room } from './templates/room';
 import type { Figure, View } from './templates/types';
@@ -38,6 +38,7 @@ export class ZelligeTile extends LitElement {
     tile: { attribute: false },
     commands: { attribute: false },
     pending: { attribute: false },
+    waitKey: { attribute: false },
     localize: { attribute: false },
     target: { attribute: false },
     rooms: { attribute: false },
@@ -56,6 +57,9 @@ export class ZelligeTile extends LitElement {
   declare commands?: Commands;
 
   declare pending?: Pending | undefined;
+
+  /** For « Tout éteindre »: the key under which its command waits, its own. */
+  declare waitKey?: string | undefined;
 
   declare localize?: Localize | undefined;
 
@@ -261,7 +265,8 @@ export class ZelligeTile extends LitElement {
         tile,
         rooms: this.rooms,
         scope: this.scope ?? { kind: 'house' },
-        status: this.commands!.pending(LIGHTS_OFF)?.status,
+        status: this.pending?.status,
+        key: this.waitKey ?? '',
         text,
       });
     }

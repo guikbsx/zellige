@@ -537,6 +537,24 @@ describe('« Tout éteindre »', () => {
     expect(lights(wall).shadowRoot!.querySelector('.word')!.textContent).toBe('');
   });
 
+  it('says « Sending… » on the button that was pressed, and not on the one of the house', async () => {
+    const wall = await panel(layout([LIVING, KITCHEN]));
+    const word = (page: number) =>
+      named(wall.pages()[page]!, 'All lights off').shadowRoot!.querySelector('.word')!.textContent;
+    expect(wall.pages()).toHaveLength(3);
+
+    await wall.touch(lights(wall));
+    expect([word(0), word(2)]).toEqual(['Sending…', '']);
+
+    await wall.hass2({
+      states: { ...wall.hass.states, ...states(entity('light.ceiling', 'off')) },
+    });
+    await wall.touch(named(wall.pages()[2]!, 'All lights off'));
+
+    expect(wall.callService).toHaveBeenCalledTimes(2);
+    expect([word(0), word(2)]).toEqual(['', 'Sending…']);
+  });
+
   it('says « No reply » when a light stays on', async () => {
     const wall = await panel(layout([LIVING, KITCHEN]));
     await wall.touch(lights(wall));

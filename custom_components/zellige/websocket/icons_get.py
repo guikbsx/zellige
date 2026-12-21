@@ -22,8 +22,9 @@ _NAME = probatio.All(
 @websocket_api.websocket_command(
     {
         probatio.Required("type"): f"{DOMAIN}/icons/get",
+        # Counted first: a list of a million names is refused before any is looked at.
         probatio.Required("names"): probatio.All(
-            [_NAME], probatio.Length(max=MAX_NAMES)
+            probatio.Length(max=MAX_NAMES), [_NAME]
         ),
     }
 )

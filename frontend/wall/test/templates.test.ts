@@ -278,12 +278,24 @@ describe('scene, action and button', () => {
     expect(view('script.tidy', 'on').word).toBe('Running');
   });
 
-  it('a button that restarts is pressed from its full screen only', () => {
-    const restart = view('button.box', 'unknown', { device_class: 'restart' });
+  it.each(['restart', 'update'])(
+    'a button of class %s is pressed from its full screen only',
+    (kind) => {
+      const pushed = view('button.box', 'unknown', { device_class: kind });
 
-    expect(restart.tap).toBe('sheet');
-    expect(restart.circle).toBe('sheet');
-    expect(restart.sheet).toBe(true);
+      expect(pushed.tap).toBe('sheet');
+      expect(pushed.circle).toBe('sheet');
+      expect(pushed.sheet).toBe(true);
+    },
+  );
+
+  it('a button of another class, or without one, runs at a tap', () => {
+    for (const attributes of [{}, { device_class: 'identify' }]) {
+      const plain = view('button.box', 'unknown', attributes);
+
+      expect(plain.tap).not.toBe('sheet');
+      expect(plain.sheet).toBe(false);
+    }
   });
 
   it('is done when its state or its time of use changes', () => {
