@@ -40,7 +40,12 @@
               "entity_id": "switch.decorative_lights",
               "name": "Guirlande"
             },
-            { "col": 0, "row": 2, "size": "small", "kind": "lights_off" },
+            {
+              "col": 0,
+              "row": 2,
+              "size": "small",
+              "kind": "lights_off"
+            },
             {
               "col": 1,
               "row": 2,
@@ -56,6 +61,34 @@
               "kind": "entity",
               "entity_id": "light.entrance_color_white_lights",
               "name": "Entrée"
+            }
+          ]
+        },
+        {
+          "tiles": [
+            {
+              "col": 0,
+              "row": 0,
+              "size": "medium",
+              "kind": "entity",
+              "entity_id": "cover.kitchen_window",
+              "name": "Volet"
+            },
+            {
+              "col": 2,
+              "row": 0,
+              "size": "small",
+              "kind": "entity",
+              "entity_id": "cover.garage_door",
+              "name": "Garage"
+            },
+            {
+              "col": 3,
+              "row": 0,
+              "size": "small",
+              "kind": "entity",
+              "entity_id": "valve.front_garden",
+              "name": "Arrosage"
             }
           ]
         }
@@ -100,10 +133,43 @@
               "kind": "entity",
               "entity_id": "switch.ac",
               "name": "Ventilation"
+            },
+            {
+              "col": 3,
+              "row": 2,
+              "size": "small",
+              "kind": "lights_off"
             }
           ]
         }
       ]
     }
-  ]
+  ],
+  "home": {
+    "weather": "weather.demo_weather_south",
+    "tiles": [
+      {
+        "col": 0,
+        "row": 0,
+        "size": "medium",
+        "kind": "screen",
+        "screen_id": "salon",
+        "icon": "room-living"
+      },
+      {
+        "col": 2,
+        "row": 0,
+        "size": "medium",
+        "kind": "screen",
+        "screen_id": "chambre",
+        "icon": "room-bedroom"
+      },
+      {
+        "col": 3,
+        "row": 2,
+        "size": "small",
+        "kind": "lights_off"
+      }
+    ]
+  }
 }

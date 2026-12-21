@@ -5,15 +5,18 @@ import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 
 import type { Hass, Localize } from '@zellige/shared/hass';
 import { iconBody } from '@zellige/shared/icons';
-import type { Tile } from '@zellige/shared/layout';
+import type { Rooms, Screen, Tile } from '@zellige/shared/layout';
 import { text, type TextKey } from '@zellige/shared/strings';
 
 import type { Commands, Pending } from './commands';
 import { listen } from './gestures';
 import { Spring } from './motion';
-import { NOTHING, type Shown, shownDevice } from './shown';
+import type { Scope } from './rooms';
+import { type Shown, shownDevice } from './shown';
 import { tileStyles } from './styles';
+import { LIGHTS_OFF, lightsOff } from './templates/lights-off';
 import { percent } from './templates/light';
+import { room } from './templates/room';
 import type { Figure, View } from './templates/types';
 
 // The inner height of a large tile, and what stays filled at zero to hold the
@@ -33,7 +36,9 @@ export class ZelligeTile extends LitElement {
     commands: { attribute: false },
     pending: { attribute: false },
     localize: { attribute: false },
-    label: { attribute: false },
+    target: { attribute: false },
+    rooms: { attribute: false },
+    scope: { attribute: false },
     drag: { state: true },
     pressed: { state: true },
     poked: { state: true },
@@ -51,8 +56,13 @@ export class ZelligeTile extends LitElement {
 
   declare localize?: Localize | undefined;
 
-  /** The name of a tile that has no device: a room, an action. */
-  declare label?: string | undefined;
+  /** For a tile of a room: the screen of that room. */
+  declare target?: Screen | undefined;
+
+  declare rooms?: Rooms | undefined;
+
+  /** Where the tile stands, for what « Tout éteindre » turns off. */
+  declare scope?: Scope | undefined;
 
   declare private drag: number | undefined;
 
@@ -66,6 +76,8 @@ export class ZelligeTile extends LitElement {
 
   protected override shouldUpdate(changed: PropertyValues) {
     if (!changed.has('hass') || changed.size > 1) return true;
+    // A room and « Tout éteindre » read lights that are not their own.
+    if (this.tile?.kind !== 'entity') return true;
     const before = changed.get('hass') as Hass | undefined;
     const id = this.tile?.entity_id;
     return (
@@ -148,7 +160,7 @@ export class ZelligeTile extends LitElement {
           ><span class="name">${name}</span><span class="word">${word}</span></span
         >
       </span>
-      ${medium && view.active && view.figure ? this.renderFigure(view.figure) : ''}
+      ${medium && (view.active || view.reading) && view.figure ? this.renderFigure(view.figure) : ''}
       ${view.chevron ? this.renderChevron() : ''}
     </div>`;
   }
@@ -221,15 +233,19 @@ export class ZelligeTile extends LitElement {
 
   private shown(): Shown {
     const tile = this.tile!;
-    if (tile.kind !== 'entity') {
-      const lightsOff = tile.kind === 'lights_off';
-      return {
-        name: tile.name || (lightsOff ? this.text('wall_lights_off') : (this.label ?? '')),
-        word: '',
-        icon: tile.icon ?? (lightsOff ? 'power' : 'home'),
-        unavailable: false,
-        view: NOTHING,
-      };
+    const text = (key: TextKey) => this.text(key);
+    if (tile.kind === 'screen') {
+      return room({ hass: this.hass!, tile, rooms: this.rooms, target: this.target, text });
+    }
+    if (tile.kind === 'lights_off') {
+      return lightsOff({
+        hass: this.hass!,
+        tile,
+        rooms: this.rooms,
+        scope: this.scope ?? { kind: 'house' },
+        status: this.commands!.pending(LIGHTS_OFF)?.status,
+        text,
+      });
     }
     return shownDevice({
       hass: this.hass!,
@@ -242,6 +258,7 @@ export class ZelligeTile extends LitElement {
 
   private act(command: View['tap']) {
     if (command === 'sheet') this.open();
+    else if (command === 'visit') this.visit();
     else if (command) this.commands!.send(this.hass!, command);
   }
 
@@ -252,6 +269,11 @@ export class ZelligeTile extends LitElement {
 
   private open() {
     this.dispatchEvent(new CustomEvent('zellige-open'));
+  }
+
+  private visit() {
+    const id = this.tile?.screen_id;
+    if (id) this.dispatchEvent(new CustomEvent('zellige-visit', { detail: id }));
   }
 
   private dragging() {

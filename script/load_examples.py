@@ -27,6 +27,9 @@ AREAS = {
         "light.entrance_color_white_lights",
         "climate.heatpump",
         "switch.decorative_lights",
+        "cover.kitchen_window",
+        "cover.garage_door",
+        "valve.front_garden",
     ],
     "Chambre": [
         "climate.hvac",
