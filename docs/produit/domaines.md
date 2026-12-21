@@ -27,6 +27,7 @@
    - Niveau 3, jamais proposé : les entités de catégorie « diagnostic », les entités désactivées, les domaines « jamais ».
 8. **États communs à toutes les cellules** : appareil injoignable grisé à sa place ; commande en attente (« Envoi… ») puis « Sans réponse » après 5 s.
 9. **Sans sous-écran, l'appui long agit comme un appui.** C'est le cas de la prise, de la scène, de l'action, de l'interrupteur virtuel, de l'automatisation, de la télécommande et du bouton ordinaire. Le bouton à sens risqué (redémarrer) garde sa confirmation.
+10. **Le rond de l'icône agit toujours.** Il allume ou éteint, ouvre ou ferme, lance ou arrête, selon le domaine, sans ouvrir de sous-écran : c'est vrai aussi là où un appui sur le reste de la cellule ouvre le réglage (chauffage, média). La règle 4 vaut pour lui. Un domaine qui n'a rien de tel à proposer (liste de modes, nombre, heure, image, alarme) ouvre son sous-écran.
 
 ## Domaines avec cellule (33)
 

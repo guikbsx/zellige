@@ -35,6 +35,8 @@ La taille de la cellule fixe le niveau de contrôle. **Décidé.**
 - Grand 2×2 : une jauge verticale à glisser.
 - Appui long : le contrôle en plein écran (le sous-écran).
 - Pas de curseur horizontal dans la grille.
+- Le rond de l'icône agit toujours, quelle que soit la taille de la cellule : un appui allume ou éteint sans ouvrir le sous-écran, radiateur compris. Le reste de la cellule garde son geste.
+- Le rond suit le sens sûr et le sens risqué : sur une serrure verrouillée, il ouvre le sous-écran, où il faut pousser la jauge. (Proposé, non contesté.)
 
 Le détail par domaine d'entité, avec le sens sûr et le sens risqué, est dans [domaines.md](domaines.md).
 
