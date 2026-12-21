@@ -103,7 +103,9 @@ Après le remplacement, il ne reste aucun `globalThis`. Le fichier n'a pas été
 
 **Non essayé.** Le démarrage avec `demo` : ses entités chargent d'autres intégrations (conversation, synthèse vocale), qui peuvent demander des paquets Python en plus.
 
-**Constaté en l'écrivant (2026-12-21).** Home Assistant ne charge pas ses pages avec les seuls paquets du harnais de tests : pour décrire ses actions, il importe tous ses composants de base, dont plusieurs demandent des paquets absents (`hassil`, `numpy`, etc.), même sans `demo`. Ajouter des paquets se demande au mainteneur ; en attendant, `script/develop` démarre sans `demo` et ses pages restent sur « Chargement des données ».
+**Constaté en l'écrivant (2026-12-21).** Les seuls paquets du harnais de tests ne suffisent pas : pour décrire ses actions, Home Assistant importe tous ses composants de base, dont plusieurs demandent des paquets absents (`hassil`, `numpy`, etc.), même sans `demo`, et ses pages restent alors sur « Chargement des données ».
+
+**Décision (acceptée le 2026-12-21).** `script/develop` laisse Home Assistant installer ces paquets lui-même (sans `--skip-pip`), dans un environnement à part, `config/venv`, pour que celui des tests garde les seuls paquets verrouillés. Ce ne sont pas des dépendances de Zellige. Le premier lancement a ajouté 16 paquets, environ 36 Mo. Sans le programme `ffmpeg` sur l'ordinateur, la démo écrit une erreur dans le journal au démarrage, sans conséquence pour Zellige.
 
 Deux réglages sont écrits là où Home Assistant les garde, dans `config/.storage/`. L'adresse d'écoute : d'après son code, un bloc `http:` n'est lu qu'une fois, puis annulé au bout de cinq minutes faute de confirmation. Les étapes d'accueil à sauter : les statistiques, et les réglages de base, qui ajouteraient des intégrations appelant Internet.
 

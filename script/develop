@@ -1,15 +1,20 @@
 #!/usr/bin/env bash
 # Run a throwaway Home Assistant with Zellige, reachable from this computer only.
 # Everything it writes goes to config/, which git ignores. Delete it to start over.
+# Home Assistant downloads the packages its own components need, from PyPI, on first start.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 mkdir -p config/.storage
 ln -sfn ../custom_components config/custom_components
 
+# A separate environment: what Home Assistant installs there never reaches the one of the tests.
+export UV_PROJECT_ENVIRONMENT="$PWD/config/venv"
+
 if [ ! -e config/configuration.yaml ]; then
   cat > config/configuration.yaml <<'YAML'
 config:
+demo:
 diagnostics:
 frontend:
 YAML
@@ -18,7 +23,7 @@ fi
 # Two settings can only be written where Home Assistant keeps them:
 # - the address it listens on: an `http:` block is read once, then ignored;
 # - the first-start steps to skip: analytics, and the core settings, which would add
-#   weather, radio and speech integrations that reach the Internet and need more packages.
+#   weather, radio and speech integrations that reach the Internet.
 uv run --locked python - <<'PY'
 import json
 from pathlib import Path
@@ -46,4 +51,4 @@ if not (STORAGE / onboarding.STORAGE_KEY).exists():
     write(onboarding.STORAGE_KEY, onboarding.STORAGE_VERSION, 1, {"done": ["analytics", "core_config"]})
 PY
 
-exec uv run --locked hass --config config --skip-pip "$@"
+exec uv run --locked hass --config config "$@"

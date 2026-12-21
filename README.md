@@ -34,7 +34,7 @@ Il faut [uv](https://docs.astral.sh/uv/) et Node 24. Docker ne sert qu'au contr�
 | --- | --- |
 | `script/setup` | Installe les paquets Python et npm aux versions fixées. |
 | `script/build` | Construit l'interface dans `custom_components/zellige/static/`. |
-| `script/develop` | Lance un Home Assistant d'essai sur `http://127.0.0.1:8123`, visible de cet ordinateur seulement. |
+| `script/develop` | Lance un Home Assistant d'essai sur `http://127.0.0.1:8123`, visible de cet ordinateur seulement. Au premier lancement, il télécharge depuis PyPI les paquets de ses composants. |
 | `script/check` | Lance les contrôles de l'intégration continue. |
 
 Une branche par changement, une pull request vers `main`. La documentation et les spécifications sont en français ; le code, les commits et les titres de pull request en anglais.
