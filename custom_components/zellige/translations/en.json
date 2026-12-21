@@ -92,7 +92,12 @@
     "wall_help_tap_to_close": "To close it, tap its cell.",
     "wall_help_tap_to_stop": "To stop it, tap its cell.",
     "wall_help_restarting": "The device is unreachable while it restarts.",
-    "wall_code_arm_hint": "Type the code, then choose a mode."
+    "wall_code_arm_hint": "Type the code, then choose a mode.",
+    "wall_connection_lost": "Connection lost",
+    "wall_connection_last": "Last known state at {time}.",
+    "wall_connection_auto": "The wall gets back by itself.",
+    "wall_retry": "Try again",
+    "wall_retrying": "Trying…"
   },
   "exceptions": {
     "frontend_missing": {

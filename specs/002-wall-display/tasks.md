@@ -131,9 +131,9 @@ Avant d'écrire une ligne qui touche une API de Home Assistant, ouvrir la règle
 
 **Independent Test** : [quickstart.md](./quickstart.md), ligne « 4 ».
 
-- [ ] T051 [P] [US4] Tester dans `frontend/wall/test/failures.test.ts` : injoignable grisé, « Envoi… », « Sans réponse », « Échec », entité disparue, connexion perdue sans commande gardée, reprise (FR-021 à FR-024)
-- [ ] T052 [US4] Compléter `frontend/wall/src/commands.ts` et `frontend/wall/src/tile.ts` : les mots d'attente et d'échec, l'appareil introuvable, aucun envoi hors connexion
-- [ ] T053 [US4] Écrire `frontend/wall/src/connection.ts` : dernier état grisé, « Connexion perdue », son heure, Réessayer, retour seul ; vérifier dans `script/develop` que le panneau reste sur `/zellige_wall` pendant un redémarrage de Home Assistant et un rechargement de Zellige (SC-007 ; research.md, R5)
+- [X] T051 [P] [US4] Tester dans `frontend/wall/test/failures.test.ts` : injoignable grisé, « Envoi… », « Sans réponse », « Échec », entité disparue, connexion perdue sans commande gardée, reprise (FR-021 à FR-024)
+- [X] T052 [US4] Compléter `frontend/wall/src/commands.ts` et `frontend/wall/src/tile.ts` : les mots d'attente et d'échec, l'appareil introuvable, aucun envoi hors connexion
+- [X] T053 [US4] Écrire `frontend/wall/src/connection.ts` : dernier état grisé, « Connexion perdue », son heure, Réessayer, retour seul (SC-007 ; research.md, R5). Le code est fait ; l'essai dans `script/develop` (le panneau reste sur `/zellige_wall` pendant un redémarrage de Home Assistant et un rechargement de Zellige) se fait avec T082
 
 ---
 

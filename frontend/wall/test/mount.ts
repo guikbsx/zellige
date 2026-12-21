@@ -2,7 +2,7 @@
 // is given, and what the tests of the full screens do with it.
 import { vi } from 'vitest';
 
-import type { HassState } from '@zellige/shared/hass';
+import type { Hass, HassState } from '@zellige/shared/hass';
 import type { Layout, Screen, Tile } from '@zellige/shared/layout';
 
 import type { ZelligeSheet } from '../src/sheets/sheet';
@@ -26,10 +26,11 @@ export const layout = (tiles: Tile[]): Layout => ({
   settings: { color: '#FFE14D', icons: 'zellige' },
 });
 
-export async function mountWall(devices: HassState[], tiles: Tile[]) {
+export async function mountWall(devices: HassState[], tiles: Tile[], extra: Hass = {}) {
   const feeds: Record<string, (event: unknown) => void> = {};
   const { hass, callService } = fakeHass(states(...devices), {
     language: 'en',
+    ...extra,
     formatEntityName: (state, name) =>
       name[0]!.type === 'area' ? 'Living room' : (state.attributes.friendly_name as string),
     connection: {
@@ -37,6 +38,7 @@ export async function mountWall(devices: HassState[], tiles: Tile[]) {
         feeds[message.type] = callback as (event: unknown) => void;
         return () => {};
       },
+      ...extra.connection,
     },
   });
   const wall = new ZelligeWall();
@@ -55,6 +57,11 @@ export async function mountWall(devices: HassState[], tiles: Tile[]) {
   };
   const change = async (...next: HassState[]) => {
     wall.hass = { ...wall.hass!, states: { ...wall.hass!.states, ...states(...next) } };
+    await settle();
+  };
+  /** The link to Home Assistant goes down or comes back. */
+  const connect = async (connected: boolean) => {
+    wall.hass = { ...wall.hass!, connected };
     await settle();
   };
   await settle();
@@ -90,5 +97,19 @@ export async function mountWall(devices: HassState[], tiles: Tile[]) {
     found.getBoundingClientRect = () => ({ top: 0, height: 386 }) as DOMRect;
     return found;
   };
-  return { wall, callService, sheet, send, change, part, hold, read, button, press, slide, settle };
+  return {
+    wall,
+    callService,
+    sheet,
+    send,
+    change,
+    connect,
+    part,
+    hold,
+    read,
+    button,
+    press,
+    slide,
+    settle,
+  };
 }
