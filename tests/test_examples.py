@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 from custom_components.zellige import domains, layout
-from script.load_examples import AREAS, SCREENS
+from script.load_examples import AREAS, SCREENS, shared_config
 
 
 def test_the_example_screens_are_valid() -> None:
@@ -21,3 +21,14 @@ def test_the_example_screens_are_valid() -> None:
             if tile["kind"] == "entity"
         }
         assert shown <= set(AREAS[screen["name"]])
+
+
+def test_all_the_copies_share_the_config_of_the_main_one(tmp_path: Path) -> None:
+    """A worktree is a copy whose `.git` is a file that leads to the main one."""
+    main = tmp_path.resolve() / "main"
+    worktree = tmp_path.resolve() / "worktree"
+    worktree.mkdir()
+    (worktree / ".git").write_text(f"gitdir: {main}/.git/worktrees/worktree\n")
+
+    assert shared_config(worktree) == main / "config"
+    assert shared_config(main) == main / "config"

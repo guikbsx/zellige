@@ -20,7 +20,7 @@ Puis, Home Assistant lancé, dans un autre terminal :
 script/examples
 ```
 
-La commande crée les comptes d'essai (administrateur et panneau, mots de passe dans `config/test-accounts.txt`, hors git), ajoute Zellige, crée les pièces et enregistre les écrans d'exemple. Tout est local ; supprimer `config/` repart de zéro.
+La commande crée les comptes d'essai (administrateur et panneau), ajoute Zellige, crée les pièces et enregistre les écrans d'exemple. Les mots de passe sont dans `config/test-accounts.txt` de la copie principale du dépôt, hors git, là où vit le Home Assistant d'essai partagé. S'il a déjà des comptes, y écrire d'abord leurs lignes, `admin <nom> <mot de passe>` et `wall <nom> <mot de passe>`. Tout est local ; supprimer ce `config/` repart de zéro.
 
 ## Regarder
 

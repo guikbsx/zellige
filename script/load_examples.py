@@ -1,8 +1,9 @@
 """Fill the Home Assistant of `script/develop` with rooms, screens and accounts.
 
-Everything is invented. The two accounts it creates, one administrator and one
-without rights as a wall tablet has, are written to config/test-accounts.txt,
-which git ignores.
+Everything is invented. It signs in with two accounts, one administrator and one
+without rights as a wall tablet has, kept in config/test-accounts.txt of the main
+copy, which git ignores. On a new installation it creates them; on one that has
+accounts already, write theirs there first.
 """
 
 import asyncio
@@ -16,7 +17,6 @@ import aiohttp
 ROOT = Path(__file__).resolve().parent.parent
 ADDRESS = "http://127.0.0.1:8123"
 CLIENT_ID = f"{ADDRESS}/"
-ACCOUNTS = ROOT / "config" / "test-accounts.txt"
 SCREENS = ROOT / "script" / "example_screens.json"
 
 AREAS = {
@@ -35,6 +35,19 @@ AREAS = {
         "switch.ac",
     ],
 }
+
+
+def shared_config(root: Path = ROOT) -> Path:
+    """Return the config/ folder all the copies of the repository share."""
+    marker = root / ".git"
+    if not marker.is_file():
+        return root / "config"
+    # A worktree: "gitdir: <main copy>/.git/worktrees/<name>".
+    gitdir = marker.read_text(encoding="utf-8").removeprefix("gitdir:").strip()
+    return (root / gitdir).resolve().parents[2] / "config"
+
+
+ACCOUNTS = shared_config() / "test-accounts.txt"
 
 
 class Api:
@@ -67,7 +80,7 @@ def read_accounts() -> dict[str, tuple[str, str]]:
     return {
         role: (username, password)
         for role, username, password in (
-            line.split() for line in lines if not line.startswith("#")
+            line.split() for line in lines if line.strip() and not line.startswith("#")
         )
     }
 
@@ -76,6 +89,7 @@ def write_accounts(accounts: dict[str, tuple[str, str]]) -> None:
     """Keep the invented accounts where only this computer reads them."""
     lines = ["# Test accounts of script/develop: role, user name, password."]
     lines += [f"{role} {name} {word}" for role, (name, word) in accounts.items()]
+    ACCOUNTS.parent.mkdir(exist_ok=True)
     ACCOUNTS.write_text("\n".join(lines) + "\n", encoding="utf-8")
     ACCOUNTS.chmod(0o600)
 
@@ -97,7 +111,10 @@ async def sign_in(
     done = {step["step"]: step["done"] for step in steps}
     if done.get("user", True):
         if "admin" not in accounts:
-            msg = "Accounts exist already: delete config/ to start over."
+            msg = (
+                f"Home Assistant has accounts already. Write theirs into {ACCOUNTS}: "
+                "'admin <user> <password>' and 'wall <user> <password>'."
+            )
             raise RuntimeError(msg)
         username, password = accounts["admin"]
         flow = await post(
@@ -118,6 +135,9 @@ async def sign_in(
                 "password": password,
             },
         )
+        if step.get("type") != "create_entry":
+            msg = f"Home Assistant refused the administrator of {ACCOUNTS}."
+            raise RuntimeError(msg)
         code = step["result"]
     else:
         accounts["admin"] = ("essai-admin", secrets.token_urlsafe(12))
