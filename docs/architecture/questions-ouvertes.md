@@ -4,20 +4,17 @@ Ce que les sources ne tranchent pas, ou ce qui dépend d'un essai sur un vrai pa
 
 Chaque question donne les options, ce que disent les sources (numéros de règles de [backend](../home-assistant/backend.md), [frontend](../home-assistant/frontend.md) et [dépôt](../home-assistant/depot.md)), et un avis. L'avis est une proposition, pas une décision.
 
-## À trancher avant la première spécification
+## À trancher avant le plan du socle
 
-### 1. Afficher un écran sur le mur, sans la barre latérale de Home Assistant
+La question 1 (afficher un écran sur le mur, sans la barre latérale de Home Assistant) a été tranchée le 2026-12-21 : voir « Affichage mural » dans la table du cadre technique d'[AGENTS.md](../../AGENTS.md). Les autres questions gardent leur numéro.
 
-- **Ce que disent les sources.** Un panneau s'affiche dans le cadre de Home Assistant, et aucune option documentée ne masque la barre latérale (B-26). Le mode kiosque documenté appartient aux applications compagnon (B-27). Rien d'officiel pour une page autonome servie par une intégration. D'après Spook, la propriété `narrow` signale que la barre latérale est repliée, et un panneau peut exister à une adresse sans figurer dans la barre latérale.
-- **Options.** (a) Un panneau Zellige, ouvert sur le mur par l'application compagnon Android ou un navigateur kiosque ; sur un écran étroit, la barre latérale devrait être repliée. (b) Une page autonome servie par l'intégration, avec sa propre connexion et sa propre authentification : plein écran maîtrisé, mais tout est à refaire et rien n'est documenté. (c) Un tableau de bord généré par une stratégie personnalisée (possible depuis Home Assistant 2026.5), avec l'en-tête des tableaux de bord.
-- **Avis.** Commencer par (a), parce que Home Assistant fournit alors la connexion, les droits et les états. C'est un essai qui décide : ouvrir un panneau vide sur un écran de 480 px de large et regarder ce qui reste autour.
-- **Pour trancher.** Un panneau mural réel : son modèle, la version de son navigateur embarqué, l'application qui affiche Home Assistant.
+Il reste un essai à faire sur un vrai panneau mural, dès qu'il y en a un : ouvrir un panneau vide sur un écran de 480 px de large, regarder ce qui s'affiche autour (barre latérale, marges) et relever la version du navigateur embarqué. Les questions 2 et 4 en dépendent. Au 2026-12-21, aucun panneau de test n'est disponible.
 
 ### 2. Module ou iframe
 
 - **Ce que disent les sources.** L'iframe isole le panneau et permet n'importe quel framework, mais coupe l'accès aux éléments et aux dialogues de Home Assistant, et demande des contournements non documentés pour naviguer (B-04, B-24). Le module vit dans le document de Home Assistant et exclut React (B-05). Spook charge son panneau en iframe.
 - **Options.** Iframe pour tout ; module pour tout ; module pour le mur et iframe pour l'éditeur.
-- **Avis.** Le mur n'a besoin de rien de Home Assistant autour de lui : l'iframe lui convient et le protège des changements de l'interface. À confirmer avec l'essai de la question 1, car les marges de zone sûre et la barre latérale se comportent différemment.
+- **Avis.** Le mur n'a besoin de rien de Home Assistant autour de lui : l'iframe lui convient et le protège des changements de l'interface. À confirmer avec l'essai sur un vrai panneau, car les marges de zone sûre et la barre latérale se comportent différemment.
 
 ### 3. La pile du frontend
 
