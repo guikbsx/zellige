@@ -96,7 +96,7 @@ Avant d'écrire une ligne qui touche une API de Home Assistant, ouvrir la règle
 - [ ] T035 [US2] Écrire `.github/workflows/ci.yml` : `ruff`, `tests`, `frontend`, `workflows`, chacun par `script/check` (C-24, C-25)
 - [ ] T036 [P] [US2] Écrire `.github/workflows/validate.yml` : `hassfest` et `hacs`, sur chaque changement, chaque jour et à la main, sans contrôle ignoré (C-16 à C-18, FR-023)
 - [ ] T037 [P] [US2] Écrire `.github/dependabot.yml` selon [contracts/checks.md](./contracts/checks.md), « Dependabot »
-- [ ] T038 [US2] (mainteneur) Ajouter des mots-clés au dépôt GitHub, avant la première exécution de `.github/workflows/validate.yml` : sans eux, `hacs` échoue (C-09)
+- [X] T038 [US2] (mainteneur) Ajouter des mots-clés au dépôt GitHub, avant la première exécution de `.github/workflows/validate.yml` : sans eux, `hacs` échoue (C-09)
 - [ ] T039 [US2] Pousser la branche, ouvrir la pull request et amener au vert les six contrôles de `.github/workflows/ci.yml` et `.github/workflows/validate.yml`, en moins de 10 minutes (SC-005)
 - [ ] T040 [US2] (mainteneur) Protéger `main` et y rendre obligatoires les six contrôles nommés dans `specs/001-foundation/contracts/checks.md` (FR-026)
 - [ ] T041 [US2] Sur des branches jetables, casser une chose à la fois selon `specs/001-foundation/quickstart.md`, « Les contrôles attrapent bien les défauts ». Vérifier le message et le refus de fusion, puis fermer ces pull requests et supprimer leurs branches
