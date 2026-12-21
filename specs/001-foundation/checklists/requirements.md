@@ -33,7 +33,7 @@
 
 - Relecture du 2026-12-21, une passe, par l'agent qui a écrit la spécification. La relecture du mainteneur reste à faire.
 - **Outils nommés.** La spécification nomme hassfest, la validation HACS et Ruff. Ce ne sont pas des choix d'implémentation : la demande et la constitution (principe V) les imposent comme contrôles. Aucune bibliothèque, aucun outil de construction, aucune API n'est nommé.
-- **Aucun marqueur de clarification, mais des décisions reportées.** La spécification n'a pas de marqueur [NEEDS CLARIFICATION] parce qu'elle est écrite pour rester vraie quelle que soit la réponse aux questions ouvertes. La section « Deferred Decisions » liste ce que le mainteneur doit trancher avant le plan (questions 2 à 7) et dans le plan (questions 15 à 17).
+- **Aucun marqueur de clarification, mais des décisions reportées.** La spécification n'a pas de marqueur [NEEDS CLARIFICATION] parce qu'elle est écrite pour rester vraie quelle que soit la réponse aux questions ouvertes. La section « Deferred Decisions » liste ce que le mainteneur doit trancher avant le plan (questions 2, 3 et 5 ; les questions 4, 6 et 7 ont été tranchées le 2026-12-21) et dans le plan (questions 15 à 17).
 - **Suppositions à confirmer à la relecture** (section « Assumptions ») : une seule entrée de configuration, les trois informations ajoutées au panneau vide, le budget de poids de 200 ko dont 100 ko de code, aucune publication dans le socle.
 - **Exigences vérifiées par inspection plutôt que par un scénario** : FR-013 (rien dans `www/`), FR-021 (noms définitifs listés dans le plan), FR-027 (droits et épinglage des automatisations).
 - `/speckit-clarify` n'a pas été lancé : le mainteneur a demandé de reporter les questions. Il peut le lancer après sa relecture.

@@ -117,7 +117,7 @@ Le panneau vide affiche trois informations : la version de Zellige installée, l
 - **Zellige est mis à jour pendant qu'un appareil a le panneau ouvert.** L'appareil garde l'ancienne interface jusqu'à son prochain rechargement, puis obtient la nouvelle sans manipulation.
 - **L'onglet est ouvert deux fois**, dans deux fenêtres ou après un retour en arrière. Aucune erreur, le même contenu.
 - **Le profil est dans une langue que Zellige ne traduit pas.** Les textes sont en anglais.
-- **Un utilisateur n'a pas le droit de voir l'onglet.** Qui a ce droit dépend de la question ouverte 7. Quel que soit le choix, cet utilisateur ne voit jamais une entrée qui mène à une page cassée.
+- **Un utilisateur n'a pas le droit de voir l'onglet.** Qui a ce droit suit la décision « Comptes et adresses » d'`AGENTS.md` (voir « Deferred Decisions »). Dans tous les cas, cet utilisateur ne voit jamais une entrée qui mène à une page cassée.
 - **Le dépôt ne change pas, mais Home Assistant ou HACS changent leurs règles.** Les validations quotidiennes le signalent au mainteneur avant qu'un utilisateur ne le subisse.
 
 ## Requirements *(mandatory)*
@@ -156,7 +156,7 @@ Les numéros entre parenthèses renvoient aux règles de `docs/home-assistant/` 
 **Dépôt et distribution**
 
 - **FR-019**: Le dépôt DOIT contenir tout ce que la validation de Home Assistant et la validation HACS exigent : un manifeste complet, la description du dépôt pour HACS, les images de marque (icône et logo, en clair et en sombre, en simple et en double densité) et un README qui explique l'usage. (C-03, C-05 à C-07, C-09, C-12, C-13)
-- **FR-020**: La version minimale de Home Assistant DOIT être écrite à l'identique partout où elle figure. Sa valeur se décide avec la question ouverte 6. (C-04)
+- **FR-020**: La version minimale de Home Assistant DOIT être écrite à l'identique partout où elle figure. Sa valeur suit la décision « Version minimale de Home Assistant » d'`AGENTS.md` : la version stable du jour de la première release, jamais en dessous de 2026.11. (C-04)
 - **FR-021**: Tout nom que le socle introduit et qui deviendra définitif une fois publié (adresse du panneau, nom de son élément, chemin de ses fichiers) DOIT être listé dans le plan et relu par le mainteneur avant toute publication. (A-22, B-11)
 
 **Vérifications automatiques**
@@ -219,10 +219,15 @@ Cette spécification ne tranche aucune question de `docs/architecture/questions-
 
 - question 2, module ou iframe ;
 - question 3, la bibliothèque de l'interface ;
-- question 4, la cible de compilation, c'est-à-dire les navigateurs les plus anciens sur lesquels le panneau doit s'afficher ;
-- question 5, la livraison du paquet construit ;
-- question 6, la version minimale de Home Assistant (FR-020) ;
-- question 7, le compte de la tablette murale, donc qui voit l'onglet.
+- question 5, la livraison du paquet construit.
+
+Tranchées par le mainteneur le 2026-12-21, après l'écriture de cette spécification, et notées dans le cadre technique d'`AGENTS.md` :
+
+- les navigateurs visés (ancienne question 4) : le panneau s'affiche jusqu'aux navigateurs embarqués de 2018 ;
+- la version minimale de Home Assistant (ancienne question 6, FR-020) ;
+- les comptes et les adresses (ancienne question 7) : l'éditeur est réservé aux administrateurs, et l'affichage mural a sa propre adresse, ouverte à tous les comptes et absente de la barre latérale.
+
+Cette dernière décision laisse un point à préciser **avant le plan du socle** : ce que le socle crée de ces deux adresses. Proposition, que le mainteneur confirme ou change : le socle ne crée que l'onglet de la barre latérale, réservé aux administrateurs, et l'adresse de l'affichage mural arrive avec la spécification de l'affichage mural.
 
 À trancher **dans le plan du socle**, parce que le socle est la fonction concernée :
 
