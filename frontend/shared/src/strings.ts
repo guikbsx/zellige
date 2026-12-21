@@ -6,6 +6,31 @@ import type { Hass, Localize } from './hass';
 
 export type TextKey = keyof typeof english;
 
+/**
+ * The values of the texts that carry `{…}`. Home Assistant formats a text with
+ * its values or returns an error text, never the English one: asking for such a
+ * text without them does not compile. A test keeps this list equal to the files.
+ */
+export const TEXT_VALUES = {
+  wall_connection_last: ['time'],
+  wall_page_of: ['page', 'total'],
+  wall_back_to: ['name'],
+  wall_todo_left: ['count'],
+  wall_alert_more: ['count'],
+  wall_alert_pill: ['count'],
+} as const;
+export type TextValues = {
+  [Key in keyof typeof TEXT_VALUES]: Record<(typeof TEXT_VALUES)[Key][number], string | number>;
+};
+export type ValuedKey = keyof TextValues;
+export type PlainKey = Exclude<TextKey, ValuedKey>;
+
+/** How the interface asks for a text: by its key, and its values when it has some. */
+export interface Say {
+  (key: PlainKey): string;
+  <Key extends ValuedKey>(key: Key, values: TextValues[Key]): string;
+}
+
 const DOMAIN = 'zellige';
 const SECTION = 'config_panel';
 
@@ -17,7 +42,32 @@ export async function loadStrings(hass: Hass): Promise<Localize | undefined> {
   }
 }
 
+/** Put the values in a text of the files, as Home Assistant would. */
+export function fill(template: string, values?: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (whole: string, name: string) =>
+    values && name in values ? String(values[name]) : whole,
+  );
+}
+
 /** The text in the user's language, or in English: never a raw identifier. */
-export function text(localize: Localize | undefined, key: TextKey): string {
-  return localize?.(`component.${DOMAIN}.${SECTION}.${key}`) || english[key];
+export function text(localize: Localize | undefined, key: PlainKey): string;
+export function text<Key extends ValuedKey>(
+  localize: Localize | undefined,
+  key: Key,
+  values: TextValues[Key],
+): string;
+export function text(
+  localize: Localize | undefined,
+  key: TextKey,
+  values?: Record<string, string | number>,
+): string {
+  const full = `component.${DOMAIN}.${SECTION}.${key}`;
+  const found = values ? localize?.(full, values) : localize?.(full);
+  return found || fill(english[key], values);
+}
+
+/** `text` for one language, as a function to hand to the parts that write words. */
+export function sayer(localize: () => Localize | undefined): Say {
+  return ((key: TextKey, values?: Record<string, string | number>) =>
+    text(localize(), key as never, values as never)) as Say;
 }

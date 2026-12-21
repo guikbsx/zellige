@@ -5,11 +5,11 @@ import { css, html, nothing } from 'lit';
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 
 import { iconBody } from '@zellige/shared/icons';
-import type { TextKey } from '@zellige/shared/strings';
+import type { PlainKey, Say } from '@zellige/shared/strings';
 
 import type { Alert, AlertKind } from './rooms';
 
-export const ALERT_TEXT: Record<AlertKind, TextKey> = {
+export const ALERT_TEXT: Record<AlertKind, PlainKey> = {
   alarm: 'wall_alert_alarm',
   smoke: 'wall_alert_smoke',
   carbon_monoxide: 'wall_alert_carbon_monoxide',
@@ -30,7 +30,7 @@ const LISTED = 3;
 
 const icon = (name: string) => html`<svg viewBox="0 0 24 24">${unsafeSVG(iconBody(name))}</svg>`;
 
-export function alertView(alerts: Alert[], text: (key: TextKey) => string, seen: () => void) {
+export function alertView(alerts: Alert[], text: Say, seen: () => void) {
   if (alerts.length === 0) return nothing;
   const [first, ...others] = alerts as [Alert, ...Alert[]];
   const listed = others.length > LISTED ? others.slice(0, LISTED - 1) : others;
@@ -52,9 +52,7 @@ export function alertView(alerts: Alert[], text: (key: TextKey) => string, seen:
             )}
             ${
               rest > 0
-                ? html`<li class="more">
-                    ${text('wall_alert_more').replace('{count}', String(rest))}
-                  </li>`
+                ? html`<li class="more">${text('wall_alert_more', { count: rest })}</li>`
                 : nothing
             }
           </ul>`
@@ -69,12 +67,12 @@ export function alertView(alerts: Alert[], text: (key: TextKey) => string, seen:
  * going off: small, since the name and the measures need the room. Touched, it
  * brings the alert back.
  */
-export function alertPill(alerts: Alert[], text: (key: TextKey) => string, show: () => void) {
+export function alertPill(alerts: Alert[], text: Say, show: () => void) {
   if (alerts.length === 0) return nothing;
   const one = alerts.length === 1;
   const word = one
     ? text(ALERT_TEXT[alerts[0]!.kind])
-    : text('wall_alert_pill').replace('{count}', String(alerts.length));
+    : text('wall_alert_pill', { count: alerts.length });
   return html`<button
     type="button"
     class="pill danger"

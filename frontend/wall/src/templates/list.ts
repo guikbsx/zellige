@@ -37,7 +37,7 @@ export const todo: Template = ({ state, text }) => {
       ? text('wall_unavailable')
       : left === 0
         ? text('wall_todo_none')
-        : text('wall_todo_left').replace('{count}', String(left)),
+        : text('wall_todo_left', { count: left }),
     active: counted && left > 0,
     ...(counted ? { figure: { value: String(left), unit: '' }, reading: true } : {}),
     ...opens(text('wall_show'), 'todo'),

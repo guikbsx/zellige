@@ -2,7 +2,7 @@ import './setup';
 import { describe, expect, it } from 'vitest';
 
 import type { Hass, HassState } from '@zellige/shared/hass';
-import { text } from '@zellige/shared/strings';
+import { sayer } from '@zellige/shared/strings';
 
 import { sheetFor } from '../src/sheets';
 import type { Choice, Controls } from '../src/templates/types';
@@ -27,7 +27,7 @@ function controls(
     entityId,
     state,
     level,
-    text: (key) => text(undefined, key),
+    text: sayer(() => undefined),
   });
 }
 

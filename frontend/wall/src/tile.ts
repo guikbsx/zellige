@@ -7,7 +7,7 @@ import type { Hass, Localize } from '@zellige/shared/hass';
 import { iconBody } from '@zellige/shared/icons';
 import { IconFollower } from './icon-follower';
 import type { Rooms, Screen, Tile } from '@zellige/shared/layout';
-import { text, type TextKey } from '@zellige/shared/strings';
+import { sayer } from '@zellige/shared/strings';
 
 import type { Commands, Pending } from './commands';
 import { listen } from './gestures';
@@ -251,7 +251,7 @@ export class ZelligeTile extends LitElement {
 
   private shown(): Shown {
     const tile = this.tile!;
-    const text = (key: TextKey) => this.text(key);
+    const text = this.text;
     if (tile.kind === 'screen') {
       return room({ hass: this.hass!, tile, rooms: this.rooms, target: this.target, text });
     }
@@ -313,9 +313,7 @@ export class ZelligeTile extends LitElement {
     };
   }
 
-  private text(key: TextKey) {
-    return text(this.localize, key);
-  }
+  private readonly text = sayer(() => this.localize);
 }
 
 if (!customElements.get('zellige-tile')) {

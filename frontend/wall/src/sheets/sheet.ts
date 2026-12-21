@@ -7,7 +7,7 @@ import type { Hass, HassState, Localize } from '@zellige/shared/hass';
 import { iconBody } from '@zellige/shared/icons';
 import { IconFollower } from '../icon-follower';
 import type { Rooms, Tile } from '@zellige/shared/layout';
-import { text, type TextKey } from '@zellige/shared/strings';
+import { sayer } from '@zellige/shared/strings';
 
 import type { Command, Commands, Pending } from '../commands';
 import { Spring } from '../motion';
@@ -573,9 +573,7 @@ export class ZelligeSheet extends LitElement {
     });
   }
 
-  private text(key: TextKey) {
-    return text(this.localize, key);
-  }
+  private readonly text = sayer(() => this.localize);
 }
 
 if (!customElements.get('zellige-sheet')) {

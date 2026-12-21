@@ -1,7 +1,7 @@
 // A template says what a tile of its domain shows and does, without drawing
 // anything (research.md, R8): every domain and state can be tested at once.
 import type { Hass, HassState } from '@zellige/shared/hass';
-import type { TextKey } from '@zellige/shared/strings';
+import type { Say } from '@zellige/shared/strings';
 
 import type { Command } from '../commands';
 
@@ -12,7 +12,7 @@ export interface Context {
   state: HassState;
   /** The last intensity seen while it was on, in percent. */
   level: number | undefined;
-  text: (key: TextKey) => string;
+  text: Say;
   /** What a full screen asked Home Assistant for: a list, a forecast, a day of events. */
   data?: unknown;
   /** The room of the page the tile is on; none on the page of the house. */

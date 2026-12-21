@@ -6,7 +6,7 @@ import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 
 import type { Hass } from '@zellige/shared/hass';
 import { iconBody } from '@zellige/shared/icons';
-import type { TextKey } from '@zellige/shared/strings';
+import type { Say } from '@zellige/shared/strings';
 
 import { clockText } from './header';
 
@@ -39,11 +39,11 @@ export function lostCard(
   hass: Hass | undefined,
   link: Link,
   retrying: boolean,
-  text: (key: TextKey) => string,
+  text: Say,
   retry: () => void,
 ) {
   if (!link.lostAt) return nothing;
-  const last = text('wall_connection_last').replace('{time}', clockText(hass, link.lostAt));
+  const last = text('wall_connection_last', { time: clockText(hass, link.lostAt) });
   return html`<div class="lost" role="alert">
     <div class="card">
       <span class="badge">${icon('wifi-off')}</span>

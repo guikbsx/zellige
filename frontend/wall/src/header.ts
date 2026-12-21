@@ -6,7 +6,7 @@ import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 import type { Hass, HassState, States } from '@zellige/shared/hass';
 import { hasIcon, iconBody } from '@zellige/shared/icons';
 import type { Rooms, Screen } from '@zellige/shared/layout';
-import type { TextKey } from '@zellige/shared/strings';
+import type { Say } from '@zellige/shared/strings';
 
 import { clockText } from './clock';
 import { lightsOn, openCount, openingsOpen } from './rooms';
@@ -17,7 +17,7 @@ export function lightsPhrase(
   states: States | undefined,
   rooms: Rooms | undefined,
   areaId: string | null,
-  text: (key: TextKey) => string,
+  text: Say,
 ): string {
   if (!rooms || !areaId) return '';
   return lightsWord(lightsOn(states, rooms, { kind: 'room', area: areaId }).length, text);
@@ -26,11 +26,7 @@ export function lightsPhrase(
 export { clockText };
 
 /** Who is at home, and what stands open in the house: the line under « Maison ». */
-export function homePhrase(
-  hass: Hass | undefined,
-  rooms: Rooms | undefined,
-  text: (key: TextKey) => string,
-): string {
+export function homePhrase(hass: Hass | undefined, rooms: Rooms | undefined, text: Say): string {
   if (!hass || !rooms) return '';
   const names = rooms.persons
     .map((id) => hass.states?.[id])
@@ -145,7 +141,7 @@ export function openBadge(
   states: States | undefined,
   rooms: Rooms | undefined,
   areaId: string | null,
-  text: (key: TextKey) => string,
+  text: Say,
 ): string {
   const open = openingsOpen(states, rooms, { kind: 'room', area: areaId });
   return open === 0 ? '' : `${open} ${text(open === 1 ? 'wall_open_one' : 'wall_open_many')}`;

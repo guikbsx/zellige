@@ -3,12 +3,12 @@
 // full screen (FR-011).
 import { domainOf } from '@zellige/shared/domains';
 import type { HassState } from '@zellige/shared/hass';
-import type { TextKey } from '@zellige/shared/strings';
+import type { PlainKey } from '@zellige/shared/strings';
 
 import type { Command } from '../commands';
 import type { Template } from './types';
 
-const WORDS: Record<string, TextKey> = {
+const WORDS: Record<string, PlainKey> = {
   scene: 'wall_scene',
   script: 'wall_action',
   button: 'wall_button',

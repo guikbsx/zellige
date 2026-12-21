@@ -3,7 +3,7 @@
 import type { Command } from '../commands';
 import type { Hass } from '@zellige/shared/hass';
 import type { Rooms, Tile } from '@zellige/shared/layout';
-import type { TextKey } from '@zellige/shared/strings';
+import type { PlainKey, Say } from '@zellige/shared/strings';
 
 import type { Status } from '../commands';
 import { lightsOn, type Scope } from '../rooms';
@@ -25,7 +25,7 @@ export function turnOff(ids: string[]): Command {
   };
 }
 
-const STATUS_TEXT: Record<Status, TextKey> = {
+const STATUS_TEXT: Record<Status, PlainKey> = {
   sending: 'wall_sending',
   no_reply: 'wall_no_reply',
   failed: 'wall_failed',
@@ -37,7 +37,7 @@ export interface Place {
   rooms: Rooms | undefined;
   scope: Scope;
   status: Status | undefined;
-  text: (key: TextKey) => string;
+  text: Say;
 }
 
 export function lightsOff({ hass, tile, rooms, scope, status, text }: Place): Shown {

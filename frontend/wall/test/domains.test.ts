@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { DOMAINS } from '@zellige/shared/domains';
 import type { Hass, HassState } from '@zellige/shared/hass';
-import { text } from '@zellige/shared/strings';
+import { sayer } from '@zellige/shared/strings';
 
 import { sheetFor } from '../src/sheets';
 import { templateFor } from '../src/templates';
@@ -33,7 +33,7 @@ function context(entity: HassState, extra: Partial<Context> = {}): Context {
     entityId: entity.entity_id,
     state: entity,
     level: undefined,
-    text: (key) => text(undefined, key),
+    text: sayer(() => undefined),
     ...extra,
   };
 }

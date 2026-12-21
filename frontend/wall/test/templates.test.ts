@@ -2,7 +2,7 @@ import './setup';
 import { describe, expect, it } from 'vitest';
 
 import type { Hass, HassState } from '@zellige/shared/hass';
-import { text } from '@zellige/shared/strings';
+import { sayer } from '@zellige/shared/strings';
 
 import { templateFor } from '../src/templates';
 import type { View } from '../src/templates/types';
@@ -24,7 +24,7 @@ function view(
     entityId,
     state,
     level,
-    text: (key) => text(undefined, key),
+    text: sayer(() => undefined),
   });
 }
 

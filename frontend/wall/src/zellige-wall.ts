@@ -6,7 +6,7 @@ import { repeat } from 'lit/directives/repeat.js';
 import type { Hass, Localize, PanelInfo } from '@zellige/shared/hass';
 import { setIcons } from '@zellige/shared/icons';
 import type { Layout, Rooms, Screen, Tile } from '@zellige/shared/layout';
-import { loadStrings, text, type TextKey } from '@zellige/shared/strings';
+import { loadStrings, sayer } from '@zellige/shared/strings';
 import { Subscription } from '@zellige/shared/subscription';
 import { DEFAULT_COLOR, isDark, themeTokens } from '@zellige/shared/theme';
 import { LAYOUT_SUBSCRIBE, type LayoutEvent } from '@zellige/shared/websocket/layout-subscribe';
@@ -259,18 +259,8 @@ export class ZelligeWall extends LitElement {
         style="width:${width}px;height:${height}px;margin:${-height / 2}px 0 0 ${-width / 2}px;transform:scale(${this.scale});visibility:${this.sleep.asleep ? 'hidden' : 'visible'}"
       >
         ${this.renderPage()}
-        ${lostCard(
-          this.hass,
-          this.link,
-          this.retrying,
-          (key) => this.text(key),
-          () => this.retry(),
-        )}
-        ${alertView(
-          this.unseen(),
-          (key) => this.text(key),
-          () => this.markSeen(),
-        )}
+        ${lostCard(this.hass, this.link, this.retrying, this.text, () => this.retry())}
+        ${alertView(this.unseen(), this.text, () => this.markSeen())}
       </div>
       ${this.sleep.asleep || this.shield ? this.renderSleep() : nothing}`;
   }
@@ -289,9 +279,7 @@ export class ZelligeWall extends LitElement {
             third: null,
           })[0]?.value
         : undefined,
-      lights: rooms
-        ? lightsWord(lightsOn(this.hass?.states, rooms, scope).length, (key) => this.text(key))
-        : '',
+      lights: rooms ? lightsWord(lightsOn(this.hass?.states, rooms, scope).length, this.text) : '',
       shield: !this.sleep.asleep,
       unshield: this.unshield,
     });
@@ -375,7 +363,7 @@ export class ZelligeWall extends LitElement {
 
   private renderPageOf(page: WallPage, index: number, own: Screen, position: number) {
     const time = clockText(this.hass, this.now);
-    const text = (key: TextKey) => this.text(key);
+    const text = this.text;
     const alerts = this.alerts();
     const alert = alertPill(alerts, text, () => this.showAlert());
     // Only the pages in sight are there to read, touch or tab to.
@@ -420,9 +408,7 @@ export class ZelligeWall extends LitElement {
     const seen = across * down;
     // Every page in sight: nothing to turn to.
     if (count <= seen) return nothing;
-    const label = this.text('wall_page_of')
-      .replace('{page}', String(this.page + 1))
-      .replace('{total}', String(count));
+    const label = this.text('wall_page_of', { page: this.page + 1, total: count });
     return html`<div class="dots" role="img" aria-label=${label}>
       ${Array.from(
         { length: count },
@@ -437,7 +423,7 @@ export class ZelligeWall extends LitElement {
   private backTo(own: Screen) {
     return {
       name: own.name,
-      label: this.text('wall_back_to').replace('{name}', own.name),
+      label: this.text('wall_back_to', { name: own.name }),
       go: () => this.back(),
     };
   }
@@ -691,9 +677,7 @@ export class ZelligeWall extends LitElement {
     this.clock = setTimeout(() => this.tick(), 60_050 - (Date.now() % 60_000));
   }
 
-  private text(key: TextKey) {
-    return text(this.localize, key);
-  }
+  private readonly text = sayer(() => this.localize);
 
   private async loadTexts() {
     const hass = this.hass;

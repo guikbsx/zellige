@@ -1,12 +1,16 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-import { type TextKey, text } from '../src/strings';
+import type { Localize } from '../src/hass';
+import { fill, sayer, TEXT_VALUES, text } from '../src/strings';
+import { homeAssistantLocalize } from './localize';
 
-const TRANSLATIONS = new URL('../../../custom_components/zellige/translations/', import.meta.url)
-  .pathname;
-const FRONTEND = new URL('../../', import.meta.url).pathname;
+const TRANSLATIONS = fileURLToPath(
+  new URL('../../../custom_components/zellige/translations/', import.meta.url),
+);
+const FRONTEND = fileURLToPath(new URL('../../', import.meta.url));
 
 const read = (language: string): Record<string, unknown> =>
   JSON.parse(readFileSync(join(TRANSLATIONS, `${language}.json`), 'utf8')) as Record<
@@ -53,10 +57,86 @@ describe('the texts of the interface (FR-036, SC-009)', () => {
   });
 
   it('never show a raw key: a missing translation falls back to English', () => {
-    const key = Object.keys(english)[0] as TextKey;
+    const key = 'wall_retry';
 
     expect(text(undefined, key)).toBe(english[key]);
     expect(text(() => '', key)).toBe(english[key]);
     expect(text(() => 'Bonjour', key)).toBe('Bonjour');
+  });
+});
+
+const placeholders = (template: string) =>
+  Array.from(new Set(template.match(/\{\w+\}/g) ?? []), (word) => word.slice(1, -1)).sort();
+
+describe('the texts that carry values (FR-036)', () => {
+  const withValues = Object.entries(english).filter(([, value]) => placeholders(value).length);
+
+  it('are all declared, with the names the files use, in both languages', () => {
+    const declared = Object.fromEntries(
+      Object.entries(TEXT_VALUES).map(([key, names]) => [key, [...names].sort()]),
+    );
+
+    expect(Object.keys(declared).sort()).toEqual(withValues.map(([key]) => key).sort());
+    for (const [key, value] of withValues) {
+      expect(placeholders(value), `en ${key}`).toEqual(declared[key]);
+      expect(placeholders(french[key]!), `fr ${key}`).toEqual(declared[key]);
+    }
+  });
+
+  it('are read as Home Assistant reads them: values go to localize, as an object', () => {
+    const calls: unknown[][] = [];
+    const localize: Localize = (...args) => {
+      calls.push(args);
+      return 'Dernier état connu à 19:38.';
+    };
+
+    expect(text(localize, 'wall_connection_last', { time: '19:38' })).toBe(
+      'Dernier état connu à 19:38.',
+    );
+    expect(calls).toEqual([
+      ['component.zellige.config_panel.wall_connection_last', { time: '19:38' }],
+    ]);
+  });
+
+  it('come out right with the localize of Home Assistant, in each language', () => {
+    const say = sayer(() => homeAssistantLocalize('fr'));
+
+    expect(say('wall_connection_last', { time: '19:38' })).toBe('Dernier état connu à 19:38.');
+    expect(say('wall_page_of', { page: 2, total: 5 })).toBe('Page 2 sur 5');
+    expect(say('wall_back_to', { name: 'Salon' })).toBe('Retour à Salon');
+    expect(say('wall_todo_left', { count: 3 })).toBe('3 à faire');
+    expect(say('wall_alert_more', { count: 2 })).toBe('et 2 autres');
+    expect(say('wall_alert_pill', { count: 4 })).toBe('4 alertes');
+    expect(sayer(() => homeAssistantLocalize('en'))('wall_page_of', { page: 1, total: 2 })).toBe(
+      'Page 1 of 2',
+    );
+  });
+
+  it('are filled in English when Home Assistant has no text for them', () => {
+    expect(text(() => '', 'wall_connection_last', { time: '19:38' })).toBe(
+      'Last known state at 19:38.',
+    );
+    expect(text(undefined, 'wall_page_of', { page: 2, total: 5 })).toBe('Page 2 of 5');
+    expect(fill('{a} and {b}', { a: 1 })).toBe('1 and {b}');
+  });
+
+  it('are an error text for Home Assistant when read without their values', () => {
+    // What a call without values would show on a real Home Assistant.
+    const localize = homeAssistantLocalize('en');
+
+    for (const [key] of withValues) {
+      expect(localize(`component.zellige.config_panel.${key}`), key).toMatch(/^Translation Error/);
+    }
+  });
+
+  it('are never read without them in the code', () => {
+    // The types forbid it; this reads the sources for what a cast would hide.
+    const bare = code.flatMap((file) =>
+      withValues
+        .map(([key]) => key)
+        .filter((key) => new RegExp(`['"]${key}['"]\\s*\\)`).test(file)),
+    );
+
+    expect(bare).toEqual([]);
   });
 });

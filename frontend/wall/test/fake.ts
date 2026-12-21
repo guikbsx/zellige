@@ -1,4 +1,5 @@
 // A hand-made Home Assistant for the tests of the wall: the parts it reads.
+import { homeAssistantLocalize } from '../../shared/test/localize';
 import { vi } from 'vitest';
 
 import type { Hass, HassState, States } from '@zellige/shared/hass';
@@ -16,7 +17,16 @@ export const states = (...list: HassState[]): States =>
 export function fakeHass(initial: States = {}, extra: Hass = {}) {
   const callService = vi.fn(async () => {});
   const formatEntityState = (state: HassState) => `word ${state.state}`;
-  const hass: Hass = { connected: true, states: initial, callService, formatEntityState, ...extra };
+  // Like Home Assistant's: a text with {…} asked without its values is an error text.
+  const loadBackendTranslation = async () => homeAssistantLocalize('en');
+  const hass: Hass = {
+    connected: true,
+    states: initial,
+    callService,
+    formatEntityState,
+    loadBackendTranslation,
+    ...extra,
+  };
   return { hass, callService };
 }
 
