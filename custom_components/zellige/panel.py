@@ -26,3 +26,17 @@ async def async_register(hass: HomeAssistant, version: str, fingerprint: str) ->
 def async_remove(hass: HomeAssistant) -> None:
     """Remove the tab."""
     frontend.async_remove_panel(hass, PANEL_URL_PATH)
+
+
+def unused() -> int:
+    """Add numbers that no test reaches."""
+    total = 0
+    total += 1
+    total += 2
+    total += 3
+    total += 4
+    total += 5
+    total += 6
+    total += 7
+    total += 8
+    return total
