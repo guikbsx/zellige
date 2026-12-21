@@ -1,0 +1,184 @@
+# Zellige Dashboard
+
+Zellige est une intégration personnalisée pour Home Assistant (domaine `zellige`). Elle affiche des tableaux de bord en carreaux, sur une grille fixe, pour les écrans muraux : des interrupteurs à écran et des tablettes Android. Elle se configure depuis son propre onglet dans Home Assistant et se distribue par HACS.
+
+Le dépôt ne contient pas encore de code. Il contient ce qu'il faut savoir avant d'en écrire : les décisions de produit, les règles de Home Assistant avec leurs sources, le cadre d'architecture et les questions encore ouvertes.
+
+## Où est quoi
+
+| Chemin | Contenu |
+| --- | --- |
+| `docs/produit/decisions.md` | Ce qu'est Zellige : grille, gestes, navigation, thèmes, éditeur. Chaque point porte son statut. |
+| `docs/produit/domaines.md` | Les 59 domaines de Home Assistant passés en revue : lesquels ont un carreau, sous quelle forme. |
+| `docs/home-assistant/backend.md` | Règles `A-01` à `A-45` : l'intégration Python. |
+| `docs/home-assistant/frontend.md` | Règles `B-01` à `B-37` : l'interface. |
+| `docs/home-assistant/depot.md` | Règles `C-01` à `C-36` : dépôt, HACS, intégration continue, versions. |
+| `docs/home-assistant/sources.md` | D'où viennent les règles, à quel commit, et comment les tenir à jour. |
+| `docs/architecture/questions-ouvertes.md` | Ce qui n'est pas tranché, avec les options. |
+| `.specify/` et `.claude/skills/speckit-*` | Spec Kit : constitution, gabarits, commandes. |
+| `.claude/skills/veille-home-assistant/` | La veille : remettre les règles à jour. |
+| `script/watch_home_assistant.py` | Liste ce qui a changé dans les sources depuis la dernière lecture. |
+
+N'existent pas encore : `custom_components/zellige/`, `frontend/`, `tests/`, `specs/`, `hacs.json`, `.github/workflows/`. La première spécification les crée.
+
+## Avant d'écrire du code
+
+1. Lire la spécification en cours dans `specs/` et la constitution, `.specify/memory/constitution.md`.
+2. Avant de toucher à une API de Home Assistant, ouvrir la page de règles concernée et suivre le lien de la règle. Ne pas écrire une API de Home Assistant de mémoire : elles changent tous les mois, et plusieurs sont plus récentes que ce qu'un assistant connaît (Probatio a remplacé voluptuous en 2026.9, par exemple).
+3. Si la documentation actuelle contredit une règle, corriger la règle d'abord, avec la compétence `veille-home-assistant`, puis écrire le code.
+4. Si le travail touche une question de `docs/architecture/questions-ouvertes.md`, ne pas la trancher en passant : la poser au mainteneur, noter sa décision ici, retirer la question de la page.
+5. Une API que la documentation officielle ne décrit pas (voir « Non documenté » plus bas) reste dans un seul module, avec un repli et un test.
+
+## Architecture
+
+### Le produit, décidé
+
+Détail et statuts dans `docs/produit/decisions.md`.
+
+- Une grille fixe de 4 colonnes sur 3 rangées de carreaux carrés. Sur un écran de 480 × 480 px, les maquettes donnent des carreaux de 104 px et une gouttière de 10 px.
+- Trois tailles de carreau : petit (1 × 1, un appui), moyen (2 × 1, un appui et un état), grand (2 × 2, une jauge verticale).
+- Un appui agit, un appui long ouvre un sous-écran plein écran. Aucun curseur horizontal.
+- Le sens sûr part au premier appui (verrouiller, fermer, arrêter). Le sens risqué (déverrouiller, ouvrir un garage, déclencher une sirène) ouvre le sous-écran, où il faut pousser la jauge jusqu'en haut.
+- Une page par pièce et une page « Maison ».
+- Deux thèmes, Citron (par défaut) et Lin, chacun en clair et en sombre. Les thèmes sont des modules de code livrés avec l'intégration, pas des réglages de l'utilisateur. Un thème change les couleurs et la typographie, mais aussi le dessin de la jauge et du signe d'état : des variables de couleur ne suffisent pas.
+- Le navigateur embarqué d'un panneau est parfois lent : pas de flou en direct, animations sobres.
+- 36 domaines en première version, dont 33 avec un carreau, répartis en 14 gabarits.
+
+### Le cadre technique
+
+Trois statuts. **Sourcé** : une règle de Home Assistant l'impose. **Par défaut** : un choix raisonnable, appuyé sur les sources, que la première spécification confirme ou change. **Ouvert** : voir les questions ouvertes.
+
+| Sujet | Position | Statut |
+| --- | --- | --- |
+| Emplacement | Tout dans `custom_components/zellige/`, paquet construit compris. Le domaine `zellige` est définitif. | Sourcé (A-01, C-02) |
+| Configuration | Un flux de configuration. Rien dans `configuration.yaml`. | Sourcé (A-09) |
+| Entrées | Une seule entrée de configuration (`single_config_entry`). | Par défaut (A-05) |
+| Entités propres | Aucune : Zellige affiche et pilote les entités des autres intégrations. | Par défaut |
+| Écrans | Stockés dans un `Store` versionné, clé `zellige.<sujet>`, validé à l'écriture et à la lecture. | Par défaut (A-17 à A-20) |
+| Dialogue backend et frontend | Des commandes WebSocket `zellige/<zone>/<verbe>`, appelées par `hass.callWS`. | Sourcé (A-21, A-22, B-16) |
+| Piloter une entité | Le frontend appelle `hass.callService`. Le backend n'agit pas à la place de l'utilisateur. | Par défaut (A-25, B-15) |
+| Droits | Chaque commande dit si elle est réservée aux administrateurs. Les écritures le sont. | Sourcé (A-23) |
+| Fichiers de l'interface | Servis par l'intégration sous `/api/zellige/static`, avec une empreinte du contenu dans l'adresse. Jamais dans `www/`. | Sourcé (A-26) et pratique de Spook (A-27, A-28) |
+| Élément du panneau | Un élément personnalisé écrit en vraies classes JavaScript, en TypeScript. | Sourcé (B-01, B-03) |
+| Composants de Home Assistant | Zellige ne construit ni sur les composants `ha-*` ni sur les variables `--ha-*` et `--mdc-*`. | Par défaut (B-22, B-23) |
+| Domaines | Une seule table domaine vers gabarit dans le code, tenue égale à `docs/produit/domaines.md`. | Par défaut |
+| Textes | `translations/en.json` et `translations/fr.json`, écrits à la main. Pas de `strings.json`. | Sourcé (A-35, C-20) |
+| Python | Python 3.14, Ruff. | Sourcé (A-40, C-26, C-28) |
+| Validation | hassfest et l'action HACS en intégration continue, sans contrôle ignoré. | Sourcé (C-16 à C-18) |
+| Mur sans barre latérale, module ou iframe, bibliothèque d'interface, cible de compilation, livraison du paquet, version minimale, compte de la tablette | Pas tranché. | Ouvert (questions 1 à 7) |
+
+### L'arborescence visée
+
+À préciser par la première spécification. Elle montre où va chaque chose, pas des noms définitifs.
+
+```text
+custom_components/zellige/
+  __init__.py          mise en place, déchargement, suppression
+  manifest.json
+  config_flow.py
+  const.py             DOMAIN et les constantes partagées
+  storage.py           le Store des écrans : schéma, version, migrations
+  websocket/           une commande par fichier, zellige/<zone>/<verbe>
+  panel.py             enregistrement et retrait du panneau
+  static_files.py      service du paquet construit
+  diagnostics.py
+  translations/        en.json, fr.json
+  brand/               icône et logo
+  static/              le paquet construit
+frontend/              sources TypeScript de l'interface
+  grille, carreaux par gabarit, thèmes (citron, lin), table des domaines,
+  gestes, types de hass, un fichier par commande WebSocket
+tests/                 un fichier de test par module
+specs/                 une spécification Spec Kit par fonction
+```
+
+### Le chemin d'une action
+
+1. Home Assistant pose l'objet `hass` sur l'élément du panneau à chaque changement d'état.
+2. Chaque carreau lit `hass.states[entity_id]` et ne se redessine que si son objet d'état a changé (B-12, B-13).
+3. Un appui appelle `hass.callService`. Home Assistant applique les droits de l'utilisateur connecté.
+4. La disposition des écrans vient du backend par `zellige/…`, qui la lit dans le `Store`. Seul l'éditeur l'écrit.
+
+## Règles à ne pas enfreindre
+
+Les plus importantes des 118 règles. Le détail et les sources sont dans `docs/home-assistant/`.
+
+### Backend
+
+- Aucune entrée-sortie bloquante dans la boucle d'événements : lecture de fichier, test d'existence et calcul d'empreinte passent par `hass.async_add_executor_job` (A-31).
+- L'état vivant va dans `entry.runtime_data`, typé. Pas dans `hass.data[DOMAIN]` (A-12).
+- Ne jamais modifier `entry.data` ni `entry.options` directement : `async_update_entry` (A-10).
+- `async_unload_entry` retire le panneau et tout ce qui a été inscrit. `async_remove_entry` efface les fichiers de `.storage` (A-13, A-14).
+- Une commande WebSocket et un chemin statique s'enregistrent une seule fois par processus et ne se retirent pas : une commande appelée pendant que l'intégration est déchargée répond par l'erreur `not_loaded` (A-21, A-27, B-18).
+- Fichiers statiques : uniquement `hass.http.async_register_static_paths` (A-26).
+- Erreurs montrées à l'utilisateur : traduites, avec `translation_domain` et `translation_key`, sans le texte de l'exception d'origine (A-35).
+- Schémas écrits avec Probatio, en vérifiant son API dans sa documentation (A-39).
+- Aucune dépendance Python que le cœur de Home Assistant fournit déjà. Le but est de n'en avoir aucune (A-06, C-08).
+
+### Frontend
+
+- `hass` se reçoit par la propriété de l'élément. Il ne se lit jamais dans le document (B-14).
+- Rien ne se charge depuis Internet : polices et icônes sont dans le paquet. Une installation peut être hors ligne (B-33).
+- Le poids du paquet a un budget, vérifié en intégration continue (B-33).
+- Tout abonnement se libère quand l'élément quitte la page (B-19).
+- Les valeurs d'état s'affichent avec les fonctions de mise en forme de `hass`, pas avec un formatage maison (B-31).
+- Les animations se coupent sous `prefers-reduced-motion` (B-35).
+- L'élément se définit une seule fois, protégé par `customElements.get` (B-11).
+
+### Dépôt
+
+- Le dépôt reste public : HACS ne fonctionne pas autrement (C-01).
+- Une version se publie par une vraie release GitHub, dont le tag est égal à la `version` du manifeste (C-11).
+- Les workflows déclarent leurs permissions au plus juste et épinglent chaque action sur un commit (C-24, C-25).
+- La version minimale de Home Assistant est la même partout : `hacs.json`, dépendances de développement, README (C-04).
+
+### Noms définitifs
+
+Une fois publiés, ces noms ne changent plus, parce qu'une tablette au mur ou une configuration enregistrée les appelle par leur nom : le domaine, les commandes WebSocket, les noms d'éléments personnalisés, les clés de stockage, l'adresse du panneau, les identifiants de thème et de gabarit (A-01, A-22, B-11). Un changement de forme des données stockées passe par une migration versionnée.
+
+### Non documenté
+
+Ces points ne figurent dans aucune page officielle et viennent du code de Spook. Chacun reste dans un seul module, avec un repli :
+
+- `panel_custom.async_register_panel`, `frontend.async_remove_panel` et leurs options (`embed_iframe`, `require_admin`, `config_panel_domain`) ;
+- la section de traduction `config_panel` et `hass.loadBackendTranslation` ;
+- `hass.themes.darkMode` ;
+- `window.parent.customPanel`, pour naviguer dans Home Assistant depuis un iframe.
+
+## Conventions
+
+- **Langues.** La documentation et les spécifications sont en français. Le code, les identifiants, les commentaires, les messages de commit et les titres de pull request sont en anglais. `translations/en.json` est la source des textes de l'interface ; `fr.json` est tenu à la main à côté.
+- **Home Assistant** s'écrit en entier dans tout texte, jamais en abrégé.
+- **Dépôt public.** Rien de personnel : aucune adresse, aucun nom réel, aucun détail d'une installation réelle. Les exemples et les jeux de test utilisent des prénoms et des pièces inventés.
+- **Dépendances.** Toute nouvelle dépendance, npm ou Python, se demande d'abord au mainteneur.
+- **Git.** Une branche par changement, une pull request vers `main`. Une fois la pull request ouverte, on ajoute des commits, on ne réécrit pas ceux qui sont poussés.
+- **Commentaires.** Courts, pour dire pourquoi. Pas de commentaire qui répète le code, pas de séparateurs de sections (A-41).
+
+## Commandes
+
+Il n'y a encore ni build ni tests : ne pas en inventer. La première spécification installe l'outillage et complète cette section.
+
+- `python3 script/watch_home_assistant.py` : ce qui a changé dans les sources de Home Assistant depuis la dernière lecture.
+- `/speckit-specify`, `/speckit-clarify`, `/speckit-plan`, `/speckit-tasks`, `/speckit-analyze`, `/speckit-implement` : le parcours Spec Kit d'une fonction.
+
+## Spec Kit
+
+Chaque fonction passe par une spécification, un plan puis des tâches, dans `specs/`. La constitution fixe ce qu'aucun plan ne peut enfreindre.
+
+Le produit prévoit quatre fonctions : l'affichage mural, l'éditeur, le système de thèmes, les suggestions. L'ordre ci-dessous et le socle qui les précède sont une proposition :
+
+1. le socle : squelette de l'intégration, flux de configuration, panneau vide, outillage, intégration continue (hassfest, action HACS, Ruff, tests) ;
+2. l'affichage mural ;
+3. le système de thèmes ;
+4. l'éditeur ;
+5. les suggestions à la création d'un écran.
+
+Les questions ouvertes 1 à 7 se tranchent avant le plan du socle.
+
+## Home Assistant en amont
+
+Home Assistant n'accepte pas les contributions autonomes dans ses dépôts (C-32, C-33). Un agent n'y ouvre ni ticket ni pull request et n'y poste aucun commentaire, pas plus que dans ceux de HACS. S'il faut signaler un problème en amont, l'agent prépare le texte et le mainteneur l'envoie lui-même.
+
+## Tenir ce fichier à jour
+
+Ce fichier se charge à chaque session : il reste court. Une règle détaillée va dans `docs/home-assistant/`, une décision de produit dans `docs/produit/`. Quand une question ouverte est tranchée, la table du cadre technique change dans le même commit.
