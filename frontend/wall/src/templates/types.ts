@@ -24,6 +24,8 @@ export interface Gauge {
   label: string;
   /** From 0 to 1. */
   value: number;
+  /** How far one press of − or + moves it. */
+  step: number;
   figure: (value: number) => Figure;
   set: (value: number) => Command;
 }
@@ -42,6 +44,41 @@ export interface View {
 }
 
 export type Template = (context: Context) => View;
+
+export interface Choice {
+  label: string;
+  selected: boolean;
+  command: Command;
+  /** A choice drawn as a dot of this colour. */
+  swatch?: string;
+}
+
+export interface Group {
+  title: string;
+  /** Dots side by side, or a list of words that scrolls. */
+  style: 'swatches' | 'list';
+  /** Dots with their name written under them. */
+  named?: boolean;
+  choices: Choice[];
+}
+
+export interface Reading {
+  title: string;
+  value: string;
+  note?: string;
+}
+
+/** What a full screen offers beside the gauge and the switch of its tile. */
+export interface Controls {
+  groups: Group[];
+  reading?: Reading;
+}
+
+/** Only what the device declares (FR-013). */
+export type Sheet = (context: Context) => Controls;
+
+export const number = (value: unknown, otherwise: number) =>
+  typeof value === 'number' ? value : otherwise;
 
 export const stateWord = (hass: Hass, state: HassState) =>
   hass.formatEntityState?.(state) ?? state.state;

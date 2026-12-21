@@ -1,0 +1,72 @@
+// The full screen of the heating: the modes and presets the device declares,
+// and what its room measures. Its gauge and its switch are those of its tile.
+import type { Command } from '../commands';
+import { temperature } from '../templates/climate';
+import { type Group, number, type Reading, type Sheet } from '../templates/types';
+
+// ClimateEntityFeature of Home Assistant.
+const PRESET_MODE = 16;
+
+function setMode(entityId: string, mode: string): Command {
+  return {
+    entityId,
+    domain: 'climate',
+    service: 'set_hvac_mode',
+    data: { hvac_mode: mode },
+    expected: { state: mode },
+    done: (state) => state.state === mode,
+  };
+}
+
+function setPreset(entityId: string, preset: string): Command {
+  return {
+    entityId,
+    domain: 'climate',
+    service: 'set_preset_mode',
+    data: { preset_mode: preset },
+    expected: { attributes: { preset_mode: preset } },
+    done: (state) => state.attributes.preset_mode === preset,
+  };
+}
+
+export const climateSheet: Sheet = ({ hass, entityId, state, text }) => {
+  const groups: Group[] = [];
+  // Off is the switch at the top; a single other mode is no choice.
+  const modes = ((state.attributes.hvac_modes ?? []) as string[]).filter((mode) => mode !== 'off');
+  if (modes.length > 1) {
+    groups.push({
+      title: text('wall_mode'),
+      style: 'list',
+      choices: modes.map((mode) => ({
+        label: hass.formatEntityState?.(state, mode) ?? mode,
+        selected: state.state === mode,
+        command: setMode(entityId, mode),
+      })),
+    });
+  }
+  const presets = (state.attributes.preset_modes ?? []) as string[];
+  if (number(state.attributes.supported_features, 0) & PRESET_MODE && presets.length) {
+    groups.push({
+      title: text(groups.length ? 'wall_preset' : 'wall_mode'),
+      style: 'list',
+      choices: presets.map((preset) => ({
+        label: hass.formatEntityAttributeValue?.(state, 'preset_mode', preset) ?? preset,
+        selected: state.attributes.preset_mode === preset,
+        command: setPreset(entityId, preset),
+      })),
+    });
+  }
+
+  const current = state.attributes.current_temperature;
+  if (typeof current !== 'number') return { groups };
+  const reading: Reading = {
+    title: text('wall_in_room'),
+    value: temperature(hass, state, current).value,
+  };
+  const humidity = state.attributes.current_humidity;
+  if (typeof humidity === 'number') {
+    const written = hass.formatEntityAttributeValue?.(state, 'current_humidity') ?? `${humidity} %`;
+    reading.note = `${text('wall_humidity')} ${written}`;
+  }
+  return { groups, reading };
+};

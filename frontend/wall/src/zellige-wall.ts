@@ -13,6 +13,8 @@ import { ROOMS_SUBSCRIBE } from '@zellige/shared/websocket/rooms-subscribe';
 
 import { Commands } from './commands';
 import { clockText, header, lightsPhrase } from './header';
+import type { Frame } from './sheets/sheet';
+import './sheets/sheet';
 import { wallStyles } from './styles';
 import './tile';
 
@@ -20,6 +22,10 @@ import './tile';
 const CHOSEN_SCREEN = 'zellige.wall.screen';
 
 const PAGE = 480;
+
+/** One tile of one screen: the same place, size and device. */
+const keyOf = (screen: Screen, tile: Tile) =>
+  `${screen.id} ${tile.col} ${tile.row} ${tile.size} ${tile.entity_id}`;
 
 function chosenScreen(): string | null {
   try {
@@ -41,6 +47,7 @@ export class ZelligeWall extends LitElement {
     localize: { state: true },
     now: { state: true },
     scale: { state: true },
+    open: { state: true },
   };
 
   static override styles = wallStyles;
@@ -62,6 +69,9 @@ export class ZelligeWall extends LitElement {
   declare private now: Date;
 
   declare private scale: number;
+
+  /** The tile whose full screen is shown, and where it stands. */
+  declare private open: { key: string; from: Frame } | undefined;
 
   private language: string | undefined;
 
@@ -114,6 +124,8 @@ export class ZelligeWall extends LitElement {
       this.follow();
       void this.loadTexts();
     }
+    // A full screen whose tile has left the screen closes.
+    if (changed.has('layout') && this.open && !this.openTile()) this.open = undefined;
   }
 
   protected override updated() {
@@ -139,13 +151,14 @@ export class ZelligeWall extends LitElement {
       <div class="grid">
         ${repeat(
           screen.pages[0]!.tiles,
-          (tile) => `${screen.id} ${tile.col} ${tile.row} ${tile.size} ${tile.entity_id}`,
-          (tile) => this.renderTile(tile),
+          (tile) => keyOf(screen, tile),
+          (tile) => this.renderTile(screen, tile),
         )}
-      </div>`;
+      </div>
+      ${this.renderSheet()}`;
   }
 
-  private renderTile(tile: Tile) {
+  private renderTile(screen: Screen, tile: Tile) {
     const columns = tile.size === 'small' ? 1 : 2;
     const rows = tile.size === 'large' ? 2 : 1;
     return html`<zellige-tile
@@ -155,8 +168,48 @@ export class ZelligeWall extends LitElement {
       .commands=${this.commands}
       .pending=${this.commands.pending(tile.entity_id ?? '')}
       .localize=${this.localize}
-      .label=${this.layout?.screens.find((screen) => screen.id === tile.screen_id)?.name}
+      .label=${this.layout?.screens.find((other) => other.id === tile.screen_id)?.name}
+      @zellige-open=${(event: Event) =>
+        this.openSheet(keyOf(screen, tile), event.currentTarget as HTMLElement, tile)}
     ></zellige-tile>`;
+  }
+
+  private renderSheet() {
+    const tile = this.openTile();
+    if (!tile) return nothing;
+    return html`<zellige-sheet
+      .hass=${this.hass}
+      .tile=${tile}
+      .from=${this.open!.from}
+      .commands=${this.commands}
+      .pending=${this.commands.pending(tile.entity_id ?? '')}
+      .localize=${this.localize}
+      @zellige-closed=${() => (this.open = undefined)}
+    ></zellige-sheet>`;
+  }
+
+  private openTile(): Tile | undefined {
+    const screen = this.screen();
+    const key = this.open?.key;
+    if (!screen || !key) return undefined;
+    return screen.pages[0]!.tiles.find((tile) => keyOf(screen, tile) === key);
+  }
+
+  private openSheet(key: string, element: HTMLElement, tile: Tile) {
+    if (this.open) return;
+    const page = this.renderRoot.querySelector<HTMLElement>('.stage')!.getBoundingClientRect();
+    const box = element.getBoundingClientRect();
+    // In the measures of the page, which is scaled to its room.
+    this.open = {
+      key,
+      from: {
+        x: (box.left - page.left) / this.scale,
+        y: (box.top - page.top) / this.scale,
+        width: box.width / this.scale,
+        height: box.height / this.scale,
+        radius: tile.size === 'large' ? 24 : 20,
+      },
+    };
   }
 
   private screen(): Screen | undefined {
