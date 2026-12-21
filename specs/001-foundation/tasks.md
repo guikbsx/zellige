@@ -84,12 +84,12 @@ Avant d'écrire une ligne qui touche une API de Home Assistant, ouvrir la règle
 ### Tests for User Story 2
 
 - [X] T028 [P] [US2] Écrire `tests/test_repository.py` : version minimale identique partout (`data-model.md`, « Versions.version minimale »), clés `en.json` et `fr.json` égales (SC-003), contenu de `hacs.json`, huit images de marque aux bonnes tailles, lues dans l'en-tête PNG (`data-model.md`, « Images de marque.taille »)
-- [X] T029 [P] [US2] Écrire `frontend/scripts/check-size.mjs` et son test `frontend/scripts/check-size.test.mjs` : le budget de [contracts/checks.md](./contracts/checks.md), un message qui donne le poids, la limite et les fichiers les plus lourds (FR-025)
+- [X] T029 [P] [US2] Écrire `frontend/scripts/check-size.mjs` et son test `frontend/scripts/check-size.test.mjs` : le budget de [contracts/checks.md](./contracts/checks.md) (`data-model.md`, « Paquet de l'interface.poids »), un message qui donne le poids, la limite et les fichiers les plus lourds (FR-025)
 
 ### Implementation for User Story 2
 
-- [X] T030 [P] [US2] Écrire `hacs.json` : nom, version minimale, `zip_release` et `filename` (C-03, C-04, C-21)
-- [X] T031 [P] [US2] Dessiner les huit images provisoires dans `custom_components/zellige/brand/` : un carreau simple aux couleurs de Citron (R12, C-12, C-13). Le programme qui les produit n'ajoute aucune dépendance et n'entre pas dans le dépôt
+- [X] T030 [P] [US2] Écrire `hacs.json` : nom, version minimale (`data-model.md`, « Versions.version minimale »), `zip_release` et `filename` (C-03, C-04, C-21)
+- [X] T031 [P] [US2] Dessiner les huit images provisoires dans `custom_components/zellige/brand/` : un carreau simple aux couleurs de Citron (`data-model.md`, « Images de marque.taille » ; R12, C-12, C-13). Le programme qui les produit n'ajoute aucune dépendance et n'entre pas dans le dépôt
 - [X] T032 [P] [US2] Compléter `README.md` : usage, version minimale, comment contribuer, étapes d'installation entre les marqueurs de la Marketplace (C-36). Il dit toujours que rien n'est encore installable
 - [X] T033 [P] [US2] Ajouter la relecture du fichier construit (syntaxe ES2019, aucun `globalThis`) dans `frontend/eslint.config.js` et `frontend/package.json` (B-34)
 - [X] T034 [US2] Écrire `script/check` : un argument par contrôle, tous sans argument, les deux seuils de couverture, et un verdict qui ne se dit pas vert si Docker manque ([contracts/checks.md](./contracts/checks.md), FR-024, FR-029, SC-006)
@@ -98,8 +98,8 @@ Avant d'écrire une ligne qui touche une API de Home Assistant, ouvrir la règle
 - [X] T037 [P] [US2] Écrire `.github/dependabot.yml` selon [contracts/checks.md](./contracts/checks.md), « Dependabot »
 - [X] T038 [US2] (mainteneur) Ajouter des mots-clés au dépôt GitHub, avant la première exécution de `.github/workflows/validate.yml` : sans eux, `hacs` échoue (C-09)
 - [X] T039 [US2] Pousser la branche, ouvrir la pull request et amener au vert les six contrôles de `.github/workflows/ci.yml` et `.github/workflows/validate.yml`, en moins de 10 minutes (SC-005)
-- [ ] T040 [US2] (mainteneur) Protéger `main` et y rendre obligatoires les six contrôles nommés dans `specs/001-foundation/contracts/checks.md` (FR-026)
-- [ ] T041 [US2] Sur des branches jetables, casser une chose à la fois selon `specs/001-foundation/quickstart.md`, « Les contrôles attrapent bien les défauts ». Vérifier le message et le refus de fusion, puis fermer ces pull requests et supprimer leurs branches
+- [X] T040 [US2] (mainteneur) Protéger `main` et y rendre obligatoires les six contrôles nommés dans `specs/001-foundation/contracts/checks.md` (FR-026)
+- [X] T041 [US2] Sur des branches jetables, casser une chose à la fois selon `specs/001-foundation/quickstart.md`, « Les contrôles attrapent bien les défauts ». Vérifier le message et le refus de fusion, puis fermer ces pull requests et supprimer leurs branches
 
 **Checkpoint**: plus rien n'entre dans `main` sans les six contrôles.
 
@@ -109,7 +109,7 @@ Avant d'écrire une ligne qui touche une API de Home Assistant, ouvrir la règle
 
 **Goal**: l'onglet suit l'état de l'entrée, et une suppression ne laisse rien.
 
-**Independent Test**: [quickstart.md](./quickstart.md), parcours 2.
+**Independent Test**: [quickstart.md](./quickstart.md), « Retirer et recharger ».
 
 ### Tests for User Story 3
 
@@ -118,7 +118,7 @@ Avant d'écrire une ligne qui touche une API de Home Assistant, ouvrir la règle
 ### Implementation for User Story 3
 
 - [X] T043 [US3] Compléter `custom_components/zellige/__init__.py` : retrait de l'onglet inscrit avec `entry.async_on_unload`, `async_unload_entry` sans valeur de retour (A-13, A-46). L'onglet suit `data-model.md`, « Entrée de configuration.États »
-- [ ] T044 [US3] Suivre le parcours 2 de `specs/001-foundation/quickstart.md`, avec le panneau resté ouvert dans une seconde fenêtre pendant le déchargement (FR-017)
+- [X] T044 [US3] Suivre « Retirer et recharger » de `specs/001-foundation/quickstart.md`, avec le panneau resté ouvert dans une seconde fenêtre pendant le déchargement (FR-017)
 
 **Checkpoint**: ajouter, recharger, supprimer et rajouter marchent sans redémarrage.
 
@@ -132,14 +132,14 @@ Avant d'écrire une ligne qui touche une API de Home Assistant, ouvrir la règle
 
 ### Tests for User Story 4
 
-- [ ] T045 [US4] Compléter `tests/test_init.py` : en version `0.0.0`, une interface réécrite change l'adresse de l'onglet ; pendant qu'elle est absente, l'onglet reste ; dans une version publiée, aucune surveillance ; tout s'arrête au déchargement (FR-031, R3)
+- [X] T045 [US4] Compléter `tests/test_init.py` : en version `0.0.0`, une interface réécrite change l'adresse de l'onglet ; pendant qu'elle est absente, l'onglet reste ; dans une version publiée, aucune surveillance ; tout s'arrête au déchargement (FR-031, R3)
 
 ### Implementation for User Story 4
 
-- [ ] T046 [US4] Ajouter la surveillance de l'empreinte dans `custom_components/zellige/static_files.py` et la brancher dans `custom_components/zellige/__init__.py`
-- [ ] T047 [P] [US4] Écrire `.pre-commit-config.yaml` : les contrôles rapides, lancés par `prek` (C-27)
-- [ ] T048 [P] [US4] Mettre à jour `AGENTS.md` : « Commandes » avec une commande par tâche (FR-028), « Où est quoi », l'arborescence, et la phrase qui dit que le dépôt n'a pas de code
-- [ ] T049 [US4] Sur une copie neuve, lancer chaque commande documentée dans `AGENTS.md`, chronométrer jusqu'au panneau (SC-008), suivre le parcours 4 de `specs/001-foundation/quickstart.md` et vérifier que git ne voit aucune donnée de Home Assistant
+- [X] T046 [US4] Ajouter la surveillance de l'empreinte dans `custom_components/zellige/static_files.py` et la brancher dans `custom_components/zellige/__init__.py`
+- [X] T047 [P] [US4] Écrire `.pre-commit-config.yaml` : les contrôles rapides, lancés par `prek` (C-27)
+- [X] T048 [P] [US4] Mettre à jour `AGENTS.md` : « Commandes » avec une commande par tâche (FR-028), « Où est quoi », l'arborescence, et la phrase qui dit que le dépôt n'a pas de code
+- [X] T049 [US4] Sur une copie neuve, lancer chaque commande documentée dans `AGENTS.md`, chronométrer jusqu'au panneau (SC-008), suivre le parcours 4 de `specs/001-foundation/quickstart.md` et vérifier que git ne voit aucune donnée de Home Assistant
 
 **Checkpoint**: une personne ou un agent qui découvre le dépôt peut travailler sans rien deviner.
 
@@ -153,16 +153,16 @@ Avant d'écrire une ligne qui touche une API de Home Assistant, ouvrir la règle
 
 ### Tests for User Story 5
 
-- [ ] T050 [P] [US5] Tester `tests/test_diagnostics.py` : exactement le contenu de [contracts/panel.md](./contracts/panel.md), « Diagnostic », par l'interface de Home Assistant (FR-018)
-- [ ] T051 [P] [US5] Tester `frontend/panel/test/browser.test.ts` : Chrome, Safari, Firefox, WebView Android, et la chaîne brute si rien n'est reconnu
-- [ ] T052 [P] [US5] Compléter `frontend/panel/test/zellige-panel.test.ts` : les trois lignes, les mesures qui suivent un changement de taille, un tiret pour une valeur absente (FR-008)
+- [X] T050 [P] [US5] Tester `tests/test_diagnostics.py` : exactement le contenu de [contracts/panel.md](./contracts/panel.md), « Diagnostic », par l'interface de Home Assistant (FR-018)
+- [X] T051 [P] [US5] Tester `frontend/panel/test/browser.test.ts` : Chrome, Safari, Firefox, WebView Android, et la chaîne brute si rien n'est reconnu
+- [X] T052 [P] [US5] Compléter `frontend/panel/test/zellige-panel.test.ts` : les trois lignes, les mesures qui suivent un changement de taille, un tiret pour une valeur absente (FR-008)
 
 ### Implementation for User Story 5
 
-- [ ] T053 [P] [US5] Écrire `custom_components/zellige/diagnostics.py` : la version et l'empreinte, rien d'autre (A-37)
-- [ ] T054 [P] [US5] Écrire `frontend/panel/src/browser.ts` : nom et version tirés de `navigator.userAgent`
-- [ ] T055 [US5] Compléter `frontend/panel/src/zellige-panel.ts` : la version lue dans `panel.config`, le navigateur, la taille par `ResizeObserver`, libéré quand l'élément quitte la page (B-19). Ajouter les textes dans `custom_components/zellige/translations/en.json` et `custom_components/zellige/translations/fr.json`
-- [ ] T056 [US5] Suivre le parcours 5 de `specs/001-foundation/quickstart.md`, puis changer la version du manifeste, redémarrer et vérifier qu'un simple rechargement montre la nouvelle (FR-012, SC-009)
+- [X] T053 [P] [US5] Écrire `custom_components/zellige/diagnostics.py` : la version et l'empreinte, rien d'autre (A-37)
+- [X] T054 [P] [US5] Écrire `frontend/panel/src/browser.ts` : nom et version tirés de `navigator.userAgent`
+- [X] T055 [US5] Compléter `frontend/panel/src/zellige-panel.ts` : la version lue dans `panel.config`, le navigateur, la taille par `ResizeObserver`, libéré quand l'élément quitte la page (B-19). Ajouter les textes dans `custom_components/zellige/translations/en.json` et `custom_components/zellige/translations/fr.json`
+- [X] T056 [US5] Suivre le parcours 5 de `specs/001-foundation/quickstart.md`, puis changer la version du manifeste, redémarrer et vérifier qu'un simple rechargement montre la nouvelle (FR-012, SC-009)
 
 **Checkpoint**: le panneau est prêt pour l'essai sur un vrai panneau mural.
 
@@ -170,8 +170,8 @@ Avant d'écrire une ligne qui touche une API de Home Assistant, ouvrir la règle
 
 ## Phase 8: Polish & Cross-Cutting Concerns
 
-- [ ] T057 Relire `specs/001-foundation/contracts/names.md` face au code : mêmes noms, aucun nom définitif en plus (FR-021)
-- [ ] T058 Dérouler `specs/001-foundation/quickstart.md` en entier, une dernière fois, et noter dans la pull request ce qui a été vu et ce qui ne l'a pas été
+- [X] T057 Relire `specs/001-foundation/contracts/names.md` face au code : mêmes noms, aucun nom définitif en plus (FR-021)
+- [X] T058 Dérouler `specs/001-foundation/quickstart.md` en entier, une dernière fois, et noter dans la pull request ce qui a été vu et ce qui ne l'a pas été
 - [ ] T059 (mainteneur) Essai sur un vrai panneau mural, dès qu'il y en a un : `specs/001-foundation/quickstart.md`, « L'essai sur un vrai panneau mural ». Il ne bloque pas la fin du socle, mais trois décisions d'`AGENTS.md` l'attendent
 
 ---

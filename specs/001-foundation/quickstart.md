@@ -58,7 +58,7 @@ Arrêter Home Assistant, vider `custom_components/zellige/static/`, redémarrer.
 
 ### 4. Reconstruire (parcours 4)
 
-Changer un mot du panneau, lancer `script/build`, recharger la page. **Attendu** : le changement est visible sans vider le cache.
+Changer quelque chose dans le code du panneau, sous `frontend/`, lancer `script/build`, recharger la page. **Attendu** : le changement est visible sans vider le cache. Un texte de `translations/` fait exception : Home Assistant garde les textes en mémoire, il faut le redémarrer.
 
 ### 5. Savoir ce qui tourne (parcours 5)
 
