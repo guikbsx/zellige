@@ -6,7 +6,7 @@ Chaque question donne les options, ce que disent les sources (numéros de règle
 
 ## À trancher avant le plan du socle
 
-Plus rien. Les questions 1 à 7 ont été tranchées le 2026-12-21 et sont notées dans la table du cadre technique d'[AGENTS.md](../../AGENTS.md) : la question 1 (« Affichage mural »), la question 2 (« Module ou iframe »), la question 3 (« Bibliothèque de l'interface »), la question 4 (« Navigateurs visés »), la question 5 (« Livraison du paquet construit »), la question 6 (« Version minimale de Home Assistant ») et la question 7 (« Comptes et adresses »). Les questions qui restent gardent leur numéro.
+Plus rien. Les questions 1 à 7 ont été tranchées le 2026-12-21 et sont notées dans la table du cadre technique d'[AGENTS.md](../../AGENTS.md) : la question 1 (« Affichage mural »), la question 2 (« Module ou iframe »), la question 3 (« Bibliothèque de l'interface »), la question 4 (« Navigateurs visés »), la question 5 (« Livraison du paquet construit »), la question 6 (« Version minimale de Home Assistant ») et la question 7 (« Comptes et adresses »). La question 15 l'a été le même jour (« Outils Python », « Contrôles en intégration continue », « Version du manifeste » et « Robot de dépendances »), ainsi que la question 16 (« Catégorie de l'intégration ») et les images de marque de la question 17 (« Images de marque »). Les questions qui restent gardent leur numéro.
 
 Il reste un essai à faire sur un vrai panneau mural, dès qu'il y en a un : ouvrir un panneau vide sur un écran de 480 px de large, regarder ce qui s'affiche autour (barre latérale, marges) et relever la version du navigateur embarqué. Trois décisions en dépendent et pourront être revues d'après ce qu'il montre : « Affichage mural », « Module ou iframe » et « Navigateurs visés ». Au 2026-12-21, aucun panneau de test n'est disponible.
 
@@ -40,20 +40,7 @@ Côté produit, le mode (clair, sombre, auto) se choisit par écran mural : c'es
 
 Les sources déconseillent de construire sur les composants de l'interface (B-22, B-23). L'éditeur aimerait pourtant un sélecteur d'entité ou d'icône. Accepter le risque de casse à chaque version pour ces deux-là, ou les refaire.
 
-### 15. L'outillage, les tests et l'intégration continue
-
-- **Python.** `uv`, `pyproject.toml` et `prek`, comme Spook et comme le cœur (C-27), ou `pip` et des scripts, comme le gabarit. **Avis :** `uv` et `prek`.
-- **Harnais de tests.** `pytest-homeassistant` (Spook) ou `pytest-homeassistant-custom-component` (cité par le gabarit). Les sources ne les départagent pas.
-- **Contrôles dès le premier jour.** Le minimum sourcé : action HACS, hassfest, Ruff (C-16, C-18, C-26). Spook y ajoute les tests, le frontend, l'analyse des workflows, les labels de pull request et le brouillon de release.
-- **Version du manifeste.** `0.0.0` réécrite depuis le tag à la release, comme Spook, ou tenue à la main.
-- **Robot de dépendances.** Renovate ou Dependabot ; dans les deux cas, ne pas le laisser monter `homeassistant` (C-04).
-
-### 16. `integration_type` et `iot_class`
-
-`service` et `calculated` décrivent le mieux une interface sans appareils (A-03, A-04). Spook a pris `service` et `local_push`. La documentation n'a pas de catégorie faite pour ce cas.
-
 ### 17. Le reste
 
-- **Images de marque.** À produire tôt (icône et logo, clair et sombre, simple et double densité), sinon l'action HACS échoue (C-12, C-13, C-17).
 - **Fichiers de l'utilisateur.** Si Zellige stocke un jour des images, les ranger hors du dossier de l'intégration ou déclarer `persistent_directory` dans `hacs.json`.
 - **Politique sur l'IA.** Celle de Home Assistant ne s'impose pas à ce dépôt (C-32). La reprendre ou non est un choix du mainteneur.

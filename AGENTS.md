@@ -16,7 +16,7 @@ Le dépôt ne contient pas encore de code. Il contient ce qu'il faut savoir avan
 | `docs/home-assistant/sources.md` | D'où viennent les règles, à quel commit, et comment les tenir à jour. |
 | `docs/architecture/questions-ouvertes.md` | Ce qui n'est pas tranché, avec les options. |
 | `.specify/` et `.claude/skills/speckit-*` | Spec Kit : constitution, gabarits, commandes. |
-| `specs/001-foundation/` | La spécification du socle, première fonction. Son plan n'est pas encore écrit. |
+| `specs/001-foundation/` | La spécification du socle, première fonction, et son plan. Le code n'est pas encore écrit. |
 | `.claude/skills/veille-home-assistant/` | La veille : remettre les règles à jour. |
 | `script/watch_home_assistant.py` | Liste ce qui a changé dans les sources depuis la dernière lecture. |
 
@@ -73,6 +73,13 @@ Quatre statuts. **Sourcé** : une règle de Home Assistant l'impose. **Décidé*
 | Module ou iframe | L'affichage mural se charge dans un iframe (`embed_iframe`) : il n'a besoin de rien de Home Assistant autour de lui et reste à l'abri des changements de son interface. Les appels vers la fenêtre parente tiennent dans un seul module, avec un repli. Pour l'éditeur, le choix se fait dans sa spécification. | Décidé le 2026-12-21, sous réserve de l'essai sur un vrai panneau (B-04, B-05, B-24) |
 | Bibliothèque de l'interface | Lit pour l'affichage mural, pour le poids. Pour l'éditeur, le choix se fait dans sa spécification. Dans tous les cas, un seul espace de travail npm avec un paquet partagé : types de `hass`, commandes, thèmes, table des domaines. | Décidé le 2026-12-21 (B-01, B-05, B-33) |
 | Livraison du paquet construit | Le paquet construit n'est pas versionné dans git : il est livré dans l'archive de chaque release (`zip_release` et `filename` dans `hacs.json`), et l'intégration continue vérifie que l'archive le contient. Installer depuis la branche par défaut ne donne pas d'interface. | Décidé le 2026-12-21 (C-21 à C-23) |
+| Onglet du socle | Le socle ne crée que l'onglet de la barre latérale, réservé aux administrateurs. L'adresse de l'affichage mural arrive avec sa spécification. Le panneau vide se charge dans un iframe et s'écrit avec Lit, comme l'affichage mural. | Décidé le 2026-12-21 (A-23, B-04, B-06) |
+| Outils Python | `uv`, `pyproject.toml` et `prek`. Harnais de tests : `pytest-homeassistant`. | Décidé le 2026-12-21 (C-27, A-42) |
+| Contrôles en intégration continue | Dès le premier jour : hassfest, action HACS, Ruff, tests et couverture, interface (style, types, tests, construction), budget de poids, analyse des workflows. | Décidé le 2026-12-21 (C-16 à C-18, C-24, C-26, B-33) |
+| Version du manifeste | `0.0.0` dans le dépôt, réécrite depuis le tag au moment de la release. | Décidé le 2026-12-21 (C-06, C-11) |
+| Robot de dépendances | Dependabot, en propositions groupées chaque semaine. Il ne touche jamais à la version de `homeassistant`. | Décidé le 2026-12-21 (C-04) |
+| Catégorie de l'intégration | `integration_type: service` et `iot_class: calculated`. Pas de clé `categories` : aucun rayon ne correspond, et la validation HACS n'en fait qu'un avertissement. À revoir si un rayon adapté apparaît. | Décidé le 2026-12-21 (A-03, A-04, C-07) |
+| Images de marque | Une image provisoire d'abord, un carreau simple aux couleurs de Citron, pour que les contrôles passent. L'image définitive se dessine avec le mainteneur avant la première version publiée. | Décidé le 2026-12-21 (C-12, C-13) |
 
 ### L'arborescence visée
 
@@ -180,7 +187,7 @@ Le produit prévoit quatre fonctions : l'affichage mural, l'éditeur, le systèm
 4. l'éditeur ;
 5. les suggestions à la création d'un écran.
 
-Les questions ouvertes 1 à 7 sont tranchées depuis le 2026-12-21 : voir, dans le cadre technique, « Affichage mural », « Comptes et adresses », « Navigateurs visés », « Version minimale de Home Assistant », « Module ou iframe », « Bibliothèque de l'interface » et « Livraison du paquet construit ». Avant le plan du socle, il reste ce que sa spécification liste dans « Deferred Decisions ».
+Les questions ouvertes 1 à 7 sont tranchées depuis le 2026-12-21 : voir, dans le cadre technique, « Affichage mural », « Comptes et adresses », « Navigateurs visés », « Version minimale de Home Assistant », « Module ou iframe », « Bibliothèque de l'interface » et « Livraison du paquet construit ». Les questions 15 et 16 et les images de marque (question 17) le sont aussi : voir « Outils Python », « Contrôles en intégration continue », « Version du manifeste », « Robot de dépendances », « Catégorie de l'intégration » et « Images de marque ».
 
 ## Home Assistant en amont
 

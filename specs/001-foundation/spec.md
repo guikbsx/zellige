@@ -224,15 +224,15 @@ Les questions 2 à 7, à trancher avant le plan du socle, l'ont été par le mai
 - la version minimale de Home Assistant (ancienne question 6, FR-020) ;
 - les comptes et les adresses (ancienne question 7) : l'éditeur est réservé aux administrateurs, et l'affichage mural a sa propre adresse, ouverte à tous les comptes et absente de la barre latérale.
 
-Ces décisions portent sur l'affichage mural et sur l'éditeur. Elles laissent deux points que le plan du socle doit dire, et que le mainteneur confirme ou change en le relisant :
+Ces décisions portent sur l'affichage mural et sur l'éditeur. Elles laissaient deux points au plan du socle, que le mainteneur a tranchés le 2026-12-21 (« Onglet du socle » dans `AGENTS.md`) :
 
-- ce que le socle crée des deux adresses. Proposition : le socle ne crée que l'onglet de la barre latérale, réservé aux administrateurs, et l'adresse de l'affichage mural arrive avec la spécification de l'affichage mural ;
-- comment le socle charge et écrit son panneau vide. Proposition : comme l'affichage mural, dans un iframe et avec Lit, pour que l'essai sur un vrai panneau porte sur ce qui a été retenu.
+- le socle ne crée que l'onglet de la barre latérale, réservé aux administrateurs ; l'adresse de l'affichage mural arrive avec la spécification de l'affichage mural ;
+- le panneau vide se charge dans un iframe et s'écrit avec Lit, comme l'affichage mural, pour que l'essai sur un vrai panneau porte sur ce qui a été retenu.
 
-À trancher **dans le plan du socle**, parce que le socle est la fonction concernée :
+Les questions qui revenaient au plan du socle ont été tranchées le même jour :
 
-- question 15, l'outillage, le harnais de tests, les contrôles au-delà du minimum, la tenue de la version du manifeste et le robot de dépendances ;
-- question 16, la catégorie de l'intégration dans son manifeste ;
-- question 17, le dessin des images de marque.
+- question 15 : l'outillage, le harnais de tests, les contrôles, la version du manifeste et le robot de dépendances (« Outils Python », « Contrôles en intégration continue », « Version du manifeste », « Robot de dépendances ») ;
+- question 16 : la catégorie de l'intégration dans son manifeste (« Catégorie de l'intégration ») ;
+- question 17, pour les images de marque : une image provisoire d'abord, l'image définitive avant la première version publiée (« Images de marque »).
 
 Reste aussi l'essai sur un vrai panneau mural, attaché aux décisions « Affichage mural », « Module ou iframe » et « Navigateurs visés » d'`AGENTS.md`. Le parcours 5 en fournit l'outil.
