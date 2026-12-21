@@ -13,7 +13,21 @@
     "menu": "Open the sidebar",
     "version": "Version",
     "browser": "Browser",
-    "size": "Display area"
+    "size": "Display area",
+    "wall_no_screen": "No screen has been created yet.",
+    "wall_light_on": "light on",
+    "wall_lights_on": "lights on",
+    "wall_all_off": "Everything is off",
+    "wall_lights_off": "All lights off",
+    "wall_brightness": "Brightness",
+    "wall_target": "Setpoint",
+    "wall_turn_on": "Turn on",
+    "wall_turn_off": "Turn off",
+    "wall_sending": "Sending…",
+    "wall_no_reply": "No reply",
+    "wall_failed": "Failed",
+    "wall_unavailable": "Unreachable",
+    "wall_missing_device": "Unknown device"
   },
   "exceptions": {
     "frontend_missing": {

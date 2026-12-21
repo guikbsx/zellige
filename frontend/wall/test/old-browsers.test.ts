@@ -1,0 +1,26 @@
+// Chrome 67 ignores a style it does not know, without a word (research.md, R12).
+import './setup';
+import { describe, expect, it } from 'vitest';
+
+import { tileStyles, wallStyles } from '../src/styles';
+
+const UNKNOWN = [
+  /\binset\s*:/,
+  /\baspect-ratio\s*:/,
+  /\b(?:min|max|clamp)\(/,
+  /:(?:is|where|focus-visible)\b/,
+  /\blinear\(/,
+  /\b(?:row|column)-gap\s*:/,
+  /(?<!grid-)\bgap\s*:/,
+];
+
+describe.each([
+  ['the page', wallStyles],
+  ['the tiles', tileStyles],
+])('the styles of %s', (_name, styles) => {
+  it('use nothing Chrome 67 lacks', () => {
+    const written = styles.cssText.replace(/\/\*[\s\S]*?\*\//g, '');
+
+    expect(UNKNOWN.filter((pattern) => pattern.test(written))).toEqual([]);
+  });
+});

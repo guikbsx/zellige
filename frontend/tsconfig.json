@@ -17,6 +17,7 @@
   },
   "include": [
     "shared/src",
+    "shared/test",
     "panel/src",
     "panel/test",
     "panel/vite.config.ts",

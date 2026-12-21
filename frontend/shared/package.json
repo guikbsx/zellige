@@ -4,7 +4,15 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./domains": "./src/domains.ts",
     "./hass": "./src/hass.ts",
-    "./strings": "./src/strings.ts"
+    "./icons": "./src/icons.ts",
+    "./layout": "./src/layout.ts",
+    "./strings": "./src/strings.ts",
+    "./subscription": "./src/subscription.ts",
+    "./theme": "./src/theme/citron.ts",
+    "./websocket/layout-save": "./src/websocket/layout-save.ts",
+    "./websocket/layout-subscribe": "./src/websocket/layout-subscribe.ts",
+    "./websocket/rooms-subscribe": "./src/websocket/rooms-subscribe.ts"
   }
 }

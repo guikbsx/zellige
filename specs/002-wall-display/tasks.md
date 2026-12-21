@@ -19,9 +19,9 @@ Avant d'écrire une ligne qui touche une API de Home Assistant, ouvrir la règle
 **Purpose** : le second paquet de l'interface et ses contrôles.
 
 - [X] T001 Créer le paquet `frontend/wall` avec un élément encore vide (`package.json`, `vite.config.ts` : un seul fichier `wall/zellige-wall.js`, cible `chrome67`, `globalThis` remplacé) et l'ajouter à `frontend/package.json` (espaces de travail, script `build`), `frontend/tsconfig.json` et `frontend/eslint.config.js` (B-09, B-34)
-- [ ] T002 [P] Faire entrer les icônes au trait et leur correspondance dans `frontend/shared/icons/` (297 SVG et `mapping.json`), sans chemin ni donnée personnelle
+- [X] T002 [P] Faire entrer les icônes au trait et leur correspondance dans `frontend/shared/icons/` (297 SVG et `mapping.json`), sans chemin ni donnée personnelle
 - [X] T003 [P] Appliquer le budget de poids par surface dans `frontend/scripts/check-size.mjs` : `panel/` et `wall/` séparément, 200 ko au total et 100 ko de code, copies `.gz` et fichiers non compressés compris (research.md, R15 ; FR-038)
-- [ ] T004 [P] Refuser les API que Chrome 67 n'a pas : règles ESLint dans `frontend/eslint.config.js`, et `frontend/wall/test/setup.ts` qui les retire avant chaque test (research.md, R12 ; FR-039)
+- [X] T004 [P] Refuser les API que Chrome 67 n'a pas : règles ESLint dans `frontend/eslint.config.js`, et `frontend/wall/test/setup.ts` qui les retire avant chaque test (research.md, R12 ; FR-039)
 
 ---
 
@@ -49,15 +49,15 @@ Avant d'écrire une ligne qui touche une API de Home Assistant, ouvrir la règle
 
 ### Mur
 
-- [ ] T018 [P] Étendre `frontend/shared/src/hass.ts` aux champs de [contracts/wall.md](./contracts/wall.md), et décrire le document dans `frontend/shared/src/layout.ts`
-- [ ] T019 [P] Écrire les jumeaux des commandes dans `frontend/shared/src/websocket/layout-subscribe.ts`, `layout-save.ts` et `rooms-subscribe.ts` (B-16, B-17)
-- [ ] T020 Tester puis écrire les abonnements dans `frontend/shared/src/subscription.ts` : désabonnement au départ de la page, reprise après une coupure, nouvel essai sur `not_loaded` et `unknown_command` (B-18, B-19 ; research.md, R5)
-- [ ] T021 [P] Écrire le thème Citron dans `frontend/shared/src/theme/citron.ts` : jetons clairs et sombres tirés des maquettes, couleur par jetons, mode `light`, `dark` ou `auto` d'après `sun.sun` (FR-032)
-- [ ] T022 [P] Tester puis écrire `frontend/shared/src/icons.ts` : icône d'un domaine et d'une classe d'appareil d'après `frontend/shared/icons/mapping.json`, jamais de trou (research.md, R9)
-- [ ] T023 [P] Donner la table des domaines au mur dans `frontend/shared/src/domains.ts`, en important `custom_components/zellige/domains.json` (research.md, R7)
-- [ ] T024 Tester puis écrire les gestes dans `frontend/wall/src/gestures.ts` : appui, appui long, glissé vertical ou horizontal, doigt qui bouge, clavier (FR-006, FR-010 ; research.md, R13)
-- [ ] T025 [P] Écrire les ressorts dans `frontend/wall/src/motion.ts`, immobiles sous `prefers-reduced-motion` (FR-035 ; B-35)
-- [ ] T026 Tester puis écrire l'élément dans `frontend/wall/src/zellige-wall.ts` et `frontend/wall/test/zellige-wall.test.ts` : `hass` absent puis reçu, écrans et pièces abonnés, page 480 × 480 mise à l'échelle, grille 4 × 3, élément défini une seule fois, textes par `frontend/shared/src/strings.ts` avec les clés `wall_` de `custom_components/zellige/translations/` (FR-001, FR-002 ; B-11, B-14, B-30)
+- [X] T018 [P] Étendre `frontend/shared/src/hass.ts` aux champs de [contracts/wall.md](./contracts/wall.md), et décrire le document dans `frontend/shared/src/layout.ts`
+- [X] T019 [P] Écrire les jumeaux des commandes dans `frontend/shared/src/websocket/layout-subscribe.ts`, `layout-save.ts` et `rooms-subscribe.ts` (B-16, B-17)
+- [X] T020 Tester puis écrire les abonnements dans `frontend/shared/src/subscription.ts` : désabonnement au départ de la page, reprise après une coupure, nouvel essai sur `not_loaded` et `unknown_command` (B-18, B-19 ; research.md, R5)
+- [X] T021 [P] Écrire le thème Citron dans `frontend/shared/src/theme/citron.ts` : jetons clairs et sombres tirés des maquettes, couleur par jetons, mode `light`, `dark` ou `auto` d'après `sun.sun` (FR-032)
+- [X] T022 [P] Tester puis écrire `frontend/shared/src/icons.ts` : icône d'un domaine et d'une classe d'appareil d'après `frontend/shared/icons/mapping.json`, jamais de trou (research.md, R9)
+- [X] T023 [P] Donner la table des domaines au mur dans `frontend/shared/src/domains.ts`, en important `custom_components/zellige/domains.json` (research.md, R7)
+- [X] T024 Tester puis écrire les gestes dans `frontend/wall/src/gestures.ts` : appui, appui long, glissé vertical ou horizontal, doigt qui bouge, clavier (FR-006, FR-010 ; research.md, R13)
+- [X] T025 [P] Écrire les ressorts dans `frontend/wall/src/motion.ts`, immobiles sous `prefers-reduced-motion` (FR-035 ; B-35)
+- [X] T026 Tester puis écrire l'élément dans `frontend/wall/src/zellige-wall.ts` et `frontend/wall/test/zellige-wall.test.ts` : `hass` absent puis reçu, écrans et pièces abonnés, page 480 × 480 mise à l'échelle, grille 4 × 3, élément défini une seule fois, textes par `frontend/shared/src/strings.ts` avec les clés `wall_` de `custom_components/zellige/translations/` (FR-001, FR-002 ; B-11, B-14, B-30)
 
 **Checkpoint** : `script/develop` sert `/zellige_wall`, et un écran enregistré par la commande arrive à l'élément.
 
@@ -71,20 +71,20 @@ Avant d'écrire une ligne qui touche une API de Home Assistant, ouvrir la règle
 
 ### Tests
 
-- [ ] T027 [P] [US1] Tester les gabarits lumière, prise et chauffage dans `frontend/wall/test/templates.test.ts` : nom, mot d'état, chiffre, jauge, appui, rond (FR-005, FR-007, FR-014)
-- [ ] T028 [P] [US1] Tester le carreau dans `frontend/wall/test/tile.test.ts` : trois tailles, ne se redessine que si son entité change, doigt déplacé sans effet, jauge envoyée au relâcher seulement (FR-004, FR-008, FR-010 ; B-13)
-- [ ] T029 [P] [US1] Tester les commandes dans `frontend/wall/test/commands.test.ts` : état demandé affiché tout de suite, deux appuis rapprochés (la dernière volonté l'emporte), retour après 5 s
-- [ ] T030 [P] [US1] Tester l'en-tête dans `frontend/wall/test/header.test.ts` : nom, « n lumières allumées » ou « Tout est éteint », heure (FR-016)
-- [ ] T031 [P] [US1] Tester dans `frontend/wall/test/safety.test.ts` qu'aucun appui, pour aucun domaine ni aucun état, n'appelle une action risquée (SC-005 ; FR-011)
+- [X] T027 [P] [US1] Tester les gabarits lumière, prise et chauffage dans `frontend/wall/test/templates.test.ts` : nom, mot d'état, chiffre, jauge, appui, rond (FR-005, FR-007, FR-014)
+- [X] T028 [P] [US1] Tester le carreau dans `frontend/wall/test/tile.test.ts` : trois tailles, ne se redessine que si son entité change, doigt déplacé sans effet, jauge envoyée au relâcher seulement (FR-004, FR-008, FR-010 ; B-13)
+- [X] T029 [P] [US1] Tester les commandes dans `frontend/wall/test/commands.test.ts` : état demandé affiché tout de suite, deux appuis rapprochés (la dernière volonté l'emporte), retour après 5 s
+- [X] T030 [P] [US1] Tester l'en-tête dans `frontend/wall/test/header.test.ts` : nom, « n lumières allumées » ou « Tout est éteint », heure (FR-016)
+- [X] T031 [P] [US1] Tester dans `frontend/wall/test/safety.test.ts` qu'aucun appui, pour aucun domaine ni aucun état, n'appelle une action risquée (SC-005 ; FR-011)
 
 ### Implementation
 
-- [ ] T032 [US1] Écrire `frontend/wall/src/commands.ts` : `hass.callService` sans message de Home Assistant, attente par entité, retour après 5 s (B-15 ; research.md, R6)
-- [ ] T033 [US1] Écrire `frontend/wall/src/templates/types.ts`, `light.ts`, `switch.ts`, `climate.ts` et `fallback.ts` (les domaines pas encore faits montrent leur nom et leur état, et n'agissent pas ; tant que les sous-écrans n'existent pas, un geste qui doit en ouvrir un ne fait rien)
-- [ ] T034 [US1] Écrire `frontend/wall/src/tile.ts` et `frontend/wall/src/styles.ts` : petit, moyen, grand, rond d'icône d'au moins 44 px, jauge à poignée toujours visible, chiffre à la même distance du bas que le rond l'est du haut, nom coupé proprement, nom et état lisibles par un lecteur d'écran (FR-002, FR-003, FR-008, FR-009, FR-040)
-- [ ] T035 [US1] Écrire `frontend/wall/src/header.ts` : nom de l'écran, phrase d'état, horloge (R17 ; B-31, B-32)
-- [ ] T036 [US1] Assembler dans `frontend/wall/src/zellige-wall.ts` : le premier écran (ou celui que le panneau retient), sa première page, les places libres vides (FR-001)
-- [ ] T037 [US1] Écrire les écrans d'exemple `script/example_screens.json` et `script/examples` (qui lance `script/load_examples.py` : comptes d'essai, Zellige ajouté, pièces, `zellige/layout/save`), mots de passe dans `config/` hors git, avec `tests/test_examples.py` qui vérifie que les exemples sont acceptés (FR-030 ; research.md, R16)
+- [X] T032 [US1] Écrire `frontend/wall/src/commands.ts` : `hass.callService` sans message de Home Assistant, attente par entité, retour après 5 s (B-15 ; research.md, R6)
+- [X] T033 [US1] Écrire `frontend/wall/src/templates/types.ts`, `light.ts`, `switch.ts`, `climate.ts` et `fallback.ts` (les domaines pas encore faits montrent leur nom et leur état, et n'agissent pas ; tant que les sous-écrans n'existent pas, un geste qui doit en ouvrir un ne fait rien)
+- [X] T034 [US1] Écrire `frontend/wall/src/tile.ts` et `frontend/wall/src/styles.ts` : petit, moyen, grand, rond d'icône d'au moins 44 px, jauge à poignée toujours visible, chiffre à la même distance du bas que le rond l'est du haut, nom coupé proprement, nom et état lisibles par un lecteur d'écran (FR-002, FR-003, FR-008, FR-009, FR-040)
+- [X] T035 [US1] Écrire `frontend/wall/src/header.ts` : nom de l'écran, phrase d'état, horloge (R17 ; B-31, B-32)
+- [X] T036 [US1] Assembler dans `frontend/wall/src/zellige-wall.ts` : le premier écran (ou celui que le panneau retient), sa première page, les places libres vides (FR-001)
+- [X] T037 [US1] Écrire les écrans d'exemple `script/example_screens.json` et `script/examples` (qui lance `script/load_examples.py` : comptes d'essai, Zellige ajouté, pièces, `zellige/layout/save`), mots de passe dans `config/` hors git, avec `tests/test_examples.py` qui vérifie que les exemples sont acceptés (FR-030 ; research.md, R16)
 - [ ] T038 [US1] Essayer dans `script/develop` avec le compte sans droits, à 480 × 480, selon [quickstart.md](./quickstart.md), et montrer le résultat à la personne avant de continuer, et regarder si elle allume et dose une lumière sans explication (SC-001 à SC-003, SC-006)
 
 **Checkpoint** : le mur sert à quelque chose.

@@ -2,10 +2,46 @@
 // publishes no types for it, and any field can be missing while it starts.
 export type Localize = (key: string) => string;
 
+export interface HassState {
+  entity_id: string;
+  state: string;
+  attributes: Record<string, unknown>;
+}
+
+export type States = Record<string, HassState | undefined>;
+
+export interface HassConnection {
+  subscribeMessage: <T>(
+    callback: (event: T) => void,
+    message: { type: string },
+    options?: { resubscribe?: boolean },
+  ) => Promise<() => void | Promise<void>>;
+}
+
 export interface Hass {
+  states?: States;
   language?: string;
+  locale?: { language?: string; time_format?: string };
+  connected?: boolean;
+  user?: { is_admin?: boolean };
+  connection?: HassConnection;
   localize?: Localize;
   loadBackendTranslation?: (category: string, integration?: string) => Promise<Localize>;
+  formatEntityState?: (stateObj: HassState) => string;
+  formatEntityAttributeValue?: (stateObj: HassState, attribute: string) => string;
+  formatEntityName?: (
+    stateObj: HassState,
+    name: Array<{ type: 'device' | 'entity' }>,
+    options?: { separator?: string },
+  ) => string;
+  callService?: (
+    domain: string,
+    service: string,
+    data?: Record<string, unknown>,
+    target?: Record<string, unknown>,
+    notifyOnError?: boolean,
+  ) => Promise<unknown>;
+  callWS?: <T>(message: Record<string, unknown>) => Promise<T>;
   themes?: { darkMode?: boolean };
 }
 

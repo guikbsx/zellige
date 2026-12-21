@@ -1,0 +1,109 @@
+{
+  "screens": [
+    {
+      "id": "salon",
+      "name": "Salon",
+      "area_id": "salon",
+      "mode": "light",
+      "pages": [
+        {
+          "tiles": [
+            {
+              "col": 0,
+              "row": 0,
+              "size": "large",
+              "kind": "entity",
+              "entity_id": "light.ceiling_lights",
+              "name": "Plafonnier"
+            },
+            {
+              "col": 2,
+              "row": 0,
+              "size": "medium",
+              "kind": "entity",
+              "entity_id": "climate.heatpump",
+              "name": "Radiateur"
+            },
+            {
+              "col": 2,
+              "row": 1,
+              "size": "small",
+              "kind": "entity",
+              "entity_id": "light.bed_light",
+              "name": "Liseuse"
+            },
+            {
+              "col": 3,
+              "row": 1,
+              "size": "small",
+              "kind": "entity",
+              "entity_id": "switch.decorative_lights",
+              "name": "Guirlande"
+            },
+            { "col": 0, "row": 2, "size": "small", "kind": "lights_off" },
+            {
+              "col": 1,
+              "row": 2,
+              "size": "medium",
+              "kind": "entity",
+              "entity_id": "light.living_room_rgbww_lights",
+              "name": "Lampadaire"
+            },
+            {
+              "col": 3,
+              "row": 2,
+              "size": "small",
+              "kind": "entity",
+              "entity_id": "light.entrance_color_white_lights",
+              "name": "Entrée"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chambre",
+      "name": "Chambre",
+      "area_id": "chambre",
+      "mode": "dark",
+      "pages": [
+        {
+          "tiles": [
+            {
+              "col": 0,
+              "row": 0,
+              "size": "large",
+              "kind": "entity",
+              "entity_id": "climate.hvac",
+              "name": "Radiateur"
+            },
+            {
+              "col": 2,
+              "row": 0,
+              "size": "large",
+              "kind": "entity",
+              "entity_id": "light.office_rgbw_lights",
+              "name": "Bureau"
+            },
+            {
+              "col": 0,
+              "row": 2,
+              "size": "medium",
+              "kind": "entity",
+              "entity_id": "light.kitchen_lights",
+              "name": "Chevet"
+            },
+            {
+              "col": 2,
+              "row": 2,
+              "size": "small",
+              "kind": "entity",
+              "entity_id": "switch.ac",
+              "name": "Ventilation"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

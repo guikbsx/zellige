@@ -128,7 +128,7 @@ Les règles citées (`A-…`, `B-…`, `C-…`) sont dans [docs/home-assistant/]
 
 ## R17. Les textes et les valeurs
 
-**Décision.** Les mots d'état et les noms viennent de `hass.formatEntityState` et `hass.formatEntityName` (B-31) ; les textes de Zellige, de `translations/`, section `config_panel` (B-30), avec l'anglais en repli. L'heure suit `hass.locale` quand il le dit, sinon le navigateur.
+**Décision.** Les mots d'état et les noms viennent de `hass.formatEntityState` et `hass.formatEntityName` (B-31) ; le nom est celui de l'appareil puis de l'entité, et à défaut `friendly_name` ; les textes de Zellige, de `translations/`, section `config_panel` (B-30), avec l'anglais en repli. L'heure suit `hass.locale` quand il le dit, sinon le navigateur.
 
 ## R18. À vérifier avec les tranches qui les portent
 
