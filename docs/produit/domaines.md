@@ -18,7 +18,7 @@
 1. **La taille fixe le niveau de contrôle.** Petit 1×1 = appui ; moyen 2×1 = appui et état affiché ; grand 2×2 = jauge verticale à glisser ; appui long = sous-écran (plein écran) ; pas de curseur horizontal dans la grille ; un appareil sans simple marche/arrêt ouvre son sous-écran à l'appui.
 2. **Tout ce qu'on sait dessiner entre en v1.**
 3. **Quatre places** : la cellule (on agit), l'en-tête (on lit), la veille, l'alerte plein écran. Une cellule sert à agir ; ouvrir un sous-écran compte comme agir ; il n'y a pas de cellule en lecture seule.
-4. **Sens sûr, sens risqué.** Le sens sûr part au premier appui (verrouiller, fermer, arrêter). Le sens risqué (déverrouiller, ouvrir un garage, un portail ou une vanne, déclencher une sirène, redémarrer) ouvre le sous-écran, où il faut pousser la jauge verticale jusqu'en haut. Désarmer une alarme passe par son code.
+4. **Sens sûr, sens risqué.** Le sens sûr part au premier appui (verrouiller, fermer, arrêter). Le sens risqué (déverrouiller, ouvrir un garage, un portail ou une vanne, déclencher une sirène, redémarrer) ouvre le sous-écran, où il faut pousser la jauge verticale jusqu'en haut. Désarmer une alarme passe par son code. Sur le grand carreau d'un garage, d'un portail ou d'une vanne fermés, le doigt poussé jusqu'en haut vaut cette confirmation, sans sous-écran.
 5. **Pas de grande cellule quand il n'y a rien à doser.** La place reste vide, avec la mention « Pas de grande cellule, rien à régler ».
 6. **Un sous-écran n'affiche que ce que l'appareil sait faire** (ses fonctions déclarées).
 7. **Trois niveaux pour ce que l'éditeur propose** :
@@ -40,7 +40,7 @@ Colonnes : ce que fait ou montre chaque taille, puis le sous-écran. « — » v
 | `light` lumière | 1 | Appui : allumer, éteindre | Pareil, avec l'intensité | Jauge d'intensité | Lumière plein écran |
 | `switch` prise | 1 | Appui : allumer, éteindre | Pareil, avec l'état | — | Aucun |
 | `cover` volet | 1 | Appui : ouvrir, fermer | Pareil, avec l'ouverture | Jauge de position | Volet plein écran |
-| `cover` garage, portail | 1 | Appui : fermer ; ouvrir passe par le sous-écran | Pareil, avec l'état | Jauge de position ; fermé, la cellule porte un chevron et l'appui ouvre le sous-écran | Jauge à pousser pour ouvrir |
+| `cover` garage, portail | 1 | Appui : fermer ; ouvrir passe par le sous-écran | Pareil, avec l'état | Jauge de position ; fermé, la cellule porte un chevron, l'appui ouvre le sous-écran et le doigt poussé jusqu'en haut ouvre | Jauge à pousser pour ouvrir |
 | `climate` chauffage | 1 | Appui : ouvre le réglage | Mode et consigne | Jauge de consigne | Chauffage plein écran |
 | `media_player` média | 1 | Appui : ouvre la télécommande | État de lecture | Jauge de volume | Média plein écran |
 | `scene` scène | à la main si sans pièce | Appui : lancer | Nom et « Scène » ou « Active » | — | Aucun |
@@ -77,7 +77,7 @@ Colonnes : ce que fait ou montre chaque taille, puis le sous-écran. « — » v
 
 | Domaine | Niveau | Petit | Moyen | Grand | Sous-écran |
 |---|---|---|---|---|---|
-| `valve` vanne | 1 | Appui : fermer ; ouvrir passe par le sous-écran | Pareil, avec l'état | Jauge de position si la vanne la gère ; fermée, la cellule porte un chevron et l'appui ouvre le sous-écran | Jauge à pousser pour ouvrir |
+| `valve` vanne | 1 | Appui : fermer ; ouvrir passe par le sous-écran | Pareil, avec l'état | Jauge de position si la vanne la gère ; fermée, la cellule porte un chevron, l'appui ouvre le sous-écran et le doigt poussé jusqu'en haut ouvre | Jauge à pousser pour ouvrir |
 
 ### Verrou
 
@@ -186,4 +186,4 @@ Les trois cellules, la jauge, le signe d'état, l'en-tête, le plein écran, la 
 - Les scènes et les actions n'ont souvent pas de pièce : la génération ne les trouvera pas. Règle de rattachement à définir (par la pièce des appareils commandés, ou à la main).
 - Beaucoup de domaines manquent dans une installation donnée : prévoir des entités de démonstration pour tester caméra, alarme, sirène, vanne, ventilateur, humidificateur, chauffe-eau, tondeuse, minuteur, liste, agenda.
 - Vidéo en direct : à mesurer sur un vrai panneau avant de la promettre.
-- Code d'alarme saisi sur un panneau : la spécification devra dire qu'il n'est jamais conservé.
+- Code d'alarme saisi sur un panneau : jamais conservé ([spécification de l'affichage mural](../../specs/002-wall-display/spec.md), FR-012).

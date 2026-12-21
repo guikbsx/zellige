@@ -15,6 +15,7 @@ Le dépôt ne contient pas encore de code. Il contient ce qu'il faut savoir avan
 | `docs/home-assistant/depot.md` | Règles `C-01` à `C-36` : dépôt, HACS, intégration continue, versions. |
 | `docs/home-assistant/sources.md` | D'où viennent les règles, à quel commit, et comment les tenir à jour. |
 | `docs/architecture/questions-ouvertes.md` | Ce qui n'est pas tranché, avec les options. |
+| `specs/002-wall-display/` | La spécification de l'affichage mural. Pas encore de plan. |
 | `.specify/` et `.claude/skills/speckit-*` | Spec Kit : constitution, gabarits, commandes. |
 | `specs/001-foundation/` | La spécification du socle, première fonction, son plan et ses tâches. Le code n'est pas encore écrit. |
 | `.claude/skills/veille-home-assistant/` | La veille : remettre les règles à jour. |
@@ -41,9 +42,11 @@ Détail et statuts dans `docs/produit/decisions.md`.
 - Un appui agit, un appui long ouvre un sous-écran plein écran, que le carreau rejoint en s'agrandissant jusqu'aux bords. Aucun curseur horizontal.
 - Une jauge montre toujours sa poignée : à zéro ou éteinte, une bande grise reste en bas. Les changements d'état sont animés avec des ressorts.
 - Le rond de l'icône allume ou éteint sur chaque carreau, radiateur compris, sans ouvrir le sous-écran.
-- Le sens sûr part au premier appui (verrouiller, fermer, arrêter). Le sens risqué (déverrouiller, ouvrir un garage, déclencher une sirène) ouvre le sous-écran, où il faut pousser la jauge jusqu'en haut.
-- Une page par pièce et une page « Maison ».
+- Le sens sûr part au premier appui (verrouiller, fermer, arrêter). Le sens risqué (déverrouiller, ouvrir un garage, déclencher une sirène) ouvre le sous-écran, où il faut pousser la jauge jusqu'en haut. Sur le grand carreau d'une ouverture fermée, pousser jusqu'en haut suffit.
+- Une page par pièce et une page « Maison ». Un panneau choisit son écran sur place et s'en souvient.
+- « Tout éteindre » n'éteint que des lumières.
 - Un seul thème, Citron, en clair et en sombre. Sa couleur (jaune par défaut) se change dans les paramètres, parmi une liste ou librement ; le texte posé dessus passe en noir ou en blanc selon sa clarté.
+- Les icônes sont au trait (les nôtres, par défaut) ou celles de Home Assistant, au choix.
 - Le navigateur embarqué d'un panneau est parfois lent : pas de flou en direct, animations sobres.
 - 36 domaines en première version, dont 33 avec un carreau, répartis en 14 gabarits.
 
@@ -57,8 +60,13 @@ Quatre statuts. **Sourcé** : une règle de Home Assistant l'impose. **Décidé*
 | Configuration | Un flux de configuration. Rien dans `configuration.yaml`. | Sourcé (A-09) |
 | Entrées | Une seule entrée de configuration (`single_config_entry`). | Par défaut (A-05) |
 | Entités propres | Aucune : Zellige affiche et pilote les entités des autres intégrations. | Par défaut |
-| Écrans | Stockés dans un `Store` versionné, clé `zellige.<sujet>`, validé à l'écriture et à la lecture. | Par défaut (A-17 à A-20) |
+| Écrans | Un seul `Store` versionné, de clé `zellige.<sujet>`, pour tous les écrans, la page « Maison » et les réglages communs (couleur, style d'icônes), validé à l'écriture et à la lecture. Le plan fixe la forme de la première version. | Décidé le 2026-12-21, choix délégué (A-17 à A-20) |
 | Dialogue backend et frontend | Des commandes WebSocket `zellige/<zone>/<verbe>`, appelées par `hass.callWS`. | Sourcé (A-21, A-22, B-16) |
+| Pièces, appareils, entités | Une commande `zellige/…` du backend rassemble ce que le mur montre des pièces (noms, capteurs de l'en-tête, ouvertures, sécurité, lumières à éteindre) et prévient quand cela change. Le mur ne lit pas les registres. Un compte sans droits d'administrateur y a accès. | Décidé le 2026-12-21, choix délégué (A-22, A-23, A-34, B-19) |
+| Données en direct | L'objet `hass` que Home Assistant pose, filtré carreau par carreau. Pas d'abonnement propre aux entités ; à revoir si un vrai panneau le montre trop lent. | Décidé le 2026-12-21, choix délégué (B-12, B-13) |
+| Gestes | Appui, appui long, glissé : un module à nous sur les événements de pointeur, sans bibliothèque, avec retour visuel, essayé sur le plus ancien navigateur visé. | Décidé le 2026-12-21, choix délégué |
+| Clair ou sombre sur le mur | Le mur applique le mode de son écran (clair, sombre, auto d'après le soleil), jamais le thème du compte connecté ni celui du navigateur. L'éditeur suit le mode de Home Assistant (B-29). | Décidé le 2026-12-21, choix délégué |
+| Écran d'un panneau | Le panneau retient lui-même l'écran choisi ; un compte sans droits d'administrateur n'écrit rien dans Home Assistant. | Décidé le 2026-12-21 |
 | Piloter une entité | Le frontend appelle `hass.callService`. Le backend n'agit pas à la place de l'utilisateur. | Par défaut (A-25, B-15) |
 | Droits | Chaque commande dit si elle est réservée aux administrateurs. Les écritures le sont. | Sourcé (A-23) |
 | Fichiers de l'interface | Servis par l'intégration sous `/api/zellige/static`, avec une empreinte du contenu dans l'adresse. Jamais dans `www/`. | Sourcé (A-26) et pratique de Spook (A-27, A-28) |
@@ -193,7 +201,7 @@ Le produit prévoit trois fonctions : l'affichage mural, l'éditeur, les suggest
 3. l'éditeur ;
 4. les suggestions à la création d'un écran.
 
-Les questions ouvertes 1 à 7 sont tranchées depuis le 2026-12-21 : voir, dans le cadre technique, « Affichage mural », « Comptes et adresses », « Navigateurs visés », « Version minimale de Home Assistant », « Module ou iframe », « Bibliothèque de l'interface » et « Livraison du paquet construit ». Les questions 15 et 16 et les images de marque (question 17) le sont aussi : voir « Outils Python », « Contrôles en intégration continue », « Version du manifeste », « Robot de dépendances », « Catégorie de l'intégration » et « Images de marque ».
+Les questions ouvertes 1 à 7 sont tranchées depuis le 2026-12-21 : voir, dans le cadre technique, « Affichage mural », « Comptes et adresses », « Navigateurs visés », « Version minimale de Home Assistant », « Module ou iframe », « Bibliothèque de l'interface » et « Livraison du paquet construit ». Les questions 9 à 13 le sont avec la spécification de l'affichage mural : voir « Écrans », « Pièces, appareils, entités », « Données en direct », « Gestes » et « Clair ou sombre sur le mur ». Les questions 15 et 16 et les images de marque (question 17) le sont aussi : voir « Outils Python », « Contrôles en intégration continue », « Version du manifeste », « Robot de dépendances », « Catégorie de l'intégration » et « Images de marque ».
 
 ## Home Assistant en amont
 
