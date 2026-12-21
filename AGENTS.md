@@ -16,10 +16,11 @@ Le dépôt ne contient pas encore de code. Il contient ce qu'il faut savoir avan
 | `docs/home-assistant/sources.md` | D'où viennent les règles, à quel commit, et comment les tenir à jour. |
 | `docs/architecture/questions-ouvertes.md` | Ce qui n'est pas tranché, avec les options. |
 | `.specify/` et `.claude/skills/speckit-*` | Spec Kit : constitution, gabarits, commandes. |
+| `specs/001-foundation/` | La spécification du socle, première fonction. Son plan n'est pas encore écrit. |
 | `.claude/skills/veille-home-assistant/` | La veille : remettre les règles à jour. |
 | `script/watch_home_assistant.py` | Liste ce qui a changé dans les sources depuis la dernière lecture. |
 
-N'existent pas encore : `custom_components/zellige/`, `frontend/`, `tests/`, `specs/`, `hacs.json`, `.github/workflows/`. La première spécification les crée.
+N'existent pas encore : `custom_components/zellige/`, `frontend/`, `tests/`, `hacs.json`, `.github/workflows/`. Le socle les crée.
 
 ## Avant d'écrire du code
 
@@ -46,7 +47,7 @@ Détail et statuts dans `docs/produit/decisions.md`.
 
 ### Le cadre technique
 
-Trois statuts. **Sourcé** : une règle de Home Assistant l'impose. **Par défaut** : un choix raisonnable, appuyé sur les sources, que la première spécification confirme ou change. **Ouvert** : voir les questions ouvertes.
+Quatre statuts. **Sourcé** : une règle de Home Assistant l'impose. **Décidé** : tranché par le mainteneur, à la date notée. **Par défaut** : un choix raisonnable, appuyé sur les sources, que la première spécification confirme ou change. **Ouvert** : voir les questions ouvertes.
 
 | Sujet | Position | Statut |
 | --- | --- | --- |
@@ -65,7 +66,8 @@ Trois statuts. **Sourcé** : une règle de Home Assistant l'impose. **Par défau
 | Textes | `translations/en.json` et `translations/fr.json`, écrits à la main. Pas de `strings.json`. | Sourcé (A-35, C-20) |
 | Python | Python 3.14, Ruff. | Sourcé (A-40, C-26, C-28) |
 | Validation | hassfest et l'action HACS en intégration continue, sans contrôle ignoré. | Sourcé (C-16 à C-18) |
-| Mur sans barre latérale, module ou iframe, bibliothèque d'interface, cible de compilation, livraison du paquet, version minimale, compte de la tablette | Pas tranché. | Ouvert (questions 1 à 7) |
+| Affichage mural | Un panneau Zellige, ouvert sur le mur par l'application compagnon Android ou un navigateur kiosque. Ni page autonome servie par l'intégration, ni tableau de bord généré par une stratégie. Reste à regarder sur un vrai panneau ce qui s'affiche autour (barre latérale, marges). | Décidé le 2026-12-21, sous réserve de cet essai (B-26, B-27) |
+| Module ou iframe, bibliothèque d'interface, cible de compilation, livraison du paquet, version minimale, compte de la tablette | Pas tranché. | Ouvert (questions 2 à 7) |
 
 ### L'arborescence visée
 
@@ -173,7 +175,7 @@ Le produit prévoit quatre fonctions : l'affichage mural, l'éditeur, le systèm
 4. l'éditeur ;
 5. les suggestions à la création d'un écran.
 
-Les questions ouvertes 1 à 7 se tranchent avant le plan du socle.
+Les questions ouvertes 2 à 7 se tranchent avant le plan du socle. La question 1 est tranchée (voir « Affichage mural » dans le cadre technique).
 
 ## Home Assistant en amont
 

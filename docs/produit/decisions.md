@@ -98,5 +98,5 @@ Les maquettes couvrent le mur (pièce, page « Maison », sous-écrans, veille, 
 ## Points ouverts
 
 - Mesurer la fluidité sur un vrai panneau avant de figer les animations et la vidéo en direct.
-- Comment un panneau affiche son écran sans la barre latérale de Home Assistant : c'est la première des [questions d'architecture ouvertes](../architecture/questions-ouvertes.md).
+- Regarder sur un vrai panneau ce qui s'affiche autour d'un écran. Le choix est fait depuis le 2026-12-21 : un panneau Zellige, ouvert par l'application compagnon Android ou un navigateur kiosque (voir [AGENTS.md](../../AGENTS.md)). L'essai reste à faire.
 - Les hypothèses ci-dessus.
