@@ -1,7 +1,9 @@
 import { css, html, LitElement, type PropertyValues } from 'lit';
 
-import type { Hass, Localize } from '@zellige/shared/hass';
+import type { Hass, Localize, PanelInfo } from '@zellige/shared/hass';
 import { loadStrings, text, type TextKey } from '@zellige/shared/strings';
+
+import { browserName } from './browser';
 
 // Chrome 67 has no toggleAttribute, which Lit calls for `?attr` bindings: none
 // of those here.
@@ -9,7 +11,9 @@ export class ZelligePanel extends LitElement {
   static override properties = {
     hass: { attribute: false },
     narrow: { attribute: false },
+    panel: { attribute: false },
     localize: { state: true },
+    size: { state: true },
   };
 
   static override styles = css`
@@ -55,15 +59,44 @@ export class ZelligePanel extends LitElement {
     p {
       line-height: 1.5;
     }
+    dt {
+      margin-top: 12px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+    dd {
+      margin: 0;
+      line-height: 1.5;
+      /* A user agent is one long line. */
+      word-break: break-word;
+    }
   `;
 
   declare hass?: Hass;
 
   declare narrow?: boolean;
 
+  declare panel?: PanelInfo;
+
   declare private localize: Localize | undefined;
 
+  declare private size: string | undefined;
+
   private language: string | undefined;
+
+  private resizes: ResizeObserver | undefined;
+
+  override connectedCallback() {
+    super.connectedCallback();
+    // Also reports the size once, as soon as the panel is laid out.
+    this.resizes = new ResizeObserver(() => this.measure());
+    this.resizes.observe(this);
+  }
+
+  override disconnectedCallback() {
+    this.resizes?.disconnect();
+    super.disconnectedCallback();
+  }
 
   protected override willUpdate(changed: PropertyValues) {
     if (changed.has('hass')) {
@@ -89,7 +122,24 @@ export class ZelligePanel extends LitElement {
         <h1>${this.text('title')}</h1>
       </header>
       <p>${this.text('installed')}</p>
+      <dl>
+        ${this.renderLine('version', this.panel?.config?.version)}
+        ${this.renderLine('browser', browserName(navigator.userAgent))}
+        ${this.renderLine('size', this.size)}
+      </dl>
     `;
+  }
+
+  private renderLine(label: TextKey, value: string | undefined) {
+    return html`<div>
+      <dt>${this.text(label)}</dt>
+      <dd>${value || '—'}</dd>
+    </div>`;
+  }
+
+  private measure() {
+    const { width, height } = this.getBoundingClientRect();
+    this.size = `${Math.round(width)} × ${Math.round(height)} px`;
   }
 
   private renderMenuButton() {

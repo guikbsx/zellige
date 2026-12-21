@@ -153,15 +153,15 @@ Avant d'écrire une ligne qui touche une API de Home Assistant, ouvrir la règle
 
 ### Tests for User Story 5
 
-- [ ] T050 [P] [US5] Tester `tests/test_diagnostics.py` : exactement le contenu de [contracts/panel.md](./contracts/panel.md), « Diagnostic », par l'interface de Home Assistant (FR-018)
-- [ ] T051 [P] [US5] Tester `frontend/panel/test/browser.test.ts` : Chrome, Safari, Firefox, WebView Android, et la chaîne brute si rien n'est reconnu
-- [ ] T052 [P] [US5] Compléter `frontend/panel/test/zellige-panel.test.ts` : les trois lignes, les mesures qui suivent un changement de taille, un tiret pour une valeur absente (FR-008)
+- [X] T050 [P] [US5] Tester `tests/test_diagnostics.py` : exactement le contenu de [contracts/panel.md](./contracts/panel.md), « Diagnostic », par l'interface de Home Assistant (FR-018)
+- [X] T051 [P] [US5] Tester `frontend/panel/test/browser.test.ts` : Chrome, Safari, Firefox, WebView Android, et la chaîne brute si rien n'est reconnu
+- [X] T052 [P] [US5] Compléter `frontend/panel/test/zellige-panel.test.ts` : les trois lignes, les mesures qui suivent un changement de taille, un tiret pour une valeur absente (FR-008)
 
 ### Implementation for User Story 5
 
-- [ ] T053 [P] [US5] Écrire `custom_components/zellige/diagnostics.py` : la version et l'empreinte, rien d'autre (A-37)
-- [ ] T054 [P] [US5] Écrire `frontend/panel/src/browser.ts` : nom et version tirés de `navigator.userAgent`
-- [ ] T055 [US5] Compléter `frontend/panel/src/zellige-panel.ts` : la version lue dans `panel.config`, le navigateur, la taille par `ResizeObserver`, libéré quand l'élément quitte la page (B-19). Ajouter les textes dans `custom_components/zellige/translations/en.json` et `custom_components/zellige/translations/fr.json`
+- [X] T053 [P] [US5] Écrire `custom_components/zellige/diagnostics.py` : la version et l'empreinte, rien d'autre (A-37)
+- [X] T054 [P] [US5] Écrire `frontend/panel/src/browser.ts` : nom et version tirés de `navigator.userAgent`
+- [X] T055 [US5] Compléter `frontend/panel/src/zellige-panel.ts` : la version lue dans `panel.config`, le navigateur, la taille par `ResizeObserver`, libéré quand l'élément quitte la page (B-19). Ajouter les textes dans `custom_components/zellige/translations/en.json` et `custom_components/zellige/translations/fr.json`
 - [ ] T056 [US5] Suivre le parcours 5 de `specs/001-foundation/quickstart.md`, puis changer la version du manifeste, redémarrer et vérifier qu'un simple rechargement montre la nouvelle (FR-012, SC-009)
 
 **Checkpoint**: le panneau est prêt pour l'essai sur un vrai panneau mural.

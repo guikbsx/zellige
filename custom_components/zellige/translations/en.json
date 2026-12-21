@@ -10,7 +10,10 @@
   "config_panel": {
     "title": "Zellige",
     "installed": "Zellige is installed. No screen has been created yet.",
-    "menu": "Open the sidebar"
+    "menu": "Open the sidebar",
+    "version": "Version",
+    "browser": "Browser",
+    "size": "Display area"
   },
   "exceptions": {
     "frontend_missing": {

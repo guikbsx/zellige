@@ -8,3 +8,9 @@ export interface Hass {
   loadBackendTranslation?: (category: string, integration?: string) => Promise<Localize>;
   themes?: { darkMode?: boolean };
 }
+
+// What Home Assistant passes to a panel as `panel`; `config` is what Zellige
+// registered.
+export interface PanelInfo {
+  config?: { version?: string };
+}

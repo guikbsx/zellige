@@ -55,4 +55,6 @@ Le refus d'une seconde entrée est un texte de Home Assistant, déjà traduit. `
 }
 ```
 
+`fingerprint` vaut `null` quand l'entrée n'est pas chargée, par exemple quand l'interface est absente : le diagnostic se télécharge quand même.
+
 Home Assistant ajoute autour ses propres informations sur l'installation. Zellige n'y met rien de plus.

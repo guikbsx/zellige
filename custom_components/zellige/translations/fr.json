@@ -10,7 +10,10 @@
   "config_panel": {
     "title": "Zellige",
     "installed": "Zellige est installé. Aucun écran n'a encore été créé.",
-    "menu": "Ouvrir la barre latérale"
+    "menu": "Ouvrir la barre latérale",
+    "version": "Version",
+    "browser": "Navigateur",
+    "size": "Zone d'affichage"
   },
   "exceptions": {
     "frontend_missing": {

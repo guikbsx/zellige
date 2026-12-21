@@ -33,9 +33,50 @@ const content = (panel: ZelligePanel) => panel.shadowRoot!;
 const sentence = (panel: ZelligePanel) => content(panel).querySelector('p')!.textContent;
 const menu = (panel: ZelligePanel) => content(panel).querySelector('button');
 
+const lines = (panel: ZelligePanel) =>
+  Array.from(content(panel).querySelectorAll('dl > div')).map((line) => [
+    line.querySelector('dt')!.textContent,
+    line.querySelector('dd')!.textContent,
+  ]);
+
+// happy-dom lays nothing out: stand in for the observer and the measures.
+function fakeSizes() {
+  const observed: { resize: () => void; connected: boolean }[] = [];
+  let size = { width: 0, height: 0 };
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      private readonly entry;
+      constructor(resize: () => void) {
+        this.entry = { resize, connected: false };
+        observed.push(this.entry);
+      }
+      observe() {
+        this.entry.connected = true;
+      }
+      disconnect() {
+        this.entry.connected = false;
+      }
+    },
+  );
+  vi.spyOn(ZelligePanel.prototype, 'getBoundingClientRect').mockImplementation(
+    () => size as DOMRect,
+  );
+  return {
+    observed,
+    async resize(panel: ZelligePanel, width: number, height: number) {
+      size = { width, height };
+      observed.forEach((observer) => observer.connected && observer.resize());
+      await settle(panel);
+    },
+  };
+}
+
 afterEach(() => {
   document.body.replaceChildren();
   document.documentElement.removeAttribute('lang');
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe('zellige-panel', () => {
@@ -130,6 +171,48 @@ describe('zellige-panel', () => {
     } finally {
       Element.prototype.toggleAttribute = original;
     }
+  });
+
+  it('shows the version, the browser and the size of its area', async () => {
+    const sizes = fakeSizes();
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 Firefox/134.0');
+    const panel = await mount({ panel: { config: { version: '1.2.0' } } });
+
+    await sizes.resize(panel, 480.4, 479.6);
+
+    expect(lines(panel)).toEqual([
+      ['Version', '1.2.0'],
+      ['Browser', 'Firefox 134.0'],
+      ['Display area', '480 × 480 px'],
+    ]);
+  });
+
+  it('follows a change of size', async () => {
+    const sizes = fakeSizes();
+    const panel = await mount();
+    await sizes.resize(panel, 1280, 800);
+
+    await sizes.resize(panel, 800, 1280);
+
+    expect(lines(panel)[2]).toEqual(['Display area', '800 × 1280 px']);
+  });
+
+  it('shows a dash for a value it does not have', async () => {
+    fakeSizes();
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('');
+
+    const panel = await mount({ panel: {} });
+
+    expect(lines(panel).map(([, value]) => value)).toEqual(['—', '—', '—']);
+  });
+
+  it('stops watching its size when it leaves the page', async () => {
+    const sizes = fakeSizes();
+    const panel = await mount();
+
+    panel.remove();
+
+    expect(sizes.observed.map((observer) => observer.connected)).toEqual([false]);
   });
 
   it('can be loaded twice on the same page', async () => {
