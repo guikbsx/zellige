@@ -24,7 +24,9 @@ Chaque point porte un statut :
 | Une page est une grille de 4 colonnes sur 3 rangées de carreaux carrés. | Décidé |
 | Trois tailles de cellule : petit 1×1, moyen 2×1, grand 2×2. | Décidé |
 | Sur un écran de 480 × 480 px : carreau de 104 px, gouttière de 10 px, en-tête au-dessus. | Valeurs des maquettes |
-| Une page reste un carré de 4 × 3 ; un écran plus grand (720 × 720, portrait, paysage) agrandit la page ou en montre deux. | Hypothèse |
+| Une page reste un carré de 4 × 3 ; un écran plus grand (720 × 720, portrait, paysage) agrandit la page ou en montre deux. | Décidé le 2026-12-21 |
+| Un écran peut avoir plusieurs pages, feuilletées d'un glissé sur le côté. | Valeurs des maquettes |
+| Un petit carreau « Tout éteindre » éteint les lumières de la pièce, ou toutes celles de la maison sur la page « Maison » ; jamais les prises, les radiateurs ni les médias. | Décidé le 2026-12-21 |
 
 ## La règle de geste
 
@@ -47,6 +49,8 @@ Le détail par domaine d'entité, avec le sens sûr et le sens risqué, est dans
 | La poignée d'une jauge se voit toujours. À zéro ou éteinte, la jauge ne disparaît pas : une bande grise reste en bas et porte la poignée, sur le grand carreau comme en plein écran. | Décidé le 2026-12-21 |
 | À l'appui long, le carreau s'agrandit jusqu'aux bords de l'écran et son contenu apparaît dedans, à la manière du `matchedGeometryEffect` de SwiftUI. | Décidé le 2026-12-21 |
 | À la fermeture, le plein écran revient dans son carreau. | Proposé, non contesté |
+| Sur le grand carreau d'un garage, d'un portail ou d'une vanne fermés, le doigt doit monter jusqu'en haut pour ouvrir ; relâché avant, rien. Tout autre sens risqué se confirme en plein écran. | Décidé le 2026-12-21 |
+| Sur le grand carreau, le chiffre est aussi près du bas que le rond de l'icône l'est du haut. | Décidé le 2026-12-21 |
 | Les changements d'état sont animés avec des ressorts, comme en SwiftUI : à l'extinction d'une lumière, la couleur s'efface en fondu. | Décidé le 2026-12-21 |
 | Seuls la taille, la position, l'opacité et la couleur bougent, sans flou. Les animations se coupent quand l'appareil demande moins de mouvement ([B-35](../home-assistant/frontend.md)). | Proposé, non contesté |
 
@@ -55,7 +59,8 @@ Le détail par domaine d'entité, avec le sens sûr et le sens risqué, est dans
 | Point | Statut |
 |---|---|
 | Un écran s'ouvre sur sa pièce. Une page « Maison » complète les pages de pièce. | Décidé |
-| La page « Maison » est commune à tous les écrans par défaut, et chaque panneau y masque sa propre pièce. | Hypothèse |
+| La page « Maison » est commune à tous les écrans, et chaque panneau y masque sa propre pièce. Une page propre à un écran, dessinée dans l'éditeur, se décidera avec lui. | Décidé le 2026-12-21 |
+| Un panneau apprend son écran sur place : la première fois, on touche son nom dans une liste. Un appui long sur le nom de la pièce la rouvre. | Décidé le 2026-12-21 |
 
 ## Créer un écran
 
@@ -75,20 +80,28 @@ Le détail par domaine d'entité, avec le sens sûr et le sens risqué, est dans
 | La couleur de Citron se change dans les paramètres : dans une liste de choix, ou en prenant la couleur de son choix. Le jaune reste celle par défaut. | Décidé le 2026-12-21 |
 | Le texte posé sur la couleur passe en noir ou en blanc selon sa clarté, et les rayures comme les halos en sont dérivés : une couleur libre reste lisible. | Proposé, non contesté |
 | Citron reste un module de code à part, et sa couleur passe par des jetons nommés, jamais écrite en dur dans un carreau. Il n'y a pas de choix de thème en v1 ; un autre thème pourra s'ajouter plus tard. | Proposé, non contesté |
-| La couleur vaut pour toute l'installation, et non écran par écran. | Hypothèse |
+| La couleur vaut pour toute l'installation, et non écran par écran. | Décidé le 2026-12-21 |
 | Citron s'écrit en Onest, livrée avec l'intégration. | Valeurs des maquettes |
 | La planche « Toutes les cellules » sert de référence visuelle, à vérifier avec plusieurs couleurs. | Proposé, non contesté |
 | Le mode (clair, sombre, auto) se choisit par écran. | Proposé, non contesté |
-| Le mode auto suit le soleil. | Hypothèse |
+| Le mode auto suit le soleil : sombre du coucher au lever. | Décidé le 2026-12-21 |
+
+## Icônes et logo
+
+| Point | Statut |
+|---|---|
+| Deux styles d'icônes au choix dans les paramètres : les icônes au trait de Zellige, par défaut, ou celles de Home Assistant. | Décidé le 2026-12-21 |
+| Les icônes au trait sont publiées dans le dépôt, avec l'affichage mural. | Décidé le 2026-12-21 |
+| Le logo : la grille, avec le carreau à poignée dans le grand carré. | Décidé le 2026-12-21 |
 
 ## États du mur
 
 | Point | Statut |
 |---|---|
-| Connexion perdue : le mur garde le dernier état, grisé. | Hypothèse |
-| Une commande s'affiche tout de suite, puis revient en arrière avec « Sans réponse » après 5 s. | Hypothèse |
-| Veille après 1 minute par défaut, sur fond noir. | Hypothèse |
-| Un panneau sans écran attribué affiche un écran d'attente. | Hypothèse |
+| Connexion perdue : le mur garde le dernier état, grisé. | Décidé le 2026-12-21 |
+| Une commande s'affiche tout de suite, puis revient en arrière avec « Sans réponse » après 5 s. | Décidé le 2026-12-21 |
+| Veille après 1 minute par défaut, sur fond noir. | Décidé le 2026-12-21 |
+| Un panneau sans écran attribué affiche un écran d'attente, avec la liste des écrans. | Décidé le 2026-12-21 |
 
 ## L'éditeur
 
@@ -101,7 +114,9 @@ Tout ce qui suit vient du premier jet des maquettes. **Hypothèses.**
 
 ## Découpage prévu
 
-Trois fonctionnalités, à spécifier une par une : l'affichage mural, l'éditeur, les suggestions. Citron arrive avec l'affichage mural, le choix de sa couleur avec l'éditeur. **Proposé, non contesté.**
+Trois fonctionnalités, à spécifier une par une : l'affichage mural, l'éditeur, les suggestions. Citron arrive avec l'affichage mural, le choix de sa couleur et du style d'icônes avec l'éditeur. **Proposé, non contesté.**
+
+Avant l'éditeur, l'affichage mural se vérifie avec des écrans d'exemple. **Décidé le 2026-12-21.**
 
 ## Maquettes
 
@@ -112,4 +127,4 @@ Les maquettes couvrent le mur (pièce, page « Maison », sous-écrans, veille, 
 - Mesurer la fluidité sur un vrai panneau avant de figer les animations (ressorts et ouverture d'un carreau) et la vidéo en direct.
 - Regarder sur un vrai panneau ce qui s'affiche autour d'un écran. Le choix est fait depuis le 2026-12-21 : un panneau Zellige, ouvert par l'application compagnon Android ou un navigateur kiosque (voir [AGENTS.md](../../AGENTS.md)). L'essai reste à faire.
 - Choisir les couleurs de la liste proposée.
-- Les hypothèses ci-dessus.
+- Les hypothèses qui restent, sur la création des écrans et l'éditeur.
