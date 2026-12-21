@@ -38,7 +38,7 @@ Ouvrir `http://127.0.0.1:8123/zellige_wall` avec le compte du panneau, dans une 
 | 4 | Couper Home Assistant, puis le relancer | « Connexion perdue », puis retour seul en moins de 30 s |
 | 5 | Choisir un écran, recharger la page | le même écran revient |
 | 6 | Glisser d'une page à l'autre, ouvrir « Maison » | points de page, pièces, retour |
-| 7 | Déclencher un détecteur de fumée d'exemple | alerte sur tous les panneaux en moins de 2 s |
+| 7 | Déclencher un détecteur d'exemple : Outils de développement de Home Assistant, onglet États, mettre `binary_sensor.basement_floor_wet` à `on` | alerte « Fuite d'eau » sur tous les panneaux en moins de 2 s ; « J'ai vu » la ferme et laisse une pastille rouge |
 | 8 | Poser chaque domaine à chacune de ses tailles | conforme à sa ligne de `domaines.md` |
 | 9 | Attendre la veille, toucher | réveil sans action ; clair, sombre et couleur suivent les réglages |
 

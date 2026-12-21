@@ -153,6 +153,21 @@ Rien de ce qui suit n'est nécessaire à la première histoire ; chaque point se
 - deux cartes au plus à côté de la jauge : avec le blanc et la couleur, les niveaux cèdent la place, la jauge les couvre ;
 - une lumière qui ne fait que s'allumer et s'éteindre garde un sous-écran, avec un grand bouton.
 
+## R24. L'en-tête d'une pièce et l'alerte
+
+**Décision** (2026-12-21, choix délégué ; FR-016 à FR-018).
+
+- **Mesures.** Jusqu'à trois, à droite du nom, avant l'heure : température (rond de la couleur de l'écran), humidité (rond lavande), puis une troisième au choix (rond neutre, dessin selon la classe de l'entité : CO₂, particules, pression, puissance, vent, éclairement ; sinon une pastille d'information). Chacune est écrite par `hass.formatEntityState` : unités et langue du compte, jamais un format maison ; seul le signe degré est resserré (« 21,5° »). Une mesure qui ne répond pas (`unavailable`, `unknown`) ou qui est absente est omise sans un mot.
+- **Ce qui n'est pas une mesure** (FR-018). Seules les entités `sensor` sont lues, et les classes `battery`, `signal_strength`, `timestamp`, `date`, `enum`, ainsi qu'un compteur d'énergie (`energy` avec `state_class` `total` ou `total_increasing`) sont refusées : même une disposition qui les nommerait ne serait pas obéie. Les capteurs de mouvement, de présence, de problème sont des `binary_sensor` : jamais lus pour l'en-tête. L'éditeur ne les proposera pas non plus.
+- **Ouvertures.** Quand une porte ou une fenêtre de la pièce (`area_id` de l'écran) est ouverte, la pastille « 2 ouvertes » prend la place de la phrase d'état ; elle redonne la place à la phrase quand tout est refermé. Les ouvertures des autres pièces ne comptent pas ; la page « Maison » garde son compte pour toute la maison, dans sa phrase.
+- **Nom long.** Le nom perd d'abord de sa taille (34 px à 26 px), puis les mesures perdent leur rond (le dessin reste, sans fond) ; au-delà il est coupé par des points de suspension, dans 72 px au moins. Seul le navigateur sait la largeur d'un nom : elle est mesurée après le dessin (`scrollWidth` contre `clientWidth` du titre) et refaite quand ce qui est écrit dans l'en-tête change (l'heure comprise), pas à chaque état de Home Assistant.
+- **L'alerte** vient des seuls capteurs que le serveur a rangés « sécurité » (`smoke`, `gas`, `carbon_monoxide`, `moisture`, même cachés) quand leur état vaut `on`, et des tableaux d'alarme dont l'état vaut `triggered`. Une classe inconnue n'alerte jamais. Elle prend toute la page, **devant tout** : un sous-écran, une page tournée, la liste des écrans, un panneau sans écran encore choisi. Elle dit quoi (« Fumée détectée ») et où : la pièce du capteur, sinon son nom. Plusieurs : l'alarme d'abord, puis fumée, monoxyde, gaz, eau ; les suivantes sont listées dessous (trois au plus, puis « et n autres »).
+- **Identique en clair et en sombre** : ses couleurs sont écrites dans sa feuille de style (rouge `#C62828`, texte blanc, bouton blanc), pas lues du thème, et un test refuse tout `var(` dedans.
+- **« J'ai vu »** ferme l'alerte et la mémorise, capteur par capteur, dans la mémoire du panneau seulement (un rechargement la montre de nouveau : le côté sûr). Tant qu'un capteur sonne, une petite pastille rouge reste dans l'en-tête de toutes les pages (son dessin ; avec le nombre quand il y en a plusieurs) : la toucher rouvre l'alerte. Un capteur qui s'arrête est oublié : s'il sonne de nouveau, l'alerte revient. Un autre capteur qui se déclenche fait revenir l'alerte, avec tous ceux qui sonnent.
+- **Le geste en cours est lâché** : à l'arrivée d'une alerte, `cancelGestures()` (dans `gestures.ts`) relâche tous les doigts posés comme s'ils s'étaient levés — ni appui, ni appui long, ni commande de jauge ; le glissé de pages revient à sa page. Pendant l'alerte, les pages ne se tournent pas. Le bouton « J'ai vu » prend le focus.
+- **Veille** (histoire 9) : l'alerte est indépendante de la veille ; la veille devra se lever à l'arrivée d'une alerte et ne jamais passer devant elle.
+- **Connexion perdue.** L'alerte reste montrée avec le dernier état connu : mieux vaut un doute de trop sur une fumée qu'un détecteur effacé parce que le réseau a coupé.
+
 ## R23. Plusieurs pages, la maison et « Tout éteindre »
 
 **Décision** (2026-12-21, choix délégué ; FR-015, FR-019, FR-020).

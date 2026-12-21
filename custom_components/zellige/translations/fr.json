@@ -109,7 +109,16 @@
     "wall_open_many": "ouvertes",
     "wall_missing_room": "Pièce introuvable",
     "wall_page_of": "Page {page} sur {total}",
-    "wall_back_to": "Retour à {name}"
+    "wall_back_to": "Retour à {name}",
+    "wall_alert_smoke": "Fumée détectée",
+    "wall_alert_gas": "Gaz détecté",
+    "wall_alert_carbon_monoxide": "Monoxyde de carbone détecté",
+    "wall_alert_moisture": "Fuite d'eau",
+    "wall_alert_alarm": "Alarme déclenchée",
+    "wall_alert_seen": "J'ai vu",
+    "wall_alert_more": "et {count} autres",
+    "wall_alert_pill": "{count} alertes",
+    "wall_alert_show": "Afficher l'alerte"
   },
   "exceptions": {
     "frontend_missing": {

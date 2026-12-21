@@ -167,9 +167,9 @@ Avant d'écrire une ligne qui touche une API de Home Assistant, ouvrir la règle
 
 **Independent Test** : [quickstart.md](./quickstart.md), ligne « 7 ».
 
-- [ ] T060 [P] [US7] Tester dans `frontend/wall/test/alerts.test.ts` : mesures mises en forme, pastille « n ouvertes », alerte sur tout écran, « J'ai vu », second capteur, alarme déclenchée, geste en cours annulé, nom long (FR-016 à FR-018)
-- [ ] T061 [US7] Compléter `frontend/wall/src/header.ts` : mesures, pastilles, nom qui rétrécit puis mesures sans rond
-- [ ] T062 [US7] Écrire `frontend/wall/src/alert.ts` : plein écran devant tout, identique en clair et en sombre (FR-017)
+- [X] T060 [P] [US7] Tester dans `frontend/wall/test/alerts.test.ts` : mesures mises en forme, pastille « n ouvertes », alerte sur tout écran, « J'ai vu », second capteur, alarme déclenchée, geste en cours annulé, nom long (FR-016 à FR-018)
+- [X] T061 [US7] Compléter `frontend/wall/src/header.ts` : mesures, pastilles, nom qui rétrécit puis mesures sans rond
+- [X] T062 [US7] Écrire `frontend/wall/src/alert.ts` : plein écran devant tout, identique en clair et en sombre (FR-017)
 
 ---
 

@@ -2,7 +2,7 @@
 import './setup';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { type Gestures, listen } from '../src/gestures';
+import { cancelGestures, type Gestures, listen } from '../src/gestures';
 
 function setup(withDrag = false) {
   const element = document.createElement('button');
@@ -192,6 +192,53 @@ describe('gestures', () => {
     fire('pointerdown');
     fire('pointerup');
 
+    expect(gestures.tap).not.toHaveBeenCalled();
+  });
+});
+
+describe('cancelling the gestures in progress', () => {
+  it('lets go of a finger that is down: no tap, no hold', () => {
+    const { gestures, fire } = setup();
+
+    fire('pointerdown');
+    cancelGestures();
+    vi.advanceTimersByTime(1000);
+    fire('pointerup');
+
+    expect(gestures.hold).not.toHaveBeenCalled();
+    expect(gestures.tap).not.toHaveBeenCalled();
+    expect(gestures.press.mock.calls).toEqual([[true], [false]]);
+  });
+
+  it('cancels the drag of a gauge instead of ending it', () => {
+    const { gestures, fire } = setup(true);
+
+    fire('pointerdown', 50, 80);
+    fire('pointermove', 50, 20);
+    cancelGestures();
+    fire('pointerup', 50, 20);
+
+    expect(gestures.drag!.cancel).toHaveBeenCalledTimes(1);
+    expect(gestures.drag!.end).not.toHaveBeenCalled();
+  });
+
+  it('leaves the next finger alone', () => {
+    const { gestures, fire } = setup();
+    fire('pointerdown');
+    cancelGestures();
+
+    fire('pointerdown');
+    fire('pointerup');
+
+    expect(gestures.tap).toHaveBeenCalledTimes(1);
+  });
+
+  it('forgets the elements that stopped listening', () => {
+    const { gestures, fire, stop } = setup();
+    fire('pointerdown');
+    stop();
+
+    expect(() => cancelGestures()).not.toThrow();
     expect(gestures.tap).not.toHaveBeenCalled();
   });
 });
