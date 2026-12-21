@@ -16,10 +16,11 @@ Le dépôt ne contient pas encore de code. Il contient ce qu'il faut savoir avan
 | `docs/home-assistant/sources.md` | D'où viennent les règles, à quel commit, et comment les tenir à jour. |
 | `docs/architecture/questions-ouvertes.md` | Ce qui n'est pas tranché, avec les options. |
 | `.specify/` et `.claude/skills/speckit-*` | Spec Kit : constitution, gabarits, commandes. |
+| `specs/001-foundation/` | La spécification du socle, première fonction. Son plan n'est pas encore écrit. |
 | `.claude/skills/veille-home-assistant/` | La veille : remettre les règles à jour. |
 | `script/watch_home_assistant.py` | Liste ce qui a changé dans les sources depuis la dernière lecture. |
 
-N'existent pas encore : `custom_components/zellige/`, `frontend/`, `tests/`, `specs/`, `hacs.json`, `.github/workflows/`. La première spécification les crée.
+N'existent pas encore : `custom_components/zellige/`, `frontend/`, `tests/`, `hacs.json`, `.github/workflows/`. Le socle les crée.
 
 ## Avant d'écrire du code
 
