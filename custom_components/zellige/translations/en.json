@@ -109,7 +109,16 @@
     "wall_open_many": "open",
     "wall_missing_room": "Room not found",
     "wall_page_of": "Page {page} of {total}",
-    "wall_back_to": "Back to {name}"
+    "wall_back_to": "Back to {name}",
+    "wall_alert_smoke": "Smoke detected",
+    "wall_alert_gas": "Gas detected",
+    "wall_alert_carbon_monoxide": "Carbon monoxide detected",
+    "wall_alert_moisture": "Water leak",
+    "wall_alert_alarm": "Alarm triggered",
+    "wall_alert_seen": "I have seen it",
+    "wall_alert_more": "and {count} more",
+    "wall_alert_pill": "{count} alerts",
+    "wall_alert_show": "Show the alert"
   },
   "exceptions": {
     "frontend_missing": {

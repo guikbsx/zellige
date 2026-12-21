@@ -5,6 +5,11 @@
       "name": "Salon",
       "area_id": "salon",
       "mode": "light",
+      "header": {
+        "temperature": "sensor.outside_temperature",
+        "humidity": "sensor.outside_humidity",
+        "third": "sensor.carbon_dioxide"
+      },
       "pages": [
         {
           "tiles": [
@@ -99,6 +104,11 @@
       "name": "Chambre",
       "area_id": "chambre",
       "mode": "dark",
+      "header": {
+        "temperature": "sensor.outside_temperature",
+        "humidity": null,
+        "third": null
+      },
       "pages": [
         {
           "tiles": [

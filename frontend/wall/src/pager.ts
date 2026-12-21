@@ -1,5 +1,6 @@
 // The swipe from one page to the next, on pointer events (FR-019). A finger
 // that goes up or down belongs to a gauge, never to the pages.
+import { onCancelGestures } from './gestures';
 
 /** How far a finger goes before it is told whether it swipes. */
 export const SWIPE_SLOP = 10;
@@ -101,7 +102,14 @@ export function swipe(element: HTMLElement, host: PagerHost): () => void {
   for (const [type, handler] of Object.entries(on)) {
     element.addEventListener(type, handler as EventListener);
   }
+  // An alert comes in front: the pages go back where they stood.
+  const forget = onCancelGestures(() => {
+    const dragged = finger?.axis === 'x';
+    finger = undefined;
+    if (dragged) host.settle(host.index());
+  });
   return () => {
+    forget();
     finger = undefined;
     for (const [type, handler] of Object.entries(on)) {
       element.removeEventListener(type, handler as EventListener);

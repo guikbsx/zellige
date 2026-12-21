@@ -9,6 +9,24 @@ export const MOVE_SLOP = 8;
 /** A gauge ignores this first stretch of a drag: a brush changes nothing. */
 export const DRAG_SLOP = 24;
 
+const running = new Set<() => void>();
+
+/**
+ * Let go of every finger that is down, as if it had been lifted off the glass:
+ * nothing is sent. An alert comes in front of whatever the person was doing, and
+ * the finger that was on a gauge must not finish a command the alert hides
+ * (specification, edge cases).
+ */
+export function cancelGestures() {
+  running.forEach((cancel) => cancel());
+}
+
+/** For a gesture that is not made of taps: it settles back when the others are cancelled. */
+export function onCancelGestures(cancel: () => void): () => void {
+  running.add(cancel);
+  return () => running.delete(cancel);
+}
+
 export interface Gestures {
   tap: () => void;
   /** Without one, a finger may rest as long as it likes: it is still a tap. */
@@ -106,7 +124,15 @@ export function listen(element: HTMLElement, gestures: () => Gestures): () => vo
   for (const [type, handler] of Object.entries(on)) {
     element.addEventListener(type, handler as EventListener);
   }
+  const forget = onCancelGestures(() => {
+    if (!finger) return;
+    const { drag, id } = finger;
+    release();
+    if (element.hasPointerCapture?.(id)) element.releasePointerCapture(id);
+    drag?.cancel();
+  });
   return () => {
+    forget();
     clearTimeout(finger?.timer);
     finger = undefined;
     for (const [type, handler] of Object.entries(on)) {

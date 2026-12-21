@@ -11,20 +11,31 @@ import { DEFAULT_COLOR, isDark, themeTokens } from '@zellige/shared/theme';
 import { LAYOUT_SUBSCRIBE, type LayoutEvent } from '@zellige/shared/websocket/layout-subscribe';
 import { ROOMS_SUBSCRIBE } from '@zellige/shared/websocket/rooms-subscribe';
 
+import { alertPill, alertView } from './alert';
 import { Commands } from './commands';
 import { Link, lostCard } from './connection';
-import { listen } from './gestures';
-import { clockText, header, homePhrase, lightsPhrase, weatherOf } from './header';
+import { cancelGestures, listen } from './gestures';
+import {
+  clockText,
+  fitHeader,
+  header,
+  homePhrase,
+  lightsPhrase,
+  measuresOf,
+  openBadge,
+  weatherOf,
+} from './header';
 import { ScreenMemory } from './memory';
 import { Spring } from './motion';
 import { keyOf, pagesOf, type WallPage } from './pages';
 import { swipe } from './pager';
-import type { Scope } from './rooms';
+import { activeAlerts, type Alert, type Scope } from './rooms';
 import type { Frame } from './sheets/sheet';
 import './sheets/sheet';
 import { wallStyles } from './styles';
 import './tile';
 import { LIGHTS_OFF } from './templates/lights-off';
+import { nameOf } from './shown';
 import { choices } from './waiting';
 
 const PAGE = 480;
@@ -106,6 +117,11 @@ export class ZelligeWall extends LitElement {
 
   private readonly scopes = new Map<string, Scope>();
 
+  /** The detectors whose alert was dismissed and that are still going off. */
+  private readonly seen = new Set<string>();
+
+  private alerting = false;
+
   /** The name of each room, where a long press brings the list back. */
   private readonly held = new Map<Element, () => void>();
 
@@ -170,6 +186,7 @@ export class ZelligeWall extends LitElement {
     ) {
       this.visiting = undefined;
     }
+    if (changed.has('hass') || changed.has('rooms')) this.watchAlerts();
     // A page that has gone leaves the panel on the last one.
     const last = Math.max(0, this.pages().length - 1);
     if (this.page > last) this.goTo(last, true);
@@ -181,6 +198,8 @@ export class ZelligeWall extends LitElement {
     this.paint();
     this.listenToTitle();
     this.listenToSwipe();
+    this.renderRoot.querySelectorAll<HTMLElement>('header').forEach(fitHeader);
+    this.focusAlert();
     if (this.hass?.language) document.documentElement.lang = this.hass.language;
   }
 
@@ -197,7 +216,59 @@ export class ZelligeWall extends LitElement {
         (key) => this.text(key),
         () => this.retry(),
       )}
+      ${alertView(
+        this.unseen(),
+        (key) => this.text(key),
+        () => this.markSeen(),
+      )}
     </div>`;
+  }
+
+  /** The detectors that are going off, whether or not the person has been told. */
+  private alerts(): Alert[] {
+    const hass = this.hass;
+    return activeAlerts(hass?.states, this.rooms, (id) => {
+      const state = hass?.states?.[id];
+      return hass && state ? nameOf(hass, state) : id;
+    });
+  }
+
+  /** What the alert is about: everything that goes off, as soon as one of it is new. */
+  private unseen(): Alert[] {
+    const all = this.alerts();
+    return all.some((alert) => !this.seen.has(alert.key)) ? all : [];
+  }
+
+  // A detector that stops going off is forgotten: if it starts again, the alert comes back.
+  private watchAlerts() {
+    const all = this.alerts();
+    const going = new Set(all.map((alert) => alert.key));
+    this.seen.forEach((key) => {
+      if (!going.has(key)) this.seen.delete(key);
+    });
+    const showing = all.some((alert) => !this.seen.has(alert.key));
+    // The alert is in front of what the finger was doing: that finger sends nothing.
+    if (showing && !this.alerting) cancelGestures();
+    this.alerting = showing;
+  }
+
+  private markSeen() {
+    this.alerts().forEach((alert) => this.seen.add(alert.key));
+    this.alerting = false;
+    this.requestUpdate();
+  }
+
+  private showAlert() {
+    this.seen.clear();
+    this.alerting = true;
+    cancelGestures();
+    this.requestUpdate();
+  }
+
+  private focusAlert() {
+    if (!this.alerting) return;
+    const button = this.renderRoot.querySelector<HTMLElement>('.alert-seen');
+    if (button && this.shadowRoot?.activeElement !== button) button.focus();
   }
 
   private renderPage() {
@@ -220,11 +291,14 @@ export class ZelligeWall extends LitElement {
   private renderPageOf(page: WallPage, index: number, own: Screen, position: number) {
     const time = clockText(this.hass, this.now);
     const text = (key: TextKey) => this.text(key);
+    const alerts = this.alerts();
+    const alert = alertPill(alerts, text, () => this.showAlert());
     // Only the page in front is there to read, touch or tab to.
     const hidden = Math.abs(index - position) >= 1;
     const head =
       page.kind === 'home'
         ? header(this.text('wall_home'), homePhrase(this.hass, this.rooms, text), time, {
+            alert,
             back: this.backTo(own),
             weather: weatherOf(this.hass, this.layout!.home.weather ?? this.rooms?.weather[0]),
           })
@@ -232,7 +306,12 @@ export class ZelligeWall extends LitElement {
             page.screen.name,
             lightsPhrase(this.hass?.states, this.rooms, page.screen.area_id, text),
             time,
-            page.screen.id === own.id ? {} : { back: this.backTo(own) },
+            {
+              alert,
+              measures: measuresOf(this.hass, page.screen.header),
+              badge: openBadge(this.hass?.states, this.rooms, page.screen.area_id, text),
+              ...(page.screen.id === own.id ? {} : { back: this.backTo(own) }),
+            },
           );
     return html`<section
       class="page"
@@ -361,7 +440,12 @@ export class ZelligeWall extends LitElement {
     const stage = this.renderRoot.querySelector<HTMLElement>('.stage');
     if (this.swiping || !stage) return;
     this.swiping = swipe(stage, {
-      enabled: () => !this.open && !this.picking && !this.link.lostAt && this.pages().length > 1,
+      enabled: () =>
+        !this.open &&
+        !this.picking &&
+        !this.alerting &&
+        !this.link.lostAt &&
+        this.pages().length > 1,
       count: () => this.pages().length,
       index: () => this.page,
       follow: (position) => {

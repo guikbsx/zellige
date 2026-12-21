@@ -2,6 +2,8 @@
 // no `gap` outside grids, `inset`, `min()` or `aspect-ratio` (research.md, R12).
 import { css } from 'lit';
 
+import { alertStyles } from './alert';
+
 export const wallStyles = css`
   :host {
     position: fixed;
@@ -77,7 +79,7 @@ export const wallStyles = css`
     align-items: center;
   }
   .title {
-    min-width: 0;
+    min-width: 72px;
     margin-right: 12px;
   }
   h1 {
@@ -120,6 +122,81 @@ export const wallStyles = css`
   }
   .pill.back {
     cursor: pointer;
+  }
+  .pill.danger {
+    min-width: 30px;
+    height: 30px;
+    box-sizing: border-box;
+    justify-content: center;
+    padding: 0 8px;
+    background: #c62828;
+    color: #ffffff;
+    cursor: pointer;
+  }
+  .pill.danger svg {
+    width: 17px;
+    height: 17px;
+  }
+  .pill.danger svg + * {
+    margin-left: 4px;
+  }
+  .measure {
+    display: flex;
+    align-items: center;
+    flex: none;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .measure .pad {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    margin-right: 6px;
+    border-radius: 50%;
+    background: var(--line);
+    color: var(--ink);
+  }
+  .measure .pad.warm {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .measure .pad.cool {
+    background: #c9ceff;
+    color: #111210;
+  }
+  .measure svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .badge {
+    display: inline-block;
+    white-space: nowrap;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: var(--tile);
+    color: var(--ink);
+    font-weight: 600;
+  }
+  header[data-fit] h1 {
+    font-size: 26px;
+    letter-spacing: -0.8px;
+  }
+  header[data-fit='flat'] .side > * + * {
+    margin-left: 6px;
+  }
+  header[data-fit='flat'] .measure .pad {
+    width: auto;
+    height: auto;
+    margin-right: 3px;
+    background: none;
+    color: var(--sub);
   }
   .pill svg {
     width: 18px;
@@ -298,6 +375,7 @@ export const wallStyles = css`
     line-height: 1.4;
     color: var(--sub);
   }
+  ${alertStyles}
 `;
 
 export const tileStyles = css`
