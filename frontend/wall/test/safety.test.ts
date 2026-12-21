@@ -1,12 +1,13 @@
-// SC-005: no tap, circle, long press or half-pushed gauge sends the risky way,
-// for any domain and any state. The domains come from the table, so a new
-// template is tried too.
+// SC-005: no tap, circle, long press, half-pushed gauge or button of a full
+// screen sends the risky way, for any domain and any state. The domains come
+// from the table, so a new template is tried too.
 import './setup';
 import { describe, expect, it } from 'vitest';
 
 import { DOMAINS } from '@zellige/shared/domains';
 
 import type { Command } from '../src/commands';
+import { sheetFor } from '../src/sheets';
 import { templateFor } from '../src/templates';
 import type { View } from '../src/templates/types';
 
@@ -40,8 +41,9 @@ const CLASSES = [undefined, 'garage', 'gate', 'door', 'window', 'water', 'gas', 
 
 const EVERYTHING = {
   supported_features: 0xffff,
-  supported_color_modes: ['brightness'],
-  hvac_modes: ['off', 'heat'],
+  supported_color_modes: ['color_temp', 'hs'],
+  hvac_modes: ['off', 'heat', 'cool'],
+  preset_modes: ['eco'],
   temperature: 20,
   current_position: 0,
   brightness: 100,
@@ -93,7 +95,7 @@ describe('no risky action from one touch', () => {
     for (const value of STATES) {
       for (const deviceClass of CLASSES) {
         const entityId = `${domain}.thing`;
-        const view = templateFor(domain)({
+        const context = {
           hass: {},
           entityId,
           state: {
@@ -102,9 +104,11 @@ describe('no risky action from one touch', () => {
             attributes: { ...EVERYTHING, device_class: deviceClass },
           },
           level: undefined,
-          text: (key) => key,
-        });
-        const commands = [view.tap, view.circle].filter(
+          text: (key: string) => key,
+        };
+        const view = templateFor(domain)(context);
+        const choices = sheetFor(domain)(context).groups.flatMap((group) => group.choices);
+        const commands = [view.tap, view.circle, ...choices.map((choice) => choice.command)].filter(
           (command): command is Command => typeof command === 'object',
         );
 
@@ -124,6 +128,7 @@ describe('the check of the gauges', () => {
     gauge: {
       label: '',
       value: 0,
+      step: 0.1,
       figure: () => ({ value: '', unit: '' }),
       set: (part) => ({
         entityId: `${domain}.thing`,

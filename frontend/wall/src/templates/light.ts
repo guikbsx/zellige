@@ -13,14 +13,14 @@ export function percent(state: HassState): number | undefined {
   return Math.max(1, Math.round((brightness * 100) / 255));
 }
 
-function dimmable(state: HassState) {
+export function dimmable(state: HassState) {
   const modes = (state.attributes.supported_color_modes ?? []) as string[];
   return modes.some((mode) => !WITHOUT_BRIGHTNESS.includes(mode));
 }
 
-const brightnessOf = (level: number) => ({ brightness: Math.round((level * 255) / 100) });
+export const brightnessOf = (level: number) => ({ brightness: Math.round((level * 255) / 100) });
 
-function power(entityId: string, on: boolean, level?: number): Command {
+export function power(entityId: string, on: boolean, level?: number): Command {
   const value = on ? 'on' : 'off';
   return {
     entityId,
@@ -31,7 +31,7 @@ function power(entityId: string, on: boolean, level?: number): Command {
   };
 }
 
-function intensity(entityId: string, level: number): Command {
+export function intensity(entityId: string, level: number): Command {
   if (level === 0) return power(entityId, false);
   return {
     ...power(entityId, true, level),
@@ -58,6 +58,7 @@ export const light: Template = ({ hass, entityId, state, level, text }) => {
     label: text('wall_brightness'),
     // On without a known intensity: a full gauge until it arrives.
     value: on ? (shown ?? 100) / 100 : 0,
+    step: 0.1,
     figure: (value) => ({ value: String(Math.round(value * 100)), unit: '%' }),
     set: (value) => intensity(entityId, Math.round(value * 100)),
   };

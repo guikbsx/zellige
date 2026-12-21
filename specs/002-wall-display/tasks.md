@@ -97,11 +97,11 @@ Avant d'écrire une ligne qui touche une API de Home Assistant, ouvrir la règle
 
 **Independent Test** : [quickstart.md](./quickstart.md), ligne « 2 », puis « moins de mouvement ».
 
-- [ ] T039 [P] [US2] Tester l'ouverture et la fermeture dans `frontend/wall/test/sheet.test.ts` : appui long, repli sur l'appui sans sous-écran, Fermer, fermeture quand le carreau disparaît, rien d'animé sous « moins de mouvement » (FR-006, FR-035)
-- [ ] T040 [P] [US2] Tester les sous-écrans lumière et chauffage dans `frontend/wall/test/sheets.test.ts` : seules les fonctions déclarées (FR-013)
-- [ ] T041 [US2] Écrire `frontend/wall/src/sheets/sheet.ts` : agrandissement depuis le carreau et retour, nom, pièce, état, Fermer (FR-006)
-- [ ] T042 [P] [US2] Écrire `frontend/wall/src/sheets/light.ts` : intensité, blanc, couleur, selon les modes déclarés, sans curseur horizontal (FR-009)
-- [ ] T043 [P] [US2] Écrire `frontend/wall/src/sheets/climate.ts` : consigne, modes et préréglages déclarés
+- [X] T039 [P] [US2] Tester l'ouverture et la fermeture dans `frontend/wall/test/sheet.test.ts` : appui long, repli sur l'appui sans sous-écran, Fermer, fermeture quand le carreau disparaît, rien d'animé sous « moins de mouvement » (FR-006, FR-035)
+- [X] T040 [P] [US2] Tester les sous-écrans lumière et chauffage dans `frontend/wall/test/sheets.test.ts` : seules les fonctions déclarées (FR-013)
+- [X] T041 [US2] Écrire `frontend/wall/src/sheets/sheet.ts` : agrandissement depuis le carreau et retour, nom, pièce, état, Fermer (FR-006)
+- [X] T042 [P] [US2] Écrire `frontend/wall/src/sheets/light.ts` : intensité, blanc, couleur, selon les modes déclarés, sans curseur horizontal (FR-009)
+- [X] T043 [P] [US2] Écrire `frontend/wall/src/sheets/climate.ts` : consigne, modes et préréglages déclarés
 
 **Checkpoint** : chaque carreau des histoires 1 et 2 a son contrôle complet.
 

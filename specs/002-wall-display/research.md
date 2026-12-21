@@ -140,6 +140,20 @@ Rien de ce qui suit n'est nécessaire à la première histoire ; chaque point se
 - l'image d'une caméra ou d'une entité `image` : son adresse signée ;
 - le code d'une alarme : `code_format` et `code_arm_required`.
 
+## R19. Les sous-écrans
+
+**Décision.** Comme un gabarit (R8), le contenu d'un sous-écran est une fonction sans effet : à partir de l'état, elle rend les choix que l'appareil déclare (FR-013). La jauge et la marche sont celles du carreau, un seul élément dessine tous les sous-écrans, et le test de sécurité essaie aussi leurs boutons.
+
+**Mouvement.** Le sous-écran est posé sur toute la page et découpé à la taille du carreau (`clip-path: inset()`), puis la découpe s'ouvre avec un ressort : rien n'est remis en page pendant l'animation. Il se referme sans rebond.
+
+**Valeurs** (décidé le 2026-12-21, choix délégué ; des maquettes et de l'essai jetable) :
+
+- blanc : chaud 2700 K, neutre 4000 K, froid 6000 K, ramenés dans ce que la lampe déclare ;
+- couleur : six pastilles (rouge, orange, vert, cyan, bleu, violet), sans roue ni curseur ;
+- niveaux : plein 100 %, tamisé 30 %, veilleuse 5 % ;
+- deux cartes au plus à côté de la jauge : avec le blanc et la couleur, les niveaux cèdent la place, la jauge les couvre ;
+- une lumière qui ne fait que s'allumer et s'éteindre garde un sous-écran, avec un grand bouton.
+
 [hass]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/frontend/reference/hass-object.md
 [data]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/frontend/architecture/data.md
 [ofl]: https://github.com/google/fonts/blob/main/ofl/onest/OFL.txt

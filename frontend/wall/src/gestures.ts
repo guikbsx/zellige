@@ -11,7 +11,8 @@ export const DRAG_SLOP = 24;
 
 export interface Gestures {
   tap: () => void;
-  hold: () => void;
+  /** Without one, a finger may rest as long as it likes: it is still a tap. */
+  hold?: () => void;
   press: (pressed: boolean) => void;
   /**
    * On a tile with a gauge. `by` is how far the finger has climbed past
@@ -27,7 +28,7 @@ interface Finger {
   moved: boolean;
   held: boolean;
   drag: Gestures['drag'];
-  timer: ReturnType<typeof setTimeout>;
+  timer: ReturnType<typeof setTimeout> | undefined;
 }
 
 export function listen(element: HTMLElement, gestures: () => Gestures): () => void {
@@ -59,11 +60,13 @@ export function listen(element: HTMLElement, gestures: () => Gestures): () => vo
         moved: false,
         held: false,
         drag: undefined,
-        timer: setTimeout(() => {
-          finger!.held = true;
-          gestures().press(false);
-          gestures().hold();
-        }, HOLD_AFTER),
+        timer: gestures().hold
+          ? setTimeout(() => {
+              finger!.held = true;
+              gestures().press(false);
+              gestures().hold?.();
+            }, HOLD_AFTER)
+          : undefined,
       };
       gestures().press(true);
     },

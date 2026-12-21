@@ -3,17 +3,16 @@
 import { html, LitElement, nothing, type PropertyValues } from 'lit';
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 
-import { domainOf } from '@zellige/shared/domains';
-import type { Hass, HassState, Localize } from '@zellige/shared/hass';
-import { iconBody, iconName } from '@zellige/shared/icons';
+import type { Hass, Localize } from '@zellige/shared/hass';
+import { iconBody } from '@zellige/shared/icons';
 import type { Tile } from '@zellige/shared/layout';
 import { text, type TextKey } from '@zellige/shared/strings';
 
-import type { Commands, Pending, Status } from './commands';
+import type { Commands, Pending } from './commands';
 import { listen } from './gestures';
 import { Spring } from './motion';
+import { NOTHING, type Shown, shownDevice } from './shown';
 import { tileStyles } from './styles';
-import { templateFor } from './templates';
 import { percent } from './templates/light';
 import type { Figure, View } from './templates/types';
 
@@ -22,35 +21,10 @@ import type { Figure, View } from './templates/types';
 const HEIGHT = 216;
 const REST = 30;
 
-const STATUS_TEXT: Record<Status, TextKey> = {
-  sending: 'wall_sending',
-  no_reply: 'wall_no_reply',
-  failed: 'wall_failed',
-};
-
-interface Shown {
-  name: string;
-  word: string;
-  icon: string;
-  unavailable: boolean;
-  view: View;
-}
-
-const NOTHING: View = { word: '', active: false, sheet: false };
-
 // The fill travels above the part that stays filled: dragged, it keeps pace
 // with the finger.
 const climb = (from: number, by: number) =>
   Math.min(1, Math.max(0, from + (by * HEIGHT) / (HEIGHT - REST)));
-
-function nameOf(hass: Hass, state: HassState): string {
-  const written = hass.formatEntityName?.(state, [{ type: 'device' }, { type: 'entity' }], {
-    separator: ' ',
-  });
-  const friendly = state.attributes.friendly_name as string | undefined;
-  // As Home Assistant does for an entity without a name.
-  return written || friendly || state.entity_id.split('.')[1]!.replace(/_/g, ' ');
-}
 
 export class ZelligeTile extends LitElement {
   static override properties = {
@@ -182,7 +156,7 @@ export class ZelligeTile extends LitElement {
     const value = this.gaugeValue(view);
     const lit = value > 0 && (view.active || this.drag !== undefined);
     const height = gauge ? Math.round(REST + (HEIGHT - REST) * value) : 0;
-    const figure = dragged ?? view.figure ?? gauge?.figure(0);
+    const figure = dragged ?? view.figure ?? gauge?.figure(gauge.value);
     const layer = () =>
       html`<span class=${lit ? 'layer' : 'layer off'}>
         <span class="head">
@@ -241,38 +215,27 @@ export class ZelligeTile extends LitElement {
         view: NOTHING,
       };
     }
-    const entityId = tile.entity_id!;
-    const domain = domainOf(entityId);
-    const { state, status } = this.commands!.view(entityId, this.hass?.states?.[entityId]);
-    const icon = tile.icon ?? iconName(domain, state?.attributes.device_class as string);
-    const name = tile.name || (state && nameOf(this.hass!, state));
-    if (!state || state.state === 'unavailable') {
-      return {
-        name: name || this.text('wall_missing_device'),
-        word: this.text('wall_unavailable'),
-        icon,
-        unavailable: true,
-        view: NOTHING,
-      };
-    }
-    const view = templateFor(domain)({
+    return shownDevice({
       hass: this.hass!,
-      entityId,
-      state,
+      tile,
+      commands: this.commands!,
       level: this.level,
-      text: (key) => this.text(key),
+      localize: this.localize,
     });
-    const word = status ? this.text(STATUS_TEXT[status]) : view.word;
-    return { name: name!, word, icon, unavailable: false, view };
   }
 
   private act(command: View['tap']) {
-    // The full screens come with their story: until then, nothing happens.
-    if (typeof command === 'object') this.commands!.send(this.hass!, command);
+    if (command === 'sheet') this.open();
+    else if (command) this.commands!.send(this.hass!, command);
   }
 
   private hold(command: View['tap']) {
-    if (!this.shown().view.sheet) this.act(command);
+    if (this.shown().view.sheet) this.open();
+    else this.act(command);
+  }
+
+  private open() {
+    this.dispatchEvent(new CustomEvent('zellige-open'));
   }
 
   private dragging() {

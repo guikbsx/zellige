@@ -1,0 +1,390 @@
+// The full screen of a tile (FR-006): it grows out of the tile and goes back
+// into it.
+import { html, LitElement, nothing, type PropertyValues } from 'lit';
+import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
+
+import type { Hass, Localize } from '@zellige/shared/hass';
+import { iconBody } from '@zellige/shared/icons';
+import type { Tile } from '@zellige/shared/layout';
+import { text, type TextKey } from '@zellige/shared/strings';
+
+import type { Command, Commands, Pending } from '../commands';
+import { Spring } from '../motion';
+import { type Shown, shownDevice } from '../shown';
+import { percent } from '../templates/light';
+import type { Choice, Controls, Gauge, Group, Reading } from '../templates/types';
+import { touch } from '../touch';
+import { sheetFor } from '.';
+import { sheetStyles } from './styles';
+
+/** Where the tile stands on the page of 480 × 480. */
+export interface Frame {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  radius: number;
+}
+
+const PAGE = 480;
+
+// The inner height of the gauge, and what stays filled at zero to hold the
+// handle (FR-008).
+const HEIGHT = 384;
+const REST = 44;
+
+const within = (value: number) => Math.min(1, Math.max(0, value));
+
+const climb = (from: number, by: number) => within(from + (by * HEIGHT) / (HEIGHT - REST));
+
+const icon = (name: string) => html`<svg viewBox="0 0 24 24">${unsafeSVG(iconBody(name))}</svg>`;
+
+export class ZelligeSheet extends LitElement {
+  static override properties = {
+    hass: { attribute: false },
+    tile: { attribute: false },
+    commands: { attribute: false },
+    pending: { attribute: false },
+    localize: { attribute: false },
+    from: { attribute: false },
+    drag: { state: true },
+  };
+
+  static override styles = sheetStyles;
+
+  declare hass?: Hass;
+
+  declare tile?: Tile;
+
+  declare commands?: Commands;
+
+  declare pending?: Pending | undefined;
+
+  declare localize?: Localize | undefined;
+
+  declare from?: Frame;
+
+  declare private drag: number | undefined;
+
+  private level: number | undefined;
+
+  private gauge: Spring | undefined;
+
+  /** From 0, in the tile, to 1, on the whole page. */
+  private morph = new Spring(0, () => this.paint(), 0.46, 0.76, 0.001);
+
+  private closing = false;
+
+  private readonly escape = (event: KeyboardEvent) => {
+    if (event.key === 'Escape') this.close();
+  };
+
+  override connectedCallback() {
+    super.connectedCallback();
+    window.addEventListener('keydown', this.escape);
+  }
+
+  override disconnectedCallback() {
+    window.removeEventListener('keydown', this.escape);
+    this.gauge?.stop();
+    this.morph.stop();
+    super.disconnectedCallback();
+  }
+
+  close() {
+    if (this.closing) return;
+    this.closing = true;
+    // No overshoot on the way back: the tile does not bounce.
+    this.morph.stop();
+    this.morph = new Spring(this.morph.value, () => this.paint(), 0.34, 1, 0.001);
+    this.morph.to(0);
+    this.paint();
+  }
+
+  protected override shouldUpdate(changed: PropertyValues) {
+    if (!changed.has('hass') || changed.size > 1) return true;
+    const before = changed.get('hass') as Hass | undefined;
+    const id = this.tile?.entity_id;
+    return (
+      !before ||
+      (!!id && before.states?.[id] !== this.hass?.states?.[id]) ||
+      before.formatEntityState !== this.hass?.formatEntityState ||
+      before.language !== this.hass?.language
+    );
+  }
+
+  protected override willUpdate() {
+    const state = this.hass?.states?.[this.tile?.entity_id ?? ''];
+    this.level = (state && percent(state)) || this.level;
+  }
+
+  protected override firstUpdated() {
+    this.morph.to(1);
+    this.paint();
+  }
+
+  protected override render() {
+    if (!this.tile?.entity_id) return nothing;
+    const shown = this.shown();
+    const { name, view, context } = shown;
+    const controls: Controls = context
+      ? sheetFor(context.entityId.split('.')[0]!)(context)
+      : { groups: [] };
+    const { gauge } = view;
+    const side = controls.groups.length > 0 || controls.reading !== undefined;
+    // With nothing but a switch, the switch takes the page.
+    const bare = !gauge && !side && view.circle !== undefined;
+    // Its room is known even of a device that no longer answers.
+    const state = this.hass?.states?.[this.tile.entity_id];
+    const room = state && this.hass!.formatEntityName?.(state, [{ type: 'area' }]);
+    return html`<div class="sheet" role="dialog" aria-label=${name}>
+      <div class="backdrop"></div>
+      <div class="content">
+        <header>
+          <button
+            type="button"
+            class="round"
+            aria-label=${this.text('wall_close')}
+            ${touch(() => ({ tap: () => this.close() }))}
+          >
+            ${icon('ui-close')}
+          </button>
+          <div class="titles">
+            <h1>${name}</h1>
+            <span class="state">${[room, shown.word].filter(Boolean).join(' · ')}</span>
+          </div>
+          ${view.circle && !bare ? this.renderPower(shown, 'round') : nothing}
+        </header>
+        <div class="body">
+          ${gauge ? this.renderGauge(shown, gauge) : nothing}
+          ${side ? this.renderSide(controls) : nothing}
+          ${bare ? this.renderPower(shown, 'card power') : nothing}
+        </div>
+      </div>
+    </div>`;
+  }
+
+  private renderPower({ name, view }: Shown, look: string) {
+    const action = this.text(view.active ? 'wall_turn_off' : 'wall_turn_on');
+    return html`<button
+      type="button"
+      class=${view.active ? `${look} on` : look}
+      aria-label=${`${name}: ${action}`}
+      aria-pressed=${String(view.active)}
+      ${touch(() => ({ tap: () => this.send(this.shown().view.circle) }))}
+    >
+      ${icon('power')}${look === 'round' ? nothing : html`<span>${action}</span>`}
+    </button>`;
+  }
+
+  private renderGauge({ view }: Shown, gauge: Gauge) {
+    const value = this.gaugeValue(gauge);
+    const lit = value > 0 && (view.active || this.drag !== undefined);
+    const height = Math.round(REST + (HEIGHT - REST) * value);
+    const figure =
+      this.drag === undefined
+        ? (view.figure ?? gauge.figure(gauge.value))
+        : gauge.figure(this.drag);
+    const face = () =>
+      html`<span class=${lit ? 'layer' : 'layer off'}>
+        <span class="legend"
+          ><span class="over">${gauge.label}</span
+          ><span class="note">${this.text('wall_drag')}</span></span
+        >
+        <span class="steps"
+          ><span class="round">${icon('ui-minus')}</span
+          ><span class="round">${icon('ui-plus')}</span></span
+        >
+        <span class="figure"
+          >${figure.value}${figure.unit ? html`<small> ${figure.unit}</small>` : ''}</span
+        >
+      </span>`;
+    return html`<div class="gauge">
+      <div class="face" aria-hidden="true">
+        ${face()}
+        <span class=${lit ? 'fill lit' : 'fill'} style="height:${height}px">
+          <span class="hatch"></span>${face()}
+        </span>
+        <span class="handle" style="bottom:${height - 15}px"></span>
+      </div>
+      <div
+        class="slide"
+        role="slider"
+        tabindex="0"
+        aria-label=${gauge.label}
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow=${Math.round(gauge.value * 100)}
+        aria-valuetext=${`${figure.value} ${figure.unit}`.trim()}
+        @keydown=${this.arrows}
+        ${touch(() => this.dragging())}
+      ></div>
+      <button
+        type="button"
+        class="step lower"
+        aria-label=${this.text('wall_lower')}
+        ${touch(() => ({ tap: () => this.step(-1) }))}
+      ></button>
+      <button
+        type="button"
+        class="step raise"
+        aria-label=${this.text('wall_raise')}
+        ${touch(() => ({ tap: () => this.step(1) }))}
+      ></button>
+    </div>`;
+  }
+
+  private renderSide({ groups, reading }: Controls) {
+    const dots = groups.filter((group) => group.style === 'swatches');
+    const lists = groups.filter((group) => group.style === 'list');
+    return html`<div class="side">
+      ${dots.map((group) => this.renderDots(group))}
+      ${
+        lists.length
+          ? html`<div class="card grow">
+              <div class="list">
+                ${lists.map(
+                  (group) =>
+                    html`<span class="over">${group.title}</span>${group.choices.map(
+                        (choice) =>
+                          html`<button
+                            type="button"
+                            class=${choice.selected ? 'pill on' : 'pill'}
+                            aria-pressed=${String(choice.selected)}
+                            ${this.choose(choice)}
+                          >
+                            ${choice.label}
+                          </button>`,
+                      )}`,
+                )}
+              </div>
+            </div>`
+          : nothing
+      }
+      ${reading ? this.renderReading(reading) : nothing}
+    </div>`;
+  }
+
+  private renderDots({ title, named, choices }: Group) {
+    return html`<div class="card">
+      <span class="over">${title}</span>
+      <div class="dots">
+        ${choices.map(
+          (choice) =>
+            html`<button
+              type="button"
+              class="dot"
+              aria-label=${named ? nothing : choice.label}
+              aria-pressed=${String(choice.selected)}
+              ${this.choose(choice)}
+            >
+              <span class="swatch" style="background:${choice.swatch}"></span
+              >${named ? choice.label : nothing}
+            </button>`,
+        )}
+      </div>
+    </div>`;
+  }
+
+  private renderReading({ title, value, note }: Reading) {
+    return html`<div class="card reading">
+      <span class="over">${title}</span>
+      <span class="big">${value}</span>
+      ${note ? html`<span class="note">${note}</span>` : nothing}
+    </div>`;
+  }
+
+  // The element stays while the choices change: the command is read at the tap.
+  private choose(choice: Choice) {
+    return touch(() => ({ tap: () => this.send(choice.command) }));
+  }
+
+  private send(command: Command | 'sheet' | undefined) {
+    if (typeof command === 'object') this.commands!.send(this.hass!, command);
+  }
+
+  private step(direction: number) {
+    const { gauge } = this.shown().view;
+    if (!gauge) return;
+    const value = within(Math.round((gauge.value + direction * gauge.step) * 1000) / 1000);
+    if (value !== gauge.value) this.send(gauge.set(value));
+  }
+
+  private readonly arrows = (event: KeyboardEvent) => {
+    const up = event.key === 'ArrowUp' || event.key === 'ArrowRight';
+    if (!up && event.key !== 'ArrowDown' && event.key !== 'ArrowLeft') return;
+    event.preventDefault();
+    this.step(up ? 1 : -1);
+  };
+
+  private dragging() {
+    const gauge = this.shown().view.gauge;
+    if (!gauge) return {};
+    // It moves from where it stands, not to where the finger is.
+    const from = gauge.value;
+    return {
+      drag: {
+        move: (by: number) => (this.drag = climb(from, by)),
+        end: (by: number) => {
+          const value = climb(from, by);
+          // A gauge that has not moved asks nothing of the device.
+          if (value !== from) this.send(this.shown().view.gauge?.set(value));
+          this.drag = undefined;
+        },
+        cancel: () => (this.drag = undefined),
+      },
+    };
+  }
+
+  private gaugeValue(gauge: Gauge) {
+    const target = this.drag ?? gauge.value;
+    this.gauge ??= new Spring(target, () => this.requestUpdate());
+    if (this.drag !== undefined) this.gauge.jump(target);
+    else this.gauge.to(target);
+    return within(this.gauge.value);
+  }
+
+  // Written straight to the elements, frame by frame, without a new render.
+  private paint() {
+    const root = this.renderRoot;
+    const sheet = root.querySelector<HTMLElement>('.sheet');
+    const { from } = this;
+    if (!sheet || !from) return;
+    const at = this.morph.value;
+    const left = 1 - within(at);
+    const { x, y, width, height, radius } = from;
+    sheet.style.clipPath =
+      left < 0.001
+        ? ''
+        : `inset(${y * left}px ${(PAGE - x - width) * left}px ${(PAGE - y - height) * left}px ${x * left}px round ${radius * left}px)`;
+    // The first and last frames cross-fade with the tile.
+    sheet.style.opacity = at >= 1 ? '' : String(within(at / 0.15));
+    // The shape keeps the tile's colour for most of the way, then turns into the page.
+    root.querySelector<HTMLElement>('.backdrop')!.style.opacity = String(within((at - 0.4) / 0.6));
+    const content = root.querySelector<HTMLElement>('.content')!;
+    content.style.opacity = String(within((at - 0.2) / 0.6));
+    content.style.transformOrigin = `${x + width / 2}px ${y + height / 2}px`;
+    // The spring overshoots a little: this is where the bounce shows.
+    content.style.transform = at === 1 ? '' : `scale(${0.9 + 0.1 * at})`;
+    this.style.pointerEvents = this.closing ? 'none' : '';
+    if (this.closing && at === 0) this.dispatchEvent(new CustomEvent('zellige-closed'));
+  }
+
+  private shown(): Shown {
+    return shownDevice({
+      hass: this.hass!,
+      tile: this.tile!,
+      commands: this.commands!,
+      level: this.level,
+      localize: this.localize,
+    });
+  }
+
+  private text(key: TextKey) {
+    return text(this.localize, key);
+  }
+}
+
+if (!customElements.get('zellige-sheet')) {
+  customElements.define('zellige-sheet', ZelligeSheet);
+}

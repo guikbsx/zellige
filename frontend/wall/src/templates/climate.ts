@@ -2,7 +2,7 @@
 import type { Hass, HassState } from '@zellige/shared/hass';
 
 import type { Command } from '../commands';
-import { type Figure, stateWord, type Template, type View } from './types';
+import { type Figure, number, stateWord, type Template, type View } from './types';
 
 // ClimateEntityFeature of Home Assistant.
 const TARGET_TEMPERATURE = 1;
@@ -11,11 +11,8 @@ const TURN_ON = 256;
 
 const ON_MODES = ['heat_cool', 'auto', 'heat', 'cool', 'dry', 'fan_only'];
 
-const number = (value: unknown, otherwise: number) =>
-  typeof value === 'number' ? value : otherwise;
-
 // As the mockups write it: the degree sign as large as the number, without its letter.
-function temperature(hass: Hass, state: HassState, value: number): Figure {
+export function temperature(hass: Hass, state: HassState, value: number): Figure {
   const shown = { ...state, attributes: { ...state.attributes, temperature: value } };
   const written = hass.formatEntityAttributeValue?.(shown, 'temperature') ?? `${value} °`;
   const digits = /^(.*\d)\s*°/.exec(written)?.[1];
@@ -82,6 +79,7 @@ export const climate: Template = ({ hass, entityId, state, text }) => {
   view.gauge = {
     label: text('wall_target'),
     value: Math.min(1, Math.max(0, (target - min) / (max - min))),
+    step: step / (max - min),
     figure: (value) => temperature(hass, state, at(value)),
     set: (value) => setpoint(entityId, at(value)),
   };

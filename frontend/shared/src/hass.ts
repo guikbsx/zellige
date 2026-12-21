@@ -27,11 +27,12 @@ export interface Hass {
   connection?: HassConnection;
   localize?: Localize;
   loadBackendTranslation?: (category: string, integration?: string) => Promise<Localize>;
-  formatEntityState?: (stateObj: HassState) => string;
-  formatEntityAttributeValue?: (stateObj: HassState, attribute: string) => string;
+  /** `state` formats another state than the entity's. */
+  formatEntityState?: (stateObj: HassState, state?: string) => string;
+  formatEntityAttributeValue?: (stateObj: HassState, attribute: string, value?: unknown) => string;
   formatEntityName?: (
     stateObj: HassState,
-    name: Array<{ type: 'device' | 'entity' }>,
+    name: Array<{ type: 'device' | 'entity' | 'area' }>,
     options?: { separator?: string },
   ) => string;
   callService?: (

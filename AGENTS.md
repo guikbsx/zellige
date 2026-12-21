@@ -121,14 +121,14 @@ frontend/
   shared/icons/        les icônes au trait et leur correspondance
   shared/src/          types de hass, textes, commandes, thème, table des domaines
   panel/               l'onglet et ses tests
-  wall/src/            le mur : carreaux, gabarits, gestes, ressorts, commandes en attente
+  wall/src/            le mur : carreaux, gabarits, sous-écrans, gestes, ressorts, commandes en attente
   wall/test/           ses tests
   scripts/             compression et budget de poids
 tests/                 un fichier de test par module
 specs/                 une spécification Spec Kit par fonction
 ```
 
-À venir avec les histoires suivantes de l'affichage mural : les sous-écrans, les autres gabarits, les pages « Maison » et la couleur au choix.
+À venir avec les histoires suivantes de l'affichage mural : les autres gabarits et leurs sous-écrans, les pages « Maison » et la couleur au choix.
 
 ### Le chemin d'une action
 
