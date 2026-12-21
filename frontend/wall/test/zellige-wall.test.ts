@@ -79,7 +79,11 @@ async function mount(hass?: Hass) {
   return { wall, root, read, tiles };
 }
 
-beforeEach(() => localStorage.clear());
+beforeEach(() => {
+  localStorage.clear();
+  // A panel shows the screen it was given; the tests of the choice are in choice.test.ts.
+  localStorage.setItem('zellige.wall.screen', 'living');
+});
 afterEach(() => document.body.replaceChildren());
 
 describe('zellige-wall', () => {
@@ -103,18 +107,15 @@ describe('zellige-wall', () => {
     ]);
   });
 
-  it('shows the screen this panel remembers, or the first one', async () => {
+  it('shows the screen this panel remembers', async () => {
     const { hass, send } = home();
     localStorage.setItem('zellige.wall.screen', 'kitchen');
     const { wall, read } = await mount(hass);
 
     send(layout(screen('living', 'Living room'), screen('kitchen', 'Kitchen')));
     await settle(wall);
-    expect(read('h1')).toBe('Kitchen');
 
-    send(layout(screen('living', 'Living room')));
-    await settle(wall);
-    expect(read('h1')).toBe('Living room');
+    expect(read('h1')).toBe('Kitchen');
   });
 
   it('says when no screen exists yet, in the language of the account', async () => {

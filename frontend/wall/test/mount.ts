@@ -41,6 +41,8 @@ export async function mountWall(devices: HassState[], tiles: Tile[], extra: Hass
       ...extra.connection,
     },
   });
+  // A panel shows the screen it was given.
+  localStorage.setItem('zellige.wall.screen', 'living');
   const wall = new ZelligeWall();
   wall.hass = hass;
   document.body.append(wall);

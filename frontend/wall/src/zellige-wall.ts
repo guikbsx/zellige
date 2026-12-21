@@ -14,28 +14,19 @@ import { ROOMS_SUBSCRIBE } from '@zellige/shared/websocket/rooms-subscribe';
 import { Commands } from './commands';
 import { Link, lostCard } from './connection';
 import { clockText, header, lightsPhrase } from './header';
+import { listen } from './gestures';
+import { ScreenMemory } from './memory';
 import type { Frame } from './sheets/sheet';
 import './sheets/sheet';
 import { wallStyles } from './styles';
 import './tile';
-
-/** Where a panel keeps the screen it chose. A permanent name. */
-const CHOSEN_SCREEN = 'zellige.wall.screen';
+import { choices } from './waiting';
 
 const PAGE = 480;
 
 /** One tile of one screen: the same place, size and device. */
 const keyOf = (screen: Screen, tile: Tile) =>
   `${screen.id} ${tile.col} ${tile.row} ${tile.size} ${tile.entity_id}`;
-
-function chosenScreen(): string | null {
-  try {
-    return localStorage.getItem(CHOSEN_SCREEN);
-  } catch {
-    // Storage can be turned off in a kiosk browser.
-    return null;
-  }
-}
 
 export class ZelligeWall extends LitElement {
   static override properties = {
@@ -50,6 +41,7 @@ export class ZelligeWall extends LitElement {
     scale: { state: true },
     open: { state: true },
     retrying: { state: true },
+    picking: { state: true },
   };
 
   static override styles = wallStyles;
@@ -75,6 +67,9 @@ export class ZelligeWall extends LitElement {
   /** A new attempt to connect was asked for a moment ago. */
   declare private retrying: boolean;
 
+  /** The list of screens is shown, to give this panel another one. */
+  declare private picking: boolean;
+
   /** The tile whose full screen is shown, and where it stands. */
   declare private open: { key: string; from: Frame } | undefined;
 
@@ -89,6 +84,11 @@ export class ZelligeWall extends LitElement {
   private readonly commands = new Commands(() => this.requestUpdate());
 
   private readonly link = new Link();
+
+  private readonly memory = new ScreenMemory();
+
+  /** The name of the room, where a long press brings the list back. */
+  private held: { element: Element; stop: () => void } | undefined;
 
   private retried: ReturnType<typeof setTimeout> | undefined;
 
@@ -110,6 +110,7 @@ export class ZelligeWall extends LitElement {
     super.connectedCallback();
     this.scale ??= 1;
     this.retrying = false;
+    this.picking = false;
     this.tick();
     this.follow();
     window.addEventListener('resize', this.measure);
@@ -125,6 +126,8 @@ export class ZelligeWall extends LitElement {
     this.commands.clear();
     clearTimeout(this.clock);
     clearTimeout(this.retried);
+    this.held?.stop();
+    this.held = undefined;
     window.removeEventListener('resize', this.measure);
     this.resizes?.disconnect();
     super.disconnectedCallback();
@@ -143,6 +146,7 @@ export class ZelligeWall extends LitElement {
 
   protected override updated() {
     this.paint();
+    this.listenToTitle();
     if (this.hass?.language) document.documentElement.lang = this.hass.language;
   }
 
@@ -165,8 +169,8 @@ export class ZelligeWall extends LitElement {
   private renderPage() {
     // Nothing until the screens arrive: the paper, not a message that flashes.
     if (!this.layout) return nothing;
-    const screen = this.screen();
-    if (!screen) return html`<p class="waiting">${this.text('wall_no_screen')}</p>`;
+    const screen = this.picking ? undefined : this.screen();
+    if (!screen) return this.renderWaiting();
     const phrase = lightsPhrase(this.hass?.states, this.rooms, screen.area_id, (key) =>
       this.text(key),
     );
@@ -179,6 +183,55 @@ export class ZelligeWall extends LitElement {
         )}
       </div>
       ${this.renderSheet()}`;
+  }
+
+  // No screen yet, none left, or another one to give: the list of the screens.
+  private renderWaiting() {
+    const screens = this.layout?.screens ?? [];
+    const none = screens.length === 0;
+    return html`${header(
+      this.text(none ? 'wall_none_title' : 'wall_choose_title'),
+      this.text(none ? 'wall_none_hint' : 'wall_choose_hint'),
+      clockText(this.hass, this.now),
+    )}
+    ${
+      none
+        ? html`<p class="waiting">${this.text('wall_no_screen')}</p>`
+        : choices(
+            screens,
+            this.screen()?.id,
+            (id) => this.choose(id),
+            this.text('wall_choose_title'),
+          )
+    }`;
+  }
+
+  private choose(id: string) {
+    this.memory.write(id);
+    this.picking = false;
+    this.open = undefined;
+    // The memory is not reactive.
+    this.requestUpdate();
+  }
+
+  // The name of the room: held, it brings the list of screens back (FR-026).
+  private listenToTitle() {
+    const element = this.renderRoot.querySelector('header .title');
+    if (element === this.held?.element) return;
+    this.held?.stop();
+    this.held = undefined;
+    if (!element || this.picking) return;
+    this.held = {
+      element,
+      stop: listen(element as HTMLElement, () => ({
+        tap: () => {},
+        press: () => {},
+        hold: () => {
+          this.open = undefined;
+          this.picking = true;
+        },
+      })),
+    };
   }
 
   private renderTile(screen: Screen, tile: Tile) {
@@ -245,8 +298,9 @@ export class ZelligeWall extends LitElement {
 
   private screen(): Screen | undefined {
     const screens = this.layout?.screens ?? [];
-    const chosen = chosenScreen();
-    return screens.find((screen) => screen.id === chosen) ?? screens[0];
+    const chosen = this.memory.read();
+    // Not the first one when it is gone: the panel asks again (FR-026).
+    return screens.find((screen) => screen.id === chosen);
   }
 
   private follow() {

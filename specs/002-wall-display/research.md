@@ -153,6 +153,18 @@ Rien de ce qui suit n'est nécessaire à la première histoire ; chaque point se
 - deux cartes au plus à côté de la jauge : avec le blanc et la couleur, les niveaux cèdent la place, la jauge les couvre ;
 - une lumière qui ne fait que s'allumer et s'éteindre garde un sous-écran, avec un grand bouton.
 
+## R22. Choisir un écran sur place
+
+**Décision** (2026-12-21, choix délégué ; FR-026, FR-027).
+
+- Un panneau qui ne se souvient d'aucun écran montre la liste de ceux qui existent, avec l'heure, même quand il n'y en a qu'un : il n'en prend jamais un « par défaut ». Le tester sur un panneau tout neuf, c'est voir ce que l'administrateur verra.
+- Toucher une ligne montre l'écran et le retient dans le navigateur du panneau (`localStorage`, `zellige.wall.screen`, l'`id` de l'écran) : rien n'est écrit dans Home Assistant, donc un compte sans droits d'administrateur suffit.
+- Un écran supprimé ramène à la liste, sans en prendre un autre. L'identifiant retenu n'est pas effacé : un écran qui disparaît un instant (liste vide transitoire) n'oblige pas à tout redemander.
+- Un appui long sur le nom de la pièce (le titre et sa ligne d'état) ramène la liste. L'écran en cours y est marqué d'une coche et le toucher revient à lui ; un autre ligne le remplace. Un appui court ne fait rien.
+- Sans aucun écran dans Home Assistant : « En attente d'un écran », « Aucun écran n'a encore été créé. » et où en créer un.
+- Quand le navigateur refuse son stockage (un kiosque le fait parfois), le choix est gardé en mémoire pour la durée de la page : mieux que de redemander à chaque appui. Au redémarrage, la liste revient.
+- La liste défile au doigt, sans barre de défilement (Chrome 67 : `::-webkit-scrollbar`).
+
 ## R21. Quand ça ne va pas
 
 **Décision** (2026-12-21, choix délégué ; FR-021 à FR-024).

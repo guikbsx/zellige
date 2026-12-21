@@ -97,7 +97,11 @@
     "wall_connection_last": "Last known state at {time}.",
     "wall_connection_auto": "The wall gets back by itself.",
     "wall_retry": "Try again",
-    "wall_retrying": "Trying…"
+    "wall_retrying": "Trying…",
+    "wall_choose_title": "Choose a screen",
+    "wall_choose_hint": "Touch the one this panel should show.",
+    "wall_none_title": "Waiting for a screen",
+    "wall_none_hint": "Create one in the Zellige tab of Home Assistant."
   },
   "exceptions": {
     "frontend_missing": {
