@@ -1,0 +1,156 @@
+"""What the wall shows of the rooms, so that it never reads a registry.
+
+One block for the whole installation: the rooms, the lights to turn off, the
+openings, the safety sensors, the alarms, who is home and the weather.
+"""
+
+from collections.abc import Callable
+import logging
+from typing import Final, TypedDict
+
+from homeassistant.const import EntityCategory
+from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, State, callback
+from homeassistant.helpers import area_registry as ar
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.debounce import Debouncer
+from homeassistant.helpers.event import (
+    async_track_state_added_domain,
+    async_track_state_removed_domain,
+)
+
+OPENINGS: Final = frozenset({"door", "window", "garage_door", "opening"})
+SAFETY: Final = frozenset({"smoke", "gas", "carbon_monoxide", "moisture"})
+DOMAINS: Final = (
+    "alarm_control_panel",
+    "binary_sensor",
+    "light",
+    "person",
+    "weather",
+)
+# Registries change in bursts, at start-up above all.
+COOLDOWN: Final = 0.5
+
+_LOGGER = logging.getLogger(__name__)
+
+
+class Area(TypedDict):
+    """A room."""
+
+    id: str
+    name: str
+
+
+class Placed(TypedDict):
+    """An entity and the room it is in."""
+
+    entity_id: str
+    area_id: str | None
+
+
+class Sensor(Placed):
+    """A safety sensor and what it watches for."""
+
+    kind: str
+
+
+class Rooms(TypedDict):
+    """Everything the wall knows about the rooms."""
+
+    areas: list[Area]
+    lights: list[Placed]
+    openings: list[Placed]
+    safety: list[Sensor]
+    alarms: list[Placed]
+    persons: list[str]
+    weather: list[str]
+
+
+def _area_id(hass: HomeAssistant, entry: er.RegistryEntry | None) -> str | None:
+    """Return the room of an entity: its own, or else its device's."""
+    if entry is None:
+        return None
+    if entry.area_id is not None or entry.device_id is None:
+        return entry.area_id
+    device = dr.async_get(hass).async_get(entry.device_id)
+    return dr.async_get_effective_area_id(hass, device) if device else None
+
+
+def _sort_binary_sensor(
+    rooms: Rooms, state: State, placed: Placed, entry: er.RegistryEntry | None
+) -> None:
+    device_class = state.attributes.get("device_class")
+    # A hidden smoke detector still raises the alarm.
+    if device_class in SAFETY:
+        rooms["safety"].append({**placed, "kind": device_class})
+    elif device_class in OPENINGS and not (
+        entry and (entry.hidden or entry.entity_category is EntityCategory.DIAGNOSTIC)
+    ):
+        rooms["openings"].append(placed)
+
+
+@callback
+def async_snapshot(hass: HomeAssistant) -> Rooms:
+    """Read the registries and the states."""
+    entities = er.async_get(hass)
+    rooms: Rooms = {
+        "areas": [
+            {"id": area.id, "name": area.name}
+            for area in ar.async_get(hass).async_list_areas()
+        ],
+        "lights": [],
+        "openings": [],
+        "safety": [],
+        "alarms": [],
+        "persons": [],
+        "weather": [],
+    }
+    for state in sorted(
+        hass.states.async_all(DOMAINS), key=lambda state: state.entity_id
+    ):
+        entry = entities.async_get(state.entity_id)
+        placed: Placed = {
+            "entity_id": state.entity_id,
+            "area_id": _area_id(hass, entry),
+        }
+        match state.domain:
+            # FR-015: neither a setting of a device nor a hidden light.
+            case "light" if not (entry and (entry.hidden or entry.entity_category)):
+                rooms["lights"].append(placed)
+            case "binary_sensor":
+                _sort_binary_sensor(rooms, state, placed, entry)
+            case "alarm_control_panel":
+                rooms["alarms"].append(placed)
+            case "person":
+                rooms["persons"].append(state.entity_id)
+            case "weather":
+                rooms["weather"].append(state.entity_id)
+    return rooms
+
+
+@callback
+def async_listen(hass: HomeAssistant, on_change: Callable[[], None]) -> CALLBACK_TYPE:
+    """Call `on_change` when the snapshot may differ, until unsubscribed."""
+    debouncer = Debouncer(
+        hass, _LOGGER, cooldown=COOLDOWN, immediate=False, function=callback(on_change)
+    )
+
+    @callback
+    def changed(_event: Event) -> None:
+        debouncer.async_schedule_call()
+
+    unsubscribes = [
+        hass.bus.async_listen(ar.EVENT_AREA_REGISTRY_UPDATED, changed),
+        hass.bus.async_listen(dr.EVENT_DEVICE_REGISTRY_UPDATED, changed),
+        hass.bus.async_listen(er.EVENT_ENTITY_REGISTRY_UPDATED, changed),
+        async_track_state_added_domain(hass, DOMAINS, changed),
+        async_track_state_removed_domain(hass, DOMAINS, changed),
+    ]
+
+    @callback
+    def unsubscribe() -> None:
+        debouncer.async_shutdown()
+        for one in unsubscribes:
+            one()
+
+    return unsubscribe

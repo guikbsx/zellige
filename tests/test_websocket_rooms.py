@@ -1,0 +1,196 @@
+"""Test what the wall learns about the rooms, through the WebSocket command."""
+
+from datetime import timedelta
+from typing import Any
+
+from homeassistant.const import EntityCategory
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import area_registry as ar
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
+import pytest
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
+from pytest_homeassistant.typing import MockHAClientWebSocket, WebSocketGenerator
+
+SUBSCRIBE = {"type": "zellige/rooms/subscribe"}
+
+
+async def _setup(hass: HomeAssistant, config_entry: MockConfigEntry) -> None:
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+
+
+async def _follow(client: MockHAClientWebSocket) -> dict[str, Any]:
+    await client.send_json_auto_id(SUBSCRIBE)
+    assert (await client.receive_json())["success"]
+    return (await client.receive_json())["event"]
+
+
+async def _next(hass: HomeAssistant, client: MockHAClientWebSocket) -> dict[str, Any]:
+    """Let the changes settle, then read what was sent."""
+    await hass.async_block_till_done()
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=1))
+    await hass.async_block_till_done()
+    return (await client.receive_json())["event"]
+
+
+def _add(
+    hass: HomeAssistant,
+    entity_id: str,
+    state: str = "off",
+    device_class: str | None = None,
+    **registry: object,
+) -> None:
+    """Add an entity, with a registry entry when registry values are given."""
+    domain, object_id = entity_id.split(".")
+    if registry:
+        entities = er.async_get(hass)
+        hidden = registry.pop("hidden", False)
+        entry = entities.async_get_or_create(
+            domain, "test", object_id, suggested_object_id=object_id
+        )
+        entities.async_update_entity(
+            entry.entity_id,
+            hidden_by=er.RegistryEntryHider.USER if hidden else None,
+            **registry,
+        )
+    hass.states.async_set(
+        entity_id, state, {"device_class": device_class} if device_class else {}
+    )
+
+
+@pytest.mark.usefixtures("static_dir")
+async def test_everything_the_wall_shows(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+    hass_read_only_access_token: str,
+) -> None:
+    """Rooms, lights to turn off, openings, safety, alarms, people and weather."""
+    hall = ar.async_get(hass).async_create("Hall").id
+    _add(hass, "light.ceiling", area_id=hall)
+    _add(hass, "light.yaml_lamp")
+    _add(hass, "light.hidden", area_id=hall, hidden=True)
+    _add(hass, "light.screen", entity_category=EntityCategory.CONFIG)
+    _add(hass, "binary_sensor.door", device_class="door", area_id=hall)
+    _add(hass, "binary_sensor.window", device_class="window", hidden=True)
+    _add(
+        hass,
+        "binary_sensor.case",
+        device_class="opening",
+        entity_category=EntityCategory.DIAGNOSTIC,
+    )
+    _add(hass, "binary_sensor.smoke", device_class="smoke", hidden=True)
+    _add(hass, "binary_sensor.motion", device_class="motion")
+    _add(hass, "binary_sensor.battery", device_class="battery")
+    _add(hass, "alarm_control_panel.home", "disarmed", area_id=hall)
+    _add(hass, "person.alix", "home")
+    _add(hass, "weather.home", "sunny")
+    _add(hass, "switch.plug", area_id=hall)
+    await _setup(hass, config_entry)
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+
+    assert await _follow(client) == {
+        "areas": [{"id": hall, "name": "Hall"}],
+        "lights": [
+            {"entity_id": "light.ceiling", "area_id": hall},
+            {"entity_id": "light.yaml_lamp", "area_id": None},
+        ],
+        "openings": [{"entity_id": "binary_sensor.door", "area_id": hall}],
+        "safety": [
+            {"entity_id": "binary_sensor.smoke", "area_id": None, "kind": "smoke"}
+        ],
+        "alarms": [{"entity_id": "alarm_control_panel.home", "area_id": hall}],
+        "persons": ["person.alix"],
+        "weather": ["weather.home"],
+    }
+
+
+@pytest.mark.usefixtures("static_dir")
+async def test_room_of_the_device(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+) -> None:
+    """An entity without a room of its own is where its device is, child or not."""
+    other = MockConfigEntry(domain="test")
+    other.add_to_hass(hass)
+    hall = ar.async_get(hass).async_create("Hall").id
+    devices = dr.async_get(hass)
+    parent = devices.async_get_or_create(
+        config_entry_id=other.entry_id, identifiers={("test", "parent")}
+    )
+    devices.async_update_device(parent.id, area_id=hall)
+    child = devices.async_get_or_create_child(
+        config_entry_id=other.entry_id,
+        identifiers={("test", "child")},
+        parent_device_id=parent.id,
+    )
+    entities = er.async_get(hass)
+    for name, device in (("main", parent), ("child", child)):
+        entry = entities.async_get_or_create(
+            "light",
+            "test",
+            name,
+            suggested_object_id=name,
+            config_entry=other,
+            device_id=device.id,
+        )
+        hass.states.async_set(entry.entity_id, "off")
+    await _setup(hass, config_entry)
+    client = await hass_ws_client(hass)
+
+    lights = (await _follow(client))["lights"]
+
+    assert lights == [
+        {"entity_id": "light.child", "area_id": hall},
+        {"entity_id": "light.main", "area_id": hall},
+    ]
+
+
+@pytest.mark.usefixtures("static_dir")
+async def test_changes_are_pushed(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+) -> None:
+    """A renamed room, a new entity, a moved one and a removed one all arrive."""
+    areas = ar.async_get(hass)
+    hall = areas.async_create("Hall").id
+    await _setup(hass, config_entry)
+    client = await hass_ws_client(hass)
+    await _follow(client)
+
+    areas.async_update(hall, name="Entrance")
+    assert (await _next(hass, client))["areas"] == [{"id": hall, "name": "Entrance"}]
+
+    hass.states.async_set("light.new", "off")
+    assert (await _next(hass, client))["lights"] == [
+        {"entity_id": "light.new", "area_id": None}
+    ]
+
+    hass.states.async_remove("light.new")
+    assert (await _next(hass, client))["lights"] == []
+
+    _add(hass, "binary_sensor.door", device_class="door", area_id=hall)
+    assert (await _next(hass, client))["openings"] == [
+        {"entity_id": "binary_sensor.door", "area_id": hall}
+    ]
+
+
+@pytest.mark.usefixtures("static_dir")
+async def test_rooms_of_an_unloaded_entry(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+) -> None:
+    """The command stays registered, and says Zellige is not there."""
+    await _setup(hass, config_entry)
+    client = await hass_ws_client(hass)
+    assert await hass.config_entries.async_unload(config_entry.entry_id)
+
+    await client.send_json_auto_id(SUBSCRIBE)
+
+    assert (await client.receive_json())["error"]["code"] == "not_loaded"

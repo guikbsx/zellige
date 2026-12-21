@@ -38,12 +38,17 @@ def _no_script(static_dir: Path) -> None:
     (static_dir / "panel" / "zellige-panel.js").unlink()
 
 
+def _no_wall(static_dir: Path) -> None:
+    (static_dir / "wall" / "zellige-wall.js").unlink()
+
+
 @pytest.mark.parametrize(
     "break_interface",
     [
         pytest.param(_remove, id="folder absent"),
         pytest.param(_empty, id="script empty"),
         pytest.param(_no_script, id="script absent"),
+        pytest.param(_no_wall, id="wall script absent"),
     ],
 )
 async def test_missing_interface(
@@ -260,3 +265,18 @@ async def test_watch_stops_on_unload(
 
     assert config_entry.state is ConfigEntryState.NOT_LOADED
     assert not _tab(hass)
+
+
+async def test_rebuilt_wall_changes_its_address(
+    hass: HomeAssistant, config_entry: MockConfigEntry, static_dir: Path
+) -> None:
+    """A new build of the wall alone is picked up too."""
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+
+    (static_dir / "wall" / "zellige-wall.js").write_bytes(REBUILT)
+    await _wait_for_the_watch(hass)
+
+    panel = hass.data[DATA_PANELS]["zellige_wall"]
+    module_url = panel.config["_panel_custom"]["module_url"]
+    assert module_url.endswith(hashlib.sha256(REBUILT).hexdigest()[:16])

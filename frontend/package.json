@@ -7,10 +7,11 @@
   },
   "workspaces": [
     "shared",
-    "panel"
+    "panel",
+    "wall"
   ],
   "scripts": {
-    "build": "npm run build --workspace @zellige/panel && node scripts/compress.mjs",
+    "build": "npm run build --workspace @zellige/panel && npm run build --workspace @zellige/wall && node scripts/compress.mjs",
     "check:built": "cd .. && eslint --config frontend/eslint.config.js custom_components/zellige/static/",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

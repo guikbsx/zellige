@@ -10,7 +10,7 @@ from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.util.hass_dict import HassKey
 
-from .const import DOMAIN, PANEL_ENTRY, STATIC_URL
+from .const import DOMAIN, STATIC_URL
 
 STATIC_DIR = Path(__file__).parent / "static"
 WATCH_INTERVAL = timedelta(seconds=2)
@@ -29,25 +29,27 @@ async def async_register(hass: HomeAssistant) -> None:
     hass.data[_REGISTERED] = True
 
 
-async def async_fingerprint(hass: HomeAssistant) -> str | None:
-    """Return the fingerprint of the entry script, or None if it cannot be served."""
+async def async_fingerprint(hass: HomeAssistant, script: str) -> str | None:
+    """Return the fingerprint of an entry script, or None if it cannot be served."""
     # A folder that appeared after the start is not registered: only a restart helps.
     if not hass.data.get(_REGISTERED):
         return None
-    return await hass.async_add_executor_job(_fingerprint, STATIC_DIR / PANEL_ENTRY)
+    return await hass.async_add_executor_job(_fingerprint, STATIC_DIR / script)
 
 
 @callback
 def async_watch(
-    hass: HomeAssistant, served: str, on_change: Callable[[], None]
+    hass: HomeAssistant, served: dict[str, str], on_change: Callable[[], None]
 ) -> CALLBACK_TYPE:
-    """Call `on_change` when the entry script is rewritten, until unsubscribed."""
+    """Call `on_change` when a script of `served` is rewritten, until unsubscribed."""
 
     async def check(_now: datetime) -> None:
-        current = await async_fingerprint(hass)
-        # None while a build is writing: keep what is served.
-        if current not in (None, served):
-            on_change()
+        for script, fingerprint in served.items():
+            current = await async_fingerprint(hass, script)
+            # None while a build is writing: keep what is served.
+            if current not in (None, fingerprint):
+                on_change()
+                return
 
     return async_track_time_interval(
         hass, check, WATCH_INTERVAL, cancel_on_shutdown=True

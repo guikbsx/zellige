@@ -19,6 +19,20 @@ Les deux panneaux se retirent au déchargement (A-13). L'interface absente bloqu
 
 Les propriétés `hass`, `narrow`, `route` et `panel` que Home Assistant pose sur l'élément (B-02, B-14). Le mur lit de `hass` : `states`, `language`, `locale`, `connected`, `connection`, `user`, `formatEntityState`, `formatEntityAttributeValue`, `formatEntityName`, `callService`, `callWS`, `loadBackendTranslation`, `localize`. Il ne lit pas `themes` : le mode vient de l'écran, et `auto` de `sun.sun`.
 
+## Diagnostic
+
+Le diagnostic du socle s'étend :
+
+```json
+{
+  "version": "0.0.0",
+  "frontend": { "fingerprint": "0123456789abcdef", "wall_fingerprint": "fedcba9876543210" },
+  "storage": { "version": "1.1", "screens": 2 }
+}
+```
+
+Les empreintes et le nombre d'écrans valent `null` quand l'entrée n'est pas chargée. Aucun nom d'écran, de pièce ni d'entité (A-37).
+
 ## Ce que le mur ne fait pas
 
 - Il ne charge rien d'Internet (B-33, FR-037).

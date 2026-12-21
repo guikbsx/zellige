@@ -15,5 +15,13 @@
     "isolatedModules": true,
     "skipLibCheck": true
   },
-  "include": ["shared/src", "panel/src", "panel/test", "panel/vite.config.ts"]
+  "include": [
+    "shared/src",
+    "panel/src",
+    "panel/test",
+    "panel/vite.config.ts",
+    "wall/src",
+    "wall/test",
+    "wall/vite.config.ts"
+  ]
 }

@@ -19,7 +19,7 @@ Le socle est en place : l'intégration, son onglet encore vide, l'outillage et l
 | `.specify/` et `.claude/skills/speckit-*` | Spec Kit : constitution, gabarits, commandes. |
 | `specs/001-foundation/` | La spécification du socle, première fonction, son plan et ses tâches. Les cases cochées disent ce qui est fait. |
 | `custom_components/zellige/` | L'intégration, ses textes et ses images de marque. `static/` reçoit l'interface construite, hors git. |
-| `frontend/` | Les sources de l'interface : `shared/`, ce que les surfaces partagent, et `panel/`, l'onglet. |
+| `frontend/` | Les sources de l'interface : `shared/`, ce que les surfaces partagent, `panel/`, l'onglet, et `wall/`, le mur. |
 | `tests/` | Les tests Python. Ceux de l'interface sont à côté de son code. |
 | `.github/` | Les six contrôles et Dependabot. |
 | `.pre-commit-config.yaml` | Les contrôles rapides avant un commit, lancés par `prek`. |
@@ -101,11 +101,17 @@ Ce qui existe, puis ce qui est à venir. Les noms à venir ne sont pas définiti
 
 ```text
 custom_components/zellige/
-  __init__.py          mise en place et déchargement
+  __init__.py          mise en place, déchargement et suppression
   manifest.json
   config_flow.py
   const.py             DOMAIN et les constantes partagées
-  panel.py             enregistrement et retrait du panneau
+  domains.json         domaine vers gabarit et tailles, lu aussi par l'interface
+  domains.py           sa lecture
+  layout.py            le schéma des écrans
+  storage.py           le Store des écrans et ceux qui le suivent
+  rooms.py             ce que le mur montre des pièces
+  websocket/           une commande par fichier, zellige/<zone>/<verbe>
+  panel.py             enregistrement et retrait des deux panneaux
   static_files.py      service du paquet construit, et son suivi pendant le développement
   diagnostics.py
   translations/        en.json, fr.json
@@ -113,18 +119,14 @@ custom_components/zellige/
   static/              le paquet construit, hors git
 frontend/
   shared/src/          types de hass, textes
-  panel/src/           l'onglet
-  panel/test/          ses tests
+  panel/               l'onglet et ses tests
+  wall/                le mur et ses tests
   scripts/             compression et budget de poids
 tests/                 un fichier de test par module
 specs/                 une spécification Spec Kit par fonction
 ```
 
-À venir avec les fonctions suivantes :
-
-- `storage.py`, le `Store` des écrans (schéma, version, migrations), et avec lui la suppression des données dans `__init__.py` ;
-- `websocket/`, une commande par fichier, `zellige/<zone>/<verbe>`, et un fichier par commande dans `frontend/` ;
-- dans `frontend/`, la grille, les carreaux par gabarit, le thème Citron et sa couleur, la table des domaines et les gestes.
+À venir avec les histoires de l'affichage mural : dans `frontend/`, le jumeau de chaque commande, la grille, les carreaux par gabarit, le thème Citron et sa couleur, et les gestes.
 
 ### Le chemin d'une action
 
@@ -179,7 +181,8 @@ Ces points ne figurent dans aucune page officielle et viennent du code de Spook.
 - l'option `config_panel_domain` de `panel_custom.async_register_panel` ;
 - le format de la section de traduction `config_panel`, que la documentation cite sans le décrire ;
 - `hass.themes.darkMode` ;
-- `window.parent.customPanel`, pour naviguer dans Home Assistant depuis un iframe.
+- `window.parent.customPanel`, pour naviguer dans Home Assistant depuis un iframe ;
+- qu'un panneau enregistré sans titre reste hors de la barre latérale, comme le mur (lu dans le code de Home Assistant, et non chez Spook).
 
 L'enregistrement et le retrait du panneau, ses autres options et `hass.loadBackendTranslation` sont documentés depuis octobre 2026 (A-29, B-06, B-30).
 

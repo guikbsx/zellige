@@ -18,9 +18,9 @@ Avant d'écrire une ligne qui touche une API de Home Assistant, ouvrir la règle
 
 **Purpose** : le second paquet de l'interface et ses contrôles.
 
-- [ ] T001 Créer le paquet `frontend/wall` avec un élément encore vide (`package.json`, `vite.config.ts` : un seul fichier `wall/zellige-wall.js`, cible `chrome67`, `globalThis` remplacé) et l'ajouter à `frontend/package.json` (espaces de travail, script `build`), `frontend/tsconfig.json` et `frontend/eslint.config.js` (B-09, B-34)
+- [X] T001 Créer le paquet `frontend/wall` avec un élément encore vide (`package.json`, `vite.config.ts` : un seul fichier `wall/zellige-wall.js`, cible `chrome67`, `globalThis` remplacé) et l'ajouter à `frontend/package.json` (espaces de travail, script `build`), `frontend/tsconfig.json` et `frontend/eslint.config.js` (B-09, B-34)
 - [ ] T002 [P] Faire entrer les icônes au trait et leur correspondance dans `frontend/shared/icons/` (297 SVG et `mapping.json`), sans chemin ni donnée personnelle
-- [ ] T003 [P] Appliquer le budget de poids par surface dans `frontend/scripts/check-size.mjs` : `panel/` et `wall/` séparément, 200 ko au total et 100 ko de code, copies `.gz` et fichiers non compressés compris (research.md, R15 ; FR-038)
+- [X] T003 [P] Appliquer le budget de poids par surface dans `frontend/scripts/check-size.mjs` : `panel/` et `wall/` séparément, 200 ko au total et 100 ko de code, copies `.gz` et fichiers non compressés compris (research.md, R15 ; FR-038)
 - [ ] T004 [P] Refuser les API que Chrome 67 n'a pas : règles ESLint dans `frontend/eslint.config.js`, et `frontend/wall/test/setup.ts` qui les retire avant chaque test (research.md, R12 ; FR-039)
 
 ---
@@ -33,19 +33,19 @@ Avant d'écrire une ligne qui touche une API de Home Assistant, ouvrir la règle
 
 ### Backend
 
-- [ ] T005 [P] Tester la table des domaines dans `tests/test_domains.py` : 33 domaines, 14 gabarits, et pour chacun les tailles des tableaux de `docs/produit/domaines.md`
-- [ ] T006 [P] Écrire `custom_components/zellige/domains.json` et `custom_components/zellige/domains.py` (lecture hors de la boucle, A-31) (research.md, R7)
-- [ ] T007 Tester l'écriture et la lecture des écrans dans `tests/test_websocket_layout.py` : abonnement d'un compte sans droits, envoi à chaque changement, écriture réservée aux administrateurs, chaque règle de `data-model.md` refusée avec `invalid_layout`, `not_loaded` après déchargement ([contracts/websocket.md](./contracts/websocket.md) ; FR-029)
-- [ ] T008 [P] Tester le stockage dans `tests/test_storage.py` : survit au rechargement, efface à la suppression, carreau abîmé écarté et noté, document abîmé en erreur traduite (A-14, A-15 ; FR-028)
-- [ ] T009 Écrire `custom_components/zellige/layout.py` : le schéma Probatio et ses valeurs par défaut pour `data-model.md`, « Écran.id », « Écran.name », « Écran.area_id », « Écran.mode », « Écran.sleep_after », « Écran.header », « Écran.pages », « Page « Maison ».tiles », « Page « Maison ».weather », « Réglages communs.color », « Réglages communs.icons » (A-20, A-39)
-- [ ] T010 Ajouter à `custom_components/zellige/layout.py` les règles d'un carreau : `data-model.md`, « Carreau.col », « Carreau.row », « Carreau.size », « Carreau.kind », « Carreau.entity_id », « Carreau.screen_id », « Carreau.name », « Carreau.icon », et les vérifications croisées (grille, recouvrement, tailles du domaine)
-- [ ] T011 Écrire `custom_components/zellige/storage.py` : `Store` `zellige.layout` version 1.1, chargé une fois sous une `HassKey`, abonnés prévenus à chaque écriture (A-17 à A-20)
-- [ ] T012 Écrire `custom_components/zellige/websocket/__init__.py`, `websocket/layout_subscribe.py` et `websocket/layout_save.py`, les déclarer dans `async_setup`, et effacer le stockage dans `async_remove_entry` de `custom_components/zellige/__init__.py` (A-14, A-21 à A-24)
-- [ ] T013 [P] Tester les pièces dans `tests/test_websocket_rooms.py` : noms, lumières à éteindre, ouvertures, sécurité, alarmes, personnes, météos ; pièce héritée de l'appareil ; mise à jour quand un registre ou une entité change (FR-015, FR-018)
-- [ ] T014 Écrire `custom_components/zellige/rooms.py` et `custom_components/zellige/websocket/rooms_subscribe.py` : le bloc « Les pièces » de `data-model.md` (A-34 ; research.md, R4)
-- [ ] T015 Tester le second panneau dans `tests/test_panel.py` et `tests/test_init.py` : les paramètres de [contracts/wall.md](./contracts/wall.md), aucun titre de barre latérale, ouvert à tous, retiré au déchargement, rechargé quand le script du mur change ; compléter la fausse interface de `tests/conftest.py`
-- [ ] T016 Enregistrer le mur dans `custom_components/zellige/panel.py`, `const.py`, `static_files.py` (empreintes et surveillance des deux scripts) et `__init__.py` (`runtime_data`) (A-12, A-28, A-29, B-06 ; FR-025)
-- [ ] T017 [P] Ajouter aux diagnostics de `custom_components/zellige/diagnostics.py` le nombre d'écrans, la version du stockage et l'empreinte du mur, sans noms ni entités, avec `tests/test_diagnostics.py` (A-37)
+- [X] T005 [P] Tester la table des domaines dans `tests/test_domains.py` : 33 domaines, 14 gabarits, et pour chacun les tailles des tableaux de `docs/produit/domaines.md`
+- [X] T006 [P] Écrire `custom_components/zellige/domains.json` et `custom_components/zellige/domains.py` (lecture hors de la boucle, A-31) (research.md, R7)
+- [X] T007 Tester l'écriture et la lecture des écrans dans `tests/test_websocket_layout.py` : abonnement d'un compte sans droits, envoi à chaque changement, écriture réservée aux administrateurs, chaque règle de `data-model.md` refusée avec `invalid_layout`, `not_loaded` après déchargement ([contracts/websocket.md](./contracts/websocket.md) ; FR-029)
+- [X] T008 [P] Tester le stockage dans `tests/test_storage.py` : survit au rechargement, efface à la suppression, carreau abîmé écarté et noté, document abîmé en erreur traduite (A-14, A-15 ; FR-028)
+- [X] T009 Écrire `custom_components/zellige/layout.py` : le schéma Probatio et ses valeurs par défaut pour `data-model.md`, « Écran.id », « Écran.name », « Écran.area_id », « Écran.mode », « Écran.sleep_after », « Écran.header », « Écran.pages », « Page « Maison ».tiles », « Page « Maison ».weather », « Réglages communs.color », « Réglages communs.icons » (A-20, A-39)
+- [X] T010 Ajouter à `custom_components/zellige/layout.py` les règles d'un carreau : `data-model.md`, « Carreau.col », « Carreau.row », « Carreau.size », « Carreau.kind », « Carreau.entity_id », « Carreau.screen_id », « Carreau.name », « Carreau.icon », et les vérifications croisées (grille, recouvrement, tailles du domaine)
+- [X] T011 Écrire `custom_components/zellige/storage.py` : `Store` `zellige.layout` version 1.1, chargé une fois sous une `HassKey`, abonnés prévenus à chaque écriture (A-17 à A-20)
+- [X] T012 Écrire `custom_components/zellige/websocket/__init__.py`, `websocket/layout_subscribe.py` et `websocket/layout_save.py`, les déclarer dans `async_setup`, et effacer le stockage dans `async_remove_entry` de `custom_components/zellige/__init__.py` (A-14, A-21 à A-24)
+- [X] T013 [P] Tester les pièces dans `tests/test_websocket_rooms.py` : noms, lumières à éteindre, ouvertures, sécurité, alarmes, personnes, météos ; pièce héritée de l'appareil ; mise à jour quand un registre ou une entité change (FR-015, FR-018)
+- [X] T014 Écrire `custom_components/zellige/rooms.py` et `custom_components/zellige/websocket/rooms_subscribe.py` : le bloc « Les pièces » de `data-model.md` (A-34 ; research.md, R4)
+- [X] T015 Tester le second panneau dans `tests/test_panel.py` et `tests/test_init.py` : les paramètres de [contracts/wall.md](./contracts/wall.md), aucun titre de barre latérale, ouvert à tous, retiré au déchargement, rechargé quand le script du mur change ; compléter la fausse interface de `tests/conftest.py`
+- [X] T016 Enregistrer le mur dans `custom_components/zellige/panel.py`, `const.py`, `static_files.py` (empreintes et surveillance des deux scripts) et `__init__.py` (`runtime_data`) (A-12, A-28, A-29, B-06 ; FR-025)
+- [X] T017 [P] Ajouter aux diagnostics de `custom_components/zellige/diagnostics.py` le nombre d'écrans, la version du stockage et l'empreinte du mur, sans noms ni entités, avec `tests/test_diagnostics.py` (A-37)
 
 ### Mur
 
