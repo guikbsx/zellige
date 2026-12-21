@@ -99,7 +99,7 @@ Avant d'écrire une ligne qui touche une API de Home Assistant, ouvrir la règle
 - [X] T038 [US2] (mainteneur) Ajouter des mots-clés au dépôt GitHub, avant la première exécution de `.github/workflows/validate.yml` : sans eux, `hacs` échoue (C-09)
 - [X] T039 [US2] Pousser la branche, ouvrir la pull request et amener au vert les six contrôles de `.github/workflows/ci.yml` et `.github/workflows/validate.yml`, en moins de 10 minutes (SC-005)
 - [X] T040 [US2] (mainteneur) Protéger `main` et y rendre obligatoires les six contrôles nommés dans `specs/001-foundation/contracts/checks.md` (FR-026)
-- [ ] T041 [US2] Sur des branches jetables, casser une chose à la fois selon `specs/001-foundation/quickstart.md`, « Les contrôles attrapent bien les défauts ». Vérifier le message et le refus de fusion, puis fermer ces pull requests et supprimer leurs branches
+- [X] T041 [US2] Sur des branches jetables, casser une chose à la fois selon `specs/001-foundation/quickstart.md`, « Les contrôles attrapent bien les défauts ». Vérifier le message et le refus de fusion, puis fermer ces pull requests et supprimer leurs branches
 
 **Checkpoint**: plus rien n'entre dans `main` sans les six contrôles.
 
@@ -109,7 +109,7 @@ Avant d'écrire une ligne qui touche une API de Home Assistant, ouvrir la règle
 
 **Goal**: l'onglet suit l'état de l'entrée, et une suppression ne laisse rien.
 
-**Independent Test**: [quickstart.md](./quickstart.md), parcours 2.
+**Independent Test**: [quickstart.md](./quickstart.md), « Retirer et recharger ».
 
 ### Tests for User Story 3
 
@@ -118,7 +118,7 @@ Avant d'écrire une ligne qui touche une API de Home Assistant, ouvrir la règle
 ### Implementation for User Story 3
 
 - [X] T043 [US3] Compléter `custom_components/zellige/__init__.py` : retrait de l'onglet inscrit avec `entry.async_on_unload`, `async_unload_entry` sans valeur de retour (A-13, A-46). L'onglet suit `data-model.md`, « Entrée de configuration.États »
-- [ ] T044 [US3] Suivre le parcours 2 de `specs/001-foundation/quickstart.md`, avec le panneau resté ouvert dans une seconde fenêtre pendant le déchargement (FR-017)
+- [ ] T044 [US3] Suivre « Retirer et recharger » de `specs/001-foundation/quickstart.md`, avec le panneau resté ouvert dans une seconde fenêtre pendant le déchargement (FR-017)
 
 **Checkpoint**: ajouter, recharger, supprimer et rajouter marchent sans redémarrage.
 
