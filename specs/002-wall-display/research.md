@@ -1,0 +1,144 @@
+# Recherche de l'affichage mural
+
+Les règles citées (`A-…`, `B-…`, `C-…`) sont dans [docs/home-assistant/](../../docs/home-assistant/). « Lu dans le code » veut dire : dans les paquets installés par `uv.lock` (`homeassistant` 2026.12.3, `home-assistant-frontend` 20261125.7), le 2026-12-21. Les pages de documentation citées ont été lues le même jour, au commit de [sources.md](../../docs/home-assistant/sources.md).
+
+## R1. L'adresse du mur, absente de la barre latérale
+
+**Décision.** Un second panneau, `zellige_wall`, enregistré par `panel_custom.async_register_panel` **sans titre ni icône de barre latérale**, avec `require_admin=False`, `embed_iframe=True`, `handle_safe_area=False`.
+
+**Raisons.** FR-025 demande une adresse ouverte à tous et absente de la barre latérale. Lu dans le code : la barre latérale n'affiche que les panneaux qui ont un titre (et `show_in_sidebar` non faux) ; `panel_custom` ne transmet pas `show_in_sidebar`. Le chemin n'a pas de trait d'union (A-29). Les marges de sécurité restent à Home Assistant (A-30, B-28) : à revoir sur un vrai panneau.
+
+**Non documenté.** La doc ne dit pas qu'un panneau sans titre reste hors de la barre. Le choix reste dans `panel.py`, avec un test. Si Home Assistant change, le mur apparaît dans la barre latérale, sans rien casser.
+
+**Écarté.** Masquer le panneau par `frontend/update_panel` : c'est un réglage d'administrateur, écrit à part. Une stratégie de tableau de bord : écartée par décision.
+
+## R2. Le stockage des écrans
+
+**Décision.** Un seul `Store` de clé `zellige.layout`, version 1.1, qui tient un seul document : écrans, page « Maison », réglages communs ([data-model.md](./data-model.md)). Chargé une fois, gardé dans `hass.data` sous une `HassKey` (A-19), validé avec le même schéma à l'écriture et à la lecture (A-20, A-39).
+
+**Lecture d'un document abîmé.** Un document dont la forme générale est fausse arrête la mise en place avec une erreur traduite (A-15). Un carreau invalide (place prise, taille que le domaine n'a pas, domaine inconnu) est écarté et noté dans le journal : sa place reste vide (cas limite de la spécification).
+
+**Écarté.** Un fichier par écran : plus de fichiers à effacer et à migrer, pour quelques écrans.
+
+## R3. Les commandes WebSocket
+
+**Décision.** Quatre commandes, détaillées dans [contracts/websocket.md](./contracts/websocket.md) :
+
+| Commande | Qui | Fait |
+| --- | --- | --- |
+| `zellige/layout/subscribe` | tout compte | envoie le document et l'empreinte du mur, puis à chaque changement |
+| `zellige/layout/save` | administrateurs | remplace le document, validé |
+| `zellige/rooms/subscribe` | tout compte | envoie ce que le mur montre des pièces, puis à chaque changement |
+| `zellige/icons/get` | tout compte | rend les tracés d'icônes de Home Assistant demandés |
+
+**Pourquoi une écriture avant l'éditeur.** Le mur doit suivre un écran modifié sans rechargement (FR-029) et les écrans d'exemple doivent entrer dans un Home Assistant qui tourne (FR-030). Les tests passent par les interfaces de Home Assistant (constitution, principe V) : il faut une commande. L'éditeur la reprendra et pourra en ajouter de plus fines.
+
+**Écarté.** Écrire le fichier de `.storage` à la main : Home Assistant ne le relit pas en marche, et rien ne le validerait.
+
+## R4. Les pièces
+
+**Décision.** `zellige/rooms/subscribe` rend d'un bloc les noms des pièces et, avec leur pièce, les lumières à éteindre, les ouvertures, les capteurs de sécurité, les alarmes, les personnes et les météos. Le mur n'interroge aucun registre (décidé).
+
+- La pièce d'une entité est la sienne, sinon celle de son appareil (`DeviceEntry.area_id`, A-34). Le cas des appareils enfants est à vérifier dans le code au moment d'écrire `rooms.py`.
+- Ouvertures : `binary_sensor` de classe `door`, `window`, `garage_door` ou `opening`, ni masqués ni de diagnostic.
+- Sécurité : classes `smoke`, `gas`, `carbon_monoxide`, `moisture`, masqués compris ; seules les entités désactivées manquent.
+- Lumières : sans catégorie et non masquées (FR-015).
+- Une entité absente des registres (définie en YAML sans identifiant) compte aussi, sans pièce.
+- L'envoi est recalculé quand un registre change ou qu'une entité de ces domaines apparaît ou disparaît, avec un léger délai pour grouper.
+
+## R5. Rester abonné
+
+**Constat.** `hass.connected` est documenté ([objet `hass`][hass]). `subscribeMessage` rend une fonction de désabonnement ([données][data]). La bibliothèque `home-assistant-js-websocket` se réabonne seule après une coupure, mais une commande envoyée avant que Zellige soit rechargé échoue sans bruit.
+
+**Décision.** Un seul module s'abonne, avec l'option `resubscribe: false` de la bibliothèque. Il surveille `hass.connected` : au retour de la connexion, il se réabonne, et réessaie tant que Home Assistant répond `not_loaded` ou `unknown_command` (B-18, B-19, SC-007).
+
+**Non documenté.** L'option `resubscribe` n'est pas dans la doc de Home Assistant : elle reste dans ce module, avec un test. Sans elle, le pire est un abonnement en double.
+
+**À vérifier.** Zellige retire ses panneaux quand il est déchargé (A-13). Rien ne dit que l'interface de Home Assistant reste sur `/zellige_wall` pendant que le panneau manque : à regarder dans un Home Assistant d'essai avec l'histoire 4.
+
+## R6. Agir sur un appareil
+
+**Décision.** `hass.callService(domaine, service, données, undefined, false)` : le dernier argument coupe le message d'erreur de Home Assistant, puisque le carreau montre l'échec (B-15). Lu dans le code : `(domain, service, serviceData, target, notifyOnError, returnResponse)`.
+
+**Jamais de commande en attente.** La bibliothèque peut garder des messages pendant une coupure. Le mur n'appelle donc rien quand `hass.connected` vaut faux (FR-023).
+
+**Affichage immédiat.** Le carreau montre l'état demandé jusqu'à ce que Home Assistant le confirme ; après 5 secondes, il revient à l'état précédent (FR-022). Une seconde commande remplace la première : la dernière volonté l'emporte.
+
+## R7. La table des domaines
+
+**Décision.** Un fichier `custom_components/zellige/domains.json` : pour chacun des 33 domaines, son gabarit et ses tailles. Le Python le lit pour refuser une taille impossible, le TypeScript l'importe à la construction. Un test le compare aux tableaux de [domaines.md](../../docs/produit/domaines.md) (constitution, principe III).
+
+**Écarté.** Deux tables, une par langage : elles dériveraient.
+
+## R8. Les gabarits
+
+**Décision.** Chaque gabarit est une fonction sans effet : à partir du carreau, de l'état et de la langue, elle rend ce qu'il faut montrer (nom, mot d'état, chiffre, jauge) et ce que font l'appui, le rond et l'appui long. Un seul élément dessine les trois tailles.
+
+**Raisons.** Chaque domaine se teste sans écran. SC-005 (aucune action risquée d'un appui) se vérifie pour tous les domaines et tous les états d'un coup.
+
+## R9. Les icônes au trait
+
+**Décision.** Les 297 dessins entrent dans `frontend/shared/icons/` tels quels, avec leur correspondance. La construction les met dans le script du mur.
+
+**Raisons.** Mesuré : 46 ko de tracés, 10 ko compressés, dix fois sous le budget de code. Aucune requête de plus, aucun fichier à tenir en double.
+
+**Écarté.** Un fichier d'icônes chargé à part : une requête et une empreinte de plus pour 10 ko.
+
+## R10. Les icônes de Home Assistant sans Internet
+
+**Décision.** La commande `zellige/icons/get` lit les fichiers d'icônes du paquet `hass_frontend`, que Home Assistant a déjà, et ne rend que les tracés demandés. Le mur n'en charge aucun autre (FR-038). Aucune dépendance nouvelle.
+
+**Constat.** Lu dans le code : `hass_frontend/static/mdi/` contient un index (`iconMetadata.json`) et 52 paquets « nom → tracé ».
+
+**Non documenté.** Cette disposition reste dans un module (`mdi.py`), avec un test sur le paquet installé. Si elle change, ou si l'icône manque, le mur dessine la sienne (cas limite de la spécification).
+
+**Écarté.** Embarquer `@mdi/js` : une dépendance et plusieurs milliers d'icônes, pour en afficher vingt. Lire `/static/mdi/` depuis le mur : le même risque, côté vieux navigateur.
+
+## R11. La police Onest
+
+**Constat.** Licence SIL Open Font License 1.1 ([OFL.txt][ofl]) : la police peut être livrée avec le logiciel, avec son texte de licence. Le seul fichier du dépôt de Google Fonts est un TTF variable de 193 ko, trop lourd pour le budget.
+
+**Décision.** Livrer les versions réduites (latin et latin étendu, au format WOFF2) que sert Google Fonts, avec `OFL.txt`. **Leur téléchargement demande l'accord du mainteneur**, à la tranche de l'apparence ; d'ici là, le mur s'écrit avec la police du panneau.
+
+## R12. Les vieux navigateurs
+
+**Décision.** Cible Chrome 67, comme l'onglet. En plus de ce que la construction abaisse, le code du mur évite ce que ce navigateur n'a pas : en JavaScript `toggleAttribute`, `flat`, `flatMap`, `fromEntries`, `at`, `matchAll`, `replaceAll`, `allSettled`, les liaisons `?attr=` et les `static styles` en tableau de Lit ; en CSS `gap` hors grille, `inset`, `aspect-ratio`, `min()`, `max()`, `clamp()`, `:is()`, `:where()`, `:focus-visible`, `linear()`.
+
+**Contrôle.** ESLint refuse les appels interdits ; un test lit les feuilles de style du mur. Rien de cela ne remplace l'essai sur un vrai panneau.
+
+## R13. Gestes et mouvements
+
+**Décision.** Un module à nous sur les événements de pointeur (décidé). Appui long à 450 ms ; un doigt qui bouge de plus de 8 px n'appuie plus ; sur un grand carreau, le premier sens du glissé décide entre la jauge et la page. Les ressorts sont calculés en JavaScript (pas de `linear()` en CSS), et tout s'arrête sous `prefers-reduced-motion` (B-35).
+
+## R14. La taille de l'écran
+
+**Décision.** La page se dessine à 480 × 480 et s'agrandit ou se réduit à la zone disponible. Sur une zone assez large ou haute, deux pages se placent côte à côte ou l'une sous l'autre (tranche de l'apparence).
+
+**Raisons.** Les mesures des maquettes restent exactes partout, et un carré de 720 × 720 montre la même page agrandie (décidé).
+
+## R15. Le budget de poids
+
+**Décision.** Le budget du socle vaut **par surface** : ouvrir le mur ou l'onglet coûte chacun au plus 200 ko compressés, dont 100 ko de code. Le contrôle compte les copies `.gz`, et la taille brute des fichiers qu'on ne compresse pas (polices).
+
+## R16. Le Home Assistant d'essai et les écrans d'exemple
+
+**Décision.** `script/examples` remplit un Home Assistant lancé par `script/develop`, par les mêmes portes qu'un utilisateur : création du compte administrateur et d'un compte de panneau sans droits, ajout de Zellige, pièces, puis `zellige/layout/save` avec les écrans d'exemple du dépôt. Les mots de passe sont tirés au hasard et écrits dans `config/`, hors git.
+
+**Écarté.** Fabriquer les comptes dans les fichiers de `.storage` : fragile, et propre à une version.
+
+## R17. Les textes et les valeurs
+
+**Décision.** Les mots d'état et les noms viennent de `hass.formatEntityState` et `hass.formatEntityName` (B-31) ; les textes de Zellige, de `translations/`, section `config_panel` (B-30), avec l'anglais en repli. L'heure suit `hass.locale` quand il le dit, sinon le navigateur.
+
+## R18. À vérifier avec les tranches qui les portent
+
+Rien de ce qui suit n'est nécessaire à la première histoire ; chaque point se vérifie dans la documentation au moment de l'écrire :
+
+- « Cette pièce » d'un aspirateur : l'action `vacuum.clean_area` et la correspondance des pièces ;
+- la liste de courses, l'agenda et les prévisions : leurs commandes WebSocket ;
+- l'image d'une caméra ou d'une entité `image` : son adresse signée ;
+- le code d'une alarme : `code_format` et `code_arm_required`.
+
+[hass]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/frontend/reference/hass-object.md
+[data]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/frontend/architecture/data.md
+[ofl]: https://github.com/google/fonts/blob/main/ofl/onest/OFL.txt
