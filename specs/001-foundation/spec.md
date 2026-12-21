@@ -201,7 +201,7 @@ Les numéros entre parenthèses renvoient aux règles de `docs/home-assistant/` 
 
 - **Hors périmètre.** Aucun écran, aucun carreau, aucun thème, aucun stockage d'écrans, aucune commande d'édition, aucune publication. Ils viennent avec les spécifications suivantes.
 - **Qui installe.** L'administrateur sait ajouter une intégration depuis la page des intégrations de Home Assistant.
-- **Aucune publication.** Le socle ne publie aucune version installable par HACS : cela dépend de la question ouverte 5 (livraison du paquet). Le socle se vérifie dans un Home Assistant de développement. Le README continue de dire que rien n'est encore installable.
+- **Aucune publication.** Le socle ne publie aucune version installable par HACS. La décision « Livraison du paquet construit » d'`AGENTS.md` dit comment l'interface sera livrée, dans l'archive de chaque version publiée ; préparer cette archive et la vérifier viennent avec la première publication, pas avec le socle. Le socle se vérifie dans un Home Assistant de développement. Le README continue de dire que rien n'est encore installable.
 - **Une seule entrée.** C'est l'avis de la question ouverte 8 et la position « par défaut » d'`AGENTS.md`. Le mainteneur la confirme en acceptant cette spécification.
 - **Trois ajouts au « panneau vide ».** La version, le navigateur et la taille de la zone (parcours 5) ne figuraient pas dans la description de départ. Ils sont proposés parce qu'ils servent à l'essai sur un vrai panneau mural. Le mainteneur peut les retirer sans toucher au reste.
 - **Le budget de poids est une proposition.** La constitution demande que cette spécification le fixe. Le repère est Spook, qui limite le paquet de ses cartes à 51 ko compressés, hors polices. Zellige embarquera en plus ses polices et ses icônes, d'où 200 ko en tout et 100 ko de code. La spécification de l'affichage mural pourra le revoir, en le justifiant.
@@ -215,19 +215,19 @@ Les numéros entre parenthèses renvoient aux règles de `docs/home-assistant/` 
 
 Cette spécification ne tranche aucune question de `docs/architecture/questions-ouvertes.md`. Elle est écrite pour rester vraie quelle que soit la réponse.
 
-À trancher par le mainteneur **avant le plan du socle** :
+Les questions 2 à 7, à trancher avant le plan du socle, l'ont été par le mainteneur le 2026-12-21, après l'écriture de cette spécification. Elles sont notées dans le cadre technique d'`AGENTS.md` :
 
-- question 2, module ou iframe ;
-- question 3, la bibliothèque de l'interface ;
-- question 5, la livraison du paquet construit.
-
-Tranchées par le mainteneur le 2026-12-21, après l'écriture de cette spécification, et notées dans le cadre technique d'`AGENTS.md` :
-
+- module ou iframe (ancienne question 2) : l'affichage mural se charge dans un iframe, sous réserve de l'essai sur un vrai panneau ; pour l'éditeur, le choix se fait dans sa spécification ;
+- la bibliothèque de l'interface (ancienne question 3) : Lit pour l'affichage mural ; pour l'éditeur, le choix se fait dans sa spécification ;
 - les navigateurs visés (ancienne question 4) : le panneau s'affiche jusqu'aux navigateurs embarqués de 2018 ;
+- la livraison du paquet construit (ancienne question 5) : dans l'archive de chaque version publiée, pas dans git ;
 - la version minimale de Home Assistant (ancienne question 6, FR-020) ;
 - les comptes et les adresses (ancienne question 7) : l'éditeur est réservé aux administrateurs, et l'affichage mural a sa propre adresse, ouverte à tous les comptes et absente de la barre latérale.
 
-Cette dernière décision laisse un point à préciser **avant le plan du socle** : ce que le socle crée de ces deux adresses. Proposition, que le mainteneur confirme ou change : le socle ne crée que l'onglet de la barre latérale, réservé aux administrateurs, et l'adresse de l'affichage mural arrive avec la spécification de l'affichage mural.
+Ces décisions portent sur l'affichage mural et sur l'éditeur. Elles laissent deux points que le plan du socle doit dire, et que le mainteneur confirme ou change en le relisant :
+
+- ce que le socle crée des deux adresses. Proposition : le socle ne crée que l'onglet de la barre latérale, réservé aux administrateurs, et l'adresse de l'affichage mural arrive avec la spécification de l'affichage mural ;
+- comment le socle charge et écrit son panneau vide. Proposition : comme l'affichage mural, dans un iframe et avec Lit, pour que l'essai sur un vrai panneau porte sur ce qui a été retenu.
 
 À trancher **dans le plan du socle**, parce que le socle est la fonction concernée :
 
@@ -235,4 +235,4 @@ Cette dernière décision laisse un point à préciser **avant le plan du socle*
 - question 16, la catégorie de l'intégration dans son manifeste ;
 - question 17, le dessin des images de marque.
 
-Reste aussi l'essai sur un vrai panneau mural, attaché à la décision « Affichage mural » d'`AGENTS.md`. Le parcours 5 en fournit l'outil.
+Reste aussi l'essai sur un vrai panneau mural, attaché aux décisions « Affichage mural », « Module ou iframe » et « Navigateurs visés » d'`AGENTS.md`. Le parcours 5 en fournit l'outil.
