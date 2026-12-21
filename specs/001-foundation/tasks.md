@@ -18,12 +18,12 @@ Avant d'écrire une ligne qui touche une API de Home Assistant, ouvrir la règle
 
 **Purpose**: de quoi installer, construire et vérifier. Les versions exactes sont dans la table « Dépendances » de [plan.md](./plan.md).
 
-- [ ] T001 Créer `pyproject.toml` (Python `>=3.14.2`, groupe de développement aux versions du plan, `habluetooth` contraint à 7.2.1, réglages de Ruff, de pytest et de la couverture) et produire `uv.lock`. Pour pytest, suivre A-42
-- [ ] T002 [P] Créer l'espace de travail npm : `.nvmrc` (Node 24), `frontend/package.json`, `frontend/shared/package.json`, `frontend/panel/package.json`, `frontend/tsconfig.json`, et produire `frontend/package-lock.json`
-- [ ] T003 Configurer ESLint (avec `eslint-plugin-lit`) et Prettier dans `frontend/eslint.config.js` et `frontend/package.json`
-- [ ] T004 Configurer la construction dans `frontend/panel/vite.config.ts` : un seul fichier à nom fixe, sans morceau à la demande, cible `chrome67`, `globalThis` remplacé par `window`, sortie dans `custom_components/zellige/static/panel/` (R5, B-09, B-34)
-- [ ] T005 [P] Compléter `.gitignore` : `custom_components/zellige/static/`, sorties de construction et de couverture. Vérifier que `/config/` y est toujours (FR-030)
-- [ ] T006 [P] Écrire `script/setup` : installe les paquets Python depuis `uv.lock` et les paquets npm depuis `frontend/package-lock.json`
+- [X] T001 Créer `pyproject.toml` (Python `>=3.14.2`, groupe de développement aux versions du plan, `habluetooth` contraint à 7.2.1, réglages de Ruff, de pytest et de la couverture) et produire `uv.lock`. Pour pytest, suivre A-42
+- [X] T002 [P] Créer l'espace de travail npm : `.nvmrc` (Node 24), `frontend/package.json`, `frontend/shared/package.json`, `frontend/panel/package.json`, `frontend/tsconfig.json`, et produire `frontend/package-lock.json`
+- [X] T003 Configurer ESLint (avec `eslint-plugin-lit`) et Prettier dans `frontend/eslint.config.js` et `frontend/package.json`
+- [X] T004 Configurer la construction dans `frontend/panel/vite.config.ts` : un seul fichier à nom fixe, sans morceau à la demande, cible `chrome67`, `globalThis` remplacé par `window`, sortie dans `custom_components/zellige/static/panel/` (R5, B-09, B-34)
+- [X] T005 [P] Compléter `.gitignore` : `custom_components/zellige/static/`, sorties de construction et de couverture. Vérifier que `/config/` y est toujours (FR-030)
+- [X] T006 [P] Écrire `script/setup` : installe les paquets Python depuis `uv.lock` et les paquets npm depuis `frontend/package-lock.json`
 
 ---
 
@@ -33,14 +33,14 @@ Avant d'écrire une ligne qui touche une API de Home Assistant, ouvrir la règle
 
 **⚠️ CRITICAL**: aucun parcours ne commence avant la fin de cette phase.
 
-- [ ] T007 [P] Écrire `custom_components/zellige/manifest.json` avec les clés de R11 ; la version suit `data-model.md`, « Versions.version »
-- [ ] T008 [P] Écrire `custom_components/zellige/const.py` : le domaine et les noms de [contracts/names.md](./contracts/names.md) (A-08)
-- [ ] T009 [P] Créer `custom_components/zellige/translations/en.json` et `custom_components/zellige/translations/fr.json` avec les trois sections de [contracts/panel.md](./contracts/panel.md), « Textes ». Clés identiques : `data-model.md`, « Textes » (A-35)
-- [ ] T010 [P] Écrire `frontend/scripts/compress.mjs` : copies `.gz` et `.br` à côté du fichier construit, avec Node seul (`data-model.md`, « Paquet de l'interface.copies compressées », B-10)
-- [ ] T011 [P] Décrire la partie de `hass` que le socle utilise dans `frontend/shared/src/hass.ts`, chaque champ pouvant manquer ([contracts/panel.md](./contracts/panel.md), « Ce que l'élément reçoit »)
-- [ ] T012 Écrire `script/build` : construit l'interface, puis la compresse. Le fichier obtenu suit `data-model.md`, « Paquet de l'interface.fichier d'entrée »
+- [X] T007 [P] Écrire `custom_components/zellige/manifest.json` avec les clés de R11 ; la version suit `data-model.md`, « Versions.version »
+- [X] T008 [P] Écrire `custom_components/zellige/const.py` : le domaine et les noms de [contracts/names.md](./contracts/names.md) (A-08)
+- [X] T009 [P] Créer `custom_components/zellige/translations/en.json` et `custom_components/zellige/translations/fr.json` avec les trois sections de [contracts/panel.md](./contracts/panel.md), « Textes ». Clés identiques : `data-model.md`, « Textes » (A-35)
+- [X] T010 [P] Écrire `frontend/scripts/compress.mjs` : copies `.gz` et `.br` à côté du fichier construit, avec Node seul (`data-model.md`, « Paquet de l'interface.copies compressées », B-10)
+- [X] T011 [P] Décrire la partie de `hass` que le socle utilise dans `frontend/shared/src/hass.ts`, chaque champ pouvant manquer ([contracts/panel.md](./contracts/panel.md), « Ce que l'élément reçoit »)
+- [X] T012 Écrire `script/build` : construit l'interface, puis la compresse. Le fichier obtenu suit `data-model.md`, « Paquet de l'interface.fichier d'entrée »
 - [ ] T013 Écrire `script/develop` : démarre Home Assistant sur `config/`, à l'écoute sur `127.0.0.1` seulement, avec Zellige disponible, le diagnostic chargé et l'intégration `demo` de Home Assistant pour les faux appareils. Vérifier que le démarrage avec `demo` ne réclame aucun paquet absent ; sinon, le dire au mainteneur avant d'en ajouter un (R9, FR-030)
-- [ ] T014 Créer `tests/conftest.py` : intégrations personnalisées actives, une fausse interface dans un dossier temporaire, une entrée prête à l'emploi. Les tests ne dépendent jamais d'une vraie construction
+- [X] T014 Créer `tests/conftest.py` : intégrations personnalisées actives, une fausse interface dans un dossier temporaire, une entrée prête à l'emploi. Les tests ne dépendent jamais d'une vraie construction
 
 **Checkpoint**: `script/setup` se termine, `script/develop` démarre, Home Assistant trouve Zellige et montre les appareils de la démo.
 
@@ -54,21 +54,21 @@ Avant d'écrire une ligne qui touche une API de Home Assistant, ouvrir la règle
 
 ### Tests for User Story 1
 
-- [ ] T015 [P] [US1] Tester l'ajout dans `tests/test_config_flow.py` : une étape sans champ, l'entrée créée, la seconde tentative refusée, ni entité ni appareil (FR-001 à FR-003)
-- [ ] T016 [P] [US1] Tester le service des fichiers dans `tests/test_static_files.py` : contenu servi, cache d'un mois, empreinte conforme, enregistrement unique (A-26 à A-28)
-- [ ] T017 [P] [US1] Tester l'onglet dans `tests/test_panel.py` : chaque paramètre de [contracts/panel.md](./contracts/panel.md), « Enregistrement du panneau »
-- [ ] T018 [P] [US1] Tester la mise en place dans `tests/test_init.py` : interface absente, vide, ou apparue après le démarrage. Attendu : l'erreur traduite, aucun onglet (FR-005)
-- [ ] T019 [P] [US1] Tester les textes dans `frontend/panel/test/strings.test.ts` : chargement par Home Assistant, repli anglais si l'appel manque ou échoue, aucun identifiant brut (FR-009)
-- [ ] T020 [P] [US1] Tester l'élément dans `frontend/panel/test/zellige-panel.test.ts` : `hass` absent puis reçu, clair et sombre, langue annoncée, bouton de la barre latérale quand `narrow` est vrai, élément défini une seule fois (B-11)
+- [X] T015 [P] [US1] Tester l'ajout dans `tests/test_config_flow.py` : une étape sans champ, l'entrée créée, la seconde tentative refusée, ni entité ni appareil (FR-001 à FR-003)
+- [X] T016 [P] [US1] Tester le service des fichiers dans `tests/test_static_files.py` : contenu servi, cache d'un mois, empreinte conforme, enregistrement unique (A-26 à A-28)
+- [X] T017 [P] [US1] Tester l'onglet dans `tests/test_panel.py` : chaque paramètre de [contracts/panel.md](./contracts/panel.md), « Enregistrement du panneau »
+- [X] T018 [P] [US1] Tester la mise en place dans `tests/test_init.py` : interface absente, vide, ou apparue après le démarrage. Attendu : l'erreur traduite, aucun onglet (FR-005)
+- [X] T019 [P] [US1] Tester les textes dans `frontend/panel/test/strings.test.ts` : chargement par Home Assistant, repli anglais si l'appel manque ou échoue, aucun identifiant brut (FR-009)
+- [X] T020 [P] [US1] Tester l'élément dans `frontend/panel/test/zellige-panel.test.ts` : `hass` absent puis reçu, clair et sombre, langue annoncée, bouton de la barre latérale quand `narrow` est vrai, élément défini une seule fois (B-11)
 
 ### Implementation for User Story 1
 
-- [ ] T021 [US1] Écrire `custom_components/zellige/static_files.py` : chemin statique, présence, calcul de l'empreinte, lectures dans l'exécuteur (`data-model.md`, « Paquet de l'interface.fichier d'entrée » et « Paquet de l'interface.empreinte » ; A-26 à A-28, A-31)
-- [ ] T022 [P] [US1] Écrire `custom_components/zellige/panel.py` : enregistrer et retirer l'onglet. Seul module qui parle à `panel_custom` et à `frontend` (A-29, B-04, B-06)
-- [ ] T023 [P] [US1] Écrire `custom_components/zellige/config_flow.py` : une confirmation, avec son `step_id` (A-47). L'entrée suit `data-model.md`, « Entrée de configuration.title », « .data », « .options » et « .version »
-- [ ] T024 [US1] Écrire `custom_components/zellige/__init__.py` : `CONFIG_SCHEMA` et `async_setup` pour le chemin statique (A-21, A-27), `async_setup_entry` pour vérifier l'interface puis enregistrer l'onglet. Un échec lève `ConfigEntryError`, rien n'est renvoyé (A-15, A-46)
-- [ ] T025 [P] [US1] Écrire `frontend/shared/src/strings.ts` : `loadBackendTranslation`, avec les textes d'`en.json` inclus à la construction comme repli (R7, B-30)
-- [ ] T026 [US1] Écrire `frontend/panel/src/zellige-panel.ts` : le titre, la phrase « installé, aucun écran », les deux jeux de couleurs neutres avec un contraste d'au moins 4,5 pour 1, la langue du document, le bouton de la barre latérale (FR-007, FR-011 ; B-02, B-29, B-32)
+- [X] T021 [US1] Écrire `custom_components/zellige/static_files.py` : chemin statique, présence, calcul de l'empreinte, lectures dans l'exécuteur (`data-model.md`, « Paquet de l'interface.fichier d'entrée » et « Paquet de l'interface.empreinte » ; A-26 à A-28, A-31)
+- [X] T022 [P] [US1] Écrire `custom_components/zellige/panel.py` : enregistrer et retirer l'onglet. Seul module qui parle à `panel_custom` et à `frontend` (A-29, B-04, B-06)
+- [X] T023 [P] [US1] Écrire `custom_components/zellige/config_flow.py` : une confirmation, avec son `step_id` (A-47). L'entrée suit `data-model.md`, « Entrée de configuration.title », « .data », « .options » et « .version »
+- [X] T024 [US1] Écrire `custom_components/zellige/__init__.py` : `CONFIG_SCHEMA` et `async_setup` pour le chemin statique (A-21, A-27), `async_setup_entry` pour vérifier l'interface puis enregistrer l'onglet. Un échec lève `ConfigEntryError`, rien n'est renvoyé (A-15, A-46)
+- [X] T025 [P] [US1] Écrire `frontend/shared/src/strings.ts` : `loadBackendTranslation`, avec les textes d'`en.json` inclus à la construction comme repli (R7, B-30)
+- [X] T026 [US1] Écrire `frontend/panel/src/zellige-panel.ts` : le titre, la phrase « installé, aucun écran », les deux jeux de couleurs neutres avec un contraste d'au moins 4,5 pour 1, la langue du document, le bouton de la barre latérale (FR-007, FR-011 ; B-02, B-29, B-32)
 - [ ] T027 [US1] Construire, lancer `script/develop` et suivre le parcours 1 et « Interface absente » de `specs/001-foundation/quickstart.md`. Mesurer le contraste et le temps d'ouverture, vérifier qu'aucune requête ne part vers Internet (SC-001, SC-002, SC-007)
 
 **Checkpoint**: l'onglet s'ouvre dans un vrai Home Assistant.
@@ -113,11 +113,11 @@ Avant d'écrire une ligne qui touche une API de Home Assistant, ouvrir la règle
 
 ### Tests for User Story 3
 
-- [ ] T042 [US3] Compléter `tests/test_init.py` : dix rechargements, désactivation, dix cycles d'ajout, de rechargement et de suppression, aucune erreur ni avertissement de Zellige, rien dans le stockage (FR-014 à FR-016, SC-004)
+- [X] T042 [US3] Compléter `tests/test_init.py` : dix rechargements, désactivation, dix cycles d'ajout, de rechargement et de suppression, aucune erreur ni avertissement de Zellige, rien dans le stockage (FR-014 à FR-016, SC-004)
 
 ### Implementation for User Story 3
 
-- [ ] T043 [US3] Compléter `custom_components/zellige/__init__.py` : retrait de l'onglet inscrit avec `entry.async_on_unload`, `async_unload_entry` sans valeur de retour (A-13, A-46). L'onglet suit `data-model.md`, « Entrée de configuration.États »
+- [X] T043 [US3] Compléter `custom_components/zellige/__init__.py` : retrait de l'onglet inscrit avec `entry.async_on_unload`, `async_unload_entry` sans valeur de retour (A-13, A-46). L'onglet suit `data-model.md`, « Entrée de configuration.États »
 - [ ] T044 [US3] Suivre le parcours 2 de `specs/001-foundation/quickstart.md`, avec le panneau resté ouvert dans une seconde fenêtre pendant le déchargement (FR-017)
 
 **Checkpoint**: ajouter, recharger, supprimer et rajouter marchent sans redémarrage.
