@@ -13,7 +13,21 @@
     "menu": "Ouvrir la barre latérale",
     "version": "Version",
     "browser": "Navigateur",
-    "size": "Zone d'affichage"
+    "size": "Zone d'affichage",
+    "wall_no_screen": "Aucun écran n'a encore été créé.",
+    "wall_light_on": "lumière allumée",
+    "wall_lights_on": "lumières allumées",
+    "wall_all_off": "Tout est éteint",
+    "wall_lights_off": "Tout éteindre",
+    "wall_brightness": "Intensité",
+    "wall_target": "Consigne",
+    "wall_turn_on": "Allumer",
+    "wall_turn_off": "Éteindre",
+    "wall_sending": "Envoi…",
+    "wall_no_reply": "Sans réponse",
+    "wall_failed": "Échec",
+    "wall_unavailable": "Injoignable",
+    "wall_missing_device": "Appareil introuvable"
   },
   "exceptions": {
     "frontend_missing": {

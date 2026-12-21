@@ -2,7 +2,7 @@
 
 Zellige est une intégration personnalisée pour Home Assistant (domaine `zellige`). Elle affiche des tableaux de bord en carreaux, sur une grille fixe, pour les écrans muraux : des interrupteurs à écran et des tablettes Android. Elle se configure depuis son propre onglet dans Home Assistant et se distribue par HACS.
 
-Le socle est en place : l'intégration, son onglet encore vide, l'outillage et les contrôles. L'affichage mural et l'éditeur restent à coder. Le dépôt contient aussi ce qu'il faut savoir avant de le faire : les décisions de produit, les règles de Home Assistant avec leurs sources, le cadre d'architecture et les questions encore ouvertes.
+Le socle est en place : l'intégration, son onglet encore vide, l'outillage et les contrôles. L'affichage mural se code histoire par histoire (`specs/002-wall-display/tasks.md`) ; l'éditeur reste à coder. Le dépôt contient aussi ce qu'il faut savoir avant de le faire : les décisions de produit, les règles de Home Assistant avec leurs sources, le cadre d'architecture et les questions encore ouvertes.
 
 ## Où est quoi
 
@@ -24,7 +24,7 @@ Le socle est en place : l'intégration, son onglet encore vide, l'outillage et l
 | `.github/` | Les six contrôles et Dependabot. |
 | `.pre-commit-config.yaml` | Les contrôles rapides avant un commit, lancés par `prek`. |
 | `.claude/skills/veille-home-assistant/` | La veille : remettre les règles à jour. |
-| `script/` | Installer, construire, essayer, vérifier, et la veille. Voir « Commandes ». |
+| `script/` | Installer, construire, essayer, remplir d'exemples, vérifier, et la veille. Voir « Commandes ». |
 
 ## Avant d'écrire du code
 
@@ -118,15 +118,17 @@ custom_components/zellige/
   brand/               icône et logo
   static/              le paquet construit, hors git
 frontend/
-  shared/src/          types de hass, textes
+  shared/icons/        les icônes au trait et leur correspondance
+  shared/src/          types de hass, textes, commandes, thème, table des domaines
   panel/               l'onglet et ses tests
-  wall/                le mur et ses tests
+  wall/src/            le mur : carreaux, gabarits, gestes, ressorts, commandes en attente
+  wall/test/           ses tests
   scripts/             compression et budget de poids
 tests/                 un fichier de test par module
 specs/                 une spécification Spec Kit par fonction
 ```
 
-À venir avec les histoires de l'affichage mural : dans `frontend/`, le jumeau de chaque commande, la grille, les carreaux par gabarit, le thème Citron et sa couleur, et les gestes.
+À venir avec les histoires suivantes de l'affichage mural : les sous-écrans, les autres gabarits, les pages « Maison » et la couleur au choix.
 
 ### Le chemin d'une action
 
@@ -202,6 +204,7 @@ L'enregistrement et le retrait du panneau, ses autres options et `hass.loadBacke
 | `script/setup` | Installe les paquets Python (`uv.lock`) et npm (`frontend/package-lock.json`). Demande uv et Node 24. |
 | `script/build` | Construit l'interface dans `custom_components/zellige/static/`, avec ses copies compressées. Avec `script/develop` lancé, recharger ensuite la page suffit à voir un changement de code ; un texte changé dans `translations/` demande de redémarrer. |
 | `script/develop` | Lance un Home Assistant d'essai sur `http://127.0.0.1:8123`. Au premier lancement, Home Assistant télécharge les paquets de ses composants et fait créer un compte : des identifiants inventés suffisent. Toutes les copies de travail du dépôt partagent le même : il écrit dans le `config/` de la copie principale, hors git, et montre le Zellige de la copie d'où il est lancé. Pour changer de copie, l'arrêter puis le relancer depuis l'autre. Supprimer ce dossier repart de zéro. |
+| `script/examples` | Avec `script/develop` lancé : deux pièces et deux écrans d'exemple, avec les deux comptes d'essai de `config/test-accounts.txt` (copie principale), créés s'il n'y en a pas. |
 | `script/check` | Tous les contrôles, ou seulement ceux nommés (`ruff`, `tests`, `frontend`, `workflows`, `hassfest`). `hassfest` demande Docker ; `hacs` ne tourne que sur GitHub. |
 | `uv run prek install` | Facultatif, une fois : les contrôles rapides tournent ensuite avant chaque commit. |
 | `python3 script/watch_home_assistant.py` | Ce qui a changé dans les sources de Home Assistant depuis la dernière lecture. |

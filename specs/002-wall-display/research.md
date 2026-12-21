@@ -122,13 +122,13 @@ Les règles citées (`A-…`, `B-…`, `C-…`) sont dans [docs/home-assistant/]
 
 ## R16. Le Home Assistant d'essai et les écrans d'exemple
 
-**Décision.** `script/examples` remplit un Home Assistant lancé par `script/develop`, par les mêmes portes qu'un utilisateur : création du compte administrateur et d'un compte de panneau sans droits, ajout de Zellige, pièces, puis `zellige/layout/save` avec les écrans d'exemple du dépôt. Les mots de passe sont tirés au hasard et écrits dans `config/`, hors git.
+**Décision.** `script/examples` remplit un Home Assistant lancé par `script/develop`, par les mêmes portes qu'un utilisateur : création du compte administrateur et d'un compte de panneau sans droits, ajout de Zellige, pièces, puis `zellige/layout/save` avec les écrans d'exemple du dépôt. Les mots de passe sont tirés au hasard et écrits dans le `config/` de la copie principale, hors git ; sur une instance qui a déjà des comptes, le script reprend ceux qu'on y a écrits.
 
 **Écarté.** Fabriquer les comptes dans les fichiers de `.storage` : fragile, et propre à une version.
 
 ## R17. Les textes et les valeurs
 
-**Décision.** Les mots d'état et les noms viennent de `hass.formatEntityState` et `hass.formatEntityName` (B-31) ; les textes de Zellige, de `translations/`, section `config_panel` (B-30), avec l'anglais en repli. L'heure suit `hass.locale` quand il le dit, sinon le navigateur.
+**Décision.** Les mots d'état et les noms viennent de `hass.formatEntityState` et `hass.formatEntityName` (B-31) ; le nom est celui de l'appareil puis de l'entité, et à défaut `friendly_name` ; les textes de Zellige, de `translations/`, section `config_panel` (B-30), avec l'anglais en repli. L'heure suit `hass.locale` quand il le dit, sinon le navigateur.
 
 ## R18. À vérifier avec les tranches qui les portent
 

@@ -1,17 +1,208 @@
-// The wall. Empty for now: the first story of the wall display draws the screens.
-import { css, html, LitElement } from 'lit';
+// The wall: the screen of this panel, on a page of 480 × 480 scaled to the room
+// it is given (research.md, R14).
+import { html, LitElement, nothing, type PropertyValues } from 'lit';
+import { repeat } from 'lit/directives/repeat.js';
+
+import type { Hass, Localize, PanelInfo } from '@zellige/shared/hass';
+import type { Layout, Rooms, Screen, Tile } from '@zellige/shared/layout';
+import { loadStrings, text, type TextKey } from '@zellige/shared/strings';
+import { Subscription } from '@zellige/shared/subscription';
+import { DEFAULT_COLOR, isDark, themeTokens } from '@zellige/shared/theme';
+import { LAYOUT_SUBSCRIBE, type LayoutEvent } from '@zellige/shared/websocket/layout-subscribe';
+import { ROOMS_SUBSCRIBE } from '@zellige/shared/websocket/rooms-subscribe';
+
+import { Commands } from './commands';
+import { clockText, header, lightsPhrase } from './header';
+import { wallStyles } from './styles';
+import './tile';
+
+/** Where a panel keeps the screen it chose. A permanent name. */
+const CHOSEN_SCREEN = 'zellige.wall.screen';
+
+const PAGE = 480;
+
+function chosenScreen(): string | null {
+  try {
+    return localStorage.getItem(CHOSEN_SCREEN);
+  } catch {
+    // Storage can be turned off in a kiosk browser.
+    return null;
+  }
+}
 
 export class ZelligeWall extends LitElement {
-  static override styles = css`
-    :host {
-      display: block;
-      min-height: 100vh;
-      background: #111210;
+  static override properties = {
+    hass: { attribute: false },
+    narrow: { attribute: false },
+    route: { attribute: false },
+    panel: { attribute: false },
+    layout: { state: true },
+    rooms: { state: true },
+    localize: { state: true },
+    now: { state: true },
+    scale: { state: true },
+  };
+
+  static override styles = wallStyles;
+
+  declare hass?: Hass;
+
+  declare narrow?: boolean;
+
+  declare route?: unknown;
+
+  declare panel?: PanelInfo;
+
+  declare private layout: Layout | undefined;
+
+  declare private rooms: Rooms | undefined;
+
+  declare private localize: Localize | undefined;
+
+  declare private now: Date;
+
+  declare private scale: number;
+
+  private language: string | undefined;
+
+  private theme = '';
+
+  private clock: ReturnType<typeof setTimeout> | undefined;
+
+  private resizes: ResizeObserver | undefined;
+
+  private readonly commands = new Commands(() => this.requestUpdate());
+
+  private readonly layoutFeed = new Subscription<LayoutEvent>(LAYOUT_SUBSCRIBE, (event) => {
+    this.layout = event.layout;
+  });
+
+  private readonly roomsFeed = new Subscription<Rooms>(ROOMS_SUBSCRIBE, (rooms) => {
+    this.rooms = rooms;
+  });
+
+  private readonly measure = () => {
+    const { width, height } = this.getBoundingClientRect();
+    const scale = Math.min(width, height) / PAGE;
+    if (scale > 0) this.scale = scale;
+  };
+
+  override connectedCallback() {
+    super.connectedCallback();
+    this.scale ??= 1;
+    this.tick();
+    this.follow();
+    window.addEventListener('resize', this.measure);
+    if (window.ResizeObserver) {
+      this.resizes = new ResizeObserver(this.measure);
+      this.resizes.observe(this);
     }
-  `;
+  }
+
+  override disconnectedCallback() {
+    this.layoutFeed.stop();
+    this.roomsFeed.stop();
+    this.commands.clear();
+    clearTimeout(this.clock);
+    window.removeEventListener('resize', this.measure);
+    this.resizes?.disconnect();
+    super.disconnectedCallback();
+  }
+
+  protected override willUpdate(changed: PropertyValues) {
+    if (changed.has('hass')) {
+      this.follow();
+      void this.loadTexts();
+    }
+  }
+
+  protected override updated() {
+    this.paint();
+    if (this.hass?.language) document.documentElement.lang = this.hass.language;
+  }
 
   protected override render() {
-    return html``;
+    return html`<div class="stage" style="transform:scale(${this.scale})">
+      ${this.renderPage()}
+    </div>`;
+  }
+
+  private renderPage() {
+    // Nothing until the screens arrive: the paper, not a message that flashes.
+    if (!this.layout) return nothing;
+    const screen = this.screen();
+    if (!screen) return html`<p class="waiting">${this.text('wall_no_screen')}</p>`;
+    const phrase = lightsPhrase(this.hass?.states, this.rooms, screen.area_id, (key) =>
+      this.text(key),
+    );
+    return html`${header(screen.name, phrase, clockText(this.hass, this.now))}
+      <div class="grid">
+        ${repeat(
+          screen.pages[0]!.tiles,
+          (tile) => `${screen.id} ${tile.col} ${tile.row} ${tile.size} ${tile.entity_id}`,
+          (tile) => this.renderTile(tile),
+        )}
+      </div>`;
+  }
+
+  private renderTile(tile: Tile) {
+    const columns = tile.size === 'small' ? 1 : 2;
+    const rows = tile.size === 'large' ? 2 : 1;
+    return html`<zellige-tile
+      style="grid-column:${tile.col + 1} / span ${columns};grid-row:${tile.row + 1} / span ${rows}"
+      .hass=${this.hass}
+      .tile=${tile}
+      .commands=${this.commands}
+      .pending=${this.commands.pending(tile.entity_id ?? '')}
+      .localize=${this.localize}
+      .label=${this.layout?.screens.find((screen) => screen.id === tile.screen_id)?.name}
+    ></zellige-tile>`;
+  }
+
+  private screen(): Screen | undefined {
+    const screens = this.layout?.screens ?? [];
+    const chosen = chosenScreen();
+    return screens.find((screen) => screen.id === chosen) ?? screens[0];
+  }
+
+  private follow() {
+    this.layoutFeed.update(this.hass);
+    this.roomsFeed.update(this.hass);
+    if (this.hass) this.commands.update(this.hass);
+  }
+
+  // The colours live on the host, where the tiles inherit them.
+  private paint() {
+    const dark = isDark(this.screen()?.mode ?? 'auto', this.hass?.states);
+    const color = this.layout?.settings.color ?? DEFAULT_COLOR;
+    if (`${dark} ${color}` === this.theme) return;
+    this.theme = `${dark} ${color}`;
+    for (const [name, value] of Object.entries(themeTokens(dark, color))) {
+      this.style.setProperty(name, value);
+    }
+    if (dark) this.setAttribute('dark', '');
+    else this.removeAttribute('dark');
+  }
+
+  private tick() {
+    this.now = new Date();
+    clearTimeout(this.clock);
+    // Just after the next minute starts.
+    this.clock = setTimeout(() => this.tick(), 60_050 - (Date.now() % 60_000));
+  }
+
+  private text(key: TextKey) {
+    return text(this.localize, key);
+  }
+
+  private async loadTexts() {
+    const hass = this.hass;
+    const language = hass?.language;
+    if (!hass?.loadBackendTranslation || !language || language === this.language) return;
+    this.language = language;
+    const localize = await loadStrings(hass);
+    // A newer language may have been asked for while this one was loading.
+    if (this.language === language) this.localize = localize;
   }
 }
 

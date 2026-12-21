@@ -1,0 +1,385 @@
+// The measures are those of the mockups, on a page of 480 × 480. Chrome 67 has
+// no `gap` outside grids, `inset`, `min()` or `aspect-ratio` (research.md, R12).
+import { css } from 'lit';
+
+export const wallStyles = css`
+  :host {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: block;
+    overflow: hidden;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: Onest, system-ui, Roboto, sans-serif;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+  }
+  .stage {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 480px;
+    height: 480px;
+    margin: -240px 0 0 -240px;
+    overflow: hidden;
+    background:
+      radial-gradient(60% 55% at 15% 0%, var(--tint-a), transparent 70%),
+      radial-gradient(55% 55% at 100% 100%, var(--tint-b), transparent 70%), var(--paper);
+  }
+  header {
+    position: absolute;
+    left: 20px;
+    right: 20px;
+    top: 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .title {
+    min-width: 0;
+    margin-right: 12px;
+  }
+  h1 {
+    margin: 0 0 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 34px;
+    font-weight: 500;
+    letter-spacing: -1.2px;
+    line-height: 1.1;
+  }
+  .state {
+    display: block;
+    min-height: 16px;
+    font-size: 12.5px;
+    color: var(--sub);
+  }
+  .clock {
+    flex: none;
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: var(--tile);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .grid {
+    position: absolute;
+    left: 17px;
+    top: 97px;
+    display: grid;
+    grid-template-columns: repeat(4, 104px);
+    grid-template-rows: repeat(3, 104px);
+    grid-gap: 10px;
+  }
+  .waiting {
+    position: absolute;
+    left: 40px;
+    right: 40px;
+    top: 50%;
+    transform: translateY(-50%);
+    margin: 0;
+    text-align: center;
+    font-size: 19px;
+    line-height: 1.4;
+    color: var(--sub);
+  }
+`;
+
+export const tileStyles = css`
+  :host {
+    display: block;
+    min-width: 0;
+  }
+  .tile {
+    position: relative;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border: 1px solid var(--edge);
+    border-radius: 20px;
+    background: var(--tile);
+    transition:
+      transform 0.45s cubic-bezier(0.34, 1.7, 0.45, 1),
+      border-color 0.2s;
+  }
+  .tile.large {
+    border-radius: 24px;
+  }
+  .tile.pressed {
+    border-color: var(--line);
+    transform: scale(0.95);
+    transition:
+      transform 0.2s ease-out,
+      border-color 0.2s;
+  }
+  .tile.unavailable {
+    opacity: 0.45;
+  }
+  .face {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    justify-content: space-between;
+  }
+  .small .face {
+    padding: 11px;
+  }
+  .medium .face {
+    padding: 11px 14px 11px 11px;
+  }
+  .left {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: flex-start;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .label {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .name,
+  .word {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .name {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  .word {
+    margin-top: 1px;
+    font-size: 11.5px;
+    color: var(--sub);
+  }
+  .medium .name {
+    font-size: 13.5px;
+  }
+  /* A small tile has the room for a second line, not for more. */
+  .small .name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+  }
+  .circle {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    transition:
+      background-color 0.35s,
+      border-color 0.35s,
+      color 0.35s,
+      transform 0.45s cubic-bezier(0.34, 1.7, 0.45, 1);
+  }
+  .circle.on {
+    border-color: var(--accent);
+    background-color: var(--accent);
+    color: var(--on-accent);
+  }
+  .circle.go {
+    border-color: var(--ink);
+    background-color: var(--ink);
+    color: var(--tile);
+  }
+  .tile.poked .circle {
+    transform: scale(0.84);
+    transition: transform 0.12s ease-out;
+  }
+  svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .figure {
+    align-self: flex-end;
+    flex: none;
+    margin-left: 8px;
+    white-space: nowrap;
+    font-size: 44px;
+    font-weight: 600;
+    line-height: 0.86;
+    letter-spacing: -2px;
+  }
+  .figure small {
+    font-size: 19px;
+    font-weight: 500;
+    letter-spacing: 0;
+    color: var(--sub);
+  }
+
+  /* A large tile is drawn twice: once on the tile, once on the fill, in the
+     colours that read on it. */
+  .layer {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 216px;
+  }
+  .head {
+    position: absolute;
+    left: 13px;
+    right: 14px;
+    top: 13px;
+    display: flex;
+    align-items: center;
+  }
+  .head .circle {
+    width: 38px;
+    height: 38px;
+    margin-right: 10px;
+  }
+  .head .name {
+    font-size: 15px;
+  }
+  .head .word {
+    font-size: 12.5px;
+  }
+  .what {
+    position: absolute;
+    right: 15px;
+    bottom: 17px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  /* The figures sit as far from the bottom as the circle does from the top. */
+  .layer .figure {
+    position: absolute;
+    left: 14px;
+    bottom: 16px;
+    margin: 0;
+    font-size: 68px;
+    line-height: 0.8;
+    letter-spacing: -3.5px;
+  }
+  .layer .figure small {
+    font-size: 25px;
+    color: inherit;
+  }
+  .layer.off .figure {
+    color: var(--off-num);
+  }
+  .fill {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    overflow: hidden;
+    transition: color 0.4s;
+  }
+  /* Fixed in size and anchored at the bottom: the stripes stay still as the
+     fill moves. */
+  .hatch {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 216px;
+    background: repeating-linear-gradient(-55deg, var(--hatch-a) 0 7px, var(--hatch-b) 7px 9px);
+  }
+  .fill.lit {
+    color: var(--on-accent);
+  }
+  .fill.lit .hatch {
+    background: repeating-linear-gradient(
+      -55deg,
+      var(--accent) 0 7px,
+      var(--accent-stripe) 7px 9px
+    );
+  }
+  .fill.lit .word {
+    color: var(--on-accent-sub);
+  }
+  .fill.lit .circle.on {
+    border: 1.5px solid var(--on-accent);
+    background-color: transparent;
+  }
+  .handle {
+    position: absolute;
+    right: 16px;
+    width: 40px;
+    height: 5px;
+    border-radius: 3px;
+    background: var(--ink);
+    opacity: 0.32;
+  }
+  .fill.lit + .handle {
+    background: var(--on-accent);
+    opacity: 1;
+  }
+
+  /* The buttons lie over the drawing, which only the eyes read. */
+  button {
+    position: absolute;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    touch-action: none;
+  }
+  .main {
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+  }
+  .hit {
+    top: 7px;
+    left: 7px;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+  }
+  .large .hit {
+    top: 10px;
+    left: 10px;
+  }
+  .hit.none {
+    display: none;
+  }
+  button:focus {
+    outline: 2px solid var(--ink);
+    outline-offset: -3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tile,
+    .circle,
+    .fill {
+      transition: none;
+    }
+    .tile.pressed,
+    .tile.poked .circle {
+      transform: none;
+      transition: none;
+    }
+  }
+`;

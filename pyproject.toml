@@ -66,6 +66,9 @@ ignore = [
 # A subpackage of the integration imports from it as Home Assistant core does.
 "custom_components/zellige/websocket/*.py" = ["TID252"]
 
+# A script for the development instance: it speaks to HTTP answers of any shape.
+"script/load_examples.py" = ["ANN401", "INP001", "T201"]
+
 [tool.ruff.lint.isort]
 force-sort-within-sections = true
 known-first-party = ["custom_components.zellige"]

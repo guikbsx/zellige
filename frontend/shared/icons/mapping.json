@@ -1,0 +1,323 @@
+{
+  "domains": {
+    "light": {
+      "icon": "light-bulb"
+    },
+    "switch": {
+      "icon": "plug",
+      "classes": {
+        "outlet": "outlet",
+        "switch": "switch"
+      }
+    },
+    "cover": {
+      "icon": "cover-shutter",
+      "classes": {
+        "awning": "cover-awning",
+        "blind": "cover-blind",
+        "curtain": "cover-curtain",
+        "damper": "cover-damper",
+        "door": "door",
+        "garage": "garage",
+        "gate": "gate",
+        "shade": "cover-shade",
+        "shutter": "cover-shutter",
+        "window": "window"
+      }
+    },
+    "climate": {
+      "icon": "thermostat"
+    },
+    "media_player": {
+      "icon": "media-speaker",
+      "classes": {
+        "tv": "media-tv",
+        "speaker": "media-speaker",
+        "receiver": "media-receiver",
+        "projector": "media-projector"
+      }
+    },
+    "scene": {
+      "icon": "scene"
+    },
+    "script": {
+      "icon": "script"
+    },
+    "input_boolean": {
+      "icon": "toggle-on"
+    },
+    "automation": {
+      "icon": "automation"
+    },
+    "remote": {
+      "icon": "remote"
+    },
+    "button": {
+      "icon": "button",
+      "classes": {
+        "identify": "identify",
+        "restart": "restart",
+        "update": "update"
+      }
+    },
+    "input_button": {
+      "icon": "button"
+    },
+    "fan": {
+      "icon": "fan"
+    },
+    "humidifier": {
+      "icon": "humidifier",
+      "classes": {
+        "humidifier": "humidifier",
+        "dehumidifier": "dehumidifier"
+      }
+    },
+    "water_heater": {
+      "icon": "water-heater"
+    },
+    "valve": {
+      "icon": "valve",
+      "classes": {
+        "water": "valve",
+        "gas": "valve-gas"
+      }
+    },
+    "lock": {
+      "icon": "lock"
+    },
+    "siren": {
+      "icon": "siren"
+    },
+    "select": {
+      "icon": "select"
+    },
+    "input_select": {
+      "icon": "select"
+    },
+    "number": {
+      "icon": "number",
+      "classes": {
+        "date": "calendar",
+        "enum": "list",
+        "timestamp": "clock",
+        "uptime": "clock",
+        "absolute_humidity": "humidity",
+        "apparent_power": "bolt",
+        "aqi": "air-quality",
+        "area": "area",
+        "atmospheric_pressure": "pressure",
+        "battery": "battery",
+        "blood_glucose_concentration": "glucose",
+        "carbon_monoxide": "carbon-monoxide",
+        "carbon_dioxide": "carbon-dioxide",
+        "conductivity": "conductivity",
+        "current": "current",
+        "data_rate": "data-rate",
+        "data_size": "data-size",
+        "distance": "distance",
+        "duration": "timer",
+        "energy": "meter",
+        "energy_distance": "ev-charger",
+        "energy_storage": "home-battery",
+        "frequency": "frequency",
+        "gas": "gas-meter",
+        "humidity": "humidity",
+        "illuminance": "weather-sunny",
+        "irradiance": "weather-sunny",
+        "moisture": "plant",
+        "monetary": "money",
+        "nitrogen_dioxide": "molecule",
+        "nitrogen_monoxide": "molecule",
+        "nitrous_oxide": "molecule",
+        "ozone": "molecule",
+        "ph": "chemistry",
+        "pm1": "particles",
+        "pm10": "particles",
+        "pm25": "particles",
+        "pm4": "particles",
+        "power_factor": "gauge",
+        "power": "bolt",
+        "precipitation": "rain-gauge",
+        "precipitation_intensity": "rain-gauge",
+        "pressure": "pressure",
+        "radon": "radon",
+        "reactive_energy": "meter",
+        "reactive_power": "bolt",
+        "signal_strength": "signal",
+        "sound_pressure": "sound",
+        "speed": "speed",
+        "sulphur_dioxide": "molecule",
+        "temperature": "temperature",
+        "temperature_delta": "temperature-delta",
+        "volatile_organic_compounds": "molecule",
+        "volatile_organic_compounds_parts": "molecule",
+        "voltage": "voltage",
+        "volume": "volume",
+        "volume_storage": "volume",
+        "volume_flow_rate": "flow",
+        "water": "water-volume",
+        "weight": "weight",
+        "wind_direction": "compass",
+        "wind_speed": "wind"
+      }
+    },
+    "input_number": {
+      "icon": "number"
+    },
+    "timer": {
+      "icon": "timer"
+    },
+    "time": {
+      "icon": "clock"
+    },
+    "input_datetime": {
+      "icon": "clock"
+    },
+    "vacuum": {
+      "icon": "vacuum"
+    },
+    "lawn_mower": {
+      "icon": "lawn-mower"
+    },
+    "camera": {
+      "icon": "camera"
+    },
+    "image": {
+      "icon": "image"
+    },
+    "alarm_control_panel": {
+      "icon": "alarm"
+    },
+    "todo": {
+      "icon": "todo"
+    },
+    "calendar": {
+      "icon": "calendar"
+    },
+    "weather": {
+      "icon": "weather-partly-cloudy"
+    },
+    "sensor": {
+      "icon": "gauge",
+      "classes": {
+        "date": "calendar",
+        "enum": "list",
+        "timestamp": "clock",
+        "uptime": "clock",
+        "absolute_humidity": "humidity",
+        "apparent_power": "bolt",
+        "aqi": "air-quality",
+        "area": "area",
+        "atmospheric_pressure": "pressure",
+        "battery": "battery",
+        "blood_glucose_concentration": "glucose",
+        "carbon_monoxide": "carbon-monoxide",
+        "carbon_dioxide": "carbon-dioxide",
+        "conductivity": "conductivity",
+        "current": "current",
+        "data_rate": "data-rate",
+        "data_size": "data-size",
+        "distance": "distance",
+        "duration": "timer",
+        "energy": "meter",
+        "energy_distance": "ev-charger",
+        "energy_storage": "home-battery",
+        "frequency": "frequency",
+        "gas": "gas-meter",
+        "humidity": "humidity",
+        "illuminance": "weather-sunny",
+        "irradiance": "weather-sunny",
+        "moisture": "plant",
+        "monetary": "money",
+        "nitrogen_dioxide": "molecule",
+        "nitrogen_monoxide": "molecule",
+        "nitrous_oxide": "molecule",
+        "ozone": "molecule",
+        "ph": "chemistry",
+        "pm1": "particles",
+        "pm10": "particles",
+        "pm25": "particles",
+        "pm4": "particles",
+        "power_factor": "gauge",
+        "power": "bolt",
+        "precipitation": "rain-gauge",
+        "precipitation_intensity": "rain-gauge",
+        "pressure": "pressure",
+        "radon": "radon",
+        "reactive_energy": "meter",
+        "reactive_power": "bolt",
+        "signal_strength": "signal",
+        "sound_pressure": "sound",
+        "speed": "speed",
+        "sulphur_dioxide": "molecule",
+        "temperature": "temperature",
+        "temperature_delta": "temperature-delta",
+        "volatile_organic_compounds": "molecule",
+        "volatile_organic_compounds_parts": "molecule",
+        "voltage": "voltage",
+        "volume": "volume",
+        "volume_storage": "volume",
+        "volume_flow_rate": "flow",
+        "water": "water-volume",
+        "weight": "weight",
+        "wind_direction": "compass",
+        "wind_speed": "wind"
+      }
+    },
+    "binary_sensor": {
+      "icon": "status",
+      "classes": {
+        "battery": "battery-low",
+        "battery_charging": "battery-charging",
+        "carbon_monoxide": "carbon-monoxide",
+        "cold": "cold",
+        "connectivity": "wifi",
+        "door": "door-open",
+        "garage_door": "garage-open",
+        "gas": "gas",
+        "glass_break": "glass-break",
+        "heat": "heat-alert",
+        "light": "light-bulb-on",
+        "lock": "lock-open",
+        "moisture": "leak",
+        "motion": "motion",
+        "moving": "motion",
+        "occupancy": "occupancy",
+        "opening": "window-open",
+        "plug": "plug",
+        "power": "bolt",
+        "presence": "presence",
+        "problem": "warning",
+        "running": "running",
+        "safety": "safety",
+        "smoke": "smoke",
+        "sound": "sound",
+        "tamper": "tamper",
+        "update": "update",
+        "vibration": "vibration",
+        "window": "window-open"
+      }
+    },
+    "person": {
+      "icon": "person"
+    }
+  },
+  "weather": {
+    "clear-night": "weather-clear-night",
+    "cloudy": "weather-cloudy",
+    "exceptional": "weather-exceptional",
+    "fog": "weather-fog",
+    "hail": "weather-hail",
+    "lightning": "weather-lightning",
+    "lightning-rainy": "weather-lightning-rainy",
+    "partlycloudy": "weather-partly-cloudy",
+    "pouring": "weather-pouring",
+    "rainy": "weather-rainy",
+    "snowy": "weather-snowy",
+    "snowy-rainy": "weather-snowy-rainy",
+    "sunny": "weather-sunny",
+    "windy": "weather-windy",
+    "windy-variant": "weather-windy-cloudy"
+  }
+}
