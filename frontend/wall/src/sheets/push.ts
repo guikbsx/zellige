@@ -116,10 +116,12 @@ export class ZelligePush extends LitElement {
     this.dispatchEvent(new CustomEvent('zellige-pushed', { bubbles: true, composed: true }));
   }
 
-  // A keyboard has no finger to hold: four steps up make a push.
+  // A keyboard has no finger to hold: four steps up make a push, each of its own press. A key
+  // held down repeats, and would make a push in a second.
   private readonly arrows = (event: KeyboardEvent) => {
     if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
     event.preventDefault();
+    if (event.repeat) return;
     this.rise = within(this.rise + (event.key === 'ArrowUp' ? 0.25 : -0.25));
     if (this.rise >= TOP) this.fire();
     else this.requestUpdate();

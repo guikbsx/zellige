@@ -21,6 +21,9 @@ export function cancelGestures() {
   running.forEach((cancel) => cancel());
 }
 
+/** How many gestures are listening: what is not given back here stays in memory (tests). */
+export const listening = () => running.size;
+
 /** For a gesture that is not made of taps: it settles back when the others are cancelled. */
 export function onCancelGestures(cancel: () => void): () => void {
   running.add(cancel);

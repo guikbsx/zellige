@@ -43,6 +43,9 @@ export interface Frame {
 
 const PAGE = 480;
 
+/** From this point of the opening, the content takes touches. */
+const READY = 0.95;
+
 // The inner height of the gauge, and what stays filled at zero to hold the
 // handle (FR-008).
 const HEIGHT = 384;
@@ -549,6 +552,9 @@ export class ZelligeSheet extends LitElement {
     root.querySelector<HTMLElement>('.backdrop')!.style.opacity = String(within((at - 0.4) / 0.6));
     const content = root.querySelector<HTMLElement>('.content')!;
     content.style.opacity = String(within((at - 0.2) / 0.6));
+    // While it opens, a second quick tap would land on whatever is under the finger: a mode
+    // of the heating, a mode of the alarm, a key of the pad. The spring takes about 0.3 s.
+    content.style.pointerEvents = at < READY ? 'none' : '';
     content.style.transformOrigin = `${x + width / 2}px ${y + height / 2}px`;
     // The spring overshoots a little: this is where the bounce shows.
     content.style.transform = at === 1 ? '' : `scale(${0.9 + 0.1 * at})`;

@@ -103,10 +103,17 @@ export class ZelligeTile extends LitElement {
     this.level = (state && percent(state)) || this.level;
   }
 
+  override connectedCallback() {
+    super.connectedCallback();
+    // Back in the page after having left it: the buttons are still there.
+    if (this.hasUpdated) this.listenToTouch();
+  }
+
   override disconnectedCallback() {
     this.gauge?.stop();
     clearInterval(this.counter);
     this.counter = undefined;
+    this.stopListening();
     super.disconnectedCallback();
   }
 
@@ -121,19 +128,33 @@ export class ZelligeTile extends LitElement {
   }
 
   protected override firstUpdated() {
+    this.listenToTouch();
+  }
+
+  private stoppers: Array<() => void> = [];
+
+  private listenToTouch() {
+    if (this.stoppers.length > 0) return;
     const main = this.renderRoot.querySelector<HTMLElement>('.main')!;
     const circle = this.renderRoot.querySelector<HTMLElement>('.hit')!;
-    listen(main, () => ({
-      tap: () => this.act(this.shown().view.tap),
-      hold: () => this.hold(this.shown().view.tap),
-      press: (pressed) => (this.pressed = pressed),
-      ...this.dragging(),
-    }));
-    listen(circle, () => ({
-      tap: () => this.act(this.shown().view.circle),
-      hold: () => this.hold(this.shown().view.circle),
-      press: (pressed) => (this.poked = pressed),
-    }));
+    this.stoppers = [
+      listen(main, () => ({
+        tap: () => this.act(this.shown().view.tap),
+        hold: () => this.hold(this.shown().view.tap),
+        press: (pressed) => (this.pressed = pressed),
+        ...this.dragging(),
+      })),
+      listen(circle, () => ({
+        tap: () => this.act(this.shown().view.circle),
+        hold: () => this.hold(this.shown().view.circle),
+        press: (pressed) => (this.poked = pressed),
+      })),
+    ];
+  }
+
+  private stopListening() {
+    this.stoppers.forEach((stop) => stop());
+    this.stoppers = [];
   }
 
   protected override render() {

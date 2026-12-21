@@ -249,8 +249,10 @@ export class ZelligeWall extends LitElement {
     // A page that has gone leaves the panel on the last one.
     const last = lastPosition(this.pages().length, this.shape);
     if (this.page > last) this.goTo(last, true);
-    // A full screen whose tile has left the screen closes.
-    if (changed.has('layout') && this.open && !this.openTile()) this.open = undefined;
+    // A full screen whose tile has left the screen closes. Whatever the change: a long press
+    // that ends after the screen has changed asks for a tile that is no longer there, and
+    // would block every other full screen.
+    if (this.open && !this.openTile()) this.open = undefined;
   }
 
   protected override updated() {
