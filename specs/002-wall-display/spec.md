@@ -217,6 +217,7 @@ Le panneau laissé seul affiche l'heure sur fond noir. Il s'affiche en clair ou 
 
 - **Deux appuis rapprochés** sur le même carreau avant la confirmation : la dernière volonté l'emporte, et le carreau ne clignote pas entre les deux.
 - **Un glissé** commencé sur un grand carreau : vertical, il règle la jauge ; horizontal, il change de page. Il ne fait jamais les deux.
+- **Un frôlement sur une jauge** ne règle rien. La jauge ne saute pas à l'endroit touché : elle part de sa valeur et suit le déplacement du doigt, passé les premiers millimètres. La « pousser jusqu'en haut » veut dire l'amener en haut, depuis là où elle est.
 - **Deux panneaux** commandent le même appareil : les deux montrent le même état.
 - **L'écran change** (éditeur) pendant qu'un panneau le montre : le panneau suit sans rechargement. Un sous-écran ouvert dont le carreau a disparu se ferme.
 - **Zellige est rechargé** pendant que le mur est ouvert : aucune erreur technique, le mur revient seul.

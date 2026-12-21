@@ -38,6 +38,8 @@ Réponse : un résultat vide. Le document remplace le précédent, est écrit da
 
 Tout compte connecté. Même forme que `layout/subscribe` ; l'événement est le bloc « Les pièces » de [data-model.md](../data-model.md).
 
+Une entité que le compte n'a pas le droit de lire manque dans le bloc, comme Home Assistant le fait pour les états. Les noms des pièces, qui ne sont pas des entités, vont à tout compte. `layout/subscribe`, lui, rend les écrans tels que l'administrateur les a composés, identifiants compris ; les états et les actions restent contrôlés par Home Assistant.
+
 ## `zellige/icons/get`
 
 Tout compte connecté.

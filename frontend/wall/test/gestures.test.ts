@@ -84,16 +84,39 @@ describe('gestures', () => {
     expect(gestures.hold).not.toHaveBeenCalled();
   });
 
-  it('drags on a vertical move, from the bottom of the tile to its top', () => {
+  it('drags on a vertical move, by what the finger climbs past the dead zone', () => {
     const { gestures, fire } = setup(true);
 
     fire('pointerdown', 50, 80);
     fire('pointermove', 52, 60);
-    fire('pointermove', 70, 25);
-    fire('pointerup', 70, -40);
+    fire('pointermove', 70, 16);
+    fire('pointerup', 70, -20);
 
-    expect(gestures.drag!.move.mock.calls).toEqual([[0.4], [0.75]]);
-    expect(gestures.drag!.end.mock.calls).toEqual([[1]]);
+    // A tile 100 high: 64 climbed, 24 of them ignored.
+    expect(gestures.drag!.move.mock.calls).toEqual([[0], [0.4]]);
+    expect(gestures.drag!.end.mock.calls).toEqual([[0.76]]);
+    expect(gestures.tap).not.toHaveBeenCalled();
+  });
+
+  it('counts a drag downwards the same way', () => {
+    const { gestures, fire } = setup(true);
+
+    fire('pointerdown', 50, 10);
+    fire('pointermove', 50, 44);
+    fire('pointerup', 50, 84);
+
+    expect(gestures.drag!.move.mock.calls).toEqual([[-0.1]]);
+    expect(gestures.drag!.end.mock.calls).toEqual([[-0.5]]);
+  });
+
+  it.each([12, 24])('hands a gauge nothing for a brush of %s px', (distance) => {
+    const { gestures, fire } = setup(true);
+
+    fire('pointerdown', 50, 30);
+    fire('pointermove', 50, 30 - distance);
+    fire('pointerup', 50, 30 - distance);
+
+    expect(gestures.drag!.end.mock.calls).toEqual([[0]]);
     expect(gestures.tap).not.toHaveBeenCalled();
   });
 

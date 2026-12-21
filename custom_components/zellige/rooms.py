@@ -8,6 +8,8 @@ from collections.abc import Callable
 import logging
 from typing import Final, TypedDict
 
+from homeassistant.auth.models import User
+from homeassistant.auth.permissions.const import POLICY_READ
 from homeassistant.const import EntityCategory
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, State, callback
 from homeassistant.helpers import area_registry as ar
@@ -90,9 +92,11 @@ def _sort_binary_sensor(
 
 
 @callback
-def async_snapshot(hass: HomeAssistant) -> Rooms:
-    """Read the registries and the states."""
+def async_snapshot(hass: HomeAssistant, user: User) -> Rooms:
+    """Read the registries and the states this account may read."""
     entities = er.async_get(hass)
+    # As Home Assistant does for the states it hands out.
+    everything = user.is_admin or user.permissions.access_all_entities(POLICY_READ)
     rooms: Rooms = {
         "areas": [
             {"id": area.id, "name": area.name}
@@ -108,6 +112,9 @@ def async_snapshot(hass: HomeAssistant) -> Rooms:
     for state in sorted(
         hass.states.async_all(DOMAINS), key=lambda state: state.entity_id
     ):
+        entity_id = state.entity_id
+        if not (everything or user.permissions.check_entity(entity_id, POLICY_READ)):
+            continue
         entry = entities.async_get(state.entity_id)
         placed: Placed = {
             "entity_id": state.entity_id,

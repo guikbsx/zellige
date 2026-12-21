@@ -1,5 +1,6 @@
-// SC-005: no tap, circle or long press sends the risky way, for any domain and
-// any state. The domains come from the table, so a new template is tried too.
+// SC-005: no tap, circle, long press or half-pushed gauge sends the risky way,
+// for any domain and any state. The domains come from the table, so a new
+// template is tried too.
 import './setup';
 import { describe, expect, it } from 'vitest';
 
@@ -7,6 +8,7 @@ import { DOMAINS } from '@zellige/shared/domains';
 
 import type { Command } from '../src/commands';
 import { templateFor } from '../src/templates';
+import type { View } from '../src/templates/types';
 
 const STATES = [
   'on',
@@ -47,6 +49,13 @@ const EVERYTHING = {
 
 const ACCESS = ['garage', 'gate', 'door'];
 
+// Where a finger can let go of a gauge: short of the very top, and at it.
+const PARTS = [0, 0.01, 0.25, 0.5, 0.75, 0.99, 1];
+
+/** An access or a valve: what a gauge pushed to the top may open. */
+const isOpening = (domain: string, deviceClass: string | undefined) =>
+  domain === 'valve' || (domain === 'cover' && ACCESS.includes(deviceClass ?? ''));
+
 function risky(command: Command, deviceClass: string | undefined, value: string) {
   const action = `${command.domain}.${command.service}`;
   if (['lock.unlock', 'lock.open', 'siren.turn_on', 'valve.open_valve'].includes(action)) {
@@ -54,8 +63,29 @@ function risky(command: Command, deviceClass: string | undefined, value: string)
   }
   if (action === 'button.press') return deviceClass === 'restart';
   if (action.startsWith('alarm_control_panel.')) return action.endsWith('disarm');
-  const opens = ['cover.open_cover', 'cover.set_cover_position', 'cover.toggle'].includes(action);
-  return opens && ACCESS.includes(deviceClass ?? '') && value !== 'open';
+  // Setting a position opens too, unless the position is "closed".
+  const sets =
+    ['cover.set_cover_position', 'valve.set_valve_position'].includes(action) &&
+    command.data?.position !== 0;
+  const opens = sets || ['cover.open_cover', 'cover.toggle', 'valve.toggle'].includes(action);
+  return opens && isOpening(command.domain, deviceClass) && value !== 'open';
+}
+
+/**
+ * Where letting go of a gauge sends what FR-011 forbids. On the grid, only a
+ * closed opening opens from its gauge, and only pushed all the way up.
+ */
+function forbidden(
+  view: View,
+  domain: string,
+  deviceClass: string | undefined,
+  value: string,
+): number[] {
+  return PARTS.filter((part) => {
+    const command = view.gauge?.set(part);
+    if (!command || !risky(command, deviceClass, value)) return false;
+    return part < 1 || !isOpening(domain, deviceClass);
+  });
 }
 
 describe('no risky action from one touch', () => {
@@ -79,7 +109,45 @@ describe('no risky action from one touch', () => {
         );
 
         expect(commands.filter((command) => risky(command, deviceClass, value))).toEqual([]);
+        expect(forbidden(view, domain, deviceClass, value)).toEqual([]);
       }
     }
+  });
+});
+
+// No template has such a gauge yet: these prove the check above would see one.
+describe('the check of the gauges', () => {
+  const view = (domain: string, service: string, data: (part: number) => object): View => ({
+    word: '',
+    active: false,
+    sheet: true,
+    gauge: {
+      label: '',
+      value: 0,
+      figure: () => ({ value: '', unit: '' }),
+      set: (part) => ({
+        entityId: `${domain}.thing`,
+        domain,
+        service,
+        data: { ...data(part) },
+        expected: {},
+        done: () => true,
+      }),
+    },
+  });
+  const position = (part: number) => ({ position: Math.round(part * 100) });
+
+  it('refuses a garage that moves before the top', () => {
+    const garage = view('cover', 'set_cover_position', position);
+
+    expect(forbidden(garage, 'cover', 'garage', 'closed')).toEqual([0.01, 0.25, 0.5, 0.75, 0.99]);
+    expect(forbidden(garage, 'cover', 'garage', 'open')).toEqual([]);
+    expect(forbidden(garage, 'cover', 'shutter', 'closed')).toEqual([]);
+  });
+
+  it('refuses a lock that unlocks from the grid, even pushed to the top', () => {
+    const lock = view('lock', 'unlock', () => ({}));
+
+    expect(forbidden(lock, 'lock', undefined, 'locked')).toEqual(PARTS);
   });
 });
