@@ -11,6 +11,7 @@
     "./strings": "./src/strings.ts",
     "./subscription": "./src/subscription.ts",
     "./theme": "./src/theme/citron.ts",
+    "./websocket/icons-get": "./src/websocket/icons-get.ts",
     "./websocket/layout-save": "./src/websocket/layout-save.ts",
     "./websocket/layout-subscribe": "./src/websocket/layout-subscribe.ts",
     "./websocket/rooms-subscribe": "./src/websocket/rooms-subscribe.ts"

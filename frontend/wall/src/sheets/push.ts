@@ -5,6 +5,7 @@ import { html, LitElement } from 'lit';
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 
 import { iconBody } from '@zellige/shared/icons';
+import { IconFollower } from '../icon-follower';
 
 import { Spring } from '../motion';
 import { touch } from '../touch';
@@ -23,6 +24,8 @@ const within = (value: number) => Math.min(1, Math.max(0, value));
 const climb = (by: number) => within((by * HEIGHT) / (HEIGHT - REST));
 
 export class ZelligePush extends LitElement {
+  readonly icons = new IconFollower(this);
+
   static override properties = {
     label: {},
     symbol: {},

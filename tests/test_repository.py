@@ -47,6 +47,20 @@ def test_one_minimum_version() -> None:
     assert named == [minimum]
 
 
+def test_the_font_files_are_found_where_the_wall_is_served() -> None:
+    """The built wall asks for its fonts where the integration serves its folder."""
+    config = read("frontend/wall/vite.config.ts")
+    constants = read("custom_components/zellige/const.py")
+    static = re.search(r'STATIC_URL: Final = f"/api/\{DOMAIN\}(/[a-z]+)"', constants)
+    entry = re.search(r'WALL_ENTRY: Final = "([a-z]+)/', constants)
+    base = re.search(r"base: '([^']+)'", config)
+
+    assert static
+    assert entry
+    assert base
+    assert base.group(1) == f"/api/zellige{static.group(1)}/{entry.group(1)}/"
+
+
 def test_translations_have_the_same_keys() -> None:
     """No language misses a text, or keeps one that is gone."""
     translations = "custom_components/zellige/translations"

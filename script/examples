@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Fill the Home Assistant of script/develop, which must be running, with two rooms of
-# screens and two test accounts.
+# screens and two test accounts. `--color '#3366FF'` and `--icons home_assistant` change the
+# look of the installation.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-exec uv run --locked python script/load_examples.py
+exec uv run --locked python script/load_examples.py "$@"

@@ -99,7 +99,9 @@ Les règles citées (`A-…`, `B-…`, `C-…`) sont dans [docs/home-assistant/]
 
 **Constat.** Licence SIL Open Font License 1.1 ([OFL.txt][ofl]) : la police peut être livrée avec le logiciel, avec son texte de licence. Le seul fichier du dépôt de Google Fonts est un TTF variable de 193 ko, trop lourd pour le budget.
 
-**Décision.** Livrer les versions réduites (latin et latin étendu, au format WOFF2) que sert Google Fonts, avec `OFL.txt`. **Leur téléchargement demande l'accord du mainteneur**, à la tranche de l'apparence ; d'ici là, le mur s'écrit avec la police du panneau.
+**Décision.** Livrer les versions réduites (latin et latin étendu, au format WOFF2) que sert Google Fonts, avec `OFL.txt`. Le mainteneur a accepté le téléchargement le 2026-12-21 (deux fichiers de 34 ko et 28 ko, et la licence de 4 ko) ; ils sont dans `frontend/wall/fonts/`, tels que Google Fonts les sert, polices variables de graisse 100 à 900.
+
+**Comment.** Les déclarations `@font-face` s'écrivent dans la page, pas dans l'ombre de l'élément (une police déclarée dans une ombre ne s'applique pas) : `font.ts` les ajoute une fois à `<head>`, avec les plages de caractères de Google Fonts, chacune sur son fichier. Les adresses des fichiers sont celles où l'intégration sert le dossier (`base` de `vite.config.ts`, égale à `STATIC_URL` et au dossier du mur de `const.py`) : `import.meta.url` les rendrait relatives au script, mais le script construit est contrôlé comme de l'ES2019, qui ne le connaît pas. La licence part dans la construction, à côté des polices (`assets/OFL.txt`). Le poids compte dans le budget : 118 ko sur 200.
 
 ## R12. Les vieux navigateurs
 
@@ -152,6 +154,19 @@ Rien de ce qui suit n'est nécessaire à la première histoire ; chaque point se
 - niveaux : plein 100 %, tamisé 30 %, veilleuse 5 % ;
 - deux cartes au plus à côté de la jauge : avec le blanc et la couleur, les niveaux cèdent la place, la jauge les couvre ;
 - une lumière qui ne fait que s'allumer et s'éteindre garde un sous-écran, avec un grand bouton.
+
+## R26. La veille et l'apparence
+
+**Décision** (2026-12-22, choix délégué ; FR-031 à FR-034, FR-037, scénarios 1 à 6 de l'histoire 9).
+
+- **Veille.** Le mur dessine lui-même son écran noir (l'heure, la date, la température de la pièce, les lumières restées allumées) : il ne pilote ni la luminosité ni l'écran de la tablette, qu'il ne peut pas toucher. Le délai est celui de l'écran du panneau (60 s si rien n'est réglé, jamais si `null`) ; chaque appui, glissé ou touche le remet à zéro.
+- **Le toucher qui réveille n'agit sur rien.** L'écran noir est devant tout : le toucher lui arrive, à lui seul. Réveillé, il reste là, transparent, jusqu'à ce que le doigt se lève : le `click` qui suit n'atteint aucun carreau. Une souris qui passe sans cliquer ne réveille pas.
+- **À son réveil, le panneau montre la première page de son écran** : à l'endormissement, un sous-écran se ferme, la visite d'une autre pièce et le choix d'un écran s'annulent, la page revient à la première.
+- **L'alerte passe devant la veille** (R24) : tant qu'une alerte est à lire, le panneau ne s'endort pas ; une alerte qui arrive pendant la veille le réveille.
+- **Une mise à jour de Zellige** (cas limite de la spécification). Le serveur donne dans chaque envoi des écrans l'empreinte du script du mur (`wall`). Le mur retient la première qu'il voit ; si une autre arrive, le panneau se recharge tout de suite s'il dort, et sinon au premier moment où personne n'y a touché depuis le délai (ou 60 s si l'écran ne s'endort jamais). Le rechargement passe par un seul module, `parent.ts`, qui recharge la page de Home Assistant autour de l'iframe (non documenté, B-24) et, à défaut, la sienne.
+- **La couleur.** `theme/accent.ts` choisit le texte posé dessus parmi le noir doux du thème, le blanc, et à défaut le noir pur ou le blanc, jusqu'à 4,5 pour 1 au moins (le noir doux seul échoue sur les couleurs moyennes) ; les rayures sont la couleur assombrie d'autant que le texte reste lisible dessus, le texte discret est l'encre rapprochée de la couleur sous la même condition, et le halo est la couleur en transparence. Le jaune par défaut garde ses valeurs des maquettes. Une couleur illisible pour le programme revient au jaune. Un test parcourt une grille de couleurs et tous les gris.
+- **Les deux styles d'icônes.** Les icônes de Zellige sont toutes dans le script. Le style « Home Assistant » associe à chacune une icône de Material Design (`frontend/shared/icons/home-assistant.json`, vérifiée contre le paquet installé par `tests/test_icon_mapping.py`) et demande à `zellige/icons/get` (R10) seulement celles qui sont dessinées, en une question par rafale. Tant qu'une icône n'est pas là, ou si elle manque ou si la commande échoue (une nouvelle tentative après 30 s), le mur montre celle de Zellige. Ce que le serveur répond entre dans la page : seul un tracé est accepté. Les icônes que l'utilisateur a choisies dans Home Assistant (attribut `icon` d'une entité) ne sont pas lues : une icône par domaine et par classe, comme dans le style de Zellige.
+- **Deux pages à la fois.** Une page garde ses 480 × 480 ; la place donnée se mesure à ce que serait une page seule (le petit côté de l'écran divisé par 480). Deux pages se partagent la place si chacune reste au moins aux trois quarts de cette taille : côte à côte (1280 × 800, 1024 × 600, 800 × 480), l'une sous l'autre (480 × 854). Un carré, même de 720 × 720, garde une page agrandie. L'une sous l'autre n'existe que pour deux pages exactement : un glissé vertical est celui des jauges (FR-019), rien ne doit glisser dans ce sens. Côte à côte, les pages défilent d'une à la fois, les deux dernières se voient ensemble à la fin ; les points montrent les pages en vue ; un écran d'une seule page reste au milieu. Le sous-écran s'ouvre sur une carte de 480 × 480 au milieu de la place, les pages restent de chaque côté ; l'alerte et la perte de connexion prennent toute la place.
 
 ## R25. Tous les appareils
 

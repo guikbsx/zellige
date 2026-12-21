@@ -40,7 +40,7 @@ Ouvrir `http://127.0.0.1:8123/zellige_wall` avec le compte du panneau, dans une 
 | 6 | Glisser d'une page à l'autre, ouvrir « Maison » | points de page, pièces, retour |
 | 7 | Déclencher un détecteur d'exemple : Outils de développement de Home Assistant, onglet États, mettre `binary_sensor.basement_floor_wet` à `on` | alerte « Fuite d'eau » sur tous les panneaux en moins de 2 s ; « J'ai vu » la ferme et laisse une pastille rouge |
 | 8 | Faire défiler les pages de Salon et de Chambre : chaque domaine à chacune de ses tailles (`script/examples` les crée tous, sauf l'image) | conforme à sa ligne de `domaines.md` ; la liste de courses, l'agenda et la météo se remplissent à l'ouverture, la caméra se rafraîchit, « Nettoyer cette pièce » n'apparaît que sur la page Salon de l'aspirateur du rez-de-chaussée |
-| 9 | Attendre la veille, toucher | réveil sans action ; clair, sombre et couleur suivent les réglages |
+| 9 | Attendre la veille (1 minute), toucher ; essayer des zones de 480 × 480, 720 × 720, 1280 × 800 et 480 × 854 ; changer la couleur et le style d'icônes avec `script/examples --color '#3366FF' --icons home_assistant` | l'écran noir montre l'heure, la date, la température et les lumières ; le toucher réveille sans agir, sur la première page ; deux pages côte à côte à 1280 × 800, l'une sous l'autre à 480 × 854 ; le texte reste lisible sur toute couleur ; les icônes de Home Assistant remplacent celles de Zellige |
 
 ## Vérifier
 

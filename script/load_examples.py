@@ -6,6 +6,7 @@ copy, which git ignores. On a new installation it creates them; on one that has
 accounts already, write theirs there first.
 """
 
+import argparse
 import asyncio
 import json
 from pathlib import Path
@@ -384,10 +385,27 @@ async def map_vacuum(api: Api, area_id: str) -> None:
     )
 
 
+def arguments() -> argparse.Namespace:
+    """Read what the installation looks like, if it is not the default."""
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--color", help="the colour of the installation, as #RRGGBB")
+    parser.add_argument(
+        "--icons",
+        choices=["zellige", "home_assistant"],
+        help="the style of the icons of the installation",
+    )
+    return parser.parse_args()
+
+
 async def main() -> None:
     """Do all of it."""
+    options = arguments()
     accounts = read_accounts()
     screens = json.loads(SCREENS.read_text(encoding="utf-8"))
+    if options.color:
+        screens.setdefault("settings", {})["color"] = options.color
+    if options.icons:
+        screens.setdefault("settings", {})["icons"] = options.icons
     async with aiohttp.ClientSession() as http:
         access = await sign_in(http, accounts)
         await add_zellige(http, access)

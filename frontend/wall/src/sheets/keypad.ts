@@ -5,6 +5,7 @@ import { html, LitElement, nothing } from 'lit';
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 
 import { iconBody } from '@zellige/shared/icons';
+import { IconFollower } from '../icon-follower';
 
 import { touch } from '../touch';
 import { keypadStyles } from './styles';
@@ -17,6 +18,8 @@ const MAX = 12;
 const icon = (name: string) => html`<svg viewBox="0 0 24 24">${unsafeSVG(iconBody(name))}</svg>`;
 
 export class ZelligeKeypad extends LitElement {
+  readonly icons = new IconFollower(this);
+
   static override properties = {
     heading: {},
     hint: {},

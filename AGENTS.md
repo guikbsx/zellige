@@ -184,7 +184,9 @@ Ces points ne figurent dans aucune page officielle et viennent du code de Spook.
 - le format de la section de traduction `config_panel`, que la documentation cite sans le décrire ;
 - `hass.themes.darkMode` ;
 - `window.parent.customPanel`, pour naviguer dans Home Assistant depuis un iframe ;
-- qu'un panneau enregistré sans titre reste hors de la barre latérale, comme le mur (lu dans le code de Home Assistant, et non chez Spook).
+- qu'un panneau enregistré sans titre reste hors de la barre latérale, comme le mur (lu dans le code de Home Assistant, et non chez Spook) ;
+- la disposition des icônes du paquet `hass_frontend` (`static/mdi/` : un index et des paquets « nom → tracé »), pour les icônes de Home Assistant du mur (`mdi.py`, R10) ;
+- `window.parent.location.reload()`, pour recharger le mur après une mise à jour (`parent.ts`, R26).
 
 L'enregistrement et le retrait du panneau, ses autres options et `hass.loadBackendTranslation` sont documentés depuis octobre 2026 (A-29, B-06, B-30).
 

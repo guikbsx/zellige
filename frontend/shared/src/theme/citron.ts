@@ -1,6 +1,7 @@
 // Citron, the one theme, in light and in dark: the values of the mockups.
 import type { States } from '../hass';
 import type { Mode } from '../layout';
+import { accentOf } from './accent';
 
 export const DEFAULT_COLOR = '#FFE14D';
 
@@ -15,7 +16,6 @@ const LIGHT = {
   '--warn': '#c2341f',
   '--hatch-a': '#ecece6',
   '--hatch-b': '#deded7',
-  '--tint-a': 'rgba(255, 225, 77, 0.32)',
   '--tint-b': 'rgba(201, 206, 255, 0.5)',
 };
 
@@ -30,7 +30,6 @@ const DARK: typeof LIGHT = {
   '--warn': '#ff7b66',
   '--hatch-a': '#262722',
   '--hatch-b': '#31322c',
-  '--tint-a': 'rgba(255, 225, 77, 0.1)',
   '--tint-b': 'rgba(201, 206, 255, 0.12)',
 };
 
@@ -41,14 +40,13 @@ export function isDark(mode: Mode, states: States | undefined): boolean {
 }
 
 export function themeTokens(dark: boolean, color: string): Record<string, string> {
-  const yellow = color.toUpperCase() === DEFAULT_COLOR;
+  const accent = accentOf(color);
   return {
     ...(dark ? DARK : LIGHT),
-    '--accent': color,
-    // The stripes and the text of another colour are worked out with the colour
-    // choice (FR-033).
-    '--accent-stripe': yellow ? '#F2CC1F' : color,
-    '--on-accent': '#111210',
-    '--on-accent-sub': '#4a4a3e',
+    '--accent': accent.color,
+    '--accent-stripe': accent.stripe,
+    '--on-accent': accent.ink,
+    '--on-accent-sub': accent.soft,
+    '--tint-a': accent.halo(dark ? 0.1 : 0.32),
   };
 }
