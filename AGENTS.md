@@ -22,6 +22,7 @@ Le socle est en place : l'intégration, son onglet encore vide, l'outillage et l
 | `frontend/` | Les sources de l'interface : `shared/`, ce que les surfaces partagent, et `panel/`, l'onglet. |
 | `tests/` | Les tests Python. Ceux de l'interface sont à côté de son code. |
 | `.github/` | Les six contrôles et Dependabot. |
+| `.pre-commit-config.yaml` | Les contrôles rapides avant un commit, lancés par `prek`. |
 | `.claude/skills/veille-home-assistant/` | La veille : remettre les règles à jour. |
 | `script/` | Installer, construire, essayer, vérifier, et la veille. Voir « Commandes ». |
 
@@ -94,30 +95,36 @@ Quatre statuts. **Sourcé** : une règle de Home Assistant l'impose. **Décidé*
 | Catégorie de l'intégration | `integration_type: service` et `iot_class: calculated`. Pas de clé `categories` : aucun rayon ne correspond, et la validation HACS n'en fait qu'un avertissement. À revoir si un rayon adapté apparaît. | Décidé le 2026-12-21 (A-03, A-04, C-07) |
 | Images de marque | Une image provisoire d'abord, un carreau simple aux couleurs de Citron, pour que les contrôles passent. L'image définitive se dessine avec le mainteneur avant la première version publiée. | Décidé le 2026-12-21 (C-12, C-13) |
 
-### L'arborescence visée
+### L'arborescence
 
-À préciser par la première spécification. Elle montre où va chaque chose, pas des noms définitifs.
+Ce qui existe, puis ce qui est à venir. Les noms à venir ne sont pas définitifs.
 
 ```text
 custom_components/zellige/
-  __init__.py          mise en place, déchargement, suppression
+  __init__.py          mise en place et déchargement
   manifest.json
   config_flow.py
   const.py             DOMAIN et les constantes partagées
-  storage.py           le Store des écrans : schéma, version, migrations
-  websocket/           une commande par fichier, zellige/<zone>/<verbe>
   panel.py             enregistrement et retrait du panneau
-  static_files.py      service du paquet construit
+  static_files.py      service du paquet construit, et son suivi pendant le développement
   diagnostics.py
   translations/        en.json, fr.json
   brand/               icône et logo
-  static/              le paquet construit
-frontend/              sources TypeScript de l'interface
-  grille, carreaux par gabarit, thème Citron et sa couleur, table des domaines,
-  gestes, types de hass, un fichier par commande WebSocket
+  static/              le paquet construit, hors git
+frontend/
+  shared/src/          types de hass, textes
+  panel/src/           l'onglet
+  panel/test/          ses tests
+  scripts/             compression et budget de poids
 tests/                 un fichier de test par module
 specs/                 une spécification Spec Kit par fonction
 ```
+
+À venir avec les fonctions suivantes :
+
+- `storage.py`, le `Store` des écrans (schéma, version, migrations), et avec lui la suppression des données dans `__init__.py` ;
+- `websocket/`, une commande par fichier, `zellige/<zone>/<verbe>`, et un fichier par commande dans `frontend/` ;
+- dans `frontend/`, la grille, les carreaux par gabarit, le thème Citron et sa couleur, la table des domaines et les gestes.
 
 ### Le chemin d'une action
 
@@ -190,9 +197,10 @@ L'enregistrement et le retrait du panneau, ses autres options et `hass.loadBacke
 | Commande | Ce qu'elle fait |
 | --- | --- |
 | `script/setup` | Installe les paquets Python (`uv.lock`) et npm (`frontend/package-lock.json`). Demande uv et Node 24. |
-| `script/build` | Construit l'interface dans `custom_components/zellige/static/`, avec ses copies compressées. |
+| `script/build` | Construit l'interface dans `custom_components/zellige/static/`, avec ses copies compressées. Avec `script/develop` lancé, recharger ensuite la page suffit à voir le changement. |
 | `script/develop` | Lance un Home Assistant d'essai sur `http://127.0.0.1:8123`. Au premier lancement, Home Assistant télécharge les paquets de ses composants et fait créer un compte : des identifiants inventés suffisent. Tout va dans `config/`, hors git ; supprimer ce dossier repart de zéro. |
 | `script/check` | Tous les contrôles, ou seulement ceux nommés (`ruff`, `tests`, `frontend`, `workflows`, `hassfest`). `hassfest` demande Docker ; `hacs` ne tourne que sur GitHub. |
+| `uv run prek install` | Facultatif, une fois : les contrôles rapides tournent ensuite avant chaque commit. |
 | `python3 script/watch_home_assistant.py` | Ce qui a changé dans les sources de Home Assistant depuis la dernière lecture. |
 
 `/speckit-specify`, `/speckit-clarify`, `/speckit-plan`, `/speckit-tasks`, `/speckit-analyze` et `/speckit-implement` font le parcours Spec Kit d'une fonction.

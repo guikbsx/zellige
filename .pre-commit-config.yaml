@@ -1,0 +1,28 @@
+# Fast checks before each commit, run by prek: `uv run prek install` once.
+# The full checks are `script/check`.
+repos:
+  - repo: builtin
+    hooks:
+      - id: check-json
+      - id: check-toml
+      - id: check-yaml
+  - repo: local
+    hooks:
+      - id: ruff
+        name: ruff
+        entry: script/check ruff
+        language: system
+        pass_filenames: false
+        types: [python]
+      - id: frontend-style
+        name: interface style
+        entry: bash -c "cd frontend && npm run format:check && npm run lint"
+        language: system
+        pass_filenames: false
+        files: ^frontend/
+      - id: workflows
+        name: workflows
+        entry: script/check workflows
+        language: system
+        pass_filenames: false
+        files: ^\.github/

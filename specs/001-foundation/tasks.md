@@ -137,8 +137,8 @@ Avant d'écrire une ligne qui touche une API de Home Assistant, ouvrir la règle
 ### Implementation for User Story 4
 
 - [X] T046 [US4] Ajouter la surveillance de l'empreinte dans `custom_components/zellige/static_files.py` et la brancher dans `custom_components/zellige/__init__.py`
-- [ ] T047 [P] [US4] Écrire `.pre-commit-config.yaml` : les contrôles rapides, lancés par `prek` (C-27)
-- [ ] T048 [P] [US4] Mettre à jour `AGENTS.md` : « Commandes » avec une commande par tâche (FR-028), « Où est quoi », l'arborescence, et la phrase qui dit que le dépôt n'a pas de code
+- [X] T047 [P] [US4] Écrire `.pre-commit-config.yaml` : les contrôles rapides, lancés par `prek` (C-27)
+- [X] T048 [P] [US4] Mettre à jour `AGENTS.md` : « Commandes » avec une commande par tâche (FR-028), « Où est quoi », l'arborescence, et la phrase qui dit que le dépôt n'a pas de code
 - [ ] T049 [US4] Sur une copie neuve, lancer chaque commande documentée dans `AGENTS.md`, chronométrer jusqu'au panneau (SC-008), suivre le parcours 4 de `specs/001-foundation/quickstart.md` et vérifier que git ne voit aucune donnée de Home Assistant
 
 **Checkpoint**: une personne ou un agent qui découvre le dépôt peut travailler sans rien deviner.
