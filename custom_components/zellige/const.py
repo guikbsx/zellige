@@ -2,7 +2,7 @@
 
 from typing import Final
 
-DOMAIN: Final = "zellige"
+DOMAIN:Final='zellige'
 
 # Permanent once published: see specs/001-foundation/contracts/names.md.
 PANEL_URL_PATH: Final = "zellige"
