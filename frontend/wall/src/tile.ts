@@ -74,6 +74,9 @@ export class ZelligeTile extends LitElement {
 
   private gauge: Spring | undefined;
 
+  /** Draws the tile every second while its figure counts time. */
+  private counter: ReturnType<typeof setInterval> | undefined;
+
   protected override shouldUpdate(changed: PropertyValues) {
     if (!changed.has('hass') || changed.size > 1) return true;
     // A room and « Tout éteindre » read lights that are not their own.
@@ -95,7 +98,19 @@ export class ZelligeTile extends LitElement {
 
   override disconnectedCallback() {
     this.gauge?.stop();
+    clearInterval(this.counter);
+    this.counter = undefined;
     super.disconnectedCallback();
+  }
+
+  protected override updated() {
+    const ticking = !!this.tile && this.shown().view.ticking === true;
+    if (ticking && !this.counter) {
+      this.counter = setInterval(() => this.requestUpdate(), 1000);
+    } else if (!ticking && this.counter) {
+      clearInterval(this.counter);
+      this.counter = undefined;
+    }
   }
 
   protected override firstUpdated() {

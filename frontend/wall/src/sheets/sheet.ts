@@ -3,19 +3,30 @@
 import { html, LitElement, nothing, type PropertyValues } from 'lit';
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 
-import type { Hass, Localize } from '@zellige/shared/hass';
+import type { Hass, HassState, Localize } from '@zellige/shared/hass';
 import { iconBody } from '@zellige/shared/icons';
-import type { Tile } from '@zellige/shared/layout';
+import type { Rooms, Tile } from '@zellige/shared/layout';
 import { text, type TextKey } from '@zellige/shared/strings';
 
 import type { Command, Commands, Pending } from '../commands';
 import { Spring } from '../motion';
+import type { Scope } from '../rooms';
 import { type Shown, shownDevice } from '../shown';
 import { percent } from '../templates/light';
-import type { Choice, Controls, Gauge, Group, Push, Reading } from '../templates/types';
+import type {
+  Choice,
+  Controls,
+  Gauge,
+  Group,
+  Picture,
+  Push,
+  Reading,
+  Rows,
+} from '../templates/types';
 import { touch } from '../touch';
 import { sheetFor } from '.';
 import type { ZelligeKeypad } from './keypad';
+import { loaderFor } from './remote';
 import { sheetStyles } from './styles';
 import './keypad';
 import './push';
@@ -50,6 +61,8 @@ export class ZelligeSheet extends LitElement {
     pending: { attribute: false },
     localize: { attribute: false },
     from: { attribute: false },
+    rooms: { attribute: false },
+    scope: { attribute: false },
     drag: { state: true },
   };
 
@@ -67,6 +80,10 @@ export class ZelligeSheet extends LitElement {
 
   declare from?: Frame;
 
+  declare rooms?: Rooms | undefined;
+
+  declare scope?: Scope | undefined;
+
   declare private drag: number | undefined;
 
   private level: number | undefined;
@@ -77,6 +94,20 @@ export class ZelligeSheet extends LitElement {
   private morph = new Spring(0, () => this.paint(), 0.46, 0.76, 0.001);
 
   private closing = false;
+
+  /** What the device was asked for: nothing yet, or null when it did not answer. */
+  private data: unknown;
+
+  private loadedFor: HassState | undefined;
+
+  private loading = 0;
+
+  /** A picture asked again now and then, such as a camera: the timer of that. */
+  private refresher: ReturnType<typeof setInterval> | undefined;
+
+  private refreshing = 0;
+
+  private refreshEvery = 0;
 
   private readonly escape = (event: KeyboardEvent) => {
     if (event.key === 'Escape') this.close();
@@ -89,6 +120,7 @@ export class ZelligeSheet extends LitElement {
 
   override disconnectedCallback() {
     window.removeEventListener('keydown', this.escape);
+    this.refresh(0);
     this.gauge?.stop();
     this.morph.stop();
     super.disconnectedCallback();
@@ -119,6 +151,34 @@ export class ZelligeSheet extends LitElement {
   protected override willUpdate() {
     const state = this.hass?.states?.[this.tile?.entity_id ?? ''];
     this.level = (state && percent(state)) || this.level;
+    this.load(state);
+  }
+
+  // Asked again only when the state of the entity is a new one: a ticked item
+  // or a new event changes it.
+  private load(state: HassState | undefined) {
+    const id = this.tile?.entity_id;
+    const loader = id ? loaderFor(id) : undefined;
+    if (!loader || !state || !this.hass || state === this.loadedFor) return;
+    this.loadedFor = state;
+    const mine = ++this.loading;
+    const arrived = (data: unknown) => {
+      if (mine !== this.loading) return;
+      this.data = data;
+      this.requestUpdate();
+    };
+    loader(this.hass, state).then(arrived, () => arrived(null));
+  }
+
+  private refresh(every: number) {
+    if (every === this.refreshing) return;
+    clearInterval(this.refresher);
+    this.refresher = every > 0 ? setInterval(() => this.requestUpdate(), every) : undefined;
+    this.refreshing = every;
+  }
+
+  protected override updated() {
+    this.refresh(this.refreshEvery);
   }
 
   protected override firstUpdated() {
@@ -133,10 +193,14 @@ export class ZelligeSheet extends LitElement {
     const controls: Controls = context
       ? sheetFor(context.entityId.split('.')[0]!)(context)
       : { groups: [] };
+    this.refreshEvery = controls.picture?.refresh ?? 0;
     const { gauge } = view;
     const side =
-      controls.groups.length > 0 || controls.reading !== undefined || controls.help !== undefined;
-    const ways = gauge || side || controls.push || controls.keypad;
+      controls.groups.length > 0 ||
+      controls.reading !== undefined ||
+      controls.help !== undefined ||
+      controls.rows !== undefined;
+    const ways = gauge || side || controls.push || controls.keypad || controls.picture;
     const power = typeof view.circle === 'object';
     // With nothing but a switch, the switch takes the page.
     const bare = !ways && power;
@@ -170,7 +234,9 @@ export class ZelligeSheet extends LitElement {
                     ? this.renderPush(controls.push)
                     : gauge
                       ? this.renderGauge(shown, gauge)
-                      : nothing
+                      : controls.picture
+                        ? this.renderPicture(controls.picture)
+                        : nothing
                 }${side ? this.renderSide(controls) : nothing}`
           }
           ${bare ? this.renderPower(shown, 'card power') : nothing}
@@ -282,13 +348,48 @@ export class ZelligeSheet extends LitElement {
     </div>`;
   }
 
-  private renderSide({ groups, reading, help }: Controls) {
+  private renderPicture({ url, label }: Picture) {
+    return html`<div class="picture"><img src=${url} alt=${label} /></div>`;
+  }
+
+  private renderRows({ title, rows, empty }: Rows) {
+    return html`<div class="card grow">
+      <span class="over">${title}</span>
+      <div class="rows">
+        ${
+          rows.length
+            ? rows.map((row) => {
+                const { check } = row;
+                const body = html`${
+                    row.icon ? html`<span class="mark">${icon(row.icon)}</span>` : nothing
+                  }<span class="label">${row.label}</span>${
+                    row.note ? html`<span class="when">${row.note}</span>` : nothing
+                  }`;
+                return check
+                  ? html`<button
+                      type="button"
+                      class=${check.done ? 'row done' : 'row'}
+                      role="checkbox"
+                      aria-checked=${String(check.done)}
+                      ${this.choose({ label: row.label, selected: check.done, command: check.command })}
+                    >
+                      <span class="box">${check.done ? icon('ui-check') : nothing}</span>${body}
+                    </button>`
+                  : html`<div class="row">${body}</div>`;
+              })
+            : html`<span class="empty">${empty}</span>`
+        }
+      </div>
+    </div>`;
+  }
+
+  private renderSide({ groups, reading, help, rows }: Controls) {
     const dots = groups.filter((group) => group.style === 'swatches');
     const moves = groups.filter((group) => group.style === 'moves');
     const lists = groups.filter((group) => group.style === 'list');
     return html`<div class="side">
       ${reading ? this.renderReading(reading) : nothing} ${help ? this.renderHelp(help) : nothing}
-      ${moves.map((group) => this.renderMoves(group))}
+      ${rows ? this.renderRows(rows) : nothing} ${moves.map((group) => this.renderMoves(group))}
       ${dots.map((group) => this.renderDots(group))}
       ${
         lists.length
@@ -453,12 +554,19 @@ export class ZelligeSheet extends LitElement {
   }
 
   private shown(): Shown {
+    const id = this.tile!.entity_id!;
+    const area = this.scope?.kind === 'room' ? (this.scope.area ?? undefined) : undefined;
     return shownDevice({
       hass: this.hass!,
       tile: this.tile!,
       commands: this.commands!,
       level: this.level,
       localize: this.localize,
+      extra: {
+        data: this.data,
+        area,
+        cleans: this.rooms?.cleaners.find((cleaner) => cleaner.entity_id === id)?.area_ids,
+      },
     });
   }
 

@@ -7,8 +7,8 @@ import type { TextKey } from '@zellige/shared/strings';
 
 import type { Status } from '../commands';
 import { lightsOn, type Scope } from '../rooms';
-import { NOTHING, type Shown } from '../shown';
-import type { View } from './types';
+import type { Shown } from '../shown';
+import { NOTHING, type View } from './types';
 
 /** The key under which the command waits: there is one at a time. */
 export const LIGHTS_OFF = 'zellige:lights-off';

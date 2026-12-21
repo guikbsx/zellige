@@ -495,9 +495,12 @@ export class ZelligeWall extends LitElement {
   private renderSheet(pages: WallPage[]) {
     const tile = this.openTile(pages);
     if (!tile) return nothing;
+    const page = pages.find((one) => one.tiles.includes(tile));
     return html`<zellige-sheet
       .hass=${this.hass}
       .tile=${tile}
+      .rooms=${this.rooms}
+      .scope=${page ? this.scopeOf(page) : undefined}
       .from=${this.open!.from}
       .commands=${this.commands}
       .pending=${this.commands.pending(pendingKey(tile))}

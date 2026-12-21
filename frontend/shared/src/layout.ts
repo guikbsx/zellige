@@ -42,6 +42,8 @@ export interface Rooms {
   openings: Array<{ entity_id: string; area_id: string | null }>;
   safety: Array<{ entity_id: string; area_id: string | null; kind: string }>;
   alarms: Array<{ entity_id: string; area_id: string | null }>;
+  /** The vacuums that clean by room, and the rooms each is set up for. */
+  cleaners: Array<{ entity_id: string; area_ids: string[] }>;
   persons: string[];
   weather: string[];
 }

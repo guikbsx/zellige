@@ -43,6 +43,7 @@ export interface Hass {
     data?: Record<string, unknown>,
     target?: Record<string, unknown>,
     notifyOnError?: boolean,
+    returnResponse?: boolean,
   ) => Promise<unknown>;
   callWS?: <T>(message: Record<string, unknown>) => Promise<T>;
   themes?: { darkMode?: boolean };

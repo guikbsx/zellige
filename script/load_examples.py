@@ -30,13 +30,85 @@ AREAS = {
         "cover.kitchen_window",
         "cover.garage_door",
         "valve.front_garden",
+        "media_player.living_room",
+        "fan.living_room_fan",
+        "humidifier.humidifier",
+        "water_heater.demo_water_heater",
+        "lock.front_door",
+        "siren.siren",
+        "number.volume",
+        "select.speed",
+        "input_select.mood",
+        "time.time",
+        "input_datetime.wake_up",
+        "timer.tea",
+        "vacuum.demo_vacuum_0_ground_floor",
+        "lawn_mower.my_lawn_mower",
+        "camera.demo_camera",
+        "calendar.calendar_1",
+        "todo.shopping_list",
+        "weather.demo_weather_north",
     ],
     "Chambre": [
         "climate.hvac",
         "light.office_rgbw_lights",
         "light.kitchen_lights",
         "switch.ac",
+        "alarm_control_panel.security",
+        "remote.remote_one",
+        "input_boolean.guest_mode",
+        "automation.evening_reminder",
+        "script.goodnight",
+        "scene.cinema",
+        "button.push",
+        "input_button.ring",
+        "input_number.target",
     ],
+}
+
+# What the demo does not make: helpers, made through the WebSocket API, and the
+# kinds that are only written down in files, made through the configuration API.
+HELPERS = {
+    "input_boolean": [{"name": "Guest mode"}],
+    "input_button": [{"name": "Ring"}],
+    "input_datetime": [{"name": "Wake up", "has_time": True, "has_date": False}],
+    "input_number": [
+        {"name": "Target", "min": 0, "max": 100, "step": 5, "mode": "slider"}
+    ],
+    "input_select": [{"name": "Mood", "options": ["Calm", "Party", "Reading"]}],
+    "timer": [{"name": "Tea", "duration": "0:05:00"}],
+}
+CONFIGURATIONS = {
+    "automation": {
+        "evening_reminder": {
+            "alias": "Evening reminder",
+            "triggers": [{"trigger": "time", "at": "22:00:00"}],
+            "actions": [
+                {
+                    "action": "persistent_notification.create",
+                    "data": {"message": "It is late."},
+                }
+            ],
+            "mode": "single",
+        }
+    },
+    "script": {
+        "goodnight": {
+            "alias": "Goodnight",
+            "sequence": [
+                {
+                    "action": "persistent_notification.create",
+                    "data": {"message": "Goodnight."},
+                }
+            ],
+        }
+    },
+    "scene": {
+        "cinema": {
+            "name": "Cinema",
+            "entities": {"light.ceiling_lights": {"state": "off"}},
+        }
+    },
 }
 
 
@@ -214,14 +286,66 @@ async def add_wall_account(api: Api, accounts: dict[str, tuple[str, str]]) -> No
     write_accounts(accounts)
 
 
+async def make_helpers(api: Api) -> None:
+    """Create the helpers the demo has not, unless a run made them already."""
+    for domain, helpers in HELPERS.items():
+        known = {item["name"] for item in await api.call(f"{domain}/list")}
+        for helper in helpers:
+            if helper["name"] not in known:
+                await api.call(f"{domain}/create", **helper)
+
+
+async def write_configurations(http: aiohttp.ClientSession, access: str) -> None:
+    """Write the automation, the script and the scene: the same each time."""
+    headers = {"Authorization": f"Bearer {access}"}
+    for kind, items in CONFIGURATIONS.items():
+        for name, body in items.items():
+            await post(
+                http, f"/api/config/{kind}/config/{name}", headers=headers, json=body
+            )
+
+
+async def add_shopping_list(http: aiohttp.ClientSession, access: str) -> None:
+    """Add the shopping list, a to-do list that needs nothing from the Internet."""
+    headers = {"Authorization": f"Bearer {access}"}
+    flow = await post(
+        http,
+        "/api/config/config_entries/flow",
+        headers=headers,
+        json={"handler": "shopping_list"},
+    )
+    if flow["type"] == "form":
+        await post(
+            http,
+            f"/api/config/config_entries/flow/{flow['flow_id']}",
+            headers=headers,
+            json={},
+        )
+
+
+async def stock_shopping_list(api: Api) -> None:
+    """Put a few things on the list, if it is empty."""
+    states = {state["entity_id"]: state for state in await api.call("get_states")}
+    if states.get("todo.shopping_list", {}).get("state") != "0":
+        return
+    for item in ("Bread", "Milk", "Lemons"):
+        await api.call(
+            "call_service",
+            domain="todo",
+            service="add_item",
+            service_data={"item": item},
+            target={"entity_id": "todo.shopping_list"},
+        )
+
+
 async def place_in_areas(api: Api) -> None:
-    """Put the demo devices in two rooms."""
+    """Put the demo devices in two rooms, the entities that have no device too."""
     areas = {
         area["name"]: area["area_id"]
         for area in await api.call("config/area_registry/list")
     }
-    devices = {
-        entry["entity_id"]: entry["device_id"]
+    entries = {
+        entry["entity_id"]: entry
         for entry in await api.call("config/entity_registry/list")
     }
     for name, entity_ids in AREAS.items():
@@ -229,12 +353,35 @@ async def place_in_areas(api: Api) -> None:
             created = await api.call("config/area_registry/create", name=name)
             areas[name] = created["area_id"]
         for entity_id in entity_ids:
-            # These entities carry the name of their device, which holds the room.
-            await api.call(
-                "config/device_registry/update",
-                device_id=devices[entity_id],
-                area_id=areas[name],
-            )
+            entry = entries.get(entity_id)
+            # Without a unique id, an entity is nowhere in the registry: a lock of
+            # the demo shows on its screen all the same, and has no room.
+            if entry is None:
+                continue
+            if entry["device_id"]:
+                # These entities carry the name of their device, which holds the room.
+                await api.call(
+                    "config/device_registry/update",
+                    device_id=entry["device_id"],
+                    area_id=areas[name],
+                )
+            else:
+                await api.call(
+                    "config/entity_registry/update",
+                    entity_id=entity_id,
+                    area_id=areas[name],
+                )
+    await map_vacuum(api, areas["Salon"])
+
+
+async def map_vacuum(api: Api, area_id: str) -> None:
+    """Tell the demo vacuum which of its segments is the living room."""
+    await api.call(
+        "config/entity_registry/update",
+        entity_id="vacuum.demo_vacuum_0_ground_floor",
+        options_domain="vacuum",
+        options={"area_mapping": {area_id: ["1"]}},
+    )
 
 
 async def main() -> None:
@@ -244,6 +391,8 @@ async def main() -> None:
     async with aiohttp.ClientSession() as http:
         access = await sign_in(http, accounts)
         await add_zellige(http, access)
+        await add_shopping_list(http, access)
+        await write_configurations(http, access)
         async with http.ws_connect(f"{ADDRESS}/api/websocket") as socket:
             await socket.receive_json()
             await socket.send_json({"type": "auth", "access_token": access})
@@ -252,7 +401,9 @@ async def main() -> None:
                 raise RuntimeError(msg)
             api = Api(socket)
             await add_wall_account(api, accounts)
+            await make_helpers(api)
             await place_in_areas(api)
+            await stock_shopping_list(api)
             await api.call("zellige/layout/save", layout=screens)
     print(f"Done. The wall: {ADDRESS}/zellige_wall. The accounts: {ACCOUNTS}")
 

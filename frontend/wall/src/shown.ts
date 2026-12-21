@@ -8,7 +8,7 @@ import { text, type TextKey } from '@zellige/shared/strings';
 
 import type { Commands, Status } from './commands';
 import { templateFor } from './templates';
-import type { Context, View } from './templates/types';
+import { type Context, NOTHING, type View } from './templates/types';
 
 const STATUS_TEXT: Record<Status, TextKey> = {
   sending: 'wall_sending',
@@ -26,7 +26,7 @@ export interface Shown {
   context?: Context;
 }
 
-export const NOTHING: View = { word: '', active: false, sheet: false };
+export { NOTHING };
 
 export function nameOf(hass: Hass, state: HassState): string {
   const written = hass.formatEntityName?.(state, [{ type: 'device' }, { type: 'entity' }], {
@@ -43,9 +43,11 @@ interface Device {
   commands: Commands;
   level: number | undefined;
   localize: Localize | undefined;
+  /** What the full screen asked for, and where the page is: for the sheets. */
+  extra?: Pick<Context, 'data' | 'area' | 'cleans'>;
 }
 
-export function shownDevice({ hass, tile, commands, level, localize }: Device): Shown {
+export function shownDevice({ hass, tile, commands, level, localize, extra }: Device): Shown {
   const entityId = tile.entity_id!;
   const domain = domainOf(entityId);
   const { state, status } = commands.view(entityId, hass.states?.[entityId]);
@@ -61,7 +63,7 @@ export function shownDevice({ hass, tile, commands, level, localize }: Device): 
       view: NOTHING,
     };
   }
-  const context: Context = { hass, entityId, state, level, text: written };
+  const context: Context = { hass, entityId, state, level, text: written, ...extra };
   const view = templateFor(domain)(context);
   const word = status ? written(STATUS_TEXT[status]) : view.word;
   // Something is on its way: the word of a plain tile is no longer hidden.

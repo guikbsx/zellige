@@ -17,6 +17,7 @@ const rooms: Rooms = {
   openings: [],
   safety: [],
   alarms: [],
+  cleaners: [],
   persons: [],
   weather: [],
 };

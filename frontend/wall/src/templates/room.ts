@@ -5,8 +5,8 @@ import type { Rooms, Screen, Tile } from '@zellige/shared/layout';
 import type { TextKey } from '@zellige/shared/strings';
 
 import { lightsOn } from '../rooms';
-import { NOTHING, type Shown } from '../shown';
-import type { Figure, View } from './types';
+import type { Shown } from '../shown';
+import { type Figure, NOTHING, type View } from './types';
 
 /** As the mockups write a temperature: the degree sign as large as the number. */
 export function degrees(written: string): Figure {

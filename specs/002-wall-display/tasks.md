@@ -179,14 +179,14 @@ Avant d'écrire une ligne qui touche une API de Home Assistant, ouvrir la règle
 
 **Independent Test** : [quickstart.md](./quickstart.md), ligne « 8 » ; comparer chaque carreau à sa ligne.
 
-- [ ] T063 [P] [US8] Tester dans `frontend/wall/test/domains.test.ts` que chacun des 33 domaines a un gabarit qui répond à chacune de ses tailles (SC-004)
-- [ ] T064 [P] [US8] Écrire les bascules et les mediums : `frontend/wall/src/templates/switch.ts` (interrupteur virtuel, automatisation, télécommande), `media.ts` et `sheets/media.ts`
-- [ ] T065 [P] [US8] Ajouter ventilateur, humidificateur et chauffe-eau dans `frontend/wall/src/templates/light.ts`, `climate.ts` et leurs sous-écrans
-- [ ] T066 [P] [US8] Écrire `frontend/wall/src/templates/selector.ts`, `value.ts`, `time.ts` et leurs sous-écrans (six options par écran, double jauge heures et minutes)
-- [ ] T067 [P] [US8] Écrire `frontend/wall/src/templates/robot.ts` et son sous-écran, « Cette pièce » compris : d'abord compléter `custom_components/zellige/rooms.py` et `tests/test_websocket_rooms.py` (research.md, R18)
-- [ ] T068 [P] [US8] Écrire `frontend/wall/src/templates/image.ts` et son sous-écran : image fixe rafraîchie, aucune vignette (research.md, R18)
-- [ ] T069 [P] [US8] Écrire `frontend/wall/src/templates/list.ts` et ses sous-écrans : liste à cocher, agenda du jour, prévisions (research.md, R18)
-- [ ] T070 [US8] Étendre `script/example_screens.json` et `script/load_examples.py` aux 33 domaines (entités de démonstration et aides créées), et vérifier la couverture dans `tests/test_examples.py` (FR-030)
+- [X] T063 [P] [US8] Tester dans `frontend/wall/test/domains.test.ts` que chacun des 33 domaines a un gabarit qui répond à chacune de ses tailles (SC-004)
+- [X] T064 [P] [US8] Écrire les bascules et les mediums : `frontend/wall/src/templates/switch.ts` (interrupteur virtuel, automatisation, télécommande), `media.ts` et `sheets/media.ts`
+- [X] T065 [P] [US8] Ajouter ventilateur, humidificateur et chauffe-eau dans `frontend/wall/src/templates/light.ts`, `climate.ts` et leurs sous-écrans
+- [X] T066 [P] [US8] Écrire `frontend/wall/src/templates/selector.ts`, `value.ts`, `time.ts` et leurs sous-écrans (six options par écran, double jauge heures et minutes)
+- [X] T067 [P] [US8] Écrire `frontend/wall/src/templates/robot.ts` et son sous-écran, « Cette pièce » compris : d'abord compléter `custom_components/zellige/rooms.py` et `tests/test_websocket_rooms.py` (research.md, R18)
+- [X] T068 [P] [US8] Écrire `frontend/wall/src/templates/image.ts` et son sous-écran : image fixe rafraîchie, aucune vignette (research.md, R18)
+- [X] T069 [P] [US8] Écrire `frontend/wall/src/templates/list.ts` et ses sous-écrans : liste à cocher, agenda du jour, prévisions (research.md, R18)
+- [X] T070 [US8] Étendre `script/example_screens.json` et `script/load_examples.py` aux 33 domaines (entités de démonstration et aides créées), et vérifier la couverture dans `tests/test_examples.py` (FR-030)
 
 ---
 
