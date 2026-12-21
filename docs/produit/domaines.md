@@ -1,0 +1,188 @@
+# Les entités sur l'écran mural : fiche par domaine
+
+État au 2026-12-21. Cette fiche dit, pour chaque domaine d'entité de Home Assistant, s'il a sa place sur un écran mural et sous quelle forme. Elle est la matière des spécifications : une spécification qui touche une cellule part de la ligne de son domaine.
+
+## Résultat
+
+- 59 domaines passés en revue : 36 en v1, 23 jamais, aucun « plus tard ».
+- Sur les 36 de la v1 : 33 ont une cellule, 3 n'en ont pas (ils vivent dans l'en-tête ou en alerte).
+- Ce qui reste « plus tard », ce sont des pièces d'interface, pas des domaines (liste en fin de fiche).
+
+## Statut des verdicts
+
+- **Décidés un par un** (18) : `light`, `switch`, `cover`, `climate`, `scene`, `script`, `media_player`, `sensor`, `lock`, `select`, `input_select`, `binary_sensor`, `camera`, `alarm_control_panel`, `siren`, `valve`, `button`, `input_button`.
+- **Appliqués d'office** (41) : les 18 autres domaines de la v1 et les 23 « jamais ». Ils suivent les règles ci-dessous sans avoir été relus un par un : ils peuvent être corrigés.
+
+## Règles
+
+1. **La taille fixe le niveau de contrôle.** Petit 1×1 = appui ; moyen 2×1 = appui et état affiché ; grand 2×2 = jauge verticale à glisser ; appui long = sous-écran (plein écran) ; pas de curseur horizontal dans la grille ; un appareil sans simple marche/arrêt ouvre son sous-écran à l'appui.
+2. **Tout ce qu'on sait dessiner entre en v1.**
+3. **Quatre places** : la cellule (on agit), l'en-tête (on lit), la veille, l'alerte plein écran. Une cellule sert à agir ; ouvrir un sous-écran compte comme agir ; il n'y a pas de cellule en lecture seule.
+4. **Sens sûr, sens risqué.** Le sens sûr part au premier appui (verrouiller, fermer, arrêter). Le sens risqué (déverrouiller, ouvrir un garage, un portail ou une vanne, déclencher une sirène, redémarrer) ouvre le sous-écran, où il faut pousser la jauge verticale jusqu'en haut. Désarmer une alarme passe par son code.
+5. **Pas de grande cellule quand il n'y a rien à doser.** La place reste vide, avec la mention « Pas de grande cellule, rien à régler ».
+6. **Un sous-écran n'affiche que ce que l'appareil sait faire** (ses fonctions déclarées).
+7. **Trois niveaux pour ce que l'éditeur propose** :
+   - Niveau 1, généré et suggéré depuis une pièce : l'entité principale de chaque appareil, sans catégorie et non masquée, plus les capteurs de l'en-tête.
+   - Niveau 2, ajouté à la main seulement : les domaines marqués « à la main » ci-dessous ; les entités de catégorie « configuration » ; les entités masquées ; les entités secondaires d'un appareil.
+   - Niveau 3, jamais proposé : les entités de catégorie « diagnostic », les entités désactivées, les domaines « jamais ».
+8. **États communs à toutes les cellules** : appareil injoignable grisé à sa place ; commande en attente (« Envoi… ») puis « Sans réponse » après 5 s.
+9. **Sans sous-écran, l'appui long agit comme un appui.** C'est le cas de la prise, de la scène, de l'action, de l'interrupteur virtuel, de l'automatisation, de la télécommande et du bouton ordinaire. Le bouton à sens risqué (redémarrer) garde sa confirmation.
+
+## Domaines avec cellule (33)
+
+Colonnes : ce que fait ou montre chaque taille, puis le sous-écran. « — » veut dire que la taille n'existe pas. Les domaines sont rangés par gabarit : 14 gabarits pour 33 domaines, pour ne dessiner et ne coder chaque forme qu'une fois.
+
+### Formes de base
+
+| Domaine | Niveau | Petit | Moyen | Grand | Sous-écran |
+|---|---|---|---|---|---|
+| `light` lumière | 1 | Appui : allumer, éteindre | Pareil, avec l'intensité | Jauge d'intensité | Lumière plein écran |
+| `switch` prise | 1 | Appui : allumer, éteindre | Pareil, avec l'état | — | Aucun |
+| `cover` volet | 1 | Appui : ouvrir, fermer | Pareil, avec l'ouverture | Jauge de position | Volet plein écran |
+| `cover` garage, portail | 1 | Appui : fermer ; ouvrir passe par le sous-écran | Pareil, avec l'état | Jauge de position ; fermé, la cellule porte un chevron et l'appui ouvre le sous-écran | Jauge à pousser pour ouvrir |
+| `climate` chauffage | 1 | Appui : ouvre le réglage | Mode et consigne | Jauge de consigne | Chauffage plein écran |
+| `media_player` média | 1 | Appui : ouvre la télécommande | État de lecture | Jauge de volume | Média plein écran |
+| `scene` scène | à la main si sans pièce | Appui : lancer | Nom et « Scène » ou « Active » | — | Aucun |
+| `script` action | à la main si sans pièce | Appui : lancer | Nom | — | Aucun |
+
+### Bascules (gabarit de la prise)
+
+| Domaine | Niveau | Petit | Moyen | Grand | Sous-écran |
+|---|---|---|---|---|---|
+| `input_boolean` interrupteur virtuel | à la main | Appui : activer, désactiver | Pareil, avec l'état | — | Aucun |
+| `automation` automatisation | à la main | Appui : activer, mettre en pause. Jamais de déclenchement | Pareil, avec « Active » ou « En pause » | — | Aucun |
+| `remote` télécommande | à la main | Appui : allumer, éteindre l'appareil | Pareil, avec l'état | — | Aucun en v1 (le pavé directionnel est « plus tard ») |
+
+### Déclencheurs (gabarit de l'action)
+
+| Domaine | Niveau | Petit | Moyen | Grand | Sous-écran |
+|---|---|---|---|---|---|
+| `button`, `input_button` bouton | à la main | Appui : lancer | Nom | — | Aucun ; un bouton « Redémarrer » ouvre une confirmation par la jauge |
+
+### Bascule et jauge (gabarit de la lumière)
+
+| Domaine | Niveau | Petit | Moyen | Grand | Sous-écran |
+|---|---|---|---|---|---|
+| `fan` ventilateur | 1 | Appui : allumer, éteindre | Pareil, avec la vitesse en % | Jauge de vitesse | Vitesse, oscillation, sens, modes |
+| `humidifier` humidificateur | 1 | Appui : allumer, éteindre | Pareil, avec l'humidité cible en % | Jauge d'humidité cible | Cible, mode, humidité mesurée |
+
+### Consigne (gabarit du chauffage)
+
+| Domaine | Niveau | Petit | Moyen | Grand | Sous-écran |
+|---|---|---|---|---|---|
+| `water_heater` chauffe-eau | 1 | Appui : ouvre le réglage | Mode et consigne | Jauge de consigne | Consigne, mode, absence |
+
+### Ouverture (gabarit du volet)
+
+| Domaine | Niveau | Petit | Moyen | Grand | Sous-écran |
+|---|---|---|---|---|---|
+| `valve` vanne | 1 | Appui : fermer ; ouvrir passe par le sous-écran | Pareil, avec l'état | Jauge de position si la vanne la gère ; fermée, la cellule porte un chevron et l'appui ouvre le sous-écran | Jauge à pousser pour ouvrir |
+
+### Verrou
+
+| Domaine | Niveau | Petit | Moyen | Grand | Sous-écran |
+|---|---|---|---|---|---|
+| `lock` serrure | 1 | Appui : verrouille ; sur une serrure verrouillée, ouvre le sous-écran | Pareil, avec l'état écrit (« Verrouillée », « Bloquée ») | — | Jauge à pousser jusqu'en haut pour déverrouiller, à redescendre pour verrouiller |
+| `siren` sirène | à la main | Appui : arrête la sirène ; silencieuse, ouvre le sous-écran | Pareil, avec l'état | — | Jauge à pousser pour déclencher |
+
+### Sélecteur
+
+| Domaine | Niveau | Petit | Moyen | Grand | Sous-écran |
+|---|---|---|---|---|---|
+| `select`, `input_select` liste de modes | à la main | Icône, nom, option en cours ; appui : ouvre la liste | Option en cours écrite en grand (« Éco ») | — | Les options en gros boutons, six par écran, au-delà la liste défile |
+
+Les radiateurs au fil pilote, que certaines intégrations exposent comme une liste de modes, prennent cette forme avec une icône de radiateur. Libellés : ceux qu'affiche Home Assistant.
+
+### Valeur
+
+| Domaine | Niveau | Petit | Moyen | Grand | Sous-écran |
+|---|---|---|---|---|---|
+| `number`, `input_number` nombre | à la main | Icône et valeur ; appui : ouvre le réglage | Valeur en grand chiffre, avec son unité | Jauge, aux bornes et au pas de l'entité | Jauge et valeur |
+
+### Temps
+
+| Domaine | Niveau | Petit | Moyen | Grand | Sous-écran |
+|---|---|---|---|---|---|
+| `timer` minuteur | à la main | Appui : lancer, mettre en pause | Pareil, avec le temps restant en grand | — | Durée (jauge des minutes), lancer, pause, annuler |
+| `time`, `input_datetime` heure | à la main | Icône et heure ; appui : ouvre le réglage | Heure en grand | — | Deux jauges, heures et minutes |
+
+Un `input_datetime` qui porte une date n'est pas pris : il n'y a pas de sélecteur de date.
+
+### Robot
+
+| Domaine | Niveau | Petit | Moyen | Grand | Sous-écran |
+|---|---|---|---|---|---|
+| `vacuum` aspirateur | 1 | Appui : lance le nettoyage ; s'il nettoie, le renvoie à la base | Pareil, avec l'état écrit (« À la base », « Nettoie ») | — | Démarrer, pause, arrêt, retour à la base, « nettoyer cette pièce », puissance |
+| `lawn_mower` tondeuse | 1 | Appui : lance la tonte ; si elle tond, la renvoie à la base | Pareil, avec l'état écrit | — | Tondre, pause, retour à la base |
+
+« Nettoyer cette pièce » n'apparaît que si l'aspirateur sait nettoyer par pièce et que la pièce de l'écran lui est associée. Tous les aspirateurs ne déclarent pas pause et arrêt : la règle 6 s'applique.
+
+### Image
+
+| Domaine | Niveau | Petit | Moyen | Grand | Sous-écran |
+|---|---|---|---|---|---|
+| `camera` caméra | à la main | Icône et état ; appui : ouvre l'image | Icône et état écrit (« En direct », « Inactive ») | — | L'image plein cadre : image fixe rafraîchie, direct si le panneau suit |
+| `image` image | à la main | Icône ; appui : ouvre l'image | Icône et nom | — | L'image plein cadre |
+
+Pas de vignette dans la grille. En mode sombre, l'image reste celle que fournit l'appareil : seuls le bouton Fermer et la légende changent.
+
+### Alarme
+
+| Domaine | Niveau | Petit | Moyen | Grand | Sous-écran |
+|---|---|---|---|---|---|
+| `alarm_control_panel` alarme | à la main | Icône et état ; appui : ouvre le sous-écran | État écrit (« Désarmée », « Armée, absent ») | — | Modes d'armement en gros boutons, pavé numérique pour désarmer |
+
+Sans code côté Home Assistant, désarmer se fait par la jauge à pousser. Une alarme déclenchée reprend l'alerte plein écran.
+
+### Listes
+
+| Domaine | Niveau | Petit | Moyen | Grand | Sous-écran |
+|---|---|---|---|---|---|
+| `todo` liste | à la main | Icône et nombre restant ; appui : ouvre la liste | Nombre d'articles restants en grand chiffre | — | La liste ; un appui coche ou décoche. Pas d'ajout |
+| `calendar` agenda | à la main | Icône ; appui : ouvre l'agenda | Prochain événement (« 14:00 Dentiste ») | — | L'agenda du jour, en lecture |
+| `weather` météo | à la main | Pictogramme du temps ; appui : ouvre les prévisions | Pictogramme et température extérieure | — | Prévisions des prochains jours |
+
+## Domaines sans cellule (3, plus la météo dans l'en-tête)
+
+| Domaine | Place |
+|---|---|
+| `sensor` | En-tête de la pièce : température et humidité, plus une troisième mesure au choix dans l'éditeur (CO₂, puissance, luminosité). Jamais de cellule. Batterie, signal, énergie cumulée : jamais. |
+| `binary_sensor` | Ouvertures (porte, fenêtre, garage) : une pastille dans l'en-tête, visible seulement quand quelque chose est ouvert (« 2 ouvertes ») ; sur la page « Maison », le compte de toute la maison. Sécurité (fumée, gaz, monoxyde, fuite d'eau) : alerte plein écran sur tous les écrans, qui les sort de veille (« Fumée détectée · Entrée »), fermée d'un appui, puis pastille dans l'en-tête tant que le capteur est actif. Mouvement, présence : jamais affichés. Batterie, problème, « en marche » : jamais. |
+| `person` | En-tête de la page « Maison » : qui est là. |
+| `weather` | En-tête de la page « Maison » : pictogramme et température extérieure (en plus de sa cellule). |
+
+Dans l'en-tête, les pastilles d'ouverture et de sécurité remplacent la phrase d'état sous le nom de la pièce. La troisième mesure tient avec un nom de pièce court ; pour un nom long, le nom passe en plus petit, puis les mesures perdent leur pastille. L'alerte plein écran est la même en clair et en sombre.
+
+## Domaines jamais sur l'écran (23)
+
+| Domaines | Raison |
+|---|---|
+| `text`, `input_text` | Pas de clavier sur un interrupteur. |
+| `date`, `datetime` | Pas de sélecteur de date. |
+| `counter`, `schedule` | Se règlent dans Home Assistant ; rien d'utile à toucher au mur. |
+| `event` | Ce sont des télécommandes physiques : rien à afficher. |
+| `update` | Affaire d'administration, pas de mur. |
+| `sun`, `zone`, `device_tracker`, `geo_location` | Rien à toucher ; `sun` peut servir en coulisse au mode clair ou sombre. |
+| `air_quality` | Déprécié par Home Assistant au profit des capteurs. |
+| `infrared`, `radio_frequency` | Émetteurs utilisés par d'autres intégrations. |
+| `notify`, `tts`, `stt`, `wake_word`, `conversation`, `assist_satellite`, `ai_task`, `image_processing` | Tuyauterie de voix, d'IA et de messages. |
+
+## Ce qui reste « plus tard » (des pièces, pas des domaines)
+
+- Bascule entre deux options désignées dans l'éditeur, pour le sélecteur.
+- Pavé directionnel plein écran pour `remote`.
+- Réveil de l'écran par un capteur de présence.
+- Sélecteur de date ; ajout d'un article dans une liste (il faudrait un clavier).
+- Graphique d'historique pour un capteur.
+- Chaque écran expose un `notify`, pour qu'une automatisation y affiche un message.
+
+## Pièces que chaque thème doit dessiner
+
+Les trois cellules, la jauge, le signe d'état, l'en-tête, le plein écran, la veille, et les pièces nées de cette fiche : alerte plein écran, pastille d'en-tête, confirmation par la jauge, liste d'options, pavé numérique, image plein cadre, double jauge heures et minutes, liste à cocher, agenda du jour, prévisions.
+
+## Points ouverts
+
+- Les scènes et les actions n'ont souvent pas de pièce : la génération ne les trouvera pas. Règle de rattachement à définir (par la pièce des appareils commandés, ou à la main).
+- Beaucoup de domaines manquent dans une installation donnée : prévoir des entités de démonstration pour tester caméra, alarme, sirène, vanne, ventilateur, humidificateur, chauffe-eau, tondeuse, minuteur, liste, agenda.
+- Vidéo en direct : à mesurer sur un vrai panneau avant de la promettre.
+- Code d'alarme saisi sur un panneau : la spécification devra dire qu'il n'est jamais conservé.

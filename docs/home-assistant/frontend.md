@@ -1,0 +1,365 @@
+# Règles Home Assistant : le frontend
+
+Ce que les sources demandent à l'interface de Zellige : chargement du panneau, données en direct, composants de Home Assistant, plein écran, thèmes, langue, matériel modeste, gestes.
+
+Chaque règle renvoie à la ligne de sa source, au commit noté dans [sources.md](sources.md). Une règle qui vient de Spook ou du gabarit communautaire, et pas de la documentation officielle, le dit. Les numéros ne changent plus : une règle retirée garde le sien, marquée « retirée ». Les questions que ces règles laissent ouvertes sont dans [../architecture/questions-ouvertes.md](../architecture/questions-ouvertes.md).
+
+## 1. Chargement du panneau et propriétés reçues
+
+### B-01 Le panneau est un élément personnalisé, quel que soit le framework
+
+- **Règle.** Livrer le panneau (éditeur comme mur) sous la forme d'un élément personnalisé défini avec `customElements.define`. Le framework interne est libre tant qu'il est enveloppé dans cet élément.
+- **Pourquoi.** C'est le seul contrat de chargement que Home Assistant documente pour un panneau.
+- **Source.** [doc développeurs · frontend/custom-ui/creating-custom-panels.md, l. 12][b1]
+
+### B-02 Propriétés posées par Home Assistant : `hass`, `narrow`, `panel`, et `route`
+
+- **Règle.** Exposer des setters pour `hass`, `narrow`, `panel` (configuration dans `panel.config`) et `route`. La table de référence ne cite que trois propriétés, mais l'exemple officiel et Spook lisent aussi `route` : la traiter comme fournie mais non garantie.
+- **Pourquoi.** Home Assistant passe ses données en posant des propriétés sur l'élément, pas par des attributs ni des événements.
+- **Sources.** [doc développeurs · frontend/custom-ui/creating-custom-panels.md, l. 83][b2] · [doc développeurs · frontend/custom-ui/creating-custom-panels.md, l. 89][b3] · [doc développeurs · frontend/custom-ui/creating-custom-panels.md, l. 27][b4]
+
+### B-03 Classes JavaScript standard, jamais d'éléments transpilés en ES5
+
+- **Règle.** Définir l'élément avec une vraie classe ES2015 ou plus récente ; ne pas transpiler les éléments personnalisés en ES5 ni compter sur `window.loadES5Adapter()`.
+- **Pourquoi.** Le panneau est chargé à la fois dans la version moderne et dans la version ancienne de l'interface, et l'adaptateur ES5 a été retiré.
+- **Sources.** [doc développeurs · frontend/custom-ui/creating-custom-panels.md, l. 93][b5] · [doc développeurs · frontend/custom-ui/creating-custom-panels.md, l. 93][b5]
+
+### B-04 Mode iframe : isolation, mais coupé du document de Home Assistant
+
+- **Règle.** En mode iframe (`embed_iframe`), Home Assistant crée l'élément dans un iframe et lui passe quand même `hass`. On gagne l'isolation (pas de conflit de composants, frameworks hors Shadow DOM possibles), mais les éléments `ha-*` n'y fonctionnent pas et un lien ordinaire s'ouvre dans l'iframe : passer par la fenêtre parente pour naviguer.
+- **Pourquoi.** C'est ce que dit le billet d'origine du mode iframe, et ce que Spook constate en production.
+- **Sources.** [doc développeurs · blog/2018-06-01-071-custom-panels.md, l. 19][b6] · [Spook · frontend/README.md, l. 223][b7] · [Spook · frontend/README.md, l. 218][b8]
+
+### B-05 Mode module : même document, mêmes contraintes qu'une carte
+
+- **Règle.** En mode module (sans iframe), l'élément vit dans l'arbre et le Shadow DOM de Home Assistant. Ne pas y utiliser React ; Lit ou de simples éléments personnalisés conviennent.
+- **Pourquoi.** La doc des cartes et des vues exclut React, faute de compatibilité avec les éléments personnalisés.
+- **Source.** [doc développeurs · frontend/custom-ui/custom-card.md, l. 115][b9]
+
+### B-06 Enregistrer le panneau depuis l'intégration, réservé aux administrateurs si besoin
+
+- **Règle.** Enregistrer le panneau depuis le code Python avec `panel_custom.async_register_panel` (options `webcomponent_name`, `module_url`, `embed_iframe`, `require_admin`, `sidebar_title`, `sidebar_icon`), plutôt que de demander à l'utilisateur un bloc YAML `panel_custom`. La doc ne décrit que la forme YAML ; l'appel Python vient de Spook.
+- **Pourquoi.** Spook enregistre ainsi son panneau et le retire au déchargement.
+- **Source.** [Spook · spook/frontend/panel.py, l. 221][b10]
+
+### B-07 Servir le paquet construit depuis l'intégration, sous `/api/<domaine>/…`
+
+- **Règle.** Servir le frontend construit depuis le dossier de l'intégration avec `hass.http.async_register_static_paths([StaticPathConfig(..., cache_headers=True)])`, sous un chemin `/api/...`, et une seule fois par processus. Ne pas le déposer dans `www/` : `/local` est servi sans authentification.
+- **Pourquoi.** Le service worker du frontend ne met rien en cache sous `/api/`, une route ne peut pas être retirée, et `/local` est public.
+- **Sources.** [Spook · spook/frontend/static_files.py, l. 34][b11] · [Spook · spook/frontend/static_files.py, l. 43][b12] · [doc développeurs · frontend/custom-ui/registering-resources.md, l. 9][b13]
+
+### B-08 Empreinte du contenu dans l'URL du point d'entrée
+
+- **Règle.** Garder un nom fixe pour le fichier d'entrée et ajouter `?v=<hash du contenu>` à `module_url`, pas le numéro de version. Les autres fichiers portent un hash dans leur nom.
+- **Pourquoi.** Les fichiers sont servis avec un mois de cache ; sans changement d'URL, un navigateur garde l'ancienne version.
+- **Source.** [Spook · spook/frontend/panel.py, l. 100][b14]
+
+### B-09 Panneau en iframe : un seul fichier de script
+
+- **Règle.** Construire le panneau en un seul script, sans morceaux chargés à la demande, avec une feuille de style à nom fixe que l'élément relie lui-même.
+- **Pourquoi.** Home Assistant charge l'entrée avec la version dans la chaîne de requête ; un morceau réimporterait l'entrée sans elle et chargerait une seconde copie de l'application.
+- **Source.** [Spook · frontend/panel/vite.config.ts, l. 97][b15]
+
+### B-10 Précompresser les fichiers
+
+- **Règle.** Écrire un `.br` et un `.gz` à côté de chaque script, feuille de style, SVG et JSON au moment de la construction.
+- **Pourquoi.** Home Assistant ne compresse rien de ce qu'il sert depuis un chemin statique ; il envoie la version compressée si elle existe.
+- **Source.** [Spook · frontend/README.md, l. 40][b16]
+
+### B-11 Définir l'élément une seule fois
+
+- **Règle.** Protéger `customElements.define` par `customElements.get(...)`. Les noms de balises, de commandes et de fichiers d'entrée sont définitifs une fois publiés.
+- **Pourquoi.** Le même paquet peut se retrouver deux fois sur une page, et renommer casse les configurations des utilisateurs.
+- **Sources.** [Spook · frontend/README.md, l. 98][b17] · [Spook · frontend/README.md, l. 266][b18]
+
+## 2. Données en direct, services, WebSocket
+
+### B-12 Lire les états dans `hass.states`, détecter les changements par identité
+
+- **Règle.** Lire l'état d'une entité dans `hass.states[entity_id]`. Pour décider s'il faut redessiner un carreau, comparer l'objet d'état avec `!==` au lieu d'une comparaison profonde.
+- **Pourquoi.** À chaque changement, Home Assistant crée de nouveaux objets pour ce qui a changé seulement.
+- **Source.** [doc développeurs · frontend/data.md, l. 10][b19]
+
+### B-13 Ne pas tout redessiner à chaque nouveau `hass`
+
+- **Règle.** À chaque nouveau `hass`, ne mettre à jour que les carreaux dont l'entité a changé (filtrage par entité dans `shouldUpdate` ou équivalent). C'est d'autant plus important sur le mur.
+- **Pourquoi.** Recevoir `hass` en propriété déclenche le rendu du composant et de tous ses enfants à chaque changement de n'importe quelle entité.
+- **Source.** [doc développeurs · blog/2026-03-25-frontend-lazy-context.md, l. 14][b20]
+
+### B-14 `hass` se reçoit, il ne se va pas chercher
+
+- **Règle.** Ne jamais lire `hass` dans le DOM (`document.querySelector('home-assistant').hass`) ; utiliser uniquement ce que Home Assistant pose sur l'élément.
+- **Pourquoi.** La doc réserve cette lecture à l'exploration dans la console.
+- **Source.** [doc développeurs · frontend/data.md, l. 22][b21]
+
+### B-15 Appeler un service avec `hass.callService` et attendre la promesse
+
+- **Règle.** Piloter les entités avec `hass.callService(domain, service, data)`, attendre la promesse et afficher l'échec sur le carreau. Les méthodes `call*` sont asynchrones.
+- **Pourquoi.** C'est l'API documentée pour appeler une action de service.
+- **Source.** [doc développeurs · frontend/data.md, l. 142][b22]
+
+### B-16 Commandes de l'intégration par `hass.callWS`, pas par REST
+
+- **Règle.** Parler au backend Zellige par des commandes WebSocket appelées avec `hass.callWS({ type: "zellige/...", ... })`, pas par `hass.callApi`. La page « Extending the WebSocket API » montre encore `hass.connection.sendMessagePromise` ; `callWS` en est l'enveloppe recommandée par la page des données.
+- **Pourquoi.** Home Assistant abandonne les appels REST au profit de `callWS`.
+- **Sources.** [doc développeurs · frontend/data.md, l. 182][b23] · [doc développeurs · frontend/extending/websocket-api.md, l. 95][b24]
+
+### B-17 Une commande = deux fichiers jumeaux, nommés `domaine/zone/verbe`
+
+- **Règle.** Pour chaque commande, un fichier Python côté intégration et un fichier TypeScript côté frontend (forme de la réponse et fonction d'appel). Noms en minuscules `zellige/<zone>/<verbe>`.
+- **Pourquoi.** C'est la convention de Spook, qui garde les deux côtés alignés.
+- **Sources.** [Spook · frontend/README.md, l. 236][b25] · [Spook · frontend/README.md, l. 288][b26]
+
+### B-18 Prévoir l'intégration en cours de rechargement
+
+- **Règle.** Traiter un code d'erreur dédié (`not_loaded`) renvoyé quand l'intégration se recharge, et réessayer plus tard au lieu d'afficher une panne.
+- **Pourquoi.** Une commande appelée pendant un rechargement échoue alors que rien n'est cassé.
+- **Source.** [Spook · frontend/README.md, l. 247][b27]
+
+### B-19 Abonnements : toujours se désabonner
+
+- **Règle.** Les données hors `hass` (configuration des écrans, mises à jour poussées par Zellige) passent par un abonnement WebSocket (`hass.connection.subscribeMessage`). Garder la fonction de désabonnement et l'appeler dans `disconnectedCallback`.
+- **Pourquoi.** Les abonnements gardent les données synchronisées et doivent être libérés quand l'élément quitte la page.
+- **Sources.** [doc développeurs · frontend/architecture.md, l. 48][b28] · [doc développeurs · frontend/custom-ui/custom-card.md, l. 36][b29]
+
+### B-20 Contextes Lit : pour les cartes, pas un contrat de panneau
+
+- **Règle.** Les contextes (`statesContext`, `internationalizationContext`, etc., événement `context-request` pour le JavaScript simple) sont la voie recommandée pour les cartes. Ils sont exportés depuis le code interne du frontend, `@transform` y est réservé, et plusieurs contextes sont déjà dépréciés : ne pas en faire la base d'un panneau, surtout en iframe où l'arbre de Home Assistant n'existe pas.
+- **Pourquoi.** La doc les décrit pour les composants du frontend et les cartes ; rien ne les garantit à un panneau.
+- **Sources.** [doc développeurs · frontend/custom-ui/custom-card.md, l. 23][b30] · [doc développeurs · blog/2026-03-25-frontend-lazy-context.md, l. 56][b31] · [doc développeurs · blog/2026-05-04-frontend-context-groups-decorators.md, l. 46][b32]
+
+### B-21 Typer `hass` à la main, au plus juste
+
+- **Règle.** Écrire soi-même les types des seuls champs de `hass` utilisés, et les compléter au fur et à mesure.
+- **Pourquoi.** Home Assistant ne publie pas de types pour `hass`, et une copie de ceux du frontend vieillirait sans qu'on s'en aperçoive.
+- **Source.** [Spook · frontend/shared/src/hass.ts, l. 5][b33]
+
+## 3. Composants de Home Assistant
+
+### B-22 Ne pas construire sur les composants `ha-*`
+
+- **Règle.** Ne pas réutiliser `ha-button`, `ha-switch`, `ha-slider`, `ha-form`, etc. dans les carreaux ni dans l'éditeur. Ils changent d'API à chaque version (passage à Web Awesome, renommages, suppressions) et n'existent pas dans un iframe.
+- **Pourquoi.** L'équipe dit ne pas soutenir cet usage ; un billet plus récent l'admet mais prévient que les API internes peuvent changer.
+- **Sources.** [doc développeurs · blog/2026-03-25-frontend-component-updates-2026.4.md, l. 8][b34] · [doc développeurs · blog/2026-07-31-frontend-component-updates-2026.8.md, l. 14][b35]
+
+### B-23 Ne pas dépendre des variables CSS `--ha-*` ni `--mdc-*`
+
+- **Règle.** Les thèmes Zellige définissent leurs propres variables et ne lisent pas les jetons du frontend de Home Assistant, qui sont retirés ou renommés d'une version à l'autre.
+- **Pourquoi.** Les billets de 2026 suppriment plusieurs jetons (interrupteur, ombres, `--mdc-*`).
+- **Sources.** [doc développeurs · blog/2026-05-04-frontend-component-updates-2026.5.md, l. 112][b36] · [doc développeurs · blog/2026-05-27-frontend-component-updates-2026.6.md, l. 43][b37]
+
+### B-24 Navigation et dialogues de Home Assistant depuis un iframe : non documenté
+
+- **Règle.** Pour ouvrir une page de Home Assistant ou la fiche d'une entité depuis l'iframe, Spook passe par `window.parent.customPanel` (`navigate`, événement `hass-more-info`). C'est interne et non documenté : l'isoler dans un seul module et prévoir un repli.
+- **Pourquoi.** La seule référence est le code de Spook.
+- **Sources.** [Spook · frontend/panel/src/hass.ts, l. 8][b38] · [Spook · frontend/panel/src/hass.ts, l. 89][b39]
+
+### B-25 Actions standard : l'événement `hass-action` existe pour les cartes
+
+- **Règle.** Pour un carreau qui doit faire ce que font les cartes natives (plus d'infos, naviguer, confirmation), on peut émettre `hass-action` avec `{ config, action: "tap" | "hold" }`. C'est documenté pour les cartes, pas pour les panneaux, et sans effet dans un iframe.
+- **Pourquoi.** Home Assistant applique alors l'action avec ses propres textes et retours.
+- **Source.** [doc développeurs · blog/2023-07-07-action-event-custom-cards.md, l. 8][b40]
+
+## 4. Plein écran, mode kiosque
+
+### B-26 Un panneau est plein écran, mais garde la barre latérale de Home Assistant
+
+- **Règle.** Partir du principe qu'un panneau s'affiche dans le cadre de Home Assistant (barre latérale, éventuellement repliée quand `narrow` vaut vrai). Aucune option documentée ne masque la barre latérale pour un panneau.
+- **Pourquoi.** La doc dit seulement que les panneaux sont liés depuis la barre latérale et rendus en plein écran.
+- **Sources.** [doc développeurs · frontend/custom-ui/creating-custom-panels.md, l. 6][b41] · [Spook · frontend/panel/src/main.ts, l. 41][b42]
+
+### B-27 Le mode kiosque documenté appartient aux applications compagnon
+
+- **Règle.** Ne pas compter sur `kiosk_mode/set` ni `?external_auth=1` pour le mur. Ce sont des messages du « bus externe » entre une application native qui embarque le frontend (Android, iOS) et le frontend.
+- **Pourquoi.** Ces messages vont de l'application vers le frontend et exigent un pont JavaScript natif.
+- **Sources.** [doc développeurs · frontend/external-bus.md, l. 5][b43] · [doc développeurs · frontend/external-bus.md, l. 550][b44] · [doc développeurs · frontend/external-authentication.md, l. 9][b45]
+
+### B-28 Zones sûres : gérées par défaut depuis 2026.8
+
+- **Règle.** Laisser Home Assistant ajouter les marges de zone sûre, ou déclarer `handle_safe_area: true` et les gérer soi-même avec `--safe-area-inset-*` (transmises dans l'iframe).
+- **Pourquoi.** Les panneaux personnalisés reçoivent ces marges par défaut depuis 2026.8.
+- **Sources.** [doc développeurs · blog/2026-07-31-frontend-component-updates-2026.8.md, l. 146][b46] · [doc développeurs · blog/2026-07-31-frontend-component-updates-2026.8.md, l. 157][b47]
+
+## 5. Thèmes
+
+### B-29 Suivre le mode sombre de Home Assistant, pas celui du navigateur
+
+- **Règle.** Choisir entre la variante claire et la variante sombre d'un thème Zellige selon `hass.themes.darkMode === true` (clair tant que la valeur n'est pas `true`), et non selon `prefers-color-scheme`. Désactiver le mode couleur automatique des bibliothèques.
+- **Pourquoi.** On peut avoir Home Assistant en sombre sur un système clair ; juste après le chargement, `darkMode` peut ne pas être encore connu.
+- **Sources.** [Spook · frontend/panel/src/theme.ts, l. 17][b48] · [Spook · frontend/panel/vite.config.ts, l. 60][b49]
+
+## 6. Langue et formats
+
+### B-30 Textes de l'interface dans `translations/<langue>.json`, chargés par `config_panel`
+
+- **Règle.** Mettre les textes de l'interface dans les fichiers de traduction de l'intégration (`translations/en.json`, `translations/fr.json`, complets et plats, sans `strings.json`), sous la section `config_panel`. Les charger avec `hass.loadBackendTranslation("config_panel", "zellige")` et les lire avec `hass.localize("component.zellige.config_panel.<clé>")`. Cette section n'apparaît pas dans la doc officielle : c'est la pratique de Spook.
+- **Pourquoi.** Une intégration personnalisée ne passe pas par le script de traduction de Core ; Spook sert ses deux frontends par cette section.
+- **Sources.** [doc développeurs · internationalization/custom_integration.md, l. 20][b50] · [Spook · frontend/shared/src/localize.ts, l. 46][b51] · [Spook · frontend/shared/src/localize.ts, l. 5][b52]
+
+### B-31 Valeurs d'état mises en forme par Home Assistant
+
+- **Règle.** Afficher les valeurs avec `hass.formatEntityState`, `hass.formatEntityAttributeValue` et `hass.formatEntityName` (ce dernier depuis 2026.4) au lieu de formater soi-même nombres, unités et dates. Pour le reste, lire `hass.language` et `hass.locale` (`time_format`, `time_zone`).
+- **Pourquoi.** Ces fonctions appliquent la langue, le format des nombres, des dates, le fuseau et l'unité choisis dans le profil.
+- **Sources.** [doc développeurs · frontend/data.md, l. 187][b53] · [doc développeurs · frontend/data.md, l. 227][b54]
+
+### B-32 Déclarer la langue du document de l'iframe
+
+- **Règle.** En mode iframe, poser `document.documentElement.lang = hass.language` et le tenir à jour.
+- **Pourquoi.** Le document de l'iframe ne dit rien de sa langue, et un lecteur d'écran lit alors avec la mauvaise voix.
+- **Source.** [Spook · frontend/panel/src/language.ts, l. 4][b55]
+
+## 7. Navigateurs, poids, matériel modeste
+
+### B-33 Viser le matériel modeste
+
+- **Règle.** Budget de poids vérifié en intégration continue, rendu minimal, aucune ressource chargée depuis Internet (polices et icônes livrées dans le paquet ; ne pas recopier les `import` depuis unpkg des exemples de la doc).
+- **Pourquoi.** Home Assistant exige que son interface reste fluide sur des appareils récents mais peu puissants, et une installation peut être hors ligne.
+- **Sources.** [doc développeurs · frontend.md, l. 15][b56] · [Spook · frontend/README.md, l. 194][b57] · [Spook · frontend/README.md, l. 84][b58]
+
+### B-34 Cible de compilation : décider pour les vieux navigateurs embarqués
+
+- **Règle.** Fixer explicitement la cible (Spook : ES2020) et la vérifier sur la plus vieille WebView des panneaux muraux. En dessous de Chrome 80, `?.` et `??` ne se lisent pas et l'élément ne s'affiche pas.
+- **Pourquoi.** La version ancienne de Home Assistant remonte, selon Spook, jusqu'à Chrome 67 et Safari 15.4 pour les vieilles tablettes murales.
+- **Sources.** [Spook · frontend/README.md, l. 305][b59] · [Spook · frontend/README.md, l. 306][b60] · [doc développeurs · frontend.md, l. 13][b61]
+
+## 8. Gestes et accessibilité
+
+### B-35 Respecter `prefers-reduced-motion`, garder la structure accessible
+
+- **Règle.** Couper les animations sous `@media (prefers-reduced-motion: reduce)` ; une liste virtualisée garde `aria-setsize` et `aria-posinset`. Rien d'officiel sur l'appui long ni le glisser : voir « Non trouvé ».
+- **Pourquoi.** Spook le fait sur ses cartes animées ; le billet 2026.7 montre l'attente d'accessibilité de l'équipe pour ses propres listes.
+- **Sources.** [Spook · frontend/dashboard/src/elements/time-set-feature.ts, l. 683][b62] · [doc développeurs · blog/2026-06-23-frontend-component-updates-2026.7.md, l. 41][b63]
+
+## 9. Registres et images
+
+### B-36 Registre des appareils : lire `config_entry_id`
+
+- **Règle.** Si l'éditeur liste des appareils (`config/device_registry/list`), lire `config_entry_id` et `config_subentry_id`, accepter les appareils enfants (`parent_device_id`, champs réduits) et supprimer un appareil avec `config/device_registry/remove`.
+- **Pourquoi.** Les anciens champs disparaissent en 2027.8 et `remove_config_entry` en 2027.9.
+- **Source.** [doc développeurs · blog/2026-08-19-device-registry-websocket-api-changes.md, l. 31][b64]
+
+### B-37 Icône et logo dans `brand/`
+
+- **Règle.** Livrer `brand/icon.png`, `brand/logo.png` (et les variantes `dark_` et `@2x`) dans l'intégration.
+- **Pourquoi.** Depuis 2026.3, une intégration personnalisée fournit ses propres images de marque, prioritaires sur le CDN.
+- **Source.** [doc développeurs · blog/2026-02-24-brands-proxy-api.md, l. 8][b65]
+
+## Ce que fait Spook
+
+- Pile technique : un espace de travail npm (`shared`, `dashboard`, `panel`). Cartes en Lit ; panneau en Vue avec Nuxt UI et Tailwind, chargé dans un iframe. ([Spook · frontend/README.md, l. 8][b66])
+- Cartes : un seul module ES chargé sur toutes les pages par `add_extra_js_url`. ([Spook · spook/frontend/dashboard_bundle.py, l. 4][b67])
+- Construction : Vite, cible `es2020`, sortie dans `custom_components/spook/static/` (hors git, construit à la publication). ([Spook · frontend/README.md, l. 304][b68])
+- Tests : Vitest en trois projets, happy-dom pour les cartes ; ESLint et Prettier, vérification de types (`vue-tsc` pour le panneau). ([Spook · frontend/README.md, l. 26][b69])
+- Intégration continue : lint, types, tests, construction, budget de poids, puis vérification que l'archive contient le paquet et que le panneau tient en un seul script. ([Spook · .github/workflows/frontend.yaml, l. 124][b70])
+- Livraison : servi par l'intégration sous `/api/spook/static/` avec cache d'un mois, hash du contenu dans l'URL. ([Spook · spook/frontend/static_files.py, l. 78][b71])
+- Réception de `hass` : `<spook-panel>` reçoit `hass` par un setter et le transmet à l'application Vue sous forme de ref. ([Spook · frontend/README.md, l. 212][b72])
+- Enregistrement : `panel_custom.async_register_panel` avec iframe et accès administrateur. ([Spook · spook/frontend/panel.py, l. 3][b73])
+- Essai local : un script lance la dernière Home Assistant stable dans Docker avec Spook monté depuis le dépôt. ([Spook · frontend/README.md, l. 317][b74])
+
+## Changements récents
+
+- 2026-02-24 : images de marque locales (`brand/`), servies par une API locale authentifiée, à partir de 2026.3. ([doc développeurs · blog/2026-02-24-brands-proxy-api.md, l. 60][b75])
+- 2026-03-25 : contextes paresseux (`LazyContext`), `@transform` réservé au code de Home Assistant. ([doc développeurs · blog/2026-03-25-frontend-lazy-context.md, l. 18][b76])
+- 2026-03-25 (2026.4) : `ha-textfield` remplacé par `ha-input`, suppression prévue en 2026.5. ([doc développeurs · blog/2026-03-25-frontend-component-updates-2026.4.md, l. 16][b77])
+- 2026-05-04 : groupes de contextes, dix contextes dépréciés (`localizeContext`, `themesContext`…), sans échéance. ([doc développeurs · blog/2026-05-04-frontend-context-groups-decorators.md, l. 44][b78])
+- 2026-05-04 (2026.5) : `ha-switch`, `ha-checkbox` passés à Web Awesome, jetons supprimés. ([doc développeurs · blog/2026-05-04-frontend-component-updates-2026.5.md, l. 31][b79])
+- 2026-05-27 (2026.6) : `ha-radio` supprimé, barre supérieure réécrite, `@consumeLocalize`. ([doc développeurs · blog/2026-05-27-frontend-component-updates-2026.6.md, l. 38][b80])
+- 2026-06-23 (2026.7) : tailles courtes (`s`, `m`), `narrowViewportContext`. ([doc développeurs · blog/2026-06-23-frontend-component-updates-2026.7.md, l. 90][b81])
+- 2026-07-31 (2026.8) : zones sûres pour les panneaux personnalisés, option `handle_safe_area`. ([doc développeurs · blog/2026-07-31-frontend-component-updates-2026.8.md, l. 148][b82])
+- 2026-08-19 : registre des appareils par WebSocket, anciens champs supprimés en 2027.8, `remove_config_entry` en 2027.9. ([doc développeurs · blog/2026-08-19-device-registry-websocket-api-changes.md, l. 90][b83])
+- Cas où un billet récent l'emporte sur la doc : (a) la page des panneaux ne parle pas des zones sûres, ajoutées en 2026.8 ; (b) la page WebSocket montre `sendMessagePromise`, la page des données recommande `callWS` ; (c) l'exemple de carte importe Lit depuis unpkg en version 2.x, sans rapport avec la pratique actuelle.
+
+## Non trouvé
+
+1. Chargement : les options `embed_iframe`, `webcomponent_name`, `require_admin` et `panel_custom.async_register_panel` ne figurent pas dans `ha-dev-docs/docs/` (seuls le billet de 2018 et Spook en parlent). Pas de limites documentées du mode iframe (taille, cookies, `ha-*`). `route` est absent de la table de référence.
+2. Aucune liste de composants ou d'API du frontend « garantis stables » pour un panneau. Rien dans `ha-core/AGENTS.md` sur l'interface : le fichier ne parle que de Python, des tests et de `strings.json`.
+3. `subscribeEntities` et `home-assistant-js-websocket` : seulement cités comme bibliothèque cliente dans `api/websocket.md` et `auth_api.md`, pas de doc d'usage depuis un panneau.
+4. Aucune option officielle pour masquer la barre latérale ou l'en-tête d'un panneau, aucun mode kiosque côté navigateur, aucune page autonome authentifiée servie par une intégration. Seules pistes : le bus externe des applications compagnon (`kiosk_mode/set`) et le flux d'authentification d'une application externe (`auth_api.md`). Spook ne fait pas de mode kiosque.
+5. Pas de doc officielle des variables de thème de Home Assistant pour un panneau, ni de `hass.themes.darkMode` (seulement dans Spook). Rien sur l'injection de thèmes livrés comme modules de code.
+6. La section de traduction `config_panel` et `hass.loadBackendTranslation` ne sont pas documentées dans `internationalization/`. `hass.locale` et `hass.language` non plus (seulement dans les types de Spook).
+7. Pas de liste officielle de navigateurs ni de versions minimales (seulement « deux dernières versions » et « 5 ans et plus ») ; les chiffres Chrome 67 et Safari 15.4 viennent de Spook.
+8. Rien sur l'appui long, le glisser, les jauges tactiles, les cibles de toucher ou les contrastes. `hold_action` et `hass-action` concernent les cartes ; le retour haptique (`haptic`) passe uniquement par le bus externe des applications compagnon.
+
+[b1]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/docs/frontend/custom-ui/creating-custom-panels.md?plain=1#L12
+[b2]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/docs/frontend/custom-ui/creating-custom-panels.md?plain=1#L83
+[b3]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/docs/frontend/custom-ui/creating-custom-panels.md?plain=1#L89
+[b4]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/docs/frontend/custom-ui/creating-custom-panels.md?plain=1#L27
+[b5]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/docs/frontend/custom-ui/creating-custom-panels.md?plain=1#L93
+[b6]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/blog/2018-06-01-071-custom-panels.md?plain=1#L19
+[b7]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/README.md?plain=1#L223
+[b8]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/README.md?plain=1#L218
+[b9]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/docs/frontend/custom-ui/custom-card.md?plain=1#L115
+[b10]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/custom_components/spook/frontend/panel.py#L221
+[b11]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/custom_components/spook/frontend/static_files.py#L34
+[b12]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/custom_components/spook/frontend/static_files.py#L43
+[b13]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/docs/frontend/custom-ui/registering-resources.md?plain=1#L9
+[b14]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/custom_components/spook/frontend/panel.py#L100
+[b15]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/panel/vite.config.ts#L97
+[b16]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/README.md?plain=1#L40
+[b17]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/README.md?plain=1#L98
+[b18]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/README.md?plain=1#L266
+[b19]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/docs/frontend/data.md?plain=1#L10
+[b20]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/blog/2026-03-25-frontend-lazy-context.md?plain=1#L14
+[b21]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/docs/frontend/data.md?plain=1#L22
+[b22]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/docs/frontend/data.md?plain=1#L142
+[b23]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/docs/frontend/data.md?plain=1#L182
+[b24]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/docs/frontend/extending/websocket-api.md?plain=1#L95
+[b25]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/README.md?plain=1#L236
+[b26]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/README.md?plain=1#L288
+[b27]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/README.md?plain=1#L247
+[b28]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/docs/frontend/architecture.md?plain=1#L48
+[b29]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/docs/frontend/custom-ui/custom-card.md?plain=1#L36
+[b30]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/docs/frontend/custom-ui/custom-card.md?plain=1#L23
+[b31]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/blog/2026-03-25-frontend-lazy-context.md?plain=1#L56
+[b32]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/blog/2026-05-04-frontend-context-groups-decorators.md?plain=1#L46
+[b33]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/shared/src/hass.ts#L5
+[b34]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/blog/2026-03-25-frontend-component-updates-2026.4.md?plain=1#L8
+[b35]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/blog/2026-07-31-frontend-component-updates-2026.8.md?plain=1#L14
+[b36]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/blog/2026-05-04-frontend-component-updates-2026.5.md?plain=1#L112
+[b37]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/blog/2026-05-27-frontend-component-updates-2026.6.md?plain=1#L43
+[b38]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/panel/src/hass.ts#L8
+[b39]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/panel/src/hass.ts#L89
+[b40]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/blog/2023-07-07-action-event-custom-cards.md?plain=1#L8
+[b41]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/docs/frontend/custom-ui/creating-custom-panels.md?plain=1#L6
+[b42]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/panel/src/main.ts#L41
+[b43]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/docs/frontend/external-bus.md?plain=1#L5
+[b44]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/docs/frontend/external-bus.md?plain=1#L550
+[b45]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/docs/frontend/external-authentication.md?plain=1#L9
+[b46]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/blog/2026-07-31-frontend-component-updates-2026.8.md?plain=1#L146
+[b47]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/blog/2026-07-31-frontend-component-updates-2026.8.md?plain=1#L157
+[b48]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/panel/src/theme.ts#L17
+[b49]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/panel/vite.config.ts#L60
+[b50]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/docs/internationalization/custom_integration.md?plain=1#L20
+[b51]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/shared/src/localize.ts#L46
+[b52]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/shared/src/localize.ts#L5
+[b53]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/docs/frontend/data.md?plain=1#L187
+[b54]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/docs/frontend/data.md?plain=1#L227
+[b55]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/panel/src/language.ts#L4
+[b56]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/docs/frontend.md?plain=1#L15
+[b57]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/README.md?plain=1#L194
+[b58]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/README.md?plain=1#L84
+[b59]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/README.md?plain=1#L305
+[b60]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/README.md?plain=1#L306
+[b61]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/docs/frontend.md?plain=1#L13
+[b62]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/dashboard/src/elements/time-set-feature.ts#L683
+[b63]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/blog/2026-06-23-frontend-component-updates-2026.7.md?plain=1#L41
+[b64]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/blog/2026-08-19-device-registry-websocket-api-changes.md?plain=1#L31
+[b65]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/blog/2026-02-24-brands-proxy-api.md?plain=1#L8
+[b66]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/README.md?plain=1#L8
+[b67]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/custom_components/spook/frontend/dashboard_bundle.py#L4
+[b68]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/README.md?plain=1#L304
+[b69]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/README.md?plain=1#L26
+[b70]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/.github/workflows/frontend.yaml#L124
+[b71]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/custom_components/spook/frontend/static_files.py#L78
+[b72]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/README.md?plain=1#L212
+[b73]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/custom_components/spook/frontend/panel.py#L3
+[b74]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/README.md?plain=1#L317
+[b75]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/blog/2026-02-24-brands-proxy-api.md?plain=1#L60
+[b76]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/blog/2026-03-25-frontend-lazy-context.md?plain=1#L18
+[b77]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/blog/2026-03-25-frontend-component-updates-2026.4.md?plain=1#L16
+[b78]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/blog/2026-05-04-frontend-context-groups-decorators.md?plain=1#L44
+[b79]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/blog/2026-05-04-frontend-component-updates-2026.5.md?plain=1#L31
+[b80]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/blog/2026-05-27-frontend-component-updates-2026.6.md?plain=1#L38
+[b81]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/blog/2026-06-23-frontend-component-updates-2026.7.md?plain=1#L90
+[b82]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/blog/2026-07-31-frontend-component-updates-2026.8.md?plain=1#L148
+[b83]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/blog/2026-08-19-device-registry-websocket-api-changes.md?plain=1#L90
