@@ -1,10 +1,13 @@
 """Test setting up, reloading and removing Zellige."""
 
 from collections.abc import Callable
+from datetime import timedelta
+import hashlib
 import logging
 from pathlib import Path
 import shutil
 from typing import Any
+from unittest.mock import patch
 
 from homeassistant.components.frontend import DATA_PANELS
 from homeassistant.config_entries import (
@@ -14,9 +17,11 @@ from homeassistant.config_entries import (
 )
 from homeassistant.const import EVENT_HOMEASSISTANT_FINAL_WRITE
 from homeassistant.core import HomeAssistant
+from homeassistant.loader import async_get_integration
 from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
 import pytest
-from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.zellige.const import DOMAIN
 
@@ -169,3 +174,88 @@ async def test_add_reload_and_remove_ten_times(
     entries = hass_storage["core.config_entries"]["data"]["entries"]
     assert not [entry for entry in entries if entry["domain"] == DOMAIN]
     assert not _complaints(caplog)
+
+
+REBUILT = b"// rebuilt panel\n"
+
+
+def _address(hass: HomeAssistant) -> str:
+    return hass.data[DATA_PANELS]["zellige"].config["_panel_custom"]["module_url"]
+
+
+async def _wait_for_the_watch(hass: HomeAssistant) -> None:
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=3))
+    await hass.async_block_till_done()
+
+
+async def test_rebuilt_interface_changes_the_address(
+    hass: HomeAssistant, config_entry: MockConfigEntry, static_dir: Path
+) -> None:
+    """In development, a new build is picked up without a restart."""
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    before = _address(hass)
+
+    await _wait_for_the_watch(hass)
+    assert _address(hass) == before
+
+    (static_dir / "panel" / "zellige-panel.js").write_bytes(REBUILT)
+    await _wait_for_the_watch(hass)
+
+    assert _address(hass).endswith(hashlib.sha256(REBUILT).hexdigest()[:16])
+
+
+@pytest.mark.parametrize(
+    "break_interface",
+    [
+        pytest.param(_remove, id="folder absent"),
+        pytest.param(_empty, id="script empty"),
+    ],
+)
+async def test_tab_stays_while_the_interface_is_being_built(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    static_dir: Path,
+    break_interface: Callable[[Path], None],
+) -> None:
+    """A build empties the folder first: nothing changes until it is written."""
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    before = _address(hass)
+
+    break_interface(static_dir)
+    await _wait_for_the_watch(hass)
+
+    assert config_entry.state is ConfigEntryState.LOADED
+    assert _address(hass) == before
+
+
+async def test_published_version_is_not_watched(
+    hass: HomeAssistant, config_entry: MockConfigEntry, static_dir: Path
+) -> None:
+    """A release only changes with a restart."""
+    integration = await async_get_integration(hass, DOMAIN)
+    with patch.dict(integration.manifest, {"version": "1.2.0"}):
+        config_entry.add_to_hass(hass)
+        assert await hass.config_entries.async_setup(config_entry.entry_id)
+        before = _address(hass)
+
+        (static_dir / "panel" / "zellige-panel.js").write_bytes(REBUILT)
+        await _wait_for_the_watch(hass)
+
+        assert _address(hass) == before
+
+
+async def test_watch_stops_on_unload(
+    hass: HomeAssistant, config_entry: MockConfigEntry, static_dir: Path
+) -> None:
+    """An unloaded entry is not brought back by a new build."""
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    assert await hass.config_entries.async_unload(config_entry.entry_id)
+
+    (static_dir / "panel" / "zellige-panel.js").write_bytes(REBUILT)
+    await _wait_for_the_watch(hass)
+
+    assert config_entry.state is ConfigEntryState.NOT_LOADED
+    assert not _tab(hass)

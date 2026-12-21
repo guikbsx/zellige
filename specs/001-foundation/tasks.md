@@ -132,11 +132,11 @@ Avant d'écrire une ligne qui touche une API de Home Assistant, ouvrir la règle
 
 ### Tests for User Story 4
 
-- [ ] T045 [US4] Compléter `tests/test_init.py` : en version `0.0.0`, une interface réécrite change l'adresse de l'onglet ; pendant qu'elle est absente, l'onglet reste ; dans une version publiée, aucune surveillance ; tout s'arrête au déchargement (FR-031, R3)
+- [X] T045 [US4] Compléter `tests/test_init.py` : en version `0.0.0`, une interface réécrite change l'adresse de l'onglet ; pendant qu'elle est absente, l'onglet reste ; dans une version publiée, aucune surveillance ; tout s'arrête au déchargement (FR-031, R3)
 
 ### Implementation for User Story 4
 
-- [ ] T046 [US4] Ajouter la surveillance de l'empreinte dans `custom_components/zellige/static_files.py` et la brancher dans `custom_components/zellige/__init__.py`
+- [X] T046 [US4] Ajouter la surveillance de l'empreinte dans `custom_components/zellige/static_files.py` et la brancher dans `custom_components/zellige/__init__.py`
 - [ ] T047 [P] [US4] Écrire `.pre-commit-config.yaml` : les contrôles rapides, lancés par `prek` (C-27)
 - [ ] T048 [P] [US4] Mettre à jour `AGENTS.md` : « Commandes » avec une commande par tâche (FR-028), « Où est quoi », l'arborescence, et la phrase qui dit que le dépôt n'a pas de code
 - [ ] T049 [US4] Sur une copie neuve, lancer chaque commande documentée dans `AGENTS.md`, chronométrer jusqu'au panneau (SC-008), suivre le parcours 4 de `specs/001-foundation/quickstart.md` et vérifier que git ne voit aucune donnée de Home Assistant

@@ -1,15 +1,19 @@
 """Serve the built interface from the integration folder."""
 
+from collections.abc import Callable
+from datetime import datetime, timedelta
 import hashlib
 from pathlib import Path
 
 from homeassistant.components.http import StaticPathConfig
-from homeassistant.core import HomeAssistant
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.util.hass_dict import HassKey
 
 from .const import DOMAIN, PANEL_ENTRY, STATIC_URL
 
 STATIC_DIR = Path(__file__).parent / "static"
+WATCH_INTERVAL = timedelta(seconds=2)
 
 # A static path cannot be removed: this survives reloads, not restarts (A-27).
 _REGISTERED: HassKey[bool] = HassKey(f"{DOMAIN}_static_path")
@@ -31,6 +35,23 @@ async def async_fingerprint(hass: HomeAssistant) -> str | None:
     if not hass.data.get(_REGISTERED):
         return None
     return await hass.async_add_executor_job(_fingerprint, STATIC_DIR / PANEL_ENTRY)
+
+
+@callback
+def async_watch(
+    hass: HomeAssistant, served: str, on_change: Callable[[], None]
+) -> CALLBACK_TYPE:
+    """Call `on_change` when the entry script is rewritten, until unsubscribed."""
+
+    async def check(_now: datetime) -> None:
+        current = await async_fingerprint(hass)
+        # None while a build is writing: keep what is served.
+        if current not in (None, served):
+            on_change()
+
+    return async_track_time_interval(
+        hass, check, WATCH_INTERVAL, cancel_on_shutdown=True
+    )
 
 
 def _fingerprint(script: Path) -> str | None:

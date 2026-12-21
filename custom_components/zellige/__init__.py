@@ -11,7 +11,7 @@ from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
 from . import panel, static_files
-from .const import DOMAIN
+from .const import DEVELOPMENT_VERSION, DOMAIN
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -44,6 +44,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZelligeConfigEntry) -> N
     entry.runtime_data = ZelligeData(str(integration.version), fingerprint)
     await panel.async_register(hass, entry.runtime_data.version, fingerprint)
     entry.async_on_unload(partial(panel.async_remove, hass))
+    # Files are cached for a month: in development, pick up each new build.
+    if entry.runtime_data.version == DEVELOPMENT_VERSION:
+        reload = partial(hass.config_entries.async_schedule_reload, entry.entry_id)
+        entry.async_on_unload(static_files.async_watch(hass, fingerprint, reload))
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ZelligeConfigEntry) -> None:
