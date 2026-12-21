@@ -41,7 +41,7 @@ Détail et statuts dans `docs/produit/decisions.md`.
 - Un appui agit, un appui long ouvre un sous-écran plein écran. Aucun curseur horizontal.
 - Le sens sûr part au premier appui (verrouiller, fermer, arrêter). Le sens risqué (déverrouiller, ouvrir un garage, déclencher une sirène) ouvre le sous-écran, où il faut pousser la jauge jusqu'en haut.
 - Une page par pièce et une page « Maison ».
-- Deux thèmes, Citron (par défaut) et Lin, chacun en clair et en sombre. Les thèmes sont des modules de code livrés avec l'intégration, pas des réglages de l'utilisateur. Un thème change les couleurs et la typographie, mais aussi le dessin de la jauge et du signe d'état : des variables de couleur ne suffisent pas.
+- Un seul thème, Citron, en clair et en sombre. Sa couleur (jaune par défaut) se change dans les paramètres, parmi une liste ou librement ; le texte posé dessus passe en noir ou en blanc selon sa clarté.
 - Le navigateur embarqué d'un panneau est parfois lent : pas de flou en direct, animations sobres.
 - 36 domaines en première version, dont 33 avec un carreau, répartis en 14 gabarits.
 
@@ -71,7 +71,7 @@ Quatre statuts. **Sourcé** : une règle de Home Assistant l'impose. **Décidé*
 | Navigateurs visés | Le panneau s'affiche jusqu'aux navigateurs embarqués de 2018 (Chrome 67), le plancher de la version ancienne de l'interface de Home Assistant. Le plan du socle règle la cible de compilation sur ce plancher. | Décidé le 2026-12-21, à revoir après l'essai sur un vrai panneau (B-03, B-34) |
 | Version minimale de Home Assistant | La version stable du jour de la première release, jamais en dessous de 2026.11. | Décidé le 2026-12-21 (C-04) |
 | Module ou iframe | L'affichage mural se charge dans un iframe (`embed_iframe`) : il n'a besoin de rien de Home Assistant autour de lui et reste à l'abri des changements de son interface. Les appels vers la fenêtre parente tiennent dans un seul module, avec un repli. Pour l'éditeur, le choix se fait dans sa spécification. | Décidé le 2026-12-21, sous réserve de l'essai sur un vrai panneau (B-04, B-05, B-24) |
-| Bibliothèque de l'interface | Lit pour l'affichage mural, pour le poids. Pour l'éditeur, le choix se fait dans sa spécification. Dans tous les cas, un seul espace de travail npm avec un paquet partagé : types de `hass`, commandes, thèmes, table des domaines. | Décidé le 2026-12-21 (B-01, B-05, B-33) |
+| Bibliothèque de l'interface | Lit pour l'affichage mural, pour le poids. Pour l'éditeur, le choix se fait dans sa spécification. Dans tous les cas, un seul espace de travail npm avec un paquet partagé : types de `hass`, commandes, thème et couleur, table des domaines. | Décidé le 2026-12-21 (B-01, B-05, B-33) |
 | Livraison du paquet construit | Le paquet construit n'est pas versionné dans git : il est livré dans l'archive de chaque release (`zip_release` et `filename` dans `hacs.json`), et l'intégration continue vérifie que l'archive le contient. Installer depuis la branche par défaut ne donne pas d'interface. | Décidé le 2026-12-21 (C-21 à C-23) |
 | Onglet du socle | Le socle ne crée que l'onglet de la barre latérale, réservé aux administrateurs. L'adresse de l'affichage mural arrive avec sa spécification. Le panneau vide se charge dans un iframe et s'écrit avec Lit, comme l'affichage mural. | Décidé le 2026-12-21 (A-23, B-04, B-06) |
 | Outils Python | `uv`, `pyproject.toml` et `prek`. Harnais de tests : `pytest-homeassistant`. | Décidé le 2026-12-21 (C-27, A-42) |
@@ -101,7 +101,7 @@ custom_components/zellige/
   brand/               icône et logo
   static/              le paquet construit
 frontend/              sources TypeScript de l'interface
-  grille, carreaux par gabarit, thèmes (citron, lin), table des domaines,
+  grille, carreaux par gabarit, thème Citron et sa couleur, table des domaines,
   gestes, types de hass, un fichier par commande WebSocket
 tests/                 un fichier de test par module
 specs/                 une spécification Spec Kit par fonction
@@ -184,13 +184,12 @@ Il n'y a encore ni build ni tests : ne pas en inventer. La première spécificat
 
 Chaque fonction passe par une spécification, un plan puis des tâches, dans `specs/`. La constitution fixe ce qu'aucun plan ne peut enfreindre.
 
-Le produit prévoit quatre fonctions : l'affichage mural, l'éditeur, le système de thèmes, les suggestions. L'ordre ci-dessous et le socle qui les précède sont une proposition :
+Le produit prévoit trois fonctions : l'affichage mural, l'éditeur, les suggestions. L'ordre ci-dessous et le socle qui les précède sont une proposition :
 
 1. le socle : squelette de l'intégration, flux de configuration, panneau vide, outillage, intégration continue (hassfest, action HACS, Ruff, tests) ;
 2. l'affichage mural ;
-3. le système de thèmes ;
-4. l'éditeur ;
-5. les suggestions à la création d'un écran.
+3. l'éditeur ;
+4. les suggestions à la création d'un écran.
 
 Les questions ouvertes 1 à 7 sont tranchées depuis le 2026-12-21 : voir, dans le cadre technique, « Affichage mural », « Comptes et adresses », « Navigateurs visés », « Version minimale de Home Assistant », « Module ou iframe », « Bibliothèque de l'interface » et « Livraison du paquet construit ». Les questions 15 et 16 et les images de marque (question 17) le sont aussi : voir « Outils Python », « Contrôles en intégration continue », « Version du manifeste », « Robot de dépendances », « Catégorie de l'intégration » et « Images de marque ».
 
