@@ -197,7 +197,7 @@ L'enregistrement et le retrait du panneau, ses autres options et `hass.loadBacke
 | Commande | Ce qu'elle fait |
 | --- | --- |
 | `script/setup` | Installe les paquets Python (`uv.lock`) et npm (`frontend/package-lock.json`). Demande uv et Node 24. |
-| `script/build` | Construit l'interface dans `custom_components/zellige/static/`, avec ses copies compressées. Avec `script/develop` lancé, recharger ensuite la page suffit à voir le changement. |
+| `script/build` | Construit l'interface dans `custom_components/zellige/static/`, avec ses copies compressées. Avec `script/develop` lancé, recharger ensuite la page suffit à voir un changement de code ; un texte changé dans `translations/` demande de redémarrer. |
 | `script/develop` | Lance un Home Assistant d'essai sur `http://127.0.0.1:8123`. Au premier lancement, Home Assistant télécharge les paquets de ses composants et fait créer un compte : des identifiants inventés suffisent. Tout va dans `config/`, hors git ; supprimer ce dossier repart de zéro. |
 | `script/check` | Tous les contrôles, ou seulement ceux nommés (`ruff`, `tests`, `frontend`, `workflows`, `hassfest`). `hassfest` demande Docker ; `hacs` ne tourne que sur GitHub. |
 | `uv run prek install` | Facultatif, une fois : les contrôles rapides tournent ensuite avant chaque commit. |
