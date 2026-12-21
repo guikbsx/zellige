@@ -1,0 +1,10 @@
+{
+  "name": "@zellige/shared",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./hass": "./src/hass.ts",
+    "./strings": "./src/strings.ts"
+  }
+}

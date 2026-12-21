@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Install everything needed to build, run and check Zellige.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+uv sync --locked
+cd frontend
+npm ci --ignore-scripts
