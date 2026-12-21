@@ -39,7 +39,7 @@ Avant d'écrire une ligne qui touche une API de Home Assistant, ouvrir la règle
 - [X] T010 [P] Écrire `frontend/scripts/compress.mjs` : copies `.gz` et `.br` à côté du fichier construit, avec Node seul (`data-model.md`, « Paquet de l'interface.copies compressées », B-10)
 - [X] T011 [P] Décrire la partie de `hass` que le socle utilise dans `frontend/shared/src/hass.ts`, chaque champ pouvant manquer ([contracts/panel.md](./contracts/panel.md), « Ce que l'élément reçoit »)
 - [X] T012 Écrire `script/build` : construit l'interface, puis la compresse. Le fichier obtenu suit `data-model.md`, « Paquet de l'interface.fichier d'entrée »
-- [ ] T013 Écrire `script/develop` : démarre Home Assistant sur `config/`, à l'écoute sur `127.0.0.1` seulement, avec Zellige disponible, le diagnostic chargé et l'intégration `demo` de Home Assistant pour les faux appareils. Vérifier que le démarrage avec `demo` ne réclame aucun paquet absent ; sinon, le dire au mainteneur avant d'en ajouter un (R9, FR-030)
+- [X] T013 Écrire `script/develop` : démarre Home Assistant sur `config/`, à l'écoute sur `127.0.0.1` seulement, avec Zellige disponible, le diagnostic chargé et l'intégration `demo` de Home Assistant pour les faux appareils. Vérifier que le démarrage avec `demo` ne réclame aucun paquet absent ; sinon, le dire au mainteneur avant d'en ajouter un (R9, FR-030)
 - [X] T014 Créer `tests/conftest.py` : intégrations personnalisées actives, une fausse interface dans un dossier temporaire, une entrée prête à l'emploi. Les tests ne dépendent jamais d'une vraie construction
 
 **Checkpoint**: `script/setup` se termine, `script/develop` démarre, Home Assistant trouve Zellige et montre les appareils de la démo.
@@ -69,7 +69,7 @@ Avant d'écrire une ligne qui touche une API de Home Assistant, ouvrir la règle
 - [X] T024 [US1] Écrire `custom_components/zellige/__init__.py` : `CONFIG_SCHEMA` et `async_setup` pour le chemin statique (A-21, A-27), `async_setup_entry` pour vérifier l'interface puis enregistrer l'onglet. Un échec lève `ConfigEntryError`, rien n'est renvoyé (A-15, A-46)
 - [X] T025 [P] [US1] Écrire `frontend/shared/src/strings.ts` : `loadBackendTranslation`, avec les textes d'`en.json` inclus à la construction comme repli (R7, B-30)
 - [X] T026 [US1] Écrire `frontend/panel/src/zellige-panel.ts` : le titre, la phrase « installé, aucun écran », les deux jeux de couleurs neutres avec un contraste d'au moins 4,5 pour 1, la langue du document, le bouton de la barre latérale (FR-007, FR-011 ; B-02, B-29, B-32)
-- [ ] T027 [US1] Construire, lancer `script/develop` et suivre le parcours 1 et « Interface absente » de `specs/001-foundation/quickstart.md`. Mesurer le contraste et le temps d'ouverture, vérifier qu'aucune requête ne part vers Internet (SC-001, SC-002, SC-007)
+- [X] T027 [US1] Construire, lancer `script/develop` et suivre le parcours 1 et « Interface absente » de `specs/001-foundation/quickstart.md`. Mesurer le contraste et le temps d'ouverture, vérifier qu'aucune requête ne part vers Internet (SC-001, SC-002, SC-007)
 
 **Checkpoint**: l'onglet s'ouvre dans un vrai Home Assistant.
 
