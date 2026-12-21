@@ -93,11 +93,15 @@ Après le remplacement, il ne reste aucun `globalThis`. Le fichier n'a pas été
 
 ## R9. Home Assistant de développement
 
-**Décision.** `script/develop` lance le `homeassistant` déjà installé pour les tests, sur `config/`, avec un lien vers `custom_components/`. La configuration charge l'interface, la page de configuration, le diagnostic et l'intégration [`demo`][demo] de Home Assistant. Il n'écoute que sur `127.0.0.1`.
+**Décision.** `script/develop` lance le `homeassistant` déjà installé pour les tests, sur le `config/` de la copie principale du dépôt, avec un lien vers le `custom_components/` de la copie d'où il est lancé. La configuration charge l'interface, la page de configuration, le diagnostic et l'intégration [`demo`][demo] de Home Assistant. Il n'écoute que sur `127.0.0.1`.
 
 **L'environnement de démo.** Le mainteneur préfère travailler sur de faux appareils plutôt que sur sa maison (2026-12-21). L'intégration `demo` est livrée avec Home Assistant : une ligne dans la configuration crée des lampes, volets, serrures, thermostats et une trentaine d'autres types d'entités. Le socle ne s'en sert pas, puisqu'il n'affiche aucune entité ; l'affichage mural en aura besoin dès son premier carreau. Aucune installation réelle n'est utilisée.
 
 **Raisons.** La même version sert aux tests et au développement, et Docker n'est pas nécessaire. `config/` est déjà ignoré par git (FR-030).
+
+**Un seul pour toutes les copies (demandé par le mainteneur le 2026-12-21).** Chaque copie de travail avait son `config/` : un nouveau compte à créer et environ 1 Go à réinstaller à chaque fois. Git donne la copie principale en premier dans `git worktree list` ; son `config/` sert à toutes, et seul le lien `custom_components` change. Une copie neuve du dépôt est sa propre copie principale, et un dossier sans git garde son `config/` : rien à régler. Le script refuse de démarrer tant que le port 8123 est pris, pour ne pas changer le lien sous une instance qui tourne.
+
+Ce que cela implique : le compte, les réglages et, plus tard, les données de Zellige sont communs. Une copie qui change la forme de ces données ou la version de Home Assistant les migre pour toutes ; revenir à une copie plus ancienne peut demander de supprimer `config/`.
 
 **Essayé.** Démarrage en 4 secondes, avec Zellige trouvé par Home Assistant, l'interface et la page de configuration ; le diagnostic n'était pas chargé. L'absence de `ffmpeg` produit une erreur de Home Assistant dans les journaux, sans rapport avec Zellige.
 
