@@ -10,7 +10,7 @@ Le dépôt ne contient pas encore de code. Il contient ce qu'il faut savoir avan
 | --- | --- |
 | `docs/produit/decisions.md` | Ce qu'est Zellige : grille, gestes, navigation, thèmes, éditeur. Chaque point porte son statut. |
 | `docs/produit/domaines.md` | Les 59 domaines de Home Assistant passés en revue : lesquels ont un carreau, sous quelle forme. |
-| `docs/home-assistant/backend.md` | Règles `A-01` à `A-45` : l'intégration Python. |
+| `docs/home-assistant/backend.md` | Règles `A-01` à `A-47` : l'intégration Python. |
 | `docs/home-assistant/frontend.md` | Règles `B-01` à `B-37` : l'interface. |
 | `docs/home-assistant/depot.md` | Règles `C-01` à `C-36` : dépôt, HACS, intégration continue, versions. |
 | `docs/home-assistant/sources.md` | D'où viennent les règles, à quel commit, et comment les tenir à jour. |
@@ -68,7 +68,7 @@ Quatre statuts. **Sourcé** : une règle de Home Assistant l'impose. **Décidé*
 | Validation | hassfest et l'action HACS en intégration continue, sans contrôle ignoré. | Sourcé (C-16 à C-18) |
 | Affichage mural | Un panneau Zellige, ouvert sur le mur par l'application compagnon Android ou un navigateur kiosque. Ni page autonome servie par l'intégration, ni tableau de bord généré par une stratégie. Reste à regarder sur un vrai panneau ce qui s'affiche autour (barre latérale, marges). | Décidé le 2026-12-21, sous réserve de cet essai (B-26, B-27) |
 | Comptes et adresses | Deux adresses. L'éditeur est réservé aux administrateurs. L'affichage mural est ouvert à tous les comptes et absent de la barre latérale : une tablette au mur tourne avec un compte sans droits d'administrateur. | Décidé le 2026-12-21 (A-23, B-06) |
-| Navigateurs visés | Le panneau s'affiche jusqu'aux navigateurs embarqués de 2018 (Chrome 67), le plancher de la version ancienne de l'interface de Home Assistant selon Spook. Le plan du socle règle la cible de compilation sur ce plancher. | Décidé le 2026-12-21, à revoir après l'essai sur un vrai panneau (B-03, B-34) |
+| Navigateurs visés | Le panneau s'affiche jusqu'aux navigateurs embarqués de 2018 (Chrome 67), le plancher de la version ancienne de l'interface de Home Assistant. Le plan du socle règle la cible de compilation sur ce plancher. | Décidé le 2026-12-21, à revoir après l'essai sur un vrai panneau (B-03, B-34) |
 | Version minimale de Home Assistant | La version stable du jour de la première release, jamais en dessous de 2026.11. | Décidé le 2026-12-21 (C-04) |
 | Module ou iframe | L'affichage mural se charge dans un iframe (`embed_iframe`) : il n'a besoin de rien de Home Assistant autour de lui et reste à l'abri des changements de son interface. Les appels vers la fenêtre parente tiennent dans un seul module, avec un repli. Pour l'éditeur, le choix se fait dans sa spécification. | Décidé le 2026-12-21, sous réserve de l'essai sur un vrai panneau (B-04, B-05, B-24) |
 | Bibliothèque de l'interface | Lit pour l'affichage mural, pour le poids. Pour l'éditeur, le choix se fait dans sa spécification. Dans tous les cas, un seul espace de travail npm avec un paquet partagé : types de `hass`, commandes, thèmes, table des domaines. | Décidé le 2026-12-21 (B-01, B-05, B-33) |
@@ -115,7 +115,7 @@ specs/                 une spécification Spec Kit par fonction
 
 ## Règles à ne pas enfreindre
 
-Les plus importantes des 118 règles. Le détail et les sources sont dans `docs/home-assistant/`.
+Les plus importantes des 120 règles. Le détail et les sources sont dans `docs/home-assistant/`.
 
 ### Backend
 
@@ -123,7 +123,9 @@ Les plus importantes des 118 règles. Le détail et les sources sont dans `docs/
 - L'état vivant va dans `entry.runtime_data`, typé. Pas dans `hass.data[DOMAIN]` (A-12).
 - Ne jamais modifier `entry.data` ni `entry.options` directement : `async_update_entry` (A-10).
 - `async_unload_entry` retire le panneau et tout ce qui a été inscrit. `async_remove_entry` efface les fichiers de `.storage` (A-13, A-14).
-- Une commande WebSocket et un chemin statique s'enregistrent une seule fois par processus et ne se retirent pas : une commande appelée pendant que l'intégration est déchargée répond par l'erreur `not_loaded` (A-21, A-27, B-18).
+- Une commande WebSocket et un chemin statique s'enregistrent dans `async_setup`, une seule fois par processus, et ne se retirent pas : une commande appelée pendant que l'intégration est déchargée répond par l'erreur `not_loaded` (A-21, A-27, B-18).
+- `async_setup_entry`, `async_unload_entry` et `async_migrate_entry` ne renvoient rien. Un échec est une exception `ConfigEntry*` traduite, jamais `return False` (A-46).
+- Chaque étape d'un flux passe son `step_id` (A-47).
 - Fichiers statiques : uniquement `hass.http.async_register_static_paths` (A-26).
 - Erreurs montrées à l'utilisateur : traduites, avec `translation_domain` et `translation_key`, sans le texte de l'exception d'origine (A-35).
 - Schémas écrits avec Probatio, en vérifiant son API dans sa documentation (A-39).
@@ -154,10 +156,12 @@ Une fois publiés, ces noms ne changent plus, parce qu'une tablette au mur ou un
 
 Ces points ne figurent dans aucune page officielle et viennent du code de Spook. Chacun reste dans un seul module, avec un repli :
 
-- `panel_custom.async_register_panel`, `frontend.async_remove_panel` et leurs options (`embed_iframe`, `require_admin`, `config_panel_domain`) ;
-- la section de traduction `config_panel` et `hass.loadBackendTranslation` ;
+- l'option `config_panel_domain` de `panel_custom.async_register_panel` ;
+- le format de la section de traduction `config_panel`, que la documentation cite sans le décrire ;
 - `hass.themes.darkMode` ;
 - `window.parent.customPanel`, pour naviguer dans Home Assistant depuis un iframe.
+
+L'enregistrement et le retrait du panneau, ses autres options et `hass.loadBackendTranslation` sont documentés depuis octobre 2026 (A-29, B-06, B-30).
 
 ## Conventions
 

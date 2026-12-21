@@ -9,6 +9,9 @@ and lists the files that changed in between:
 - new posts on the developers blog, which is where new rules come from;
 - the other files under the watched paths.
 
+It also warns when a repository was archived or renamed. Such a source never
+changes again, so "no change" would hide that its content moved elsewhere.
+
 It changes nothing in this repository. Updating the rules and the pins is a
 reviewed edit: see `.claude/skills/veille-home-assistant/SKILL.md`.
 
@@ -23,6 +26,8 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from urllib.error import URLError
+from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SOURCES = ROOT / "docs" / "home-assistant" / "sources.json"
@@ -67,8 +72,29 @@ def changed_files(
     return [(status, path) for status, path in (line.split("\t", 1) for line in lines)]
 
 
+def is_post(path: str) -> bool:
+    """Return whether a file is a post on the developers blog."""
+    return path.startswith("src/content/blog/") and path.endswith((".md", ".mdx"))
+
+
+def moved(repository: str) -> str | None:
+    """Return a warning when a repository was archived or renamed."""
+    try:
+        with urlopen(f"https://api.github.com/repos/{repository}", timeout=20) as answer:
+            data = json.load(answer)
+    except (URLError, TimeoutError, ValueError) as err:
+        # The API limits anonymous calls. The comparison itself does not need it.
+        print(f"Could not check whether {repository} moved: {err}")
+        return None
+    if data["full_name"].lower() != repository.lower():
+        return f"{repository} is now {data['full_name']}."
+    if data["archived"]:
+        return f"{repository} is archived: its content probably moved elsewhere."
+    return None
+
+
 def report(source: dict, workdir: Path, *, show_all: bool) -> bool:
-    """Print what changed in one source. Return whether anything did."""
+    """Print what changed in one source. Return whether it needs a review."""
     repository = source["repository"]
     directory = workdir / source["id"]
     directory.mkdir(parents=True, exist_ok=True)
@@ -79,9 +105,12 @@ def report(source: dict, workdir: Path, *, show_all: bool) -> bool:
     head_date = git(directory, "show", "--no-patch", "--format=%cs", head).strip()
 
     print(f"\n## {source['id']}: {repository}")
+    warning = moved(repository)
+    if warning:
+        print(f"WARNING: {warning}")
     if head == pinned:
         print(f"No change: still at {pinned[:7]} ({source['commit_date']}).")
-        return False
+        return bool(warning)
 
     print(
         f"Checked at {pinned[:7]} ({source['commit_date']}), "
@@ -94,7 +123,7 @@ def report(source: dict, workdir: Path, *, show_all: bool) -> bool:
     changes = changed_files(directory, pinned, head, paths)
 
     rule_sources = [(s, p) for s, p in changes if p in cited]
-    new_posts = [(s, p) for s, p in changes if s == "A" and p.startswith("blog/")]
+    new_posts = [(s, p) for s, p in changes if s == "A" and is_post(p)]
     listed = set(rule_sources) | set(new_posts)
     others = [change for change in changes if change not in listed]
 
@@ -109,7 +138,7 @@ def report(source: dict, workdir: Path, *, show_all: bool) -> bool:
                 print(f"  {status}  {path}")
     if others and not show_all:
         print("  (list them with --all)")
-    return bool(changes)
+    return bool(changes or warning)
 
 
 def main() -> None:
@@ -140,7 +169,7 @@ def main() -> None:
 
     print()
     if changed:
-        print(f"Changed: {', '.join(changed)}.")
+        print(f"To review: {', '.join(changed)}.")
     else:
         print("Nothing changed in any source.")
 

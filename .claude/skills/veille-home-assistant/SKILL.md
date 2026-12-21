@@ -19,7 +19,9 @@ Le script lit `docs/home-assistant/sources.json` et liste, pour chaque source :
 - les nouveaux billets du blog des développeurs : c'est de là que viennent les nouvelles règles et les dépréciations ;
 - les autres fichiers surveillés (avec `--all`).
 
-S'il répond que rien n'a changé, noter la date dans `checked_on` de `sources.json` et s'arrêter là.
+Une ligne « WARNING » dit qu'une source est archivée ou a changé d'adresse. La règle « rien n'a changé » ne vaut plus pour elle : chercher où elle est partie (README du dépôt, dernier billet du blog), le dire au mainteneur, puis faire suivre `sources.json` et relire chaque règle qui la cite.
+
+S'il répond que rien n'a changé, sans aucun « WARNING », noter la date dans `checked_on` de `sources.json` et s'arrêter là.
 
 ## 2. Lire les changements
 

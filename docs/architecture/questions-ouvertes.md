@@ -26,7 +26,7 @@ Une commande `zellige/…` côté backend, ou les commandes de registre de Home 
 
 ### 11. Les données en direct
 
-L'objet `hass` complet à chaque changement, avec un filtrage par carreau (B-12, B-13), ou un abonnement limité aux entités affichées. Rien d'officiel sur les abonnements côté intégration. À mesurer sur un vrai panneau avant de compliquer.
+L'objet `hass` complet à chaque changement, avec un filtrage par carreau (B-12, B-13), ou un abonnement limité aux entités affichées. Depuis octobre 2026, la documentation décrit les commandes d'abonnement côté intégration (voir « Non trouvé » dans [backend](../home-assistant/backend.md)) : la seconde voie a donc un appui officiel. À mesurer sur un vrai panneau avant de compliquer.
 
 ### 12. Les gestes
 
