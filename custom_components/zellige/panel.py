@@ -15,7 +15,7 @@ async def async_register(hass: HomeAssistant, version: str, fingerprint: str) ->
         # The fingerprint gets past the month-long cache of static files (B-08).
         module_url=f"{STATIC_URL}/{PANEL_ENTRY}?v={fingerprint}",
         sidebar_title="Zellige",
-        sidebar_icon="mdi:view-grid",
+        sidebar_icon="mdi:grid",
         embed_iframe=True,
         require_admin=True,
         config={"version": version},
