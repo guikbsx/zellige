@@ -154,10 +154,10 @@ Avant d'écrire une ligne qui touche une API de Home Assistant, ouvrir la règle
 
 **Independent Test** : [quickstart.md](./quickstart.md), ligne « 6 ».
 
-- [ ] T056 [P] [US6] Tester dans `frontend/wall/test/pages.test.ts` : glissé et points, glissé vertical qui ne change pas de page, page « Maison » sans la pièce du panneau, carreaux de pièce, retour, « Tout éteindre » (FR-015, FR-019, FR-020)
-- [ ] T057 [US6] Écrire `frontend/wall/src/pager.ts` et l'entrée de la page « Maison »
-- [ ] T058 [P] [US6] Écrire `frontend/wall/src/templates/room.ts` (carreau de pièce) et `frontend/wall/src/templates/lights-off.ts`
-- [ ] T059 [US6] Compléter `frontend/wall/src/header.ts` pour « Maison » : personnes présentes, météo dehors, ouvertures ; compléter les écrans d'exemple `script/example_screens.json`
+- [X] T056 [P] [US6] Tester dans `frontend/wall/test/pages.test.ts` : glissé et points, glissé vertical qui ne change pas de page, page « Maison » sans la pièce du panneau, carreaux de pièce, retour, « Tout éteindre » (FR-015, FR-019, FR-020)
+- [X] T057 [US6] Écrire `frontend/wall/src/pager.ts` et l'entrée de la page « Maison »
+- [X] T058 [P] [US6] Écrire `frontend/wall/src/templates/room.ts` (carreau de pièce) et `frontend/wall/src/templates/lights-off.ts`
+- [X] T059 [US6] Compléter `frontend/wall/src/header.ts` pour « Maison » : personnes présentes, météo dehors, ouvertures ; compléter les écrans d'exemple `script/example_screens.json`
 
 ---
 

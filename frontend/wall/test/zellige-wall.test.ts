@@ -101,9 +101,11 @@ describe('zellige-wall', () => {
     expect(read('h1')).toBe('Living room');
     expect(read('.state')).toBe('1 light on');
     expect(read('.clock')).toMatch(/\d/);
+    // The second page is drawn too, out of sight.
     expect(tiles().map((element) => element.getAttribute('style'))).toEqual([
       'grid-column:1 / span 2;grid-row:1 / span 2',
       'grid-column:3 / span 2;grid-row:2 / span 1',
+      'grid-column:1 / span 1;grid-row:1 / span 1',
     ]);
   });
 

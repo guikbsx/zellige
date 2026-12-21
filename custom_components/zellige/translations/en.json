@@ -101,7 +101,15 @@
     "wall_choose_title": "Choose a screen",
     "wall_choose_hint": "Touch the one this panel should show.",
     "wall_none_title": "Waiting for a screen",
-    "wall_none_hint": "Create one in the Zellige tab of Home Assistant."
+    "wall_none_hint": "Create one in the Zellige tab of Home Assistant.",
+    "wall_home": "Home",
+    "wall_nobody_home": "Nobody at home",
+    "wall_at_home": "at home",
+    "wall_open_one": "open",
+    "wall_open_many": "open",
+    "wall_missing_room": "Room not found",
+    "wall_page_of": "Page {page} of {total}",
+    "wall_back_to": "Back to {name}"
   },
   "exceptions": {
     "frontend_missing": {

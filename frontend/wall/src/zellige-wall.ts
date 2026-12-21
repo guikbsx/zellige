@@ -13,20 +13,24 @@ import { ROOMS_SUBSCRIBE } from '@zellige/shared/websocket/rooms-subscribe';
 
 import { Commands } from './commands';
 import { Link, lostCard } from './connection';
-import { clockText, header, lightsPhrase } from './header';
 import { listen } from './gestures';
+import { clockText, header, homePhrase, lightsPhrase, weatherOf } from './header';
 import { ScreenMemory } from './memory';
+import { Spring } from './motion';
+import { keyOf, pagesOf, type WallPage } from './pages';
+import { swipe } from './pager';
+import type { Scope } from './rooms';
 import type { Frame } from './sheets/sheet';
 import './sheets/sheet';
 import { wallStyles } from './styles';
 import './tile';
+import { LIGHTS_OFF } from './templates/lights-off';
 import { choices } from './waiting';
 
 const PAGE = 480;
 
-/** One tile of one screen: the same place, size and device. */
-const keyOf = (screen: Screen, tile: Tile) =>
-  `${screen.id} ${tile.col} ${tile.row} ${tile.size} ${tile.entity_id}`;
+/** What a tile waits under: its device, or the key of « Tout éteindre ». */
+const pendingKey = (tile: Tile) => tile.entity_id ?? (tile.kind === 'lights_off' ? LIGHTS_OFF : '');
 
 export class ZelligeWall extends LitElement {
   static override properties = {
@@ -42,6 +46,8 @@ export class ZelligeWall extends LitElement {
     open: { state: true },
     retrying: { state: true },
     picking: { state: true },
+    page: { state: true },
+    visiting: { state: true },
   };
 
   static override styles = wallStyles;
@@ -70,6 +76,12 @@ export class ZelligeWall extends LitElement {
   /** The list of screens is shown, to give this panel another one. */
   declare private picking: boolean;
 
+  /** The page in front, counted from 0. */
+  declare private page: number;
+
+  /** The screen of another room that this panel is showing, if any. */
+  declare private visiting: string | undefined;
+
   /** The tile whose full screen is shown, and where it stands. */
   declare private open: { key: string; from: Frame } | undefined;
 
@@ -87,8 +99,15 @@ export class ZelligeWall extends LitElement {
 
   private readonly memory = new ScreenMemory();
 
-  /** The name of the room, where a long press brings the list back. */
-  private held: { element: Element; stop: () => void } | undefined;
+  /** Where the pages stand, in pages: 1.5 is half way from the second to the third. */
+  private readonly slide = new Spring(0, () => this.requestUpdate());
+
+  private swiping: (() => void) | undefined;
+
+  private readonly scopes = new Map<string, Scope>();
+
+  /** The name of each room, where a long press brings the list back. */
+  private readonly held = new Map<Element, () => void>();
 
   private retried: ReturnType<typeof setTimeout> | undefined;
 
@@ -111,6 +130,7 @@ export class ZelligeWall extends LitElement {
     this.scale ??= 1;
     this.retrying = false;
     this.picking = false;
+    this.page = 0;
     this.tick();
     this.follow();
     window.addEventListener('resize', this.measure);
@@ -126,8 +146,11 @@ export class ZelligeWall extends LitElement {
     this.commands.clear();
     clearTimeout(this.clock);
     clearTimeout(this.retried);
-    this.held?.stop();
-    this.held = undefined;
+    this.held.forEach((stop) => stop());
+    this.held.clear();
+    this.swiping?.();
+    this.swiping = undefined;
+    this.slide.stop();
     window.removeEventListener('resize', this.measure);
     this.resizes?.disconnect();
     super.disconnectedCallback();
@@ -140,6 +163,16 @@ export class ZelligeWall extends LitElement {
       this.follow();
       void this.loadTexts();
     }
+    if (
+      changed.has('layout') &&
+      this.visiting &&
+      !this.layout?.screens.some((s) => s.id === this.visiting)
+    ) {
+      this.visiting = undefined;
+    }
+    // A page that has gone leaves the panel on the last one.
+    const last = Math.max(0, this.pages().length - 1);
+    if (this.page > last) this.goTo(last, true);
     // A full screen whose tile has left the screen closes.
     if (changed.has('layout') && this.open && !this.openTile()) this.open = undefined;
   }
@@ -147,6 +180,7 @@ export class ZelligeWall extends LitElement {
   protected override updated() {
     this.paint();
     this.listenToTitle();
+    this.listenToSwipe();
     if (this.hass?.language) document.documentElement.lang = this.hass.language;
   }
 
@@ -169,20 +203,102 @@ export class ZelligeWall extends LitElement {
   private renderPage() {
     // Nothing until the screens arrive: the paper, not a message that flashes.
     if (!this.layout) return nothing;
-    const screen = this.picking ? undefined : this.screen();
-    if (!screen) return this.renderWaiting();
-    const phrase = lightsPhrase(this.hass?.states, this.rooms, screen.area_id, (key) =>
-      this.text(key),
-    );
-    return html`${header(screen.name, phrase, clockText(this.hass, this.now))}
-      <div class="grid">
+    const own = this.picking ? undefined : this.screen();
+    if (!own) return this.renderWaiting();
+    const pages = pagesOf(this.layout, own, this.displayed(own));
+    const position = this.slide.value;
+    return html`<div class="track" style="transform:translateX(${-position * PAGE}px)">
         ${repeat(
-          screen.pages[0]!.tiles,
-          (tile) => keyOf(screen, tile),
-          (tile) => this.renderTile(screen, tile),
+          pages,
+          (page) => page.key,
+          (page, index) => this.renderPageOf(page, index, own, position),
         )}
       </div>
-      ${this.renderSheet()}`;
+      ${this.renderDots(pages.length)} ${this.renderSheet(pages)}`;
+  }
+
+  private renderPageOf(page: WallPage, index: number, own: Screen, position: number) {
+    const time = clockText(this.hass, this.now);
+    const text = (key: TextKey) => this.text(key);
+    // Only the page in front is there to read, touch or tab to.
+    const hidden = Math.abs(index - position) >= 1;
+    const head =
+      page.kind === 'home'
+        ? header(this.text('wall_home'), homePhrase(this.hass, this.rooms, text), time, {
+            back: this.backTo(own),
+            weather: weatherOf(this.hass, this.layout!.home.weather ?? this.rooms?.weather[0]),
+          })
+        : header(
+            page.screen.name,
+            lightsPhrase(this.hass?.states, this.rooms, page.screen.area_id, text),
+            time,
+            page.screen.id === own.id ? {} : { back: this.backTo(own) },
+          );
+    return html`<section
+      class="page"
+      style="left:${index * PAGE}px;visibility:${hidden ? 'hidden' : 'visible'}"
+      aria-hidden=${hidden ? 'true' : nothing}
+    >
+      ${head}
+      <div class="grid">
+        ${repeat(
+          page.tiles,
+          (tile) => keyOf(page, tile),
+          (tile) => this.renderTile(page, tile),
+        )}
+      </div>
+    </section>`;
+  }
+
+  private renderDots(count: number) {
+    if (count < 2) return nothing;
+    const label = this.text('wall_page_of')
+      .replace('{page}', String(this.page + 1))
+      .replace('{total}', String(count));
+    return html`<div class="dots" role="img" aria-label=${label}>
+      ${Array.from(
+        { length: count },
+        (_, index) => html`<span class=${index === this.page ? 'dot on' : 'dot'}></span>`,
+      )}
+    </div>`;
+  }
+
+  private backTo(own: Screen) {
+    return {
+      name: own.name,
+      label: this.text('wall_back_to').replace('{name}', own.name),
+      go: () => this.back(),
+    };
+  }
+
+  /** The screen in front: the room that is visited, or the one of this panel. */
+  private displayed(own: Screen): Screen {
+    return this.layout?.screens.find((screen) => screen.id === this.visiting) ?? own;
+  }
+
+  private pages(): WallPage[] {
+    const own = this.picking ? undefined : this.screen();
+    if (!this.layout || !own) return [];
+    return pagesOf(this.layout, own, this.displayed(own));
+  }
+
+  private goTo(index: number, now: boolean) {
+    this.page = index;
+    if (now) this.slide.jump(index);
+    else this.slide.to(index);
+    this.requestUpdate();
+  }
+
+  private back() {
+    this.open = undefined;
+    this.visiting = undefined;
+    this.goTo(0, true);
+  }
+
+  private visit(id: string) {
+    this.open = undefined;
+    this.visiting = id;
+    this.goTo(0, true);
   }
 
   // No screen yet, none left, or another one to give: the list of the screens.
@@ -210,65 +326,109 @@ export class ZelligeWall extends LitElement {
     this.memory.write(id);
     this.picking = false;
     this.open = undefined;
+    this.visiting = undefined;
+    this.goTo(0, true);
     // The memory is not reactive.
     this.requestUpdate();
   }
 
-  // The name of the room: held, it brings the list of screens back (FR-026).
+  // The name of a room: held, it brings the list of screens back (FR-026).
   private listenToTitle() {
-    const element = this.renderRoot.querySelector('header .title');
-    if (element === this.held?.element) return;
-    this.held?.stop();
-    this.held = undefined;
-    if (!element || this.picking) return;
-    this.held = {
-      element,
-      stop: listen(element as HTMLElement, () => ({
-        tap: () => {},
-        press: () => {},
-        hold: () => {
-          this.open = undefined;
-          this.picking = true;
-        },
-      })),
-    };
+    const titles = Array.from(this.renderRoot.querySelectorAll('header .title'));
+    this.held.forEach((stop, element) => {
+      if (titles.indexOf(element) >= 0) return;
+      stop();
+      this.held.delete(element);
+    });
+    for (const element of titles) {
+      if (this.held.has(element)) continue;
+      this.held.set(
+        element,
+        listen(element as HTMLElement, () => ({
+          tap: () => {},
+          press: () => {},
+          hold: () => {
+            this.open = undefined;
+            this.picking = true;
+          },
+        })),
+      );
+    }
   }
 
-  private renderTile(screen: Screen, tile: Tile) {
+  // The finger that goes from side to side turns the pages (FR-019).
+  private listenToSwipe() {
+    const stage = this.renderRoot.querySelector<HTMLElement>('.stage');
+    if (this.swiping || !stage) return;
+    this.swiping = swipe(stage, {
+      enabled: () => !this.open && !this.picking && !this.link.lostAt && this.pages().length > 1,
+      count: () => this.pages().length,
+      index: () => this.page,
+      follow: (position) => {
+        this.slide.jump(position);
+        this.requestUpdate();
+      },
+      settle: (index) => this.goTo(index, false),
+    });
+  }
+
+  private renderTile(page: WallPage, tile: Tile) {
     const columns = tile.size === 'small' ? 1 : 2;
     const rows = tile.size === 'large' ? 2 : 1;
+    const device = tile.kind === 'entity';
     return html`<zellige-tile
       style="grid-column:${tile.col + 1} / span ${columns};grid-row:${tile.row + 1} / span ${rows}"
       .hass=${this.hass}
       .tile=${tile}
       .commands=${this.commands}
-      .pending=${this.commands.pending(tile.entity_id ?? '')}
+      .pending=${this.commands.pending(pendingKey(tile))}
       .localize=${this.localize}
-      .label=${this.layout?.screens.find((other) => other.id === tile.screen_id)?.name}
+      .target=${
+        tile.kind === 'screen'
+          ? this.layout?.screens.find((other) => other.id === tile.screen_id)
+          : undefined
+      }
+      .rooms=${device ? undefined : this.rooms}
+      .scope=${tile.kind === 'lights_off' ? this.scopeOf(page) : undefined}
       @zellige-open=${(event: Event) =>
-        this.openSheet(keyOf(screen, tile), event.currentTarget as HTMLElement, tile)}
+        this.openSheet(keyOf(page, tile), event.currentTarget as HTMLElement, tile)}
+      @zellige-visit=${(event: Event) => this.visit((event as CustomEvent<string>).detail)}
     ></zellige-tile>`;
   }
 
-  private renderSheet() {
-    const tile = this.openTile();
+  // The same object each time: a tile is redrawn when what it is given changes.
+  private scopeOf(page: WallPage): Scope {
+    const area = page.kind === 'home' ? undefined : page.screen.area_id;
+    const key = area === undefined ? 'house' : `room ${area ?? ''}`;
+    let scope = this.scopes.get(key);
+    if (!scope) {
+      scope = area === undefined ? { kind: 'house' } : { kind: 'room', area };
+      this.scopes.set(key, scope);
+    }
+    return scope;
+  }
+
+  private renderSheet(pages: WallPage[]) {
+    const tile = this.openTile(pages);
     if (!tile) return nothing;
     return html`<zellige-sheet
       .hass=${this.hass}
       .tile=${tile}
       .from=${this.open!.from}
       .commands=${this.commands}
-      .pending=${this.commands.pending(tile.entity_id ?? '')}
+      .pending=${this.commands.pending(pendingKey(tile))}
       .localize=${this.localize}
       @zellige-closed=${() => (this.open = undefined)}
     ></zellige-sheet>`;
   }
 
-  private openTile(): Tile | undefined {
-    const screen = this.screen();
+  private openTile(pages = this.pages()): Tile | undefined {
     const key = this.open?.key;
-    if (!screen || !key) return undefined;
-    return screen.pages[0]!.tiles.find((tile) => keyOf(screen, tile) === key);
+    if (!key) return undefined;
+    for (const page of pages) {
+      for (const tile of page.tiles) if (keyOf(page, tile) === key) return tile;
+    }
+    return undefined;
   }
 
   private openSheet(key: string, element: HTMLElement, tile: Tile) {

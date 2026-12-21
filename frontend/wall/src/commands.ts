@@ -10,6 +10,11 @@ export interface Command {
   /** What to show while the answer is on its way. */
   expected: { state?: string; attributes?: Record<string, unknown> };
   done: (state: HassState) => boolean;
+  /**
+   * A command on several entities has no state of its own to look at: this says
+   * whether they are all as asked. `entityId` is then only its key.
+   */
+  confirm?: (hass: Hass) => boolean;
 }
 
 export type Status = 'sending' | 'no_reply' | 'failed';
@@ -42,8 +47,9 @@ export class Commands {
     const { entityId, domain, service, data } = command;
     const current = hass.states?.[entityId];
     const sent: Pending = { command, status: 'sending', from: current };
+    const there = command.confirm ? command.confirm(hass) : !!current && command.done(current);
     // Already there, with nothing else on its way: no change will come.
-    if (current && command.done(current) && !this.waiting.has(entityId)) this.changed();
+    if (there && !this.waiting.has(entityId)) this.changed();
     else this.set(sent, ANSWER_WITHIN, () => this.say(sent, 'no_reply'));
     hass
       .callService(domain, service, { entity_id: entityId, ...data, ...secret }, undefined, false)
@@ -56,11 +62,12 @@ export class Commands {
   /** To call with every new `hass`: a confirmed command stops waiting. */
   update(hass: Hass) {
     for (const [entityId, pending] of Array.from(this.waiting)) {
+      const { command } = pending;
       const state = hass.states?.[entityId];
-      const newer = state && state !== pending.from;
-      if (pending.status === 'sending' && newer && pending.command.done(state)) {
-        this.forget(entityId);
-      }
+      const confirmed = command.confirm
+        ? command.confirm(hass)
+        : !!state && state !== pending.from && command.done(state);
+      if (pending.status === 'sending' && confirmed) this.forget(entityId);
     }
   }
 

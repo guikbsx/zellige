@@ -20,6 +20,7 @@ export const wallStyles = css`
     -webkit-touch-callout: none;
   }
   .stage {
+    touch-action: none;
     position: absolute;
     left: 50%;
     top: 50%;
@@ -30,6 +31,41 @@ export const wallStyles = css`
     background:
       radial-gradient(60% 55% at 15% 0%, var(--tint-a), transparent 70%),
       radial-gradient(55% 55% at 100% 100%, var(--tint-b), transparent 70%), var(--paper);
+  }
+  .track {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 480px;
+    height: 480px;
+  }
+  .page {
+    position: absolute;
+    top: 0;
+    width: 480px;
+    height: 480px;
+  }
+  .dots {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 15px;
+    text-align: center;
+    font-size: 0;
+    line-height: 0;
+  }
+  .dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin: 0 3px;
+    border-radius: 3px;
+    background: var(--line);
+    vertical-align: middle;
+  }
+  .dot.on {
+    width: 20px;
+    background: var(--ink);
   }
   header {
     position: absolute;
@@ -60,13 +96,45 @@ export const wallStyles = css`
     font-size: 12.5px;
     color: var(--sub);
   }
-  .clock {
+  .side {
+    display: flex;
+    flex: none;
+    align-items: center;
+  }
+  .side > * + * {
+    margin-left: 8px;
+  }
+  .clock,
+  .pill {
+    display: flex;
+    align-items: center;
     flex: none;
     padding: 7px 12px;
+    border: 0;
     border-radius: 999px;
     background: var(--tile);
+    color: inherit;
+    font: inherit;
     font-size: 15px;
     font-weight: 600;
+  }
+  .pill.back {
+    cursor: pointer;
+  }
+  .pill svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .pill.weather svg {
+    margin-right: 6px;
+  }
+  .pill.back svg {
+    margin: 0 4px 0 -4px;
   }
   .grid {
     position: absolute;
@@ -165,6 +233,7 @@ export const wallStyles = css`
     bottom: 17px;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
   }
   .list::-webkit-scrollbar {
     display: none;

@@ -381,7 +381,7 @@ export class ZelligeSheet extends LitElement {
     else keypad?.ask();
   }
 
-  private send(command: Command | 'sheet' | undefined, secret?: Record<string, unknown>) {
+  private send(command: Command | 'sheet' | 'visit' | undefined, secret?: Record<string, unknown>) {
     if (typeof command === 'object') this.commands!.send(this.hass!, command, secret);
   }
 

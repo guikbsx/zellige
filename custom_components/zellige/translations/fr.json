@@ -101,7 +101,15 @@
     "wall_choose_title": "Choisis un écran",
     "wall_choose_hint": "Touche celui que ce panneau doit montrer.",
     "wall_none_title": "En attente d'un écran",
-    "wall_none_hint": "Crée-en un dans l'onglet Zellige de Home Assistant."
+    "wall_none_hint": "Crée-en un dans l'onglet Zellige de Home Assistant.",
+    "wall_home": "Maison",
+    "wall_nobody_home": "Personne à la maison",
+    "wall_at_home": "à la maison",
+    "wall_open_one": "ouverte",
+    "wall_open_many": "ouvertes",
+    "wall_missing_room": "Pièce introuvable",
+    "wall_page_of": "Page {page} sur {total}",
+    "wall_back_to": "Retour à {name}"
   },
   "exceptions": {
     "frontend_missing": {

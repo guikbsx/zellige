@@ -1,0 +1,65 @@
+// The tile of a room, on the page « Maison » (FR-020): what is lit there and
+// how warm it is. A touch shows the screen of that room.
+import type { Hass, HassState } from '@zellige/shared/hass';
+import type { Rooms, Screen, Tile } from '@zellige/shared/layout';
+import type { TextKey } from '@zellige/shared/strings';
+
+import { lightsOn } from '../rooms';
+import { NOTHING, type Shown } from '../shown';
+import type { Figure, View } from './types';
+
+/** As the mockups write a temperature: the degree sign as large as the number. */
+export function degrees(written: string): Figure {
+  const digits = /^(.*\d)\s*°/.exec(written)?.[1];
+  return { value: digits === undefined ? written : `${digits}°`, unit: '' };
+}
+
+export function reading(hass: Hass, state: HassState): Figure | undefined {
+  if (state.state === 'unavailable' || state.state === 'unknown') return undefined;
+  return degrees(hass.formatEntityState?.(state) ?? state.state);
+}
+
+/** What the room says about its lights, with the words of the header of a room. */
+export function lightsWord(count: number, text: (key: TextKey) => string) {
+  if (count === 0) return text('wall_all_off');
+  return `${count} ${text(count === 1 ? 'wall_light_on' : 'wall_lights_on')}`;
+}
+
+export interface Room {
+  hass: Hass;
+  tile: Tile;
+  rooms: Rooms | undefined;
+  /** The screen of the room the tile leads to; missing when it was deleted. */
+  target: Screen | undefined;
+  text: (key: TextKey) => string;
+}
+
+export function room({ hass, tile, rooms, target, text }: Room): Shown {
+  const icon = tile.icon ?? 'home';
+  if (!target) {
+    return {
+      name: tile.name ?? '',
+      word: text('wall_missing_room'),
+      icon,
+      unavailable: true,
+      view: NOTHING,
+    };
+  }
+  const lit = lightsOn(hass.states, rooms, { kind: 'room', area: target.area_id });
+  const sensor = target.header.temperature ? hass.states?.[target.header.temperature] : undefined;
+  const figure = sensor && reading(hass, sensor);
+  const view: View = {
+    word: rooms && target.area_id ? lightsWord(lit.length, text) : '',
+    active: lit.length > 0,
+    tap: 'visit',
+    circle: 'visit',
+    chevron: true,
+    sheet: false,
+    action: { label: target.name, icon },
+  };
+  if (figure) {
+    view.figure = figure;
+    view.reading = true;
+  }
+  return { name: tile.name || target.name, word: view.word, icon, unavailable: false, view };
+}

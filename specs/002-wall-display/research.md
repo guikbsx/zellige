@@ -153,6 +153,19 @@ Rien de ce qui suit n'est nécessaire à la première histoire ; chaque point se
 - deux cartes au plus à côté de la jauge : avec le blanc et la couleur, les niveaux cèdent la place, la jauge les couvre ;
 - une lumière qui ne fait que s'allumer et s'éteindre garde un sous-écran, avec un grand bouton.
 
+## R23. Plusieurs pages, la maison et « Tout éteindre »
+
+**Décision** (2026-12-21, choix délégué ; FR-015, FR-019, FR-020).
+
+- **Les pages d'un écran** sont posées côte à côte sur une piste de 480 px par page, que le doigt fait glisser. Seule la page en face est visible et lisible (`visibility: hidden` et `aria-hidden` pour les autres) : on ne tabule pas dans une page cachée. La piste suit le doigt pendant qu'il est posé ; au relâchement elle va à la page la plus proche, ou à la suivante si le doigt a passé 20 % de la page ou filé plus vite que 0,45 px/ms (un coup de doigt court suffit). Au-delà de la première ou de la dernière page, elle résiste (30 % du mouvement) et revient. Un geste qui monte ou descend plus qu'il ne glisse de côté n'est pas un glissé de pages. Les flèches gauche et droite font la même chose au clavier.
+- **Points** : un par page, au bas de l'écran, la page en face est une pastille allongée ; absents quand il n'y a qu'une page. Le tout est une image (`role="img"`) qui dit « Page 2 sur 3 ».
+- **La page « Maison »** vient après les pages de l'écran, comme la dernière page du glissé (maquette `M-Maison`). Elle n'existe que si elle porte au moins un carreau autre que la pièce du panneau : un panneau dont l'écran est le seul de la maison n'a pas de page vide. Elle est la même pour tous les écrans (`layout.home`) et ne montre jamais la pièce du panneau lui-même.
+- **Visiter une autre pièce.** Toucher le carreau d'une pièce sur « Maison » montre l'écran de cette pièce à la place, avec ses seules pages (pas de « Maison » : on la retrouve en revenant), et une pastille « ‹ Salon » (le nom de l'écran du panneau) à côté de l'heure pour revenir. Revenir ramène à la première page de l'écran du panneau ; changer d'écran par la liste, ou la disparition de la pièce visitée, aussi. L'écran visité n'est pas retenu : au rechargement, le panneau revient chez lui.
+- **Carreau de pièce** (`kind: screen`, moyen) : le rond montre une lumière allumée quand la pièce en a, le nom, « 1 lumière allumée » ou « Tout est éteint », la température du capteur de l'en-tête de la pièce en grands chiffres, et un chevron. Toucher, appui long ou rond font la même chose : visiter. Une pièce supprimée reste à sa place, grisée, et dit « Pièce introuvable ».
+- **En-tête de « Maison »** : le titre « Maison », sous lui qui est là (« Alix, Sam à la maison », « Personne à la maison ») et le nombre d'ouvertures ouvertes dans toute la maison (« · 1 ouverte »), la météo dehors avec son dessin (l'entité `weather` de `layout.home.weather`, sinon la première de la maison), la pastille de retour, l'heure. Les noms ne sont pas coupés : l'en-tête rétrécit son titre avant tout (histoire 7).
+- **« Tout éteindre »** (`kind: lights_off`, petit) éteint les lumières allumées de la pièce (`area_id` de l'écran), ou de toute la maison sur « Maison ». Seules comptent les lumières du backend (`rooms.lights`), qui écarte déjà les entités cachées et celles qui ont une catégorie : jamais une prise, un radiateur ou un lecteur. Un seul appel `light.turn_off` avec la liste des entités allumées. Rien n'est envoyé quand aucune ne l'est ; une pièce sans zone (`area_id` vide) ne contient aucune lumière. Il dit « Envoi… » puis se tait quand toutes sont éteintes, « Sans réponse » sinon, comme un appareil.
+- **Commande sur plusieurs entités** : `Command.confirm` remplace le test d'un seul état. Le mur garde la commande tant qu'une lumière du lot est encore allumée.
+
 ## R22. Choisir un écran sur place
 
 **Décision** (2026-12-21, choix délégué ; FR-026, FR-027).

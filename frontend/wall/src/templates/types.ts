@@ -46,10 +46,12 @@ export interface View {
   /** Instead of the icon of the domain: a lock that stands open. */
   icon?: string;
   figure?: Figure;
+  /** The figure is shown on a medium tile even when the circle is not lit. */
+  reading?: boolean;
   gauge?: Gauge;
-  /** What a tap does; 'sheet' when it opens the full screen. */
-  tap?: Command | 'sheet';
-  circle?: Command | 'sheet';
+  /** What a tap does; 'sheet' opens the full screen, 'visit' the screen of a room. */
+  tap?: Command | 'sheet' | 'visit';
+  circle?: Command | 'sheet' | 'visit';
   /** Instead of "Turn on" or "Turn off". */
   action?: Action;
   /** The tile leads to a full screen where the risky way is: a chevron says so. */
