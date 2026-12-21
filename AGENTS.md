@@ -2,7 +2,7 @@
 
 Zellige est une intégration personnalisée pour Home Assistant (domaine `zellige`). Elle affiche des tableaux de bord en carreaux, sur une grille fixe, pour les écrans muraux : des interrupteurs à écran et des tablettes Android. Elle se configure depuis son propre onglet dans Home Assistant et se distribue par HACS.
 
-Le dépôt ne contient pas encore de code. Il contient ce qu'il faut savoir avant d'en écrire : les décisions de produit, les règles de Home Assistant avec leurs sources, le cadre d'architecture et les questions encore ouvertes.
+Le socle est en place : l'intégration, son onglet encore vide, l'outillage et les contrôles. L'affichage mural et l'éditeur restent à coder. Le dépôt contient aussi ce qu'il faut savoir avant de le faire : les décisions de produit, les règles de Home Assistant avec leurs sources, le cadre d'architecture et les questions encore ouvertes.
 
 ## Où est quoi
 
@@ -17,11 +17,13 @@ Le dépôt ne contient pas encore de code. Il contient ce qu'il faut savoir avan
 | `docs/architecture/questions-ouvertes.md` | Ce qui n'est pas tranché, avec les options. |
 | `specs/002-wall-display/` | La spécification de l'affichage mural. Pas encore de plan. |
 | `.specify/` et `.claude/skills/speckit-*` | Spec Kit : constitution, gabarits, commandes. |
-| `specs/001-foundation/` | La spécification du socle, première fonction, son plan et ses tâches. Le code n'est pas encore écrit. |
+| `specs/001-foundation/` | La spécification du socle, première fonction, son plan et ses tâches. Les cases cochées disent ce qui est fait. |
+| `custom_components/zellige/` | L'intégration, ses textes et ses images de marque. `static/` reçoit l'interface construite, hors git. |
+| `frontend/` | Les sources de l'interface : `shared/`, ce que les surfaces partagent, et `panel/`, l'onglet. |
+| `tests/` | Les tests Python. Ceux de l'interface sont à côté de son code. |
+| `.github/` | Les six contrôles et Dependabot. |
 | `.claude/skills/veille-home-assistant/` | La veille : remettre les règles à jour. |
-| `script/watch_home_assistant.py` | Liste ce qui a changé dans les sources depuis la dernière lecture. |
-
-N'existent pas encore : `custom_components/zellige/`, `frontend/`, `tests/`, `hacs.json`, `.github/workflows/`. Le socle les crée.
+| `script/` | Installer, construire, essayer, vérifier, et la veille. Voir « Commandes ». |
 
 ## Avant d'écrire du code
 
@@ -185,10 +187,15 @@ L'enregistrement et le retrait du panneau, ses autres options et `hass.loadBacke
 
 ## Commandes
 
-Il n'y a encore ni build ni tests : ne pas en inventer. La première spécification installe l'outillage et complète cette section.
+| Commande | Ce qu'elle fait |
+| --- | --- |
+| `script/setup` | Installe les paquets Python (`uv.lock`) et npm (`frontend/package-lock.json`). Demande uv et Node 24. |
+| `script/build` | Construit l'interface dans `custom_components/zellige/static/`, avec ses copies compressées. |
+| `script/develop` | Lance un Home Assistant d'essai sur `http://127.0.0.1:8123`. Tout va dans `config/`, hors git ; supprimer ce dossier repart de zéro. Ses pages ne se chargent pas encore : voir `specs/001-foundation/research.md`, R9. |
+| `script/check` | Tous les contrôles, ou seulement ceux nommés (`ruff`, `tests`, `frontend`, `workflows`, `hassfest`). `hassfest` demande Docker ; `hacs` ne tourne que sur GitHub. |
+| `python3 script/watch_home_assistant.py` | Ce qui a changé dans les sources de Home Assistant depuis la dernière lecture. |
 
-- `python3 script/watch_home_assistant.py` : ce qui a changé dans les sources de Home Assistant depuis la dernière lecture.
-- `/speckit-specify`, `/speckit-clarify`, `/speckit-plan`, `/speckit-tasks`, `/speckit-analyze`, `/speckit-implement` : le parcours Spec Kit d'une fonction.
+`/speckit-specify`, `/speckit-clarify`, `/speckit-plan`, `/speckit-tasks`, `/speckit-analyze` et `/speckit-implement` font le parcours Spec Kit d'une fonction.
 
 ## Spec Kit
 

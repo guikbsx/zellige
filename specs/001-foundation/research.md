@@ -103,6 +103,10 @@ Après le remplacement, il ne reste aucun `globalThis`. Le fichier n'a pas été
 
 **Non essayé.** Le démarrage avec `demo` : ses entités chargent d'autres intégrations (conversation, synthèse vocale), qui peuvent demander des paquets Python en plus.
 
+**Constaté en l'écrivant (2026-12-21).** Home Assistant ne charge pas ses pages avec les seuls paquets du harnais de tests : pour décrire ses actions, il importe tous ses composants de base, dont plusieurs demandent des paquets absents (`hassil`, `numpy`, etc.), même sans `demo`. Ajouter des paquets se demande au mainteneur ; en attendant, `script/develop` démarre sans `demo` et ses pages restent sur « Chargement des données ».
+
+Deux réglages sont écrits là où Home Assistant les garde, dans `config/.storage/`. L'adresse d'écoute : d'après son code, un bloc `http:` n'est lu qu'une fois, puis annulé au bout de cinq minutes faute de confirmation. Les étapes d'accueil à sauter : les statistiques, et les réglages de base, qui ajouteraient des intégrations appelant Internet.
+
 **Alternative écartée.** L'image Docker de Home Assistant, comme Spook : plus proche d'une vraie installation, mais plus lourde, et sa version suivrait un autre rythme que celle des tests.
 
 ## R10. Contrôles
