@@ -24,6 +24,12 @@ updates:
     groups:
       npm:
         patterns: ["*"]
+    ignore:
+      # typescript-eslint, which lints the interface, accepts TypeScript below 6.1 only,
+      # so `npm ci` fails with 7. Lift this once a release of typescript-eslint includes
+      # TypeScript 7 in its `typescript` peer dependency.
+      - dependency-name: typescript
+        versions: [">=7"]
     cooldown:
       default-days: 7
 
