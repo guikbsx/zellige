@@ -67,7 +67,10 @@ Quatre statuts. **Sourcé** : une règle de Home Assistant l'impose. **Décidé*
 | Python | Python 3.14, Ruff. | Sourcé (A-40, C-26, C-28) |
 | Validation | hassfest et l'action HACS en intégration continue, sans contrôle ignoré. | Sourcé (C-16 à C-18) |
 | Affichage mural | Un panneau Zellige, ouvert sur le mur par l'application compagnon Android ou un navigateur kiosque. Ni page autonome servie par l'intégration, ni tableau de bord généré par une stratégie. Reste à regarder sur un vrai panneau ce qui s'affiche autour (barre latérale, marges). | Décidé le 2026-12-21, sous réserve de cet essai (B-26, B-27) |
-| Module ou iframe, bibliothèque d'interface, cible de compilation, livraison du paquet, version minimale, compte de la tablette | Pas tranché. | Ouvert (questions 2 à 7) |
+| Comptes et adresses | Deux adresses. L'éditeur est réservé aux administrateurs. L'affichage mural est ouvert à tous les comptes et absent de la barre latérale : une tablette au mur tourne avec un compte sans droits d'administrateur. | Décidé le 2026-12-21 (A-23, B-06) |
+| Navigateurs visés | Le panneau s'affiche jusqu'aux navigateurs embarqués de 2018 (Chrome 67), le plancher de la version ancienne de l'interface de Home Assistant selon Spook. Le plan du socle règle la cible de compilation sur ce plancher. | Décidé le 2026-12-21, à revoir après l'essai sur un vrai panneau (B-03, B-34) |
+| Version minimale de Home Assistant | La version stable du jour de la première release, jamais en dessous de 2026.11. | Décidé le 2026-12-21 (C-04) |
+| Module ou iframe, bibliothèque d'interface, livraison du paquet | Pas tranché. | Ouvert (questions 2, 3 et 5) |
 
 ### L'arborescence visée
 
@@ -175,7 +178,7 @@ Le produit prévoit quatre fonctions : l'affichage mural, l'éditeur, le systèm
 4. l'éditeur ;
 5. les suggestions à la création d'un écran.
 
-Les questions ouvertes 2 à 7 se tranchent avant le plan du socle. La question 1 est tranchée (voir « Affichage mural » dans le cadre technique).
+Les questions ouvertes 2, 3 et 5 se tranchent avant le plan du socle. Les questions 1, 4, 6 et 7 sont tranchées : voir « Affichage mural », « Navigateurs visés », « Version minimale de Home Assistant » et « Comptes et adresses » dans le cadre technique.
 
 ## Home Assistant en amont
 

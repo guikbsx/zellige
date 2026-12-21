@@ -6,9 +6,9 @@ Chaque question donne les options, ce que disent les sources (numéros de règle
 
 ## À trancher avant le plan du socle
 
-La question 1 (afficher un écran sur le mur, sans la barre latérale de Home Assistant) a été tranchée le 2026-12-21 : voir « Affichage mural » dans la table du cadre technique d'[AGENTS.md](../../AGENTS.md). Les autres questions gardent leur numéro.
+Quatre questions ont été tranchées le 2026-12-21 et sont notées dans la table du cadre technique d'[AGENTS.md](../../AGENTS.md) : la question 1 (« Affichage mural »), la question 4 (« Navigateurs visés »), la question 6 (« Version minimale de Home Assistant ») et la question 7 (« Comptes et adresses »). Les autres questions gardent leur numéro.
 
-Il reste un essai à faire sur un vrai panneau mural, dès qu'il y en a un : ouvrir un panneau vide sur un écran de 480 px de large, regarder ce qui s'affiche autour (barre latérale, marges) et relever la version du navigateur embarqué. Les questions 2 et 4 en dépendent. Au 2026-12-21, aucun panneau de test n'est disponible.
+Il reste un essai à faire sur un vrai panneau mural, dès qu'il y en a un : ouvrir un panneau vide sur un écran de 480 px de large, regarder ce qui s'affiche autour (barre latérale, marges) et relever la version du navigateur embarqué. La question 2 en dépend, et la décision « Navigateurs visés » pourra être resserrée d'après la version relevée. Au 2026-12-21, aucun panneau de test n'est disponible.
 
 ### 2. Module ou iframe
 
@@ -22,27 +22,11 @@ Il reste un essai à faire sur un vrai panneau mural, dès qu'il y en a un : ouv
 - **Options.** Lit partout ; Lit pour le mur et un framework plus riche pour l'éditeur ; des éléments personnalisés sans bibliothèque.
 - **Avis.** Lit pour le mur, pour le poids. Décider l'éditeur à sa propre spécification. Dans tous les cas, un seul espace de travail npm avec un paquet partagé (types de `hass`, commandes, thèmes, table des domaines).
 
-### 4. La cible de compilation
-
-- **Ce que disent les sources.** Jamais en dessous des classes ES2015 (B-03). Spook vise ES2020 et note que les navigateurs antérieurs à Chrome 80 ne lisent pas cette syntaxe (B-34).
-- **Pour trancher.** La version du navigateur embarqué des panneaux visés. Sans cette information, viser plus bas que Spook est la position prudente.
-
 ### 5. Le paquet construit : dans git ou dans l'archive de release
 
 - **Ce que disent les sources.** La seule voie documentée par HACS pour livrer un paquet construit est l'archive de release (`zip_release` et `filename`, C-21). Spook ne versionne rien de construit et vérifie l'archive en intégration continue (C-22, C-23). Rien n'interdit de versionner le paquet.
 - **Options.** Archive de release, comme Spook : dépôt propre, mais installer depuis la branche par défaut ne donne pas d'interface. Paquet versionné : fonctionne sans release, mais demande un contrôle « le paquet versionné correspond au source ».
 - **Avis.** Archive de release.
-
-### 6. La version minimale de Home Assistant
-
-- **Ce que disent les sources.** Elle doit être la même dans `hacs.json`, dans les dépendances de développement et dans le README (C-04). Planchers relevés : 2026.3 pour les images de marque locales, 2026.8 pour les zones sûres, 2026.9 pour Probatio et `config_entry_id`, 2026.10 pour les motifs d'interruption traduits, 2026.11 pour la Marketplace.
-- **Avis.** Zellige n'a aucun utilisateur à ménager : partir de la version stable du jour de la première release, et ne pas viser en dessous de 2026.11.
-
-### 7. Le compte de la tablette murale
-
-- **Ce que disent les sources.** Un panneau peut être réservé aux administrateurs, et chaque commande WebSocket doit dire si elle l'est (A-23). Spook réserve tout aux administrateurs.
-- **Options.** Un seul panneau ouvert à tous, où seules les commandes d'écriture sont réservées aux administrateurs. Ou deux adresses : l'éditeur pour les administrateurs, l'affichage mural pour tous et hors de la barre latérale.
-- **Avis.** Deux adresses : une tablette au mur ne devrait pas tourner avec un compte administrateur.
 
 ## À trancher dans la spécification concernée
 
