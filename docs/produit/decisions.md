@@ -55,19 +55,19 @@ Le détail par domaine d'entité, avec le sens sûr et le sens risqué, est dans
 | Les tailles proposées suivent l'usage des 30 derniers jours. | Hypothèse |
 | Un déplacement se pose sur une place libre ou échange avec une cellule de même taille, sans réorganisation automatique. | Hypothèse |
 
-## Thèmes
+## Thème et couleur
 
 | Point | Statut |
 |---|---|
-| Deux thèmes : Citron (par défaut) et Lin. Chacun en clair et en sombre. | Décidé |
-| Un thème est un module de code livré avec l'intégration. Pas de thème créé par l'utilisateur en v1. | Décidé |
-| Le système de thèmes doit permettre d'en ajouter d'autres plus tard. | Décidé |
-| Un thème fournit ses jetons clair et sombre et le dessin d'une liste fixe de pièces (voir la fin de [domaines.md](domaines.md)). | Proposé, non contesté |
-| La planche « Toutes les cellules » sert de test de conformité d'un thème. | Proposé, non contesté |
+| Un seul thème : Citron, en clair et en sombre. Le second thème des maquettes, Lin, est abandonné. | Décidé le 2026-12-21 |
+| La couleur de Citron se change dans les paramètres : dans une liste de choix, ou en prenant la couleur de son choix. Le jaune reste celle par défaut. | Décidé le 2026-12-21 |
+| Le texte posé sur la couleur passe en noir ou en blanc selon sa clarté, et les rayures comme les halos en sont dérivés : une couleur libre reste lisible. | Proposé, non contesté |
+| Citron reste un module de code à part, et sa couleur passe par des jetons nommés, jamais écrite en dur dans un carreau. Il n'y a pas de choix de thème en v1 ; un autre thème pourra s'ajouter plus tard. | Proposé, non contesté |
+| La couleur vaut pour toute l'installation, et non écran par écran. | Hypothèse |
+| Citron s'écrit en Onest, livrée avec l'intégration. | Valeurs des maquettes |
+| La planche « Toutes les cellules » sert de référence visuelle, à vérifier avec plusieurs couleurs. | Proposé, non contesté |
 | Le mode (clair, sombre, auto) se choisit par écran. | Proposé, non contesté |
 | Le mode auto suit le soleil. | Hypothèse |
-
-Constat fait en dessinant : Citron et Lin diffèrent par les couleurs et la typographie, mais aussi par le dessin de la jauge et du signe d'état. Des variables de couleur ne suffisent donc pas à faire un thème.
 
 ## États du mur
 
@@ -89,14 +89,15 @@ Tout ce qui suit vient du premier jet des maquettes. **Hypothèses.**
 
 ## Découpage prévu
 
-Quatre fonctionnalités, à spécifier une par une : l'affichage mural, l'éditeur, le système de thèmes, les suggestions. **Proposé, non contesté.**
+Trois fonctionnalités, à spécifier une par une : l'affichage mural, l'éditeur, les suggestions. Citron arrive avec l'affichage mural, le choix de sa couleur avec l'éditeur. **Proposé, non contesté.**
 
 ## Maquettes
 
-Les maquettes couvrent le mur (pièce, page « Maison », sous-écrans, veille, alerte, connexion perdue, formats), l'éditeur (quinze écrans) et les 33 domaines à cellule dans les deux thèmes et les deux modes. Elles ne sont pas encore dans ce dépôt public.
+Les maquettes couvrent le mur (pièce, page « Maison », sous-écrans, veille, alerte, connexion perdue, formats), l'éditeur (quinze écrans) et les 33 domaines à cellule dans les deux modes, en Citron et en Lin (abandonné depuis). Elles ne sont pas encore dans ce dépôt public.
 
 ## Points ouverts
 
 - Mesurer la fluidité sur un vrai panneau avant de figer les animations et la vidéo en direct.
 - Regarder sur un vrai panneau ce qui s'affiche autour d'un écran. Le choix est fait depuis le 2026-12-21 : un panneau Zellige, ouvert par l'application compagnon Android ou un navigateur kiosque (voir [AGENTS.md](../../AGENTS.md)). L'essai reste à faire.
+- Choisir les couleurs de la liste proposée.
 - Les hypothèses ci-dessus.

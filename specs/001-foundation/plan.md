@@ -86,7 +86,7 @@ Un espace de travail npm avec deux paquets, comme décidé : `shared` (types de 
 - **Navigateur** : nom et version tirés de `navigator.userAgent`. S'il n'est pas reconnu, la chaîne brute s'affiche.
 - **Taille** : un `ResizeObserver` sur l'élément. Les marges de sécurité restent gérées par Home Assistant (A-30, B-28), et la mesure donne la place qui reste vraiment.
 - **Textes** : `hass.loadBackendTranslation`, dans un seul module. Si l'appel manque ou échoue, le panneau affiche ses textes anglais, pris dans `translations/en.json` à la construction. Aucun identifiant brut n'apparaît (FR-009).
-- **Couleurs** : deux jeux neutres, choisis selon `hass.themes.darkMode`, clair tant que la valeur n'est pas `true` (B-29). Ce ne sont ni Citron ni Lin.
+- **Couleurs** : deux jeux neutres, choisis selon `hass.themes.darkMode`, clair tant que la valeur n'est pas `true` (B-29). Ce ne sont pas ceux de Citron.
 - **Langue du document** : posée depuis `hass.language` (B-32).
 
 ### Contrôles

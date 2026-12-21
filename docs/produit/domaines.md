@@ -176,7 +176,7 @@ Dans l'en-tête, les pastilles d'ouverture et de sécurité remplacent la phrase
 - Graphique d'historique pour un capteur.
 - Chaque écran expose un `notify`, pour qu'une automatisation y affiche un message.
 
-## Pièces que chaque thème doit dessiner
+## Pièces à dessiner pour Citron
 
 Les trois cellules, la jauge, le signe d'état, l'en-tête, le plein écran, la veille, et les pièces nées de cette fiche : alerte plein écran, pastille d'en-tête, confirmation par la jauge, liste d'options, pavé numérique, image plein cadre, double jauge heures et minutes, liste à cocher, agenda du jour, prévisions.
 
