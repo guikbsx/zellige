@@ -35,7 +35,13 @@ export function alertView(alerts: Alert[], text: Say, seen: () => void) {
   const [first, ...others] = alerts as [Alert, ...Alert[]];
   const listed = others.length > LISTED ? others.slice(0, LISTED - 1) : others;
   const rest = others.length - listed.length;
-  return html`<div class="alert" role="alertdialog" aria-modal="true" aria-labelledby="alert-title">
+  // With others to list, the room is tight: the first one gets a smaller mark and title.
+  return html`<div
+    class=${others.length ? 'alert crowded' : 'alert'}
+    role="alertdialog"
+    aria-modal="true"
+    aria-labelledby="alert-title"
+  >
     <div class="alert-mark">${icon(ALERT_ICON[first.kind])}</div>
     <h2 id="alert-title">${text(ALERT_TEXT[first.kind])}</h2>
     <p class="alert-place">${first.place}</p>
@@ -95,6 +101,8 @@ export const alertStyles = css`
     right: 0;
     bottom: 0;
     box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
     padding: 44px 32px 32px;
     background: #c62828;
     color: #ffffff;
@@ -102,6 +110,7 @@ export const alertStyles = css`
     touch-action: none;
   }
   .alert-mark {
+    flex: none;
     width: 112px;
     height: 112px;
     margin: 0 auto 22px;
@@ -122,6 +131,7 @@ export const alertStyles = css`
     stroke-linejoin: round;
   }
   h2 {
+    flex: none;
     margin: 0 0 6px;
     font-size: 36px;
     font-weight: 600;
@@ -129,6 +139,7 @@ export const alertStyles = css`
     line-height: 1.1;
   }
   .alert-place {
+    flex: none;
     margin: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -137,7 +148,10 @@ export const alertStyles = css`
     font-weight: 500;
   }
   .alert-others {
-    margin: 22px 0 0;
+    flex: 0 1 auto;
+    min-height: 0;
+    margin: 22px 0 14px;
+    overflow: hidden;
     padding: 0;
     list-style: none;
     text-align: left;
@@ -182,11 +196,38 @@ export const alertStyles = css`
     text-align: right;
     opacity: 0.9;
   }
+  /* Up to a title on two lines and three more alerts, in 480 pixels, above the button. */
+  .crowded {
+    padding: 28px 28px 24px;
+  }
+  .crowded .alert-mark {
+    width: 80px;
+    height: 80px;
+    margin-bottom: 14px;
+    border-radius: 40px;
+  }
+  .crowded .alert-mark svg {
+    width: 80px;
+    height: 80px;
+    padding: 18px;
+  }
+  .crowded h2 {
+    margin-bottom: 4px;
+    font-size: 32px;
+  }
+  .crowded .alert-place {
+    font-size: 22px;
+  }
+  .crowded .alert-others {
+    margin-top: 12px;
+  }
+  .crowded .alert-others li {
+    padding: 7px 14px;
+    margin-top: 4px;
+  }
   .alert-seen {
-    position: absolute;
-    left: 32px;
-    right: 32px;
-    bottom: 32px;
+    flex: none;
+    margin-top: auto;
     height: 64px;
     border: 0;
     border-radius: 32px;

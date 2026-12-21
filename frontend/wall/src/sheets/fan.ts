@@ -27,7 +27,7 @@ function set(
   };
 }
 
-export const fanSheet: Sheet = ({ entityId, state, text }) => {
+export const fanSheet: Sheet = ({ hass, entityId, state, text }) => {
   const supported = number(state.attributes.supported_features, 0);
   const groups: Group[] = [];
   const moves: Choice[] = [];
@@ -64,7 +64,10 @@ export const fanSheet: Sheet = ({ entityId, state, text }) => {
       title: text('wall_mode'),
       style: 'list',
       choices: presets.map((preset) => ({
-        label: preset.replace(/_/g, ' '),
+        // Written as Home Assistant writes it, in the language of the account (B-31).
+        label:
+          hass.formatEntityAttributeValue?.(state, 'preset_mode', preset) ??
+          preset.replace(/_/g, ' '),
         selected: state.attributes.preset_mode === preset,
         command: set(
           entityId,

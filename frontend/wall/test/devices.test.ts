@@ -231,6 +231,43 @@ describe('a timer', () => {
     expect(await figure()).toBe('2:55');
   });
 
+  it('counts down on its full screen too, and stops when the full screen is closed', async () => {
+    const running = entity('timer.tea', 'active', {
+      friendly_name: 'Tea',
+      duration: '0:05:00',
+      finishes_at: '2027-01-04T10:03:00Z',
+    });
+    const wall = await mountWall([running], [tile('timer.tea', { size: 'medium' })]);
+    await wall.hold(0);
+    const sheet = wall.sheet()!;
+    const figure = () => sheet.shadowRoot!.querySelector('.figure')!.textContent!.trim();
+
+    expect(figure()).toBe('3:00');
+    await vi.advanceTimersByTimeAsync(5000);
+    await wall.settle();
+    expect(figure()).toBe('2:55');
+
+    const update = vi.spyOn(sheet as unknown as { requestUpdate(): void }, 'requestUpdate');
+    await wall.press('Close');
+    await vi.advanceTimersByTimeAsync(2000);
+    update.mockClear();
+    await vi.advanceTimersByTimeAsync(5000);
+
+    expect(wall.sheet()).toBeNull();
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('does not draw its full screen every second when it does not run', async () => {
+    const idle = entity('timer.tea', 'idle', { friendly_name: 'Tea', duration: '0:05:00' });
+    const wall = await mountWall([idle], [tile('timer.tea', { size: 'medium' })]);
+    await wall.hold(0);
+    const update = vi.spyOn(wall.sheet() as unknown as { requestUpdate(): void }, 'requestUpdate');
+
+    await vi.advanceTimersByTimeAsync(5000);
+
+    expect(update).not.toHaveBeenCalled();
+  });
+
   it('stops drawing when the timer is no longer running', async () => {
     const running = entity('timer.tea', 'active', {
       friendly_name: 'Tea',

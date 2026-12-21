@@ -764,6 +764,23 @@ describe('the lists', () => {
     );
   });
 
+  it('name the day a forecast falls on for the panel, whatever the hour of its UTC stamp', () => {
+    vi.stubEnv('TZ', 'Pacific/Auckland');
+    try {
+      // 23:00 in UTC is already the next morning in New Zealand (13 hours ahead in January).
+      const days = controls(SAMPLES.weather!, {
+        data: [
+          { datetime: '2027-01-05T23:00:00+00:00', condition: 'sunny', temperature: 11 },
+          { datetime: '2027-01-07', condition: 'sunny', temperature: 12 },
+        ],
+      });
+
+      expect(days.rows!.rows.map((row) => row.label)).toEqual(['Wednesday', 'Thursday']);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('list the days to come, with their sky and their temperatures', () => {
     const full = controls(SAMPLES.weather!, {
       data: [

@@ -41,6 +41,28 @@ const choice = (shown: Controls, label: string): Choice =>
 
 const lamp = (...modes: string[]) => ({ supported_color_modes: modes });
 
+describe('the fan', () => {
+  it('writes its modes as Home Assistant does, and as plain words when it cannot', () => {
+    const attributes = {
+      supported_features: 8,
+      preset_modes: ['auto', 'quiet_night'],
+      preset_mode: 'auto',
+    };
+
+    const written = controls('fan.desk', 'on', attributes).groups[0]!.choices.map((c) => c.label);
+    const fallback = sheetFor('fan')({
+      hass: {},
+      entityId: 'fan.desk',
+      state: { entity_id: 'fan.desk', state: 'on', attributes },
+      level: undefined,
+      text: sayer(() => undefined),
+    }).groups[0]!.choices.map((choice) => choice.label);
+
+    expect(written).toEqual(['preset auto', 'preset quiet_night']);
+    expect(fallback).toEqual(['auto', 'quiet night']);
+  });
+});
+
 describe('the full screen of a light', () => {
   it('has nothing but its switch when the light only switches', () => {
     expect(controls('light.hall', 'on', lamp('onoff')).groups).toEqual([]);

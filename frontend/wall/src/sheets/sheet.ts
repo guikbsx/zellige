@@ -115,6 +115,11 @@ export class ZelligeSheet extends LitElement {
 
   private refreshEvery = 0;
 
+  /** A timer that runs counts down on the full screen too: drawn again every second. */
+  private counter: ReturnType<typeof setInterval> | undefined;
+
+  private ticking = false;
+
   private readonly escape = (event: KeyboardEvent) => {
     if (event.key === 'Escape') this.close();
   };
@@ -127,6 +132,7 @@ export class ZelligeSheet extends LitElement {
   override disconnectedCallback() {
     window.removeEventListener('keydown', this.escape);
     this.refresh(0);
+    this.tick(false);
     this.gauge?.stop();
     this.morph.stop();
     super.disconnectedCallback();
@@ -185,6 +191,16 @@ export class ZelligeSheet extends LitElement {
 
   protected override updated() {
     this.refresh(this.refreshEvery);
+    this.tick(this.ticking);
+  }
+
+  private tick(on: boolean) {
+    if (on && !this.counter) {
+      this.counter = setInterval(() => this.requestUpdate(), 1000);
+    } else if (!on && this.counter) {
+      clearInterval(this.counter);
+      this.counter = undefined;
+    }
   }
 
   protected override firstUpdated() {
@@ -200,6 +216,7 @@ export class ZelligeSheet extends LitElement {
       ? sheetFor(context.entityId.split('.')[0]!)(context)
       : { groups: [] };
     this.refreshEvery = controls.picture?.refresh ?? 0;
+    this.ticking = view.ticking === true;
     const { gauge } = view;
     const side =
       controls.groups.length > 0 ||
