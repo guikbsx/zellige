@@ -21,7 +21,7 @@ script/build
 script/develop
 ```
 
-`script/develop` démarre Home Assistant sur `http://127.0.0.1:8123`, avec Zellige disponible. Il n'écoute que sur cet ordinateur. Ses données vont dans `config/`, que git ignore. Au premier démarrage, Home Assistant fait créer un compte local : des identifiants inventés suffisent.
+`script/develop` démarre Home Assistant sur `http://127.0.0.1:8123`, avec Zellige disponible et les faux appareils de la démo de Home Assistant. Il n'écoute que sur cet ordinateur. Ses données vont dans `config/`, que git ignore. Au premier démarrage, Home Assistant fait créer un compte local : des identifiants inventés suffisent.
 
 **Attendu** : moins de 15 minutes entre une copie neuve et le panneau vide (SC-008).
 
@@ -37,7 +37,7 @@ script/check
 
 ### 1. Ajouter et ouvrir (parcours 1)
 
-1. Ajouter Zellige depuis la page des intégrations. **Attendu** : une seule étape, aucun champ, aucune entité ni aucun appareil.
+1. Ajouter Zellige depuis la page des intégrations. **Attendu** : une seule étape, aucun champ, aucune entité ni aucun appareil de Zellige (ceux de la démo sont déjà là).
 2. Ouvrir « Zellige » dans la barre latérale. **Attendu** : le panneau en moins de 2 secondes, sans redémarrage.
 3. Passer le profil en français, en anglais, puis en allemand. **Attendu** : français, anglais, anglais.
 4. Passer Home Assistant en sombre, puis en clair, avec un système réglé à l'inverse. **Attendu** : le panneau suit Home Assistant, contraste d'au moins 4,5 pour 1.

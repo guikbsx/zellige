@@ -16,7 +16,7 @@ Le dépôt ne contient pas encore de code. Il contient ce qu'il faut savoir avan
 | `docs/home-assistant/sources.md` | D'où viennent les règles, à quel commit, et comment les tenir à jour. |
 | `docs/architecture/questions-ouvertes.md` | Ce qui n'est pas tranché, avec les options. |
 | `.specify/` et `.claude/skills/speckit-*` | Spec Kit : constitution, gabarits, commandes. |
-| `specs/001-foundation/` | La spécification du socle, première fonction, et son plan. Le code n'est pas encore écrit. |
+| `specs/001-foundation/` | La spécification du socle, première fonction, son plan et ses tâches. Le code n'est pas encore écrit. |
 | `.claude/skills/veille-home-assistant/` | La veille : remettre les règles à jour. |
 | `script/watch_home_assistant.py` | Liste ce qui a changé dans les sources depuis la dernière lecture. |
 
@@ -75,6 +75,7 @@ Quatre statuts. **Sourcé** : une règle de Home Assistant l'impose. **Décidé*
 | Livraison du paquet construit | Le paquet construit n'est pas versionné dans git : il est livré dans l'archive de chaque release (`zip_release` et `filename` dans `hacs.json`), et l'intégration continue vérifie que l'archive le contient. Installer depuis la branche par défaut ne donne pas d'interface. | Décidé le 2026-12-21 (C-21 à C-23) |
 | Onglet du socle | Le socle ne crée que l'onglet de la barre latérale, réservé aux administrateurs. L'adresse de l'affichage mural arrive avec sa spécification. Le panneau vide se charge dans un iframe et s'écrit avec Lit, comme l'affichage mural. | Décidé le 2026-12-21 (A-23, B-04, B-06) |
 | Outils Python | `uv`, `pyproject.toml` et `prek`. Harnais de tests : `pytest-homeassistant`. | Décidé le 2026-12-21 (C-27, A-42) |
+| Home Assistant de développement | Lancé sur l'ordinateur par le dépôt, avec l'intégration `demo` de Home Assistant pour les faux appareils. On ne travaille pas sur une installation réelle. | Décidé le 2026-12-21 |
 | Contrôles en intégration continue | Dès le premier jour : hassfest, action HACS, Ruff, tests et couverture, interface (style, types, tests, construction), budget de poids, analyse des workflows. | Décidé le 2026-12-21 (C-16 à C-18, C-24, C-26, B-33) |
 | Version du manifeste | `0.0.0` dans le dépôt, réécrite depuis le tag au moment de la release. | Décidé le 2026-12-21 (C-06, C-11) |
 | Robot de dépendances | Dependabot, en propositions groupées chaque semaine. Il ne touche jamais à la version de `homeassistant`. | Décidé le 2026-12-21 (C-04) |

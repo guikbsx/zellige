@@ -159,7 +159,7 @@ specs/001-foundation/
 │   ├── panel.md         ce que le backend et l'interface se passent
 │   └── checks.md        les contrôles et les commandes
 ├── checklists/
-└── tasks.md             pas encore écrit (/speckit-tasks)
+└── tasks.md             les tâches, dans l'ordre
 ```
 
 ### Source Code (repository root)
@@ -228,7 +228,7 @@ uv.lock
 ## Ce que le plan suppose
 
 - **Rien n'a été essayé sur un vrai panneau mural**, ni dans un vrai Chrome 67. La syntaxe a été vérifiée, pas l'affichage.
-- **Chrome 67 vient de Spook.** Ce plancher suppose que l'interface de Home Assistant s'y charge encore elle-même.
+- **Chrome 67 est le plancher de l'interface de Home Assistant**, écrit dans sa configuration (B-34). Il peut remonter à une prochaine version.
 - **La version minimale est 2026.12.3 pendant le développement.** Elle sera remontée à la version stable du jour à la première release.
 - **Le comportement de Home Assistant quand le panneau est déchargé sous les yeux de l'utilisateur** (FR-017) se vérifiera dans un vrai Home Assistant. Le panneau n'appelle rien qui puisse échouer à ce moment-là, mais la page autour appartient à Home Assistant.
 

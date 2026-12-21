@@ -93,11 +93,15 @@ Après le remplacement, il ne reste aucun `globalThis`. Le fichier n'a pas été
 
 ## R9. Home Assistant de développement
 
-**Décision.** `script/develop` lance le `homeassistant` déjà installé pour les tests, sur `config/`, avec un lien vers `custom_components/`. La configuration ne charge que le nécessaire : l'interface, la page de configuration, le diagnostic. Il n'écoute que sur `127.0.0.1`.
+**Décision.** `script/develop` lance le `homeassistant` déjà installé pour les tests, sur `config/`, avec un lien vers `custom_components/`. La configuration charge l'interface, la page de configuration, le diagnostic et l'intégration [`demo`][demo] de Home Assistant. Il n'écoute que sur `127.0.0.1`.
+
+**L'environnement de démo.** Le mainteneur préfère travailler sur de faux appareils plutôt que sur sa maison (2026-12-21). L'intégration `demo` est livrée avec Home Assistant : une ligne dans la configuration crée des lampes, volets, serrures, thermostats et une trentaine d'autres types d'entités. Le socle ne s'en sert pas, puisqu'il n'affiche aucune entité ; l'affichage mural en aura besoin dès son premier carreau. Aucune installation réelle n'est utilisée.
 
 **Raisons.** La même version sert aux tests et au développement, et Docker n'est pas nécessaire. `config/` est déjà ignoré par git (FR-030).
 
 **Essayé.** Démarrage en 4 secondes, avec Zellige trouvé par Home Assistant, l'interface et la page de configuration ; le diagnostic n'était pas chargé. L'absence de `ffmpeg` produit une erreur de Home Assistant dans les journaux, sans rapport avec Zellige.
+
+**Non essayé.** Le démarrage avec `demo` : ses entités chargent d'autres intégrations (conversation, synthèse vocale), qui peuvent demander des paquets Python en plus.
 
 **Alternative écartée.** L'image Docker de Home Assistant, comme Spook : plus proche d'une vraie installation, mais plus lourde, et sa version suivrait un autre rythme que celle des tests.
 
@@ -146,4 +150,5 @@ Ni `requirements` (A-06), ni `categories`, ni `connectivity`.
 [mkt-int]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/marketplace/guides/integrations.md
 [mkt-test]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/marketplace/guides/testing.md
 [trad]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/integrations/translations.md
+[demo]: https://github.com/home-assistant/core/blob/88cf139e2cae5a6b00e7c4ee747b0cf28178b572/homeassistant/components/demo/__init__.py#L69
 [core-http]: https://github.com/home-assistant/core/blob/a0653e78e7147200c3325c3c3f62ad56bf0293d4/homeassistant/components/http/server.py#L480
