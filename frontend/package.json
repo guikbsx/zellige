@@ -11,7 +11,7 @@
   ],
   "scripts": {
     "build": "npm run build --workspace @zellige/panel && node scripts/compress.mjs",
-    "check:built": "node scripts/check-built.mjs",
+    "check:built": "cd .. && eslint --config frontend/eslint.config.js custom_components/zellige/static/",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint .",
