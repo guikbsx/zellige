@@ -71,6 +71,7 @@ const ROOMS: Rooms = {
   ],
   safety: [],
   alarms: [],
+  cleaners: [],
   persons: ['person.alix', 'person.sam'],
   weather: ['weather.home'],
 };

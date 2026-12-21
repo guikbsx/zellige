@@ -8,6 +8,7 @@ import { hasIcon, iconBody } from '@zellige/shared/icons';
 import type { Rooms, Screen } from '@zellige/shared/layout';
 import type { TextKey } from '@zellige/shared/strings';
 
+import { clockText } from './clock';
 import { lightsOn, openCount, openingsOpen } from './rooms';
 import { nameOf } from './shown';
 import { degrees, lightsWord } from './templates/room';
@@ -22,13 +23,7 @@ export function lightsPhrase(
   return lightsWord(lightsOn(states, rooms, { kind: 'room', area: areaId }).length, text);
 }
 
-export function clockText(hass: Hass | undefined, now: Date): string {
-  const format = hass?.locale?.time_format;
-  const options: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit' };
-  if (format === '12' || format === '24') options.hour12 = format === '12';
-  const language = hass?.locale?.language ?? hass?.language;
-  return new Intl.DateTimeFormat(language, options).format(now);
-}
+export { clockText };
 
 /** Who is at home, and what stands open in the house: the line under « Maison ». */
 export function homePhrase(

@@ -101,6 +101,7 @@ export async function mountWall(devices: HassState[], tiles: Tile[], extra: Hass
   };
   return {
     wall,
+    feeds,
     callService,
     sheet,
     send,

@@ -153,6 +153,21 @@ Rien de ce qui suit n'est nécessaire à la première histoire ; chaque point se
 - deux cartes au plus à côté de la jauge : avec le blanc et la couleur, les niveaux cèdent la place, la jauge les couvre ;
 - une lumière qui ne fait que s'allumer et s'éteindre garde un sous-écran, avec un grand bouton.
 
+## R25. Tous les appareils
+
+**Décision** (2026-12-21, choix délégué ; FR-013, FR-030). Les 33 domaines ont chacun leur gabarit et, quand ils ont un sous-écran, ses boutons : seulement ce que l'appareil déclare (`supported_features`, listes d'options). Chaque gabarit reste une fonction sans effet (R8), et le test SC-004 (`domains.test.ts`) les essaie tous, un appareil de chaque domaine, à chaque taille permise.
+
+- **Ce qui a été vérifié dans Home Assistant installé**, pas écrit de mémoire : les drapeaux de fonctions du ventilateur, de l'humidificateur, du chauffe-eau, du lecteur, de l'aspirateur et de la tondeuse ; les services `set_percentage`, `set_humidity`, `set_operation_mode`, `set_away_mode`, `vacuum.clean_area` (`cleaning_area_id`), `todo.update_item`, `calendar.get_events` et `weather.get_forecasts` (réponse demandée à l'appel) ; la commande `todo/item/list`.
+- **« Nettoyer cette pièce »** : Home Assistant garde la correspondance dans les options du registre de l'entité (`vacuum` → `area_mapping`, pièce → segments). Le serveur la lit et la donne au mur dans le bloc des pièces (`cleaners` : l'aspirateur et ses pièces), pour qu'un compte sans droits d'administrateur n'ait pas à lire un registre (A-34). Le bouton n'apparaît que si l'aspirateur sait nettoyer par pièce **et** que la pièce de la page est dans sa correspondance ; sur la page « Maison » il n'apparaît pas.
+- **Ce que le sous-écran demande à Home Assistant** (liste de courses, agenda du jour, prévisions) passe par un seul module, `sheets/remote.ts` : la liste est lue au moment où le sous-écran s'ouvre, relue seulement quand l'état de l'entité change (un article coché change le compte), et la dernière réponse est la seule retenue. Sans réponse, l'écran le dit (« Impossible de charger »).
+- **Image d'une caméra ou d'une image** : l'adresse est celle que Home Assistant met dans `entity_picture` (elle porte déjà son jeton, que Home Assistant renouvelle), avec un paramètre en plus : l'heure pour une caméra, rafraîchie toutes les 5 s tant que le sous-écran est ouvert ; l'état (l'heure de l'image) pour une entité `image`. Aucune vignette dans la grille. Le direct n'est pas pris (spec, « Caméra »).
+- **Minuteur** : le décompte part de `finishes_at` et la tuile se redessine chaque seconde tant qu'il court (un seul intervalle par tuile, arrêté dès qu'il ne court plus ni à la sortie de la page). La jauge du sous-écran est la durée, de 1 à 60 minutes : la relâcher le lance pour cette durée.
+- **Heure** : la fiche prévoyait deux jauges (heures, minutes). Le sous-écran ne dessine qu'une jauge à la fois ; plutôt que de défaire cette pièce pour une seule horloge, l'heure se règle par pas : − et + pour les heures, − et + pour les minutes (de 5 en 5), avec l'heure en grand dans la carte. Elle reste réglable au doigt sans viser, sur un vieux panneau ; la fiche est mise à jour. À revoir sur un vrai panneau.
+- **Un `input_datetime` qui porte une date** : lu, jamais touché (aucun appui).
+- **Automatisation** : « Active » ou « En pause » ; un appui l'allume ou la met en pause, jamais ne la déclenche. **Lecteur** : le rond allume ou éteint ; sans bouton d'alimentation, il lance et met en pause ; un lecteur éteint ne montre ni boutons de piste ni ce qu'il jouait.
+- **Cycle d'import** (trouvé par le test des 33 domaines) : `templates/room.ts` prenait `NOTHING` dans `shown.ts`, qui prend les gabarits ; selon l'ordre de chargement, un gabarit pouvait être `undefined`. `NOTHING` vit maintenant dans `templates/types.ts`.
+- **Exemples** (FR-030) : tous les domaines sont montrés, sauf `image` — la démonstration n'en fait aucune, et un exemple qui irait chercher son image sur Internet n'en serait pas un. Les aides (interrupteur virtuel, bouton, heure, nombre, liste, minuteur), l'automatisation, le script et la scène sont créés par `script/examples`, la liste de courses par l'intégration `shopping_list`, qui n'a besoin de rien d'Internet.
+
 ## R24. L'en-tête d'une pièce et l'alerte
 
 **Décision** (2026-12-21, choix délégué ; FR-016 à FR-018).

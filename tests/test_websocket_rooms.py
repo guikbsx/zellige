@@ -107,6 +107,7 @@ async def test_everything_the_wall_shows(
             {"entity_id": "binary_sensor.smoke", "area_id": None, "kind": "smoke"}
         ],
         "alarms": [{"entity_id": "alarm_control_panel.home", "area_id": hall}],
+        "cleaners": [],
         "persons": ["person.alix"],
         "weather": ["weather.home"],
     }
@@ -226,6 +227,44 @@ async def test_a_restricted_account_learns_only_what_it_may_read(
         "openings": [],
         "safety": [],
         "alarms": [],
+        "cleaners": [],
         "persons": [],
         "weather": [],
     }
+
+
+@pytest.mark.usefixtures("static_dir")
+async def test_vacuums_that_clean_by_room(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+    hass_read_only_access_token: str,
+) -> None:
+    """Only a vacuum that can clean a room, and is set up for some, is told."""
+    hall = ar.async_get(hass).async_create("Hall").id
+    entities = er.async_get(hass)
+    for name in ("mapped", "unmapped", "plain"):
+        entities.async_get_or_create("vacuum", "test", name, suggested_object_id=name)
+    entities.async_update_entity_options(
+        "vacuum.mapped", "vacuum", {"area_mapping": {hall: [1, 2], "other": [3]}}
+    )
+    entities.async_update_entity_options(
+        "vacuum.plain", "vacuum", {"area_mapping": {hall: [1]}}
+    )
+    clean_area = 16384
+    hass.states.async_set("vacuum.mapped", "docked", {"supported_features": clean_area})
+    hass.states.async_set(
+        "vacuum.unmapped", "docked", {"supported_features": clean_area}
+    )
+    # A mapping without the feature is not used by Home Assistant either.
+    hass.states.async_set("vacuum.plain", "docked", {"supported_features": 0})
+    # Without a registry entry there is no mapping to read.
+    hass.states.async_set("vacuum.yaml", "docked", {"supported_features": clean_area})
+    await _setup(hass, config_entry)
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+
+    rooms = await _follow(client)
+
+    assert rooms["cleaners"] == [
+        {"entity_id": "vacuum.mapped", "area_ids": sorted([hall, "other"])}
+    ]

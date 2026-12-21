@@ -354,6 +354,100 @@ export const sheetStyles = css`
     background: var(--ink);
     color: var(--tile);
   }
+  /* A list the device keeps: things to tick, events, days. It scrolls. */
+  .rows {
+    flex: 1;
+    min-height: 0;
+    margin-top: 4px;
+    overflow-y: auto;
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 52px;
+    padding: 6px 0;
+    border-top: 1px solid var(--edge);
+    font-size: 17px;
+    font-weight: 600;
+    text-align: left;
+  }
+  .row:first-child {
+    border-top: 0;
+  }
+  .row .label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .row .when {
+    flex: none;
+    margin-left: 10px;
+    color: var(--sub);
+    font-size: 15px;
+    font-weight: 500;
+  }
+  .row .mark {
+    display: flex;
+    flex: none;
+    margin-right: 12px;
+  }
+  .row .mark svg {
+    width: 28px;
+    height: 28px;
+  }
+  .row.done .label {
+    color: var(--sub);
+    text-decoration: line-through;
+  }
+  .box {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 28px;
+    height: 28px;
+    margin-right: 14px;
+    border: 2px solid var(--sub);
+    border-radius: 9px;
+  }
+  .row.done .box {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .box svg {
+    width: 18px;
+    height: 18px;
+  }
+  .empty {
+    display: block;
+    padding: 18px 0;
+    color: var(--sub);
+    font-size: 16px;
+  }
+  /* The picture a device makes, whole, whatever its proportions. */
+  .picture {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--edge);
+    border-radius: 28px;
+    background: var(--tile);
+  }
+  .picture img {
+    display: block;
+    max-width: 100%;
+    max-height: 100%;
+  }
   .help p {
     margin: 0 0 12px;
     font-size: 14px;

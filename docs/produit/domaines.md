@@ -105,7 +105,7 @@ Les radiateurs au fil pilote, que certaines intégrations exposent comme une lis
 | Domaine | Niveau | Petit | Moyen | Grand | Sous-écran |
 |---|---|---|---|---|---|
 | `timer` minuteur | à la main | Appui : lancer, mettre en pause | Pareil, avec le temps restant en grand | — | Durée (jauge des minutes), lancer, pause, annuler |
-| `time`, `input_datetime` heure | à la main | Icône et heure ; appui : ouvre le réglage | Heure en grand | — | Deux jauges, heures et minutes |
+| `time`, `input_datetime` heure | à la main | Icône et heure ; appui : ouvre le réglage | Heure en grand | — | Heure en grand ; heures et minutes réglées par pas (− et +), de 5 en 5 pour les minutes (2026-12-21, à revoir sur un vrai panneau) |
 
 Un `input_datetime` qui porte une date n'est pas pris : il n'y a pas de sélecteur de date.
 

@@ -13,6 +13,12 @@ export interface Context {
   /** The last intensity seen while it was on, in percent. */
   level: number | undefined;
   text: (key: TextKey) => string;
+  /** What a full screen asked Home Assistant for: a list, a forecast, a day of events. */
+  data?: unknown;
+  /** The room of the page the tile is on; none on the page of the house. */
+  area?: string | undefined;
+  /** The rooms a vacuum is set up to clean. */
+  cleans?: string[] | undefined;
 }
 
 export interface Figure {
@@ -62,9 +68,14 @@ export interface View {
   plain?: boolean;
   /** A long press opens the full screen; without one, it acts as a tap. */
   sheet: boolean;
+  /** The figure counts time: draw the tile again every second. */
+  ticking?: boolean;
 }
 
 export type Template = (context: Context) => View;
+
+/** A device that is not there: nothing to show, nothing to do. */
+export const NOTHING: View = { word: '', active: false, sheet: false };
 
 export interface Choice {
   label: string;
@@ -113,9 +124,35 @@ export interface Keypad {
   enter?: Command;
 }
 
+/** One line of a list: a thing to tick, an event, a day of forecast. */
+export interface Row {
+  label: string;
+  note?: string;
+  icon?: string;
+  /** A box to tick: what its tap sends. */
+  check?: { done: boolean; command: Command };
+}
+
+/** A list the device keeps, read and not written, but for its boxes. */
+export interface Rows {
+  title: string;
+  rows: Row[];
+  /** Written when there is nothing to list. */
+  empty: string;
+}
+
+/** An image the device makes, shown whole; brought again every `refresh` ms. */
+export interface Picture {
+  url: string;
+  label: string;
+  refresh: number;
+}
+
 /** What a full screen offers beside the gauge and the switch of its tile. */
 export interface Controls {
   groups: Group[];
+  rows?: Rows;
+  picture?: Picture;
   reading?: Reading;
   /** Written under the reading, in the card of its own. */
   help?: string[];

@@ -58,6 +58,7 @@ const ROOMS: Rooms = {
     { entity_id: 'binary_sensor.hall_leak', area_id: null, kind: 'moisture' },
   ],
   alarms: [{ entity_id: 'alarm_control_panel.house', area_id: null }],
+  cleaners: [],
   persons: [],
   weather: [],
 };

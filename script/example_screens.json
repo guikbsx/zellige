@@ -96,6 +96,162 @@
               "name": "Arrosage"
             }
           ]
+        },
+        {
+          "tiles": [
+            {
+              "col": 0,
+              "row": 0,
+              "size": "large",
+              "kind": "entity",
+              "entity_id": "media_player.living_room",
+              "name": "Télévision"
+            },
+            {
+              "col": 2,
+              "row": 0,
+              "size": "medium",
+              "kind": "entity",
+              "entity_id": "fan.living_room_fan",
+              "name": "Ventilateur"
+            },
+            {
+              "col": 2,
+              "row": 1,
+              "size": "medium",
+              "kind": "entity",
+              "entity_id": "humidifier.humidifier",
+              "name": "Humidificateur"
+            },
+            {
+              "col": 0,
+              "row": 2,
+              "size": "small",
+              "kind": "entity",
+              "entity_id": "lock.front_door",
+              "name": "Porte"
+            },
+            {
+              "col": 1,
+              "row": 2,
+              "size": "small",
+              "kind": "entity",
+              "entity_id": "siren.siren",
+              "name": "Sirène"
+            },
+            {
+              "col": 2,
+              "row": 2,
+              "size": "medium",
+              "kind": "entity",
+              "entity_id": "water_heater.demo_water_heater",
+              "name": "Chauffe-eau"
+            }
+          ]
+        },
+        {
+          "tiles": [
+            {
+              "col": 0,
+              "row": 0,
+              "size": "large",
+              "kind": "entity",
+              "entity_id": "number.volume",
+              "name": "Volume"
+            },
+            {
+              "col": 2,
+              "row": 0,
+              "size": "medium",
+              "kind": "entity",
+              "entity_id": "select.speed",
+              "name": "Vitesse"
+            },
+            {
+              "col": 2,
+              "row": 1,
+              "size": "medium",
+              "kind": "entity",
+              "entity_id": "input_select.mood",
+              "name": "Ambiance"
+            },
+            {
+              "col": 0,
+              "row": 2,
+              "size": "medium",
+              "kind": "entity",
+              "entity_id": "timer.tea",
+              "name": "Thé"
+            },
+            {
+              "col": 2,
+              "row": 2,
+              "size": "small",
+              "kind": "entity",
+              "entity_id": "time.time",
+              "name": "Heure"
+            },
+            {
+              "col": 3,
+              "row": 2,
+              "size": "small",
+              "kind": "entity",
+              "entity_id": "input_datetime.wake_up",
+              "name": "Réveil"
+            }
+          ]
+        },
+        {
+          "tiles": [
+            {
+              "col": 0,
+              "row": 0,
+              "size": "medium",
+              "kind": "entity",
+              "entity_id": "vacuum.demo_vacuum_0_ground_floor",
+              "name": "Aspirateur"
+            },
+            {
+              "col": 2,
+              "row": 0,
+              "size": "small",
+              "kind": "entity",
+              "entity_id": "lawn_mower.my_lawn_mower",
+              "name": "Tondeuse"
+            },
+            {
+              "col": 3,
+              "row": 0,
+              "size": "small",
+              "kind": "entity",
+              "entity_id": "camera.demo_camera",
+              "name": "Caméra"
+            },
+            {
+              "col": 0,
+              "row": 1,
+              "size": "medium",
+              "kind": "entity",
+              "entity_id": "calendar.calendar_1",
+              "name": "Agenda"
+            },
+            {
+              "col": 2,
+              "row": 1,
+              "size": "medium",
+              "kind": "entity",
+              "entity_id": "todo.shopping_list",
+              "name": "Courses"
+            },
+            {
+              "col": 0,
+              "row": 2,
+              "size": "medium",
+              "kind": "entity",
+              "entity_id": "weather.demo_weather_north",
+              "name": "Météo"
+            }
+          ]
         }
       ]
     },
@@ -149,6 +305,82 @@
               "row": 2,
               "size": "small",
               "kind": "lights_off"
+            }
+          ]
+        },
+        {
+          "tiles": [
+            {
+              "col": 0,
+              "row": 0,
+              "size": "medium",
+              "kind": "entity",
+              "entity_id": "alarm_control_panel.security",
+              "name": "Alarme"
+            },
+            {
+              "col": 2,
+              "row": 0,
+              "size": "small",
+              "kind": "entity",
+              "entity_id": "remote.remote_one",
+              "name": "Télécommande"
+            },
+            {
+              "col": 3,
+              "row": 0,
+              "size": "small",
+              "kind": "entity",
+              "entity_id": "input_boolean.guest_mode",
+              "name": "Invités"
+            },
+            {
+              "col": 0,
+              "row": 1,
+              "size": "medium",
+              "kind": "entity",
+              "entity_id": "automation.evening_reminder",
+              "name": "Rappel du soir"
+            },
+            {
+              "col": 2,
+              "row": 1,
+              "size": "small",
+              "kind": "entity",
+              "entity_id": "script.goodnight",
+              "name": "Bonne nuit"
+            },
+            {
+              "col": 3,
+              "row": 1,
+              "size": "small",
+              "kind": "entity",
+              "entity_id": "scene.cinema",
+              "name": "Cinéma"
+            },
+            {
+              "col": 0,
+              "row": 2,
+              "size": "small",
+              "kind": "entity",
+              "entity_id": "button.push",
+              "name": "Bouton"
+            },
+            {
+              "col": 1,
+              "row": 2,
+              "size": "small",
+              "kind": "entity",
+              "entity_id": "input_button.ring",
+              "name": "Sonnette"
+            },
+            {
+              "col": 2,
+              "row": 2,
+              "size": "medium",
+              "kind": "entity",
+              "entity_id": "input_number.target",
+              "name": "Cible"
             }
           ]
         }

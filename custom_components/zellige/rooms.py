@@ -1,7 +1,8 @@
 """What the wall shows of the rooms, so that it never reads a registry.
 
 One block for the whole installation: the rooms, the lights to turn off, the
-openings, the safety sensors, the alarms, who is home and the weather.
+openings, the safety sensors, the alarms, the vacuums that clean by room, who
+is home and the weather.
 """
 
 from collections.abc import Callable
@@ -10,6 +11,7 @@ from typing import Final, TypedDict
 
 from homeassistant.auth.models import User
 from homeassistant.auth.permissions.const import POLICY_READ
+from homeassistant.components.vacuum import VacuumEntityFeature
 from homeassistant.const import EntityCategory
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, State, callback
 from homeassistant.helpers import area_registry as ar
@@ -28,6 +30,7 @@ DOMAINS: Final = (
     "binary_sensor",
     "light",
     "person",
+    "vacuum",
     "weather",
 )
 # Registries change in bursts, at start-up above all.
@@ -56,6 +59,13 @@ class Sensor(Placed):
     kind: str
 
 
+class Cleaner(TypedDict):
+    """A vacuum that cleans by room, and the rooms it knows."""
+
+    entity_id: str
+    area_ids: list[str]
+
+
 class Rooms(TypedDict):
     """Everything the wall knows about the rooms."""
 
@@ -64,6 +74,7 @@ class Rooms(TypedDict):
     openings: list[Placed]
     safety: list[Sensor]
     alarms: list[Placed]
+    cleaners: list[Cleaner]
     persons: list[str]
     weather: list[str]
 
@@ -91,6 +102,19 @@ def _sort_binary_sensor(
         rooms["openings"].append(placed)
 
 
+def _sort_vacuum(rooms: Rooms, state: State, entry: er.RegistryEntry | None) -> None:
+    """Keep a vacuum that can clean one room, with the rooms it is set up for."""
+    features = state.attributes.get("supported_features", 0)
+    if not (entry and features & VacuumEntityFeature.CLEAN_AREA):
+        return
+    # Where Home Assistant itself looks when the action `vacuum.clean_area` runs.
+    mapping = (entry.options.get("vacuum") or {}).get("area_mapping") or {}
+    if mapping:
+        rooms["cleaners"].append(
+            {"entity_id": state.entity_id, "area_ids": sorted(mapping)}
+        )
+
+
 @callback
 def async_snapshot(hass: HomeAssistant, user: User) -> Rooms:
     """Read the registries and the states this account may read."""
@@ -106,6 +130,7 @@ def async_snapshot(hass: HomeAssistant, user: User) -> Rooms:
         "openings": [],
         "safety": [],
         "alarms": [],
+        "cleaners": [],
         "persons": [],
         "weather": [],
     }
@@ -128,6 +153,8 @@ def async_snapshot(hass: HomeAssistant, user: User) -> Rooms:
                 _sort_binary_sensor(rooms, state, placed, entry)
             case "alarm_control_panel":
                 rooms["alarms"].append(placed)
+            case "vacuum":
+                _sort_vacuum(rooms, state, entry)
             case "person":
                 rooms["persons"].append(state.entity_id)
             case "weather":

@@ -1,4 +1,5 @@
-// The heating (docs/produit/domaines.md). Water heaters join with their story.
+// The heating and the water heaters (docs/produit/domaines.md): the tile opens
+// the full screen, the circle switches on and off, a large tile is the setpoint.
 import type { Hass, HassState } from '@zellige/shared/hass';
 
 import type { Command } from '../commands';
@@ -82,6 +83,75 @@ export const climate: Template = ({ hass, entityId, state, text }) => {
     step: step / (max - min),
     figure: (value) => temperature(hass, state, at(value)),
     set: (value) => setpoint(entityId, at(value)),
+  };
+  return view;
+};
+
+// WaterHeaterEntityFeature of Home Assistant.
+const WATER_TARGET = 1;
+const WATER_MODE = 2;
+const WATER_ON_OFF = 8;
+
+function heating(entityId: string, state: HassState): Command | undefined {
+  const supported = number(state.attributes.supported_features, 0);
+  const modes = (state.attributes.operation_list ?? []) as string[];
+  const off = state.state === 'off';
+  const command = {
+    entityId,
+    domain: 'water_heater',
+    done: (current: HassState) => (current.state !== 'off') === off,
+  };
+  if (supported & WATER_ON_OFF) {
+    return {
+      ...command,
+      service: off ? 'turn_on' : 'turn_off',
+      expected: off ? {} : { state: 'off' },
+    };
+  }
+  // Without a switch of its own, the mode "off" is the switch.
+  if (!(supported & WATER_MODE) || !modes.includes('off')) return undefined;
+  const mode = off ? modes.find((known) => known !== 'off') : 'off';
+  if (!mode) return undefined;
+  return {
+    ...command,
+    service: 'set_operation_mode',
+    data: { operation_mode: mode },
+    expected: { state: mode },
+  };
+}
+
+export const waterHeater: Template = ({ hass, entityId, state, text }) => {
+  const view: View = {
+    word: stateWord(hass, state),
+    active: state.state !== 'off',
+    tap: 'sheet',
+    sheet: true,
+  };
+  const circle = heating(entityId, state);
+  if (circle) view.circle = circle;
+  const target = state.attributes.temperature;
+  if (typeof target !== 'number') return view;
+  view.figure = temperature(hass, state, target);
+  if (!(number(state.attributes.supported_features, 0) & WATER_TARGET)) return view;
+
+  const min = number(state.attributes.min_temp, 30);
+  const max = number(state.attributes.max_temp, 70);
+  const step = number(state.attributes.target_temp_step, 1);
+  const at = (part: number) =>
+    Math.round(Math.round((min + part * (max - min)) / step) * step * 10) / 10;
+  view.gauge = {
+    label: text('wall_target'),
+    value: Math.min(1, Math.max(0, (target - min) / (max - min))),
+    step: step / (max - min),
+    figure: (value) => temperature(hass, state, at(value)),
+    set: (value) => ({
+      entityId,
+      domain: 'water_heater',
+      service: 'set_temperature',
+      data: { temperature: at(value) },
+      expected: { attributes: { temperature: at(value) } },
+      done: (current) => Math.abs(number(current.attributes.temperature, -999) - at(value)) < 0.05,
+    }),
   };
   return view;
 };

@@ -1,9 +1,9 @@
-// The lights (docs/produit/domaines.md). Fans and humidifiers join with their
-// story.
+// The lights, the fans and the humidifiers (docs/produit/domaines.md): one tap
+// switches them, and a large tile is a gauge of intensity, speed or humidity.
 import type { HassState } from '@zellige/shared/hass';
 
 import type { Command } from '../commands';
-import { stateWord, type Template, type View } from './types';
+import { number, stateWord, type Template, type View } from './types';
 
 const WITHOUT_BRIGHTNESS = ['onoff', 'unknown'];
 
@@ -61,6 +61,98 @@ export const light: Template = ({ hass, entityId, state, level, text }) => {
     step: 0.1,
     figure: (value) => ({ value: String(Math.round(value * 100)), unit: '%' }),
     set: (value) => intensity(entityId, Math.round(value * 100)),
+  };
+  return view;
+};
+
+// FanEntityFeature of Home Assistant.
+export const SET_SPEED = 1;
+
+function toggle(domain: string, entityId: string, on: boolean): Command {
+  const value = on ? 'on' : 'off';
+  return {
+    entityId,
+    domain,
+    service: `turn_${value}`,
+    expected: { state: value },
+    done: (state) => state.state === value,
+  };
+}
+
+export function speed(entityId: string, percentage: number, step: number): Command {
+  if (percentage === 0) return toggle('fan', entityId, false);
+  return {
+    entityId,
+    domain: 'fan',
+    service: 'set_percentage',
+    data: { percentage },
+    expected: { state: 'on', attributes: { percentage } },
+    // A fan with three speeds answers with the one nearest.
+    done: (state) =>
+      Math.abs(number(state.attributes.percentage, -100) - percentage) <= Math.max(2, step / 2),
+  };
+}
+
+export const fan: Template = ({ hass, entityId, state, text }) => {
+  const on = state.state === 'on';
+  const command = toggle('fan', entityId, !on);
+  const view: View = {
+    word: stateWord(hass, state),
+    active: on,
+    tap: command,
+    circle: command,
+    sheet: true,
+  };
+  if (!(number(state.attributes.supported_features, 0) & SET_SPEED)) return view;
+  const shown = on ? Math.round(number(state.attributes.percentage, 0)) : 0;
+  const step = Math.max(1, number(state.attributes.percentage_step, 1));
+  if (on) view.figure = { value: String(shown), unit: '%' };
+  view.gauge = {
+    label: text('wall_speed'),
+    value: shown / 100,
+    // Never finer than a tenth: a press of the plus has to be seen.
+    step: Math.max(0.1, step / 100),
+    figure: (value) => ({ value: String(Math.round(value * 100)), unit: '%' }),
+    set: (value) => speed(entityId, Math.round(value * 100), step),
+  };
+  return view;
+};
+
+export function target(entityId: string, humidity: number): Command {
+  return {
+    entityId,
+    domain: 'humidifier',
+    service: 'set_humidity',
+    data: { humidity },
+    expected: { attributes: { humidity } },
+    done: (state) => Math.abs(number(state.attributes.humidity, -100) - humidity) <= 1,
+  };
+}
+
+export const humidifier: Template = ({ hass, entityId, state, text }) => {
+  const on = state.state === 'on';
+  const command = toggle('humidifier', entityId, !on);
+  const view: View = {
+    word: stateWord(hass, state),
+    active: on,
+    tap: command,
+    circle: command,
+    sheet: true,
+  };
+  const wanted = state.attributes.humidity;
+  if (typeof wanted !== 'number') return view;
+  const min = number(state.attributes.min_humidity, 0);
+  const max = number(state.attributes.max_humidity, 100);
+  const step = number(state.attributes.target_humidity_step, 1);
+  const at = (part: number) =>
+    Math.min(max, Math.max(min, Math.round((min + part * (max - min)) / step) * step));
+  if (on) view.figure = { value: String(Math.round(wanted)), unit: '%' };
+  view.gauge = {
+    label: text('wall_target_humidity'),
+    value: Math.min(1, Math.max(0, (wanted - min) / (max - min))),
+    step: Math.max(0.05, step / (max - min)),
+    figure: (value) => ({ value: String(at(value)), unit: '%' }),
+    set: (value) => target(entityId, at(value)),
   };
   return view;
 };
