@@ -1,0 +1,38 @@
+# One grouped proposal a week for each family. The four packages that follow the version of
+# Home Assistant are left out: they move together, by hand (C-04).
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      python:
+        patterns: ["*"]
+    ignore:
+      - dependency-name: homeassistant
+      - dependency-name: pytest-homeassistant
+      - dependency-name: home-assistant-frontend
+      - dependency-name: habluetooth
+    cooldown:
+      default-days: 7
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    groups:
+      npm:
+        patterns: ["*"]
+    cooldown:
+      default-days: 7
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+    cooldown:
+      default-days: 7

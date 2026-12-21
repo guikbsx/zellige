@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# The checks of the project, defined here once: continuous integration runs the same ones.
+# Usage: script/check [hassfest|ruff|tests|frontend|workflows ...]
+# Without an argument, runs all of them. The sixth check, `hacs`, only runs on GitHub.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+CONFIG_FLOW=custom_components/zellige/config_flow.py
+
+check_ruff() {
+  uv run --locked ruff check .
+  uv run --locked ruff format --check .
+}
+
+check_tests() {
+  uv run --locked pytest --cov
+  uv run --locked coverage report --include="$CONFIG_FLOW" --fail-under=100
+  uv run --locked coverage report --omit="$CONFIG_FLOW" --fail-under=95
+}
+
+check_frontend() {
+  cd frontend
+  npm run format:check
+  npm run lint
+  npm run typecheck
+  npm test
+  npm run build
+  npm run check:built
+  npm run size
+}
+
+check_workflows() {
+  uv run --locked zizmor .github/
+}
+
+check_hassfest() {
+  docker run --rm -v "$PWD":/github/workspace ghcr.io/home-assistant/hassfest
+}
+
+[ "$#" -gt 0 ] || set -- ruff tests frontend workflows hassfest
+
+failed=""
+skipped=""
+for name in "$@"; do
+  case "$name" in
+    hassfest | ruff | tests | frontend | workflows) ;;
+    *) echo "Unknown check: $name" >&2 && exit 2 ;;
+  esac
+  echo "== $name"
+  if [ "$name" = hassfest ] && ! docker info >/dev/null 2>&1; then
+    echo "Not run: Docker is not available."
+    skipped="$skipped $name"
+    continue
+  fi
+  # A subshell outside any condition, so that `set -e` still stops a check at its first failure.
+  set +e
+  (
+    set -e
+    "check_$name"
+  )
+  status=$?
+  set -e
+  [ "$status" -eq 0 ] || failed="$failed $name"
+done
+
+echo
+[ -z "$failed" ] || echo "Failed:$failed"
+[ -z "$skipped" ] || echo "Not run:$skipped"
+[ -z "$failed$skipped" ] || exit 1
+echo "All checks passed: $*"
