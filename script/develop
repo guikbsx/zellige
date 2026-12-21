@@ -1,18 +1,35 @@
 #!/usr/bin/env bash
 # Run a throwaway Home Assistant with Zellige, reachable from this computer only.
-# Everything it writes goes to config/, which git ignores. Delete it to start over.
+# All the worktrees of the repository share it: everything it writes goes to the config/ folder
+# of the main copy, which git ignores. Delete that folder to start over. It runs the Zellige of
+# the copy it is started from.
 # Home Assistant downloads the packages its own components need, from PyPI, on first start.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-mkdir -p config/.storage
-ln -sfn ../custom_components config/custom_components
+# Going on would switch the running instance over to this copy.
+if (: </dev/tcp/127.0.0.1/8123) 2>/dev/null; then
+  echo "Port 8123 is taken: stop the Home Assistant that is running, then start again." >&2
+  exit 1
+fi
+
+config="$PWD/config"
+if [ -e .git ]; then
+  # Git lists the main copy first.
+  config="$(git worktree list --porcelain | sed -n '1s/^worktree //p')/config"
+fi
+
+mkdir -p "$config/.storage"
+# Ignored from within too: the branch checked out in the main copy may not ignore it.
+echo '*' > "$config/.gitignore"
+ln -sfn "$PWD/custom_components" "$config/custom_components"
+echo "Home Assistant in $config, with the Zellige of $PWD"
 
 # A separate environment: what Home Assistant installs there never reaches the one of the tests.
-export UV_PROJECT_ENVIRONMENT="$PWD/config/venv"
+export UV_PROJECT_ENVIRONMENT="$config/venv"
 
-if [ ! -e config/configuration.yaml ]; then
-  cat > config/configuration.yaml <<'YAML'
+if [ ! -e "$config/configuration.yaml" ]; then
+  cat > "$config/configuration.yaml" <<'YAML'
 config:
 demo:
 diagnostics:
@@ -24,14 +41,15 @@ fi
 # - the address it listens on: an `http:` block is read once, then ignored;
 # - the first-start steps to skip: analytics, and the core settings, which would add
 #   weather, radio and speech integrations that reach the Internet.
-uv run --locked python - <<'PY'
+uv run --locked python - "$config" <<'PY'
 import json
 from pathlib import Path
+import sys
 
 from homeassistant.components import onboarding
 from homeassistant.components.http import config as http
 
-STORAGE = Path("config/.storage")
+STORAGE = Path(sys.argv[1]) / ".storage"
 
 
 def write(key, version, minor_version, data):
@@ -51,4 +69,4 @@ if not (STORAGE / onboarding.STORAGE_KEY).exists():
     write(onboarding.STORAGE_KEY, onboarding.STORAGE_VERSION, 1, {"done": ["analytics", "core_config"]})
 PY
 
-exec uv run --locked hass --config config "$@"
+exec uv run --locked hass --config "$config" "$@"
