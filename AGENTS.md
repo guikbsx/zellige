@@ -15,7 +15,7 @@ Le socle est en place : l'intégration, son onglet encore vide, l'outillage et l
 | `docs/home-assistant/depot.md` | Règles `C-01` à `C-36` : dépôt, HACS, intégration continue, versions. |
 | `docs/home-assistant/sources.md` | D'où viennent les règles, à quel commit, et comment les tenir à jour. |
 | `docs/architecture/questions-ouvertes.md` | Ce qui n'est pas tranché, avec les options. |
-| `specs/002-wall-display/` | La spécification de l'affichage mural. Pas encore de plan. |
+| `specs/002-wall-display/` | L'affichage mural : la spécification, son plan et ses tâches. |
 | `.specify/` et `.claude/skills/speckit-*` | Spec Kit : constitution, gabarits, commandes. |
 | `specs/001-foundation/` | La spécification du socle, première fonction, son plan et ses tâches. Les cases cochées disent ce qui est fait. |
 | `custom_components/zellige/` | L'intégration, ses textes et ses images de marque. `static/` reçoit l'interface construite, hors git. |
@@ -63,7 +63,7 @@ Quatre statuts. **Sourcé** : une règle de Home Assistant l'impose. **Décidé*
 | Configuration | Un flux de configuration. Rien dans `configuration.yaml`. | Sourcé (A-09) |
 | Entrées | Une seule entrée de configuration (`single_config_entry`). | Par défaut (A-05) |
 | Entités propres | Aucune : Zellige affiche et pilote les entités des autres intégrations. | Par défaut |
-| Écrans | Un seul `Store` versionné, de clé `zellige.<sujet>`, pour tous les écrans, la page « Maison » et les réglages communs (couleur, style d'icônes), validé à l'écriture et à la lecture. Le plan fixe la forme de la première version. | Décidé le 2026-12-21, choix délégué (A-17 à A-20) |
+| Écrans | Un seul `Store` versionné, `zellige.layout`, pour tous les écrans, la page « Maison » et les réglages communs (couleur, style d'icônes), validé à l'écriture et à la lecture. La forme de la première version est dans `specs/002-wall-display/data-model.md`. | Décidé le 2026-12-21, choix délégué (A-17 à A-20) |
 | Dialogue backend et frontend | Des commandes WebSocket `zellige/<zone>/<verbe>`, appelées par `hass.callWS`. | Sourcé (A-21, A-22, B-16) |
 | Pièces, appareils, entités | Une commande `zellige/…` du backend rassemble ce que le mur montre des pièces (noms, capteurs de l'en-tête, ouvertures, sécurité, lumières à éteindre) et prévient quand cela change. Le mur ne lit pas les registres. Un compte sans droits d'administrateur y a accès. | Décidé le 2026-12-21, choix délégué (A-22, A-23, A-34, B-19) |
 | Données en direct | L'objet `hass` que Home Assistant pose, filtré carreau par carreau. Pas d'abonnement propre aux entités ; à revoir si un vrai panneau le montre trop lent. | Décidé le 2026-12-21, choix délégué (B-12, B-13) |
@@ -75,7 +75,7 @@ Quatre statuts. **Sourcé** : une règle de Home Assistant l'impose. **Décidé*
 | Fichiers de l'interface | Servis par l'intégration sous `/api/zellige/static`, avec une empreinte du contenu dans l'adresse. Jamais dans `www/`. | Sourcé (A-26) et pratique de Spook (A-27, A-28) |
 | Élément du panneau | Un élément personnalisé écrit en vraies classes JavaScript, en TypeScript. | Sourcé (B-01, B-03) |
 | Composants de Home Assistant | Zellige ne construit ni sur les composants `ha-*` ni sur les variables `--ha-*` et `--mdc-*`. | Par défaut (B-22, B-23) |
-| Domaines | Une seule table domaine vers gabarit dans le code, tenue égale à `docs/produit/domaines.md`. | Par défaut |
+| Domaines | Une seule table domaine vers gabarit et tailles, `custom_components/zellige/domains.json`, lue par le Python et par l'interface, tenue égale à `docs/produit/domaines.md`. | Par défaut |
 | Textes | `translations/en.json` et `translations/fr.json`, écrits à la main. Pas de `strings.json`. | Sourcé (A-35, C-20) |
 | Python | Python 3.14, Ruff. | Sourcé (A-40, C-26, C-28) |
 | Validation | hassfest et l'action HACS en intégration continue, sans contrôle ignoré. | Sourcé (C-16 à C-18) |
