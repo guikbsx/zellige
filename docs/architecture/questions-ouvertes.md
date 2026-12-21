@@ -6,43 +6,9 @@ Chaque question donne les options, ce que disent les sources (numéros de règle
 
 ## À trancher avant le plan du socle
 
-La question 1 (afficher un écran sur le mur, sans la barre latérale de Home Assistant) a été tranchée le 2026-12-21 : voir « Affichage mural » dans la table du cadre technique d'[AGENTS.md](../../AGENTS.md). Les autres questions gardent leur numéro.
+Plus rien. Les questions 1 à 7 ont été tranchées le 2026-12-21 et sont notées dans la table du cadre technique d'[AGENTS.md](../../AGENTS.md) : la question 1 (« Affichage mural »), la question 2 (« Module ou iframe »), la question 3 (« Bibliothèque de l'interface »), la question 4 (« Navigateurs visés »), la question 5 (« Livraison du paquet construit »), la question 6 (« Version minimale de Home Assistant ») et la question 7 (« Comptes et adresses »). Les questions qui restent gardent leur numéro.
 
-Il reste un essai à faire sur un vrai panneau mural, dès qu'il y en a un : ouvrir un panneau vide sur un écran de 480 px de large, regarder ce qui s'affiche autour (barre latérale, marges) et relever la version du navigateur embarqué. Les questions 2 et 4 en dépendent. Au 2026-12-21, aucun panneau de test n'est disponible.
-
-### 2. Module ou iframe
-
-- **Ce que disent les sources.** L'iframe isole le panneau et permet n'importe quel framework, mais coupe l'accès aux éléments et aux dialogues de Home Assistant, et demande des contournements non documentés pour naviguer (B-04, B-24). Le module vit dans le document de Home Assistant et exclut React (B-05). Spook charge son panneau en iframe.
-- **Options.** Iframe pour tout ; module pour tout ; module pour le mur et iframe pour l'éditeur.
-- **Avis.** Le mur n'a besoin de rien de Home Assistant autour de lui : l'iframe lui convient et le protège des changements de l'interface. À confirmer avec l'essai sur un vrai panneau, car les marges de zone sûre et la barre latérale se comportent différemment.
-
-### 3. La pile du frontend
-
-- **Ce que disent les sources.** Le panneau doit être un élément personnalisé écrit en vraies classes (B-01, B-03). Home Assistant exige de rester fluide sur du matériel modeste (B-33). Spook : Lit pour ses cartes, Vue et Nuxt UI pour son panneau, dans un espace de travail npm à trois paquets, construit avec Vite et testé avec Vitest.
-- **Options.** Lit partout ; Lit pour le mur et un framework plus riche pour l'éditeur ; des éléments personnalisés sans bibliothèque.
-- **Avis.** Lit pour le mur, pour le poids. Décider l'éditeur à sa propre spécification. Dans tous les cas, un seul espace de travail npm avec un paquet partagé (types de `hass`, commandes, thèmes, table des domaines).
-
-### 4. La cible de compilation
-
-- **Ce que disent les sources.** Jamais en dessous des classes ES2015 (B-03). Spook vise ES2020 et note que les navigateurs antérieurs à Chrome 80 ne lisent pas cette syntaxe (B-34).
-- **Pour trancher.** La version du navigateur embarqué des panneaux visés. Sans cette information, viser plus bas que Spook est la position prudente.
-
-### 5. Le paquet construit : dans git ou dans l'archive de release
-
-- **Ce que disent les sources.** La seule voie documentée par HACS pour livrer un paquet construit est l'archive de release (`zip_release` et `filename`, C-21). Spook ne versionne rien de construit et vérifie l'archive en intégration continue (C-22, C-23). Rien n'interdit de versionner le paquet.
-- **Options.** Archive de release, comme Spook : dépôt propre, mais installer depuis la branche par défaut ne donne pas d'interface. Paquet versionné : fonctionne sans release, mais demande un contrôle « le paquet versionné correspond au source ».
-- **Avis.** Archive de release.
-
-### 6. La version minimale de Home Assistant
-
-- **Ce que disent les sources.** Elle doit être la même dans `hacs.json`, dans les dépendances de développement et dans le README (C-04). Planchers relevés : 2026.3 pour les images de marque locales, 2026.8 pour les zones sûres, 2026.9 pour Probatio et `config_entry_id`, 2026.10 pour les motifs d'interruption traduits, 2026.11 pour la Marketplace.
-- **Avis.** Zellige n'a aucun utilisateur à ménager : partir de la version stable du jour de la première release, et ne pas viser en dessous de 2026.11.
-
-### 7. Le compte de la tablette murale
-
-- **Ce que disent les sources.** Un panneau peut être réservé aux administrateurs, et chaque commande WebSocket doit dire si elle l'est (A-23). Spook réserve tout aux administrateurs.
-- **Options.** Un seul panneau ouvert à tous, où seules les commandes d'écriture sont réservées aux administrateurs. Ou deux adresses : l'éditeur pour les administrateurs, l'affichage mural pour tous et hors de la barre latérale.
-- **Avis.** Deux adresses : une tablette au mur ne devrait pas tourner avec un compte administrateur.
+Il reste un essai à faire sur un vrai panneau mural, dès qu'il y en a un : ouvrir un panneau vide sur un écran de 480 px de large, regarder ce qui s'affiche autour (barre latérale, marges) et relever la version du navigateur embarqué. Trois décisions en dépendent et pourront être revues d'après ce qu'il montre : « Affichage mural », « Module ou iframe » et « Navigateurs visés ». Au 2026-12-21, aucun panneau de test n'est disponible.
 
 ## À trancher dans la spécification concernée
 

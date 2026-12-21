@@ -96,7 +96,7 @@ Un contributeur récupère le dépôt. En suivant la documentation du dépôt, i
 
 Le panneau vide affiche trois informations : la version de Zellige installée, le navigateur qui l'affiche et la taille de la zone dont le panneau dispose. L'administrateur peut aussi télécharger le diagnostic de Zellige depuis la page des intégrations.
 
-**Why this priority**: Une tablette au mur garde pendant des mois l'interface qu'elle a chargée : savoir quelle version elle affiche évite de chercher un défaut déjà corrigé. C'est aussi l'outil de l'essai qui reste à faire sur un vrai panneau mural (décision « Affichage mural » d'`AGENTS.md`, questions ouvertes 2 et 4) : on ouvre l'onglet sur le panneau et on y lit le navigateur, la place disponible et ce qui s'affiche autour.
+**Why this priority**: Une tablette au mur garde pendant des mois l'interface qu'elle a chargée : savoir quelle version elle affiche évite de chercher un défaut déjà corrigé. C'est aussi l'outil de l'essai qui reste à faire sur un vrai panneau mural (décisions « Affichage mural », « Module ou iframe » et « Navigateurs visés » d'`AGENTS.md`) : on ouvre l'onglet sur le panneau et on y lit le navigateur, la place disponible et ce qui s'affiche autour.
 
 **Independent Test**: Ouvrir le panneau sur deux appareils différents et comparer ce qu'il affiche ; télécharger le diagnostic.
 
@@ -117,7 +117,7 @@ Le panneau vide affiche trois informations : la version de Zellige installée, l
 - **Zellige est mis à jour pendant qu'un appareil a le panneau ouvert.** L'appareil garde l'ancienne interface jusqu'à son prochain rechargement, puis obtient la nouvelle sans manipulation.
 - **L'onglet est ouvert deux fois**, dans deux fenêtres ou après un retour en arrière. Aucune erreur, le même contenu.
 - **Le profil est dans une langue que Zellige ne traduit pas.** Les textes sont en anglais.
-- **Un utilisateur n'a pas le droit de voir l'onglet.** Qui a ce droit dépend de la question ouverte 7. Quel que soit le choix, cet utilisateur ne voit jamais une entrée qui mène à une page cassée.
+- **Un utilisateur n'a pas le droit de voir l'onglet.** Qui a ce droit suit la décision « Comptes et adresses » d'`AGENTS.md` (voir « Deferred Decisions »). Dans tous les cas, cet utilisateur ne voit jamais une entrée qui mène à une page cassée.
 - **Le dépôt ne change pas, mais Home Assistant ou HACS changent leurs règles.** Les validations quotidiennes le signalent au mainteneur avant qu'un utilisateur ne le subisse.
 
 ## Requirements *(mandatory)*
@@ -156,7 +156,7 @@ Les numéros entre parenthèses renvoient aux règles de `docs/home-assistant/` 
 **Dépôt et distribution**
 
 - **FR-019**: Le dépôt DOIT contenir tout ce que la validation de Home Assistant et la validation HACS exigent : un manifeste complet, la description du dépôt pour HACS, les images de marque (icône et logo, en clair et en sombre, en simple et en double densité) et un README qui explique l'usage. (C-03, C-05 à C-07, C-09, C-12, C-13)
-- **FR-020**: La version minimale de Home Assistant DOIT être écrite à l'identique partout où elle figure. Sa valeur se décide avec la question ouverte 6. (C-04)
+- **FR-020**: La version minimale de Home Assistant DOIT être écrite à l'identique partout où elle figure. Sa valeur suit la décision « Version minimale de Home Assistant » d'`AGENTS.md` : la version stable du jour de la première release, jamais en dessous de 2026.11. (C-04)
 - **FR-021**: Tout nom que le socle introduit et qui deviendra définitif une fois publié (adresse du panneau, nom de son élément, chemin de ses fichiers) DOIT être listé dans le plan et relu par le mainteneur avant toute publication. (A-22, B-11)
 
 **Vérifications automatiques**
@@ -201,7 +201,7 @@ Les numéros entre parenthèses renvoient aux règles de `docs/home-assistant/` 
 
 - **Hors périmètre.** Aucun écran, aucun carreau, aucun thème, aucun stockage d'écrans, aucune commande d'édition, aucune publication. Ils viennent avec les spécifications suivantes.
 - **Qui installe.** L'administrateur sait ajouter une intégration depuis la page des intégrations de Home Assistant.
-- **Aucune publication.** Le socle ne publie aucune version installable par HACS : cela dépend de la question ouverte 5 (livraison du paquet). Le socle se vérifie dans un Home Assistant de développement. Le README continue de dire que rien n'est encore installable.
+- **Aucune publication.** Le socle ne publie aucune version installable par HACS. La décision « Livraison du paquet construit » d'`AGENTS.md` dit comment l'interface sera livrée, dans l'archive de chaque version publiée ; préparer cette archive et la vérifier viennent avec la première publication, pas avec le socle. Le socle se vérifie dans un Home Assistant de développement. Le README continue de dire que rien n'est encore installable.
 - **Une seule entrée.** C'est l'avis de la question ouverte 8 et la position « par défaut » d'`AGENTS.md`. Le mainteneur la confirme en acceptant cette spécification.
 - **Trois ajouts au « panneau vide ».** La version, le navigateur et la taille de la zone (parcours 5) ne figuraient pas dans la description de départ. Ils sont proposés parce qu'ils servent à l'essai sur un vrai panneau mural. Le mainteneur peut les retirer sans toucher au reste.
 - **Le budget de poids est une proposition.** La constitution demande que cette spécification le fixe. Le repère est Spook, qui limite le paquet de ses cartes à 51 ko compressés, hors polices. Zellige embarquera en plus ses polices et ses icônes, d'où 200 ko en tout et 100 ko de code. La spécification de l'affichage mural pourra le revoir, en le justifiant.
@@ -215,14 +215,19 @@ Les numéros entre parenthèses renvoient aux règles de `docs/home-assistant/` 
 
 Cette spécification ne tranche aucune question de `docs/architecture/questions-ouvertes.md`. Elle est écrite pour rester vraie quelle que soit la réponse.
 
-À trancher par le mainteneur **avant le plan du socle** :
+Les questions 2 à 7, à trancher avant le plan du socle, l'ont été par le mainteneur le 2026-12-21, après l'écriture de cette spécification. Elles sont notées dans le cadre technique d'`AGENTS.md` :
 
-- question 2, module ou iframe ;
-- question 3, la bibliothèque de l'interface ;
-- question 4, la cible de compilation, c'est-à-dire les navigateurs les plus anciens sur lesquels le panneau doit s'afficher ;
-- question 5, la livraison du paquet construit ;
-- question 6, la version minimale de Home Assistant (FR-020) ;
-- question 7, le compte de la tablette murale, donc qui voit l'onglet.
+- module ou iframe (ancienne question 2) : l'affichage mural se charge dans un iframe, sous réserve de l'essai sur un vrai panneau ; pour l'éditeur, le choix se fait dans sa spécification ;
+- la bibliothèque de l'interface (ancienne question 3) : Lit pour l'affichage mural ; pour l'éditeur, le choix se fait dans sa spécification ;
+- les navigateurs visés (ancienne question 4) : le panneau s'affiche jusqu'aux navigateurs embarqués de 2018 ;
+- la livraison du paquet construit (ancienne question 5) : dans l'archive de chaque version publiée, pas dans git ;
+- la version minimale de Home Assistant (ancienne question 6, FR-020) ;
+- les comptes et les adresses (ancienne question 7) : l'éditeur est réservé aux administrateurs, et l'affichage mural a sa propre adresse, ouverte à tous les comptes et absente de la barre latérale.
+
+Ces décisions portent sur l'affichage mural et sur l'éditeur. Elles laissent deux points que le plan du socle doit dire, et que le mainteneur confirme ou change en le relisant :
+
+- ce que le socle crée des deux adresses. Proposition : le socle ne crée que l'onglet de la barre latérale, réservé aux administrateurs, et l'adresse de l'affichage mural arrive avec la spécification de l'affichage mural ;
+- comment le socle charge et écrit son panneau vide. Proposition : comme l'affichage mural, dans un iframe et avec Lit, pour que l'essai sur un vrai panneau porte sur ce qui a été retenu.
 
 À trancher **dans le plan du socle**, parce que le socle est la fonction concernée :
 
@@ -230,4 +235,4 @@ Cette spécification ne tranche aucune question de `docs/architecture/questions-
 - question 16, la catégorie de l'intégration dans son manifeste ;
 - question 17, le dessin des images de marque.
 
-Reste aussi l'essai sur un vrai panneau mural, attaché à la décision « Affichage mural » d'`AGENTS.md`. Le parcours 5 en fournit l'outil.
+Reste aussi l'essai sur un vrai panneau mural, attaché aux décisions « Affichage mural », « Module ou iframe » et « Navigateurs visés » d'`AGENTS.md`. Le parcours 5 en fournit l'outil.

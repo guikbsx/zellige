@@ -67,7 +67,12 @@ Quatre statuts. **Sourcé** : une règle de Home Assistant l'impose. **Décidé*
 | Python | Python 3.14, Ruff. | Sourcé (A-40, C-26, C-28) |
 | Validation | hassfest et l'action HACS en intégration continue, sans contrôle ignoré. | Sourcé (C-16 à C-18) |
 | Affichage mural | Un panneau Zellige, ouvert sur le mur par l'application compagnon Android ou un navigateur kiosque. Ni page autonome servie par l'intégration, ni tableau de bord généré par une stratégie. Reste à regarder sur un vrai panneau ce qui s'affiche autour (barre latérale, marges). | Décidé le 2026-12-21, sous réserve de cet essai (B-26, B-27) |
-| Module ou iframe, bibliothèque d'interface, cible de compilation, livraison du paquet, version minimale, compte de la tablette | Pas tranché. | Ouvert (questions 2 à 7) |
+| Comptes et adresses | Deux adresses. L'éditeur est réservé aux administrateurs. L'affichage mural est ouvert à tous les comptes et absent de la barre latérale : une tablette au mur tourne avec un compte sans droits d'administrateur. | Décidé le 2026-12-21 (A-23, B-06) |
+| Navigateurs visés | Le panneau s'affiche jusqu'aux navigateurs embarqués de 2018 (Chrome 67), le plancher de la version ancienne de l'interface de Home Assistant selon Spook. Le plan du socle règle la cible de compilation sur ce plancher. | Décidé le 2026-12-21, à revoir après l'essai sur un vrai panneau (B-03, B-34) |
+| Version minimale de Home Assistant | La version stable du jour de la première release, jamais en dessous de 2026.11. | Décidé le 2026-12-21 (C-04) |
+| Module ou iframe | L'affichage mural se charge dans un iframe (`embed_iframe`) : il n'a besoin de rien de Home Assistant autour de lui et reste à l'abri des changements de son interface. Les appels vers la fenêtre parente tiennent dans un seul module, avec un repli. Pour l'éditeur, le choix se fait dans sa spécification. | Décidé le 2026-12-21, sous réserve de l'essai sur un vrai panneau (B-04, B-05, B-24) |
+| Bibliothèque de l'interface | Lit pour l'affichage mural, pour le poids. Pour l'éditeur, le choix se fait dans sa spécification. Dans tous les cas, un seul espace de travail npm avec un paquet partagé : types de `hass`, commandes, thèmes, table des domaines. | Décidé le 2026-12-21 (B-01, B-05, B-33) |
+| Livraison du paquet construit | Le paquet construit n'est pas versionné dans git : il est livré dans l'archive de chaque release (`zip_release` et `filename` dans `hacs.json`), et l'intégration continue vérifie que l'archive le contient. Installer depuis la branche par défaut ne donne pas d'interface. | Décidé le 2026-12-21 (C-21 à C-23) |
 
 ### L'arborescence visée
 
@@ -175,7 +180,7 @@ Le produit prévoit quatre fonctions : l'affichage mural, l'éditeur, le systèm
 4. l'éditeur ;
 5. les suggestions à la création d'un écran.
 
-Les questions ouvertes 2 à 7 se tranchent avant le plan du socle. La question 1 est tranchée (voir « Affichage mural » dans le cadre technique).
+Les questions ouvertes 1 à 7 sont tranchées depuis le 2026-12-21 : voir, dans le cadre technique, « Affichage mural », « Comptes et adresses », « Navigateurs visés », « Version minimale de Home Assistant », « Module ou iframe », « Bibliothèque de l'interface » et « Livraison du paquet construit ». Avant le plan du socle, il reste ce que sa spécification liste dans « Deferred Decisions ».
 
 ## Home Assistant en amont
 
