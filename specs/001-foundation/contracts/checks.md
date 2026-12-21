@@ -29,8 +29,9 @@ L'intégration continue appelle les mêmes scripts : une seule définition par c
 - Chaque action est épinglée sur un commit, avec sa version en commentaire (C-25). `persist-credentials: false` à chaque récupération du dépôt.
 - L'action HACS reçoit `category: integration`, aucun `ignore`, et `comment: false` : elle n'a pas le droit de commenter.
 
-Deux limites connues :
+Trois limites connues :
 
+- zizmor a des vérifications qui interrogent GitHub. L'intégration continue lui donne un jeton ; sur un ordinateur, il tourne hors ligne, sauf si `GH_TOKEN` est défini. Un verdict vert sur place ne garantit donc pas le verdict en ligne.
 - Les actions hassfest et HACS lancent chacune une image Docker qui suit la dernière version. Les épingler sur un commit ne fige pas cette image. C'est aussi ce qui prévient des nouvelles règles.
 - Sur une pull request venue d'une copie du dépôt (fork), l'action HACS juge la copie, qui n'a en général pas de mots-clés. Le contrôle peut échouer sans que le changement soit en cause.
 

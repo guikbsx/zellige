@@ -84,12 +84,12 @@ Avant d'écrire une ligne qui touche une API de Home Assistant, ouvrir la règle
 ### Tests for User Story 2
 
 - [X] T028 [P] [US2] Écrire `tests/test_repository.py` : version minimale identique partout (`data-model.md`, « Versions.version minimale »), clés `en.json` et `fr.json` égales (SC-003), contenu de `hacs.json`, huit images de marque aux bonnes tailles, lues dans l'en-tête PNG (`data-model.md`, « Images de marque.taille »)
-- [X] T029 [P] [US2] Écrire `frontend/scripts/check-size.mjs` et son test `frontend/scripts/check-size.test.mjs` : le budget de [contracts/checks.md](./contracts/checks.md), un message qui donne le poids, la limite et les fichiers les plus lourds (FR-025)
+- [X] T029 [P] [US2] Écrire `frontend/scripts/check-size.mjs` et son test `frontend/scripts/check-size.test.mjs` : le budget de [contracts/checks.md](./contracts/checks.md) (`data-model.md`, « Paquet de l'interface.poids »), un message qui donne le poids, la limite et les fichiers les plus lourds (FR-025)
 
 ### Implementation for User Story 2
 
-- [X] T030 [P] [US2] Écrire `hacs.json` : nom, version minimale, `zip_release` et `filename` (C-03, C-04, C-21)
-- [X] T031 [P] [US2] Dessiner les huit images provisoires dans `custom_components/zellige/brand/` : un carreau simple aux couleurs de Citron (R12, C-12, C-13). Le programme qui les produit n'ajoute aucune dépendance et n'entre pas dans le dépôt
+- [X] T030 [P] [US2] Écrire `hacs.json` : nom, version minimale (`data-model.md`, « Versions.version minimale »), `zip_release` et `filename` (C-03, C-04, C-21)
+- [X] T031 [P] [US2] Dessiner les huit images provisoires dans `custom_components/zellige/brand/` : un carreau simple aux couleurs de Citron (`data-model.md`, « Images de marque.taille » ; R12, C-12, C-13). Le programme qui les produit n'ajoute aucune dépendance et n'entre pas dans le dépôt
 - [X] T032 [P] [US2] Compléter `README.md` : usage, version minimale, comment contribuer, étapes d'installation entre les marqueurs de la Marketplace (C-36). Il dit toujours que rien n'est encore installable
 - [X] T033 [P] [US2] Ajouter la relecture du fichier construit (syntaxe ES2019, aucun `globalThis`) dans `frontend/eslint.config.js` et `frontend/package.json` (B-34)
 - [X] T034 [US2] Écrire `script/check` : un argument par contrôle, tous sans argument, les deux seuils de couverture, et un verdict qui ne se dit pas vert si Docker manque ([contracts/checks.md](./contracts/checks.md), FR-024, FR-029, SC-006)
@@ -98,7 +98,7 @@ Avant d'écrire une ligne qui touche une API de Home Assistant, ouvrir la règle
 - [X] T037 [P] [US2] Écrire `.github/dependabot.yml` selon [contracts/checks.md](./contracts/checks.md), « Dependabot »
 - [X] T038 [US2] (mainteneur) Ajouter des mots-clés au dépôt GitHub, avant la première exécution de `.github/workflows/validate.yml` : sans eux, `hacs` échoue (C-09)
 - [X] T039 [US2] Pousser la branche, ouvrir la pull request et amener au vert les six contrôles de `.github/workflows/ci.yml` et `.github/workflows/validate.yml`, en moins de 10 minutes (SC-005)
-- [ ] T040 [US2] (mainteneur) Protéger `main` et y rendre obligatoires les six contrôles nommés dans `specs/001-foundation/contracts/checks.md` (FR-026)
+- [X] T040 [US2] (mainteneur) Protéger `main` et y rendre obligatoires les six contrôles nommés dans `specs/001-foundation/contracts/checks.md` (FR-026)
 - [ ] T041 [US2] Sur des branches jetables, casser une chose à la fois selon `specs/001-foundation/quickstart.md`, « Les contrôles attrapent bien les défauts ». Vérifier le message et le refus de fusion, puis fermer ces pull requests et supprimer leurs branches
 
 **Checkpoint**: plus rien n'entre dans `main` sans les six contrôles.

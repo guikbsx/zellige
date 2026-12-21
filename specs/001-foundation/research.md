@@ -101,7 +101,7 @@ Après le remplacement, il ne reste aucun `globalThis`. Le fichier n'a pas été
 
 **Essayé.** Démarrage en 4 secondes, avec Zellige trouvé par Home Assistant, l'interface et la page de configuration ; le diagnostic n'était pas chargé. L'absence de `ffmpeg` produit une erreur de Home Assistant dans les journaux, sans rapport avec Zellige.
 
-**Non essayé.** Le démarrage avec `demo` : ses entités chargent d'autres intégrations (conversation, synthèse vocale), qui peuvent demander des paquets Python en plus.
+**Non essayé avant d'écrire le code.** Le démarrage avec `demo` : ses entités chargent d'autres intégrations (conversation, synthèse vocale), qui peuvent demander des paquets Python en plus. Le résultat est ci-dessous.
 
 **Constaté en l'écrivant (2026-12-21).** Les seuls paquets du harnais de tests ne suffisent pas : pour décrire ses actions, Home Assistant importe tous ses composants de base, dont plusieurs demandent des paquets absents (`hassil`, `numpy`, etc.), même sans `demo`, et ses pages restent alors sur « Chargement des données ».
 
