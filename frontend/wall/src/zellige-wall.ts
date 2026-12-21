@@ -12,6 +12,7 @@ import { LAYOUT_SUBSCRIBE, type LayoutEvent } from '@zellige/shared/websocket/la
 import { ROOMS_SUBSCRIBE } from '@zellige/shared/websocket/rooms-subscribe';
 
 import { Commands } from './commands';
+import { Link, lostCard } from './connection';
 import { clockText, header, lightsPhrase } from './header';
 import type { Frame } from './sheets/sheet';
 import './sheets/sheet';
@@ -48,6 +49,7 @@ export class ZelligeWall extends LitElement {
     now: { state: true },
     scale: { state: true },
     open: { state: true },
+    retrying: { state: true },
   };
 
   static override styles = wallStyles;
@@ -70,6 +72,9 @@ export class ZelligeWall extends LitElement {
 
   declare private scale: number;
 
+  /** A new attempt to connect was asked for a moment ago. */
+  declare private retrying: boolean;
+
   /** The tile whose full screen is shown, and where it stands. */
   declare private open: { key: string; from: Frame } | undefined;
 
@@ -82,6 +87,10 @@ export class ZelligeWall extends LitElement {
   private resizes: ResizeObserver | undefined;
 
   private readonly commands = new Commands(() => this.requestUpdate());
+
+  private readonly link = new Link();
+
+  private retried: ReturnType<typeof setTimeout> | undefined;
 
   private readonly layoutFeed = new Subscription<LayoutEvent>(LAYOUT_SUBSCRIBE, (event) => {
     this.layout = event.layout;
@@ -100,6 +109,7 @@ export class ZelligeWall extends LitElement {
   override connectedCallback() {
     super.connectedCallback();
     this.scale ??= 1;
+    this.retrying = false;
     this.tick();
     this.follow();
     window.addEventListener('resize', this.measure);
@@ -114,6 +124,7 @@ export class ZelligeWall extends LitElement {
     this.roomsFeed.stop();
     this.commands.clear();
     clearTimeout(this.clock);
+    clearTimeout(this.retried);
     window.removeEventListener('resize', this.measure);
     this.resizes?.disconnect();
     super.disconnectedCallback();
@@ -121,6 +132,8 @@ export class ZelligeWall extends LitElement {
 
   protected override willUpdate(changed: PropertyValues) {
     if (changed.has('hass')) {
+      // What was asked cannot be answered any more: the last real state shows.
+      if (this.link.update(this.hass)) this.commands.clear();
       this.follow();
       void this.loadTexts();
     }
@@ -134,8 +147,18 @@ export class ZelligeWall extends LitElement {
   }
 
   protected override render() {
-    return html`<div class="stage" style="transform:scale(${this.scale})">
+    return html`<div
+      class=${this.link.lostAt ? 'stage offline' : 'stage'}
+      style="transform:scale(${this.scale})"
+    >
       ${this.renderPage()}
+      ${lostCard(
+        this.hass,
+        this.link,
+        this.retrying,
+        (key) => this.text(key),
+        () => this.retry(),
+      )}
     </div>`;
   }
 
@@ -210,6 +233,14 @@ export class ZelligeWall extends LitElement {
         radius: tile.size === 'large' ? 24 : 20,
       },
     };
+  }
+
+  private retry() {
+    this.link.retry(this.hass);
+    this.follow();
+    this.retrying = true;
+    clearTimeout(this.retried);
+    this.retried = setTimeout(() => (this.retrying = false), 3000);
   }
 
   private screen(): Screen | undefined {

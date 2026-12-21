@@ -16,6 +16,8 @@ export interface HassConnection {
     message: { type: string },
     options?: { resubscribe?: boolean },
   ) => Promise<() => void | Promise<void>>;
+  /** Of the connection library: tries again now, without waiting for its delay. */
+  reconnect?: (force?: boolean) => void | Promise<void>;
 }
 
 export interface Hass {

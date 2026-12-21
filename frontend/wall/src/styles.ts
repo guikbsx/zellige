@@ -77,6 +77,86 @@ export const wallStyles = css`
     grid-template-rows: repeat(3, 104px);
     grid-gap: 10px;
   }
+  /* The last state stays, greyed and out of reach, under the card. */
+  .stage.offline .grid,
+  .stage.offline header,
+  .stage.offline zellige-sheet {
+    opacity: 0.45;
+    pointer-events: none;
+  }
+  .lost {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .lost .card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-sizing: border-box;
+    width: 310px;
+    padding: 26px 24px 24px;
+    border-radius: 28px;
+    background: var(--tile);
+    text-align: center;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.14);
+  }
+  .lost .badge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin-bottom: 14px;
+    border-radius: 50%;
+    background: var(--paper);
+  }
+  .lost strong {
+    margin-bottom: 8px;
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.4px;
+  }
+  .lost .card > span {
+    font-size: 13.5px;
+    line-height: 1.4;
+    color: var(--sub);
+  }
+  .lost svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .retry {
+    display: flex;
+    align-items: center;
+    margin: 18px 0 0;
+    padding: 0 22px;
+    height: 46px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--ink);
+    color: var(--tile);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .retry svg {
+    width: 18px;
+    height: 18px;
+    margin-right: 8px;
+  }
   .waiting {
     position: absolute;
     left: 40px;

@@ -92,7 +92,12 @@
     "wall_help_tap_to_close": "Pour fermer, appuie sur la cellule.",
     "wall_help_tap_to_stop": "Pour l'arrêter, appuie sur la cellule.",
     "wall_help_restarting": "L'appareil est injoignable le temps de redémarrer.",
-    "wall_code_arm_hint": "Tape le code, puis choisis un mode."
+    "wall_code_arm_hint": "Tape le code, puis choisis un mode.",
+    "wall_connection_lost": "Connexion perdue",
+    "wall_connection_last": "Dernier état connu à {time}.",
+    "wall_connection_auto": "Le mur se rétablit tout seul.",
+    "wall_retry": "Réessayer",
+    "wall_retrying": "Nouvel essai…"
   },
   "exceptions": {
     "frontend_missing": {

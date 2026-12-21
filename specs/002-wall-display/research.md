@@ -55,7 +55,7 @@ Les règles citées (`A-…`, `B-…`, `C-…`) sont dans [docs/home-assistant/]
 
 **Non documenté.** L'option `resubscribe` n'est pas dans la doc de Home Assistant : elle reste dans ce module, avec un test. Sans elle, le pire est un abonnement en double.
 
-**À vérifier.** Zellige retire ses panneaux quand il est déchargé (A-13). Rien ne dit que l'interface de Home Assistant reste sur `/zellige_wall` pendant que le panneau manque : à regarder dans un Home Assistant d'essai avec l'histoire 4.
+**À vérifier.** Zellige retire ses panneaux quand il est déchargé (A-13). Rien ne dit que l'interface de Home Assistant reste sur `/zellige_wall` pendant que le panneau manque : à regarder dans un Home Assistant d'essai (T082).
 
 ## R6. Agir sur un appareil
 
@@ -152,6 +152,15 @@ Rien de ce qui suit n'est nécessaire à la première histoire ; chaque point se
 - niveaux : plein 100 %, tamisé 30 %, veilleuse 5 % ;
 - deux cartes au plus à côté de la jauge : avec le blanc et la couleur, les niveaux cèdent la place, la jauge les couvre ;
 - une lumière qui ne fait que s'allumer et s'éteindre garde un sous-écran, avec un grand bouton.
+
+## R21. Quand ça ne va pas
+
+**Décision** (2026-12-21, choix délégué ; FR-021 à FR-024).
+
+- Un appareil `unavailable` ou `unknown`, ou absent de Home Assistant, est grisé à sa place et dit « Injoignable » (« Appareil inconnu » quand il a disparu) ; un appui ne fait rien. Il reprend sa forme dès qu'il répond.
+- Une commande montre tout de suite ce qui est demandé avec « Envoi… ». Sans confirmation en 5 secondes, le carreau revient à l'état précédent et dit « Sans réponse » 3 secondes ; un refus de Home Assistant dit « Échec ». Le texte de l'erreur n'est jamais montré.
+- Connexion perdue (`hass.connected` vaut faux) : le mur garde le dernier état, grisé et hors d'atteinte, sous une carte « Connexion perdue » qui donne l'heure du dernier état connu (relevée une fois, à la perte) et un bouton « Réessayer ». Les commandes en attente sont oubliées : le carreau montre l'état réel, pas celui qu'on avait demandé. Rien n'est envoyé tant que la connexion manque, et rien ne l'est à son retour (FR-023). Le retour est seul : le premier `hass` qui dit « connecté » efface la carte.
+- « Réessayer » appelle `connection.reconnect(true)` de la bibliothèque de Home Assistant quand elle l'offre, pour sauter son attente, et ne dit rien si l'appel échoue : la bibliothèque réessaie déjà d'elle-même. Le bouton dit « Nouvel essai… » 3 secondes. **Non documenté** : `reconnect` n'est pas dans la documentation de Home Assistant ; l'appel reste dans `connection.ts`, avec un repli (rien) et un test.
 
 ## R20. Le sens risqué
 
