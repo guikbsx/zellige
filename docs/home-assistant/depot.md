@@ -34,25 +34,25 @@ Chaque règle renvoie à la ligne de sa source, au commit noté dans [sources.md
 
 - **Règle.** `custom_components/zellige/manifest.json` doit définir au moins `domain`, `documentation`, `issue_tracker`, `codeowners`, `name`, `version`.
 - **Pourquoi.** Exigence HACS, vérifiée par le contrôle « manifest » à l'inclusion.
-- **Source.** [doc HACS · publish/integration.md, l. 52][c9]
+- **Sources.** [doc développeurs · marketplace/guides/catalog.md, l. 60][c123] · [doc HACS · publish/integration.md, l. 52][c9]
 
 ### C-06 `version` obligatoire et au format AwesomeVersion
 
-- **Règle.** `version` est obligatoire pour une intégration personnalisée, en SemVer ou CalVer lisible par AwesomeVersion. Hassfest avertit/échoue si elle manque.
+- **Règle.** `version` est obligatoire pour une intégration personnalisée, en SemVer ou CalVer lisible par AwesomeVersion. Sans elle, la Marketplace refuse l'installation.
 - **Pourquoi.** Elle aide au support et permet à Home Assistant de bloquer une version vulnérable.
-- **Sources.** [doc développeurs · creating_integration_manifest.md, l. 56][c10] · [doc développeurs · blog/2021-01-29-custom-integration-changes.md, l. 31][c11]
+- **Sources.** [doc développeurs · core/integrations/manifest.md, l. 220][c10] · [doc développeurs · blog/2021-01-29-custom-integration-changes.md, l. 33][c11]
 
 ### C-07 `integration_type` explicite
 
 - **Règle.** Poser explicitement `integration_type` dans le manifeste (sinon `hub` par défaut).
-- **Pourquoi.** Recommandation de la doc pour les intégrations personnalisées.
-- **Source.** [doc développeurs · creating_integration_manifest.md, l. 67][c12]
+- **Pourquoi.** Seul le cœur y est obligé, mais la doc conseille de la poser dans tous les cas.
+- **Source.** [doc développeurs · core/integrations/manifest.md, l. 69][c12]
 
 ### C-08 `requirements` : seulement ce que le cœur n'apporte pas
 
 - **Règle.** Ne lister dans `requirements` que les paquets Python absents des dépendances du cœur, épinglés (`paquet==x.y.z`).
 - **Pourquoi.** Consigne de la doc du manifeste pour les intégrations personnalisées.
-- **Source.** [doc développeurs · creating_integration_manifest.md, l. 177][c13]
+- **Source.** [doc développeurs · core/integrations/manifest.md, l. 151][c13]
 
 ### C-09 Description, topics, README, issues : réglages GitHub obligatoires
 
@@ -76,61 +76,61 @@ Chaque règle renvoie à la ligne de sa source, au commit noté dans [sources.md
 
 - **Règle.** Mettre les images de marque dans `custom_components/zellige/brand/`, au minimum `icon.png`. Ne plus passer par le dépôt `home-assistant/brands` (possible depuis Home Assistant 2026.3). Les images locales priment sur celles du dépôt brands.
 - **Pourquoi.** HACS exige des images de marque (contrôle `brands`) et Home Assistant sert désormais les images locales.
-- **Sources.** [doc développeurs · core/integration/brand_images.md, l. 35][c20] · [doc HACS · publish/integration.md, l. 66][c21] · [doc HACS · publish/include.md, l. 59][c22]
+- **Sources.** [doc développeurs · core/integrations/brands.md, l. 50][c20] · [doc HACS · publish/integration.md, l. 66][c21] · [doc HACS · publish/include.md, l. 59][c22]
 
 ### C-13 Noms et tailles des fichiers de marque
 
 - **Règle.** Noms acceptés : `icon.png`, `dark_icon.png`, `logo.png`, `dark_logo.png` et leurs variantes `@2x`. Spook fournit les huit et vérifie par un test : icône carrée 256 px (512 en @2x), logo de 128 px de petit côté (256 en @2x).
-- **Pourquoi.** Seuls ces noms sont servis ; Spook dit appliquer les consignes du dépôt brands.
-- **Sources.** [doc développeurs · blog/2026-02-24-brands-proxy-api.md, l. 25][c23] · [Spook · tests/test_brand.py, l. 33][c24] · [Spook · tests/test_brand.py, l. 34][c25]
+- **Pourquoi.** Seuls ces noms sont servis. La doc donne désormais ces tailles, et accepte un logo de 128 à 256 px de petit côté (256 à 512 en @2x). Elle interdit d'utiliser les images de Home Assistant.
+- **Sources.** [doc développeurs · core/integrations/brands.md, l. 35][c124] · [doc développeurs · core/integrations/brands.md, l. 36][c125] · [doc développeurs · blog/2026-02-24-brands-proxy-api.md, l. 28][c23] · [Spook · tests/test_brand.py, l. 33][c24] · [Spook · tests/test_brand.py, l. 34][c25]
 
 ### C-14 Ne jamais construire d'URL de marque vers le CDN à la main côté frontend
 
 - **Règle.** Les images de marque passent par l'API locale `/api/brands/integration/{domain}/{image}`, authentifiée ; dans le frontend, ne pas coder en dur `brands.home-assistant.io`.
 - **Pourquoi.** Depuis 2026.3 le navigateur ne va plus chercher le CDN ; les points d'accès exigent un jeton.
-- **Sources.** [doc développeurs · blog/2026-02-24-brands-proxy-api.md, l. 36][c26] · [doc développeurs · core/integration/brand_images.md, l. 56][c27]
+- **Sources.** [doc développeurs · blog/2026-02-24-brands-proxy-api.md, l. 39][c26] · [doc développeurs · core/integrations/brands.md, l. 61][c27]
 
 ### C-15 Domaine unique, sans conflit avec le cœur
 
 - **Règle.** `zellige` ne doit pas être (ni devenir) le domaine d'une intégration du cœur ; ne jamais surcharger une intégration du cœur.
 - **Pourquoi.** Contrôle « core domain conflict » à l'inclusion ; les surcharges du cœur sont refusées dans la liste par défaut.
-- **Sources.** [doc HACS · publish/include.md, l. 66][c28] · [doc développeurs · creating_integration_file_structure.md, l. 37][c29]
+- **Sources.** [doc HACS · publish/include.md, l. 66][c28] · [doc développeurs · core/integrations/file-structure.md, l. 53][c29]
 
 ### C-16 Action de validation HACS en intégration continue
 
-- **Règle.** Un workflow `.github/workflows/` avec `hacs/action`, `category: integration`, déclenché sur `push`, `pull_request`, un `schedule` quotidien et `workflow_dispatch`, avec `permissions` minimales.
+- **Règle.** Un workflow `.github/workflows/` avec `hacs/action`, `category: integration`, déclenché sur `push`, `pull_request`, un `schedule` quotidien et `workflow_dispatch`, avec `permissions` minimales (`permissions: {}` dans l'exemple officiel).
 - **Pourquoi.** L'action utilise le même code que HACS et détecte aussi les casses dues à une évolution de HACS.
-- **Sources.** [doc HACS · publish/action.md, l. 8][c30] · [doc HACS · publish/action.md, l. 84][c31] · [gabarit · .github/workflows/validate.yml, l. 36][c32]
+- **Sources.** [doc développeurs · marketplace/reference/validation.md, l. 23][c126] · [doc HACS · publish/action.md, l. 8][c30] · [doc HACS · publish/action.md, l. 84][c31] · [gabarit · .github/workflows/validate.yml, l. 36][c32]
 
 ### C-17 Contrôles de l'action HACS et pas d'`ignore` durable
 
-- **Règle.** Contrôles ignorables : `archived`, `brands`, `description`, `hacsjson`, `images`, `information`, `issues`, `license`, `topics`. Ne garder aucun `ignore` (le gabarit ignore `brands` en attendant les images : à retirer dès qu'elles existent).
-- **Pourquoi.** Pour entrer dans la liste par défaut, l'action doit passer sans erreur ni ignore.
-- **Sources.** [doc HACS · publish/action.md, l. 30][c33] · [doc HACS · publish/include.md, l. 19][c34] · [gabarit · .github/workflows/validate.yml, l. 37][c35]
+- **Règle.** Contrôles ignorables : `archived`, `brands`, `description`, `hacsjson`, `images`, `information`, `integration_categories`, `integration_connectivity`, `issues`, `license`, `topics`. La clé `categories` absente ne donne qu'un avertissement, `connectivity` absente rien du tout ; une valeur inconnue fait échouer l'action. Ne garder aucun `ignore` (le gabarit ignore `brands` en attendant les images : à retirer dès qu'elles existent).
+- **Pourquoi.** Pour entrer dans la liste par défaut, l'action doit passer sans erreur ni ignore. La doc de la Marketplace ne cite pas `license`, que la doc de HACS garde.
+- **Sources.** [doc développeurs · marketplace/reference/validation.md, l. 44][c127] · [doc développeurs · marketplace/reference/validation.md, l. 59][c128] · [doc HACS · publish/action.md, l. 30][c33] · [doc HACS · publish/include.md, l. 19][c34] · [gabarit · .github/workflows/validate.yml, l. 37][c35]
 
 ### C-18 Hassfest en intégration continue
 
 - **Règle.** Un job qui fait `actions/checkout` puis `home-assistant/actions/hassfest`, sur push, PR et une exécution quotidienne.
 - **Pourquoi.** Exigé pour l'inclusion des intégrations ; l'action suit le canal bêta et prévient donc avant qu'une version de Home Assistant casse l'intégration.
-- **Sources.** [doc HACS · publish/include.md, l. 20][c36] · [doc développeurs · blog/2020-04-16-hassfest.md, l. 37][c37] · [gabarit · .github/workflows/validate.yml, l. 27][c38]
+- **Sources.** [doc HACS · publish/include.md, l. 20][c36] · [doc développeurs · blog/2020-04-16-hassfest.md, l. 39][c37] · [gabarit · .github/workflows/validate.yml, l. 27][c38]
 
 ### C-19 Ce que hassfest vérifie (d'après les sources)
 
 - **Règle.** S'attendre à ce que hassfest valide les données de l'intégration : manifeste (dont `version`), fichiers de traduction, schémas d'actions (`services.yaml`, par exemple le filtre `device` interdit dans un sélecteur `target`). La liste détaillée des contrôles n'est pas dans ces sources.
 - **Pourquoi.** C'est l'outil interne qui valide toutes les intégrations, ouvert aux intégrations personnalisées.
-- **Sources.** [doc développeurs · blog/2020-04-16-hassfest.md, l. 9][c39] · [doc développeurs · internationalization/custom_integration.md, l. 13][c40] · [doc développeurs · blog/2025-10-14-device-filter-removed-from-target-selector.md, l. 9][c41]
+- **Sources.** [doc développeurs · blog/2020-04-16-hassfest.md, l. 11][c39] · [doc développeurs · core/integrations/translations.md, l. 352][c40] · [doc développeurs · blog/2025-10-14-device-filter-removed-from-target-selector.md, l. 13][c41]
 
 ### C-20 Traductions : `translations/en.json` écrit à la main, jamais `strings.json`
 
 - **Règle.** Pour une intégration personnalisée, écrire directement `custom_components/zellige/translations/en.json` en texte complet, sans `strings.json` ni références `[%key:...%]`.
 - **Pourquoi.** `strings.json` et les références sont une étape de construction propre au cœur ; sinon l'interface affiche des clés brutes.
-- **Sources.** [doc développeurs · internationalization/custom_integration.md, l. 16][c42] · [Spook · AGENTS.md, l. 43][c43]
+- **Sources.** [doc développeurs · core/integrations/translations.md, l. 337][c42] · [Spook · AGENTS.md, l. 43][c43]
 
 ### C-21 Paquet frontend construit : `zip_release` + `filename`
 
 - **Règle.** Si le paquet JavaScript construit n'est pas commité, livrer l'intégration en archive de release : `"zip_release": true` et `"filename": "zellige.zip"` dans `hacs.json`, archive contenant le contenu de `custom_components/zellige/` (bundle compris) jointe à chaque release.
-- **Pourquoi.** C'est la seule voie documentée par HACS pour une archive, réservée aux intégrations, et elle exige `filename`.
-- **Sources.** [doc HACS · publish/start.md, l. 43][c44] · [Spook · hacs.json, l. 7][c45]
+- **Pourquoi.** C'est la voie documentée par HACS et par la Marketplace pour des fichiers construits à la release, et elle exige `filename`. Committer le paquet construit est l'autre voie admise.
+- **Sources.** [doc développeurs · marketplace/guides/releases.md, l. 61][c129] · [doc HACS · publish/start.md, l. 43][c44] · [Spook · hacs.json, l. 7][c45]
 
 ### C-22 Vérifier en CI que l'archive contient bien le bundle
 
@@ -160,13 +160,13 @@ Chaque règle renvoie à la ligne de sa source, au commit noté dans [sources.md
 
 - **Règle.** `ruff check` et `ruff format --check` en CI (le gabarit et Spook partent de `select = ["ALL"]` avec quelques exclusions incompatibles avec le formateur).
 - **Pourquoi.** La liste de contrôle Home Assistant demande un code formaté par Ruff.
-- **Sources.** [doc développeurs · development_checklist.md, l. 15][c55] · [gabarit · .github/workflows/lint.yml, l. 41][c56]
+- **Sources.** [doc développeurs · core/development/checklist.md, l. 12][c55] · [gabarit · .github/workflows/lint.yml, l. 41][c56]
 
 ### C-27 prek plutôt que pre-commit
 
 - **Règle.** Pour les hooks locaux, utiliser `prek` avec un `.pre-commit-config.yaml` (Spook : ruff, check-json/toml/yaml, zizmor, pylint…).
 - **Pourquoi.** Home Assistant a remplacé pre-commit par prek, compatible avec le même fichier et plus rapide.
-- **Sources.** [doc développeurs · blog/2026-01-13-replace-pre-commit-with-prek.md, l. 8][c57] · [Spook · AGENTS.md, l. 16][c58]
+- **Sources.** [doc développeurs · blog/2026-01-13-replace-pre-commit-with-prek.md, l. 11][c57] · [Spook · AGENTS.md, l. 16][c58]
 
 ### C-28 Python 3.14 comme cible
 
@@ -196,31 +196,31 @@ Chaque règle renvoie à la ligne de sa source, au commit noté dans [sources.md
 
 - **Règle.** Elle s'applique aux dépôts des organisations `home-assistant` et `home-assistant-libs`, donc à toute contribution que Zellige ferait en amont (core, frontend, brands, docs), pas à notre propre dépôt. Pour ces contributions : un humain relit, comprend et sait expliquer chaque changement ; aucun agent autonome.
 - **Pourquoi.** Le temps des mainteneurs ; les PR et issues jugées autonomes sont fermées.
-- **Sources.** [doc développeurs · blog/2026-07-20-ai-policy.md, l. 9][c67] · [doc développeurs · ai_policy.md, l. 11][c68] · [doc développeurs · ai_policy.md, l. 31][c69]
+- **Sources.** [doc développeurs · blog/2026-07-20-ai-policy.md, l. 13][c67] · [doc développeurs · start/ai-policy.md, l. 24][c68] · [doc développeurs · start/ai-policy.md, l. 57][c69]
 
 ### C-33 Agents : ne rien publier au nom de l'utilisateur
 
 - **Règle.** Un agent ne crée pas d'issue ni de PR de lui-même et ne poste ni commentaire ni revue sans que l'utilisateur ait demandé l'envoi de ce texte ; il propose le texte et laisse l'envoi à l'humain. Tout contexte IA cité dans un commentaire va dans un bloc de citation, signalé comme tel.
 - **Pourquoi.** Consigne de l'`AGENTS.md` du cœur et de la politique IA.
-- **Sources.** [cœur · AGENTS.md, l. 80][c70] · [doc développeurs · ai_policy.md, l. 21][c71]
+- **Sources.** [cœur · AGENTS.md, l. 80][c70] · [doc développeurs · start/ai-policy.md, l. 34][c71]
 
 ### C-34 L'échelle de qualité comme repère, sans note officielle
 
-- **Règle.** L'échelle de qualité ne note pas les intégrations personnalisées (catégorie « Custom ») ; s'en servir comme liste de contrôle, en visant au moins le bronze, sans prétendre à un niveau officiel.
-- **Pourquoi.** Le projet n'examine pas les intégrations personnalisées mais invite à s'aligner sur l'échelle ; le bronze est le minimum de toute nouvelle intégration.
-- **Sources.** [doc développeurs · core/integration-quality-scale/index.md, l. 162][c72] · [doc développeurs · core/integration-quality-scale/index.md, l. 16][c73]
+- **Règle.** L'échelle de qualité ne note pas les intégrations personnalisées (catégorie « Custom ») ; s'en servir comme liste de contrôle, en visant au moins le bronze, sans prétendre à un niveau officiel. Ne pas compter sur une entrée dans le cœur.
+- **Pourquoi.** La doc présente l'échelle comme un bon guide pour elles, et le bronze est le minimum du cœur. Depuis le 2026-12-01, le cœur n'accepte plus de nouvelle intégration : il choisit lui-même celles qu'il invite.
+- **Sources.** [doc développeurs · blog/2026-12-01-new-integrations-go-to-the-marketplace.md, l. 13][c130] · [doc développeurs · marketplace/guides/integrations.md, l. 225][c72] · [doc développeurs · core/quality-scale/index.md, l. 32][c73]
 
 ### C-35 Inclusion dans la liste par défaut (plus tard)
 
-- **Règle.** Quand le projet sera prêt : dépôt ajoutable comme dépôt personnalisé, actions HACS et hassfest au vert sans ignore, puis release complète, puis PR dans `hacs/default` (fichier `integration`, ordre alphabétique, nouvelle branche, pas depuis un compte d'organisation, gabarit rempli). Il faut au moins une release.
-- **Pourquoi.** Les PR qui ne respectent pas ces points sont mises en brouillon ou fermées sans préavis.
-- **Sources.** [doc HACS · publish/include.md, l. 21][c74] · [doc HACS · publish/include.md, l. 35][c75] · [doc HACS · publish/include.md, l. 87][c76]
+- **Règle.** Quand le projet sera prêt : dépôt ajoutable comme dépôt personnalisé, actions HACS et hassfest au vert sans ignore, puis release complète (un tag ne suffit pas), puis PR dans `hacs/default` (fichier `integration`, ordre alphabétique, nouvelle branche, pas depuis un compte d'organisation, gabarit rempli). Il faut au moins une release.
+- **Pourquoi.** Les PR qui ne respectent pas ces points sont mises en brouillon ou fermées sans préavis. La revue prend des mois ; en attendant, on installe depuis un lien.
+- **Sources.** [doc développeurs · marketplace/guides/catalog.md, l. 38][c131] · [doc HACS · publish/include.md, l. 21][c74] · [doc HACS · publish/include.md, l. 35][c75] · [doc HACS · publish/include.md, l. 87][c76]
 
 ### C-36 HACS est devenu la Marketplace de Home Assistant
 
-- **Règle.** Depuis Home Assistant 2026.11, HACS est intégré sous le nom « Marketplace » ; dans le README, proposer le lien My Home Assistant vers la Marketplace (comme Spook) et non plus seulement HACS.
-- **Pourquoi.** Les guides de publication ont déménagé ; l'action HACS et les contrôles du catalogue restent valables.
-- **Sources.** [doc HACS · publish/index.md, l. 8][c77] · [Spook · README.md, l. 56][c78]
+- **Règle.** Depuis Home Assistant 2026.11, HACS est intégré sous le nom « Marketplace » ; dans le README, proposer le lien My Home Assistant vers la Marketplace (`marketplace_repository`, comme Spook). Entourer les étapes d'installation des marqueurs `ha-marketplace:exclude-start` et `ha-marketplace:exclude-end`.
+- **Pourquoi.** À partir de 2026.11, Home Assistant bloque l'intégration HACS, remplacée par la Marketplace. Celle-ci affiche le README sous son propre bouton d'installation et, depuis 2026.12, en retire les passages marqués. L'action HACS et le catalogue restent valables.
+- **Sources.** [doc développeurs · marketplace/guides/catalog.md, l. 24][c132] · [doc développeurs · marketplace/reference/repository-structure.md, l. 120][c133] · [doc développeurs · marketplace/reference/repository-structure.md, l. 25][c134] · [doc HACS · publish/index.md, l. 8][c77] · [Spook · README.md, l. 56][c78]
 
 ## Ce que fait Spook
 
@@ -275,25 +275,26 @@ Sources : [Spook · README.md, l. 7][c116] · [Spook · README.md, l. 50][c117] 
 
 ## Changements récents
 
-- **2026-01-13, « Replacing pre-commit with prek »** : le cœur passe de `pre-commit` à `prek`, avec le même `.pre-commit-config.yaml`. Pas d'échéance. ([doc développeurs · blog/2026-01-13-replace-pre-commit-with-prek.md, l. 8][c57])
-- **2026-02-24, « Custom integrations can now ship their own brand images »** : à partir de Home Assistant 2026.3, dossier `brand/` dans l'intégration ; les images passent par une API locale authentifiée (`/api/brands/...`). Effet depuis 2026.3. ([doc développeurs · blog/2026-02-24-brands-proxy-api.md, l. 8][c119])
-- **2025-10-14, filtre `device` retiré du sélecteur `target`** : hassfest échoue sur les actions qui l'utilisent ; la validation échoue dans le cœur à partir de 2026.11 (échéance passée). ([doc développeurs · blog/2025-10-14-device-filter-removed-from-target-selector.md, l. 11][c120])
-- **2026-07-20, politique IA d'Open Home Foundation** : s'applique à tous les dépôts `home-assistant` et `home-assistant-libs`, qui reçoivent un `AI_POLICY.md` et une référence dans leurs `AGENTS.md`. Pas d'échéance. ([doc développeurs · blog/2026-07-20-ai-policy.md, l. 18][c121])
-- **2026-09-30, Probatio remplace voluptuous** (depuis 2026.9) : rien à changer pour les intégrations personnalisées (`import voluptuous as vol` reste résolu), mais les messages d'erreur changent et la validation est plus stricte par endroits. Les tests qui comparent ces messages sont à revoir. ([doc développeurs · blog/2026-09-30-probatio-validation-engine.md, l. 27][c122])
-- **HACS devient la Marketplace (Home Assistant 2026.11)** : ce n'est pas un billet de blog mais l'encadré de `hacs-docs/.../publish/index.md` ; les guides de publication renvoient vers contributors.home-assistant.io/marketplace/.
+- **2026-01-13, « Replacing pre-commit with prek »** : le cœur passe de `pre-commit` à `prek`, avec le même `.pre-commit-config.yaml`. Pas d'échéance. ([doc développeurs · blog/2026-01-13-replace-pre-commit-with-prek.md, l. 11][c57])
+- **2026-02-24, « Custom integrations can now ship their own brand images »** : à partir de Home Assistant 2026.3, dossier `brand/` dans l'intégration ; les images passent par une API locale authentifiée (`/api/brands/...`). Effet depuis 2026.3. ([doc développeurs · blog/2026-02-24-brands-proxy-api.md, l. 11][c119])
+- **2025-10-14, filtre `device` retiré du sélecteur `target`** : hassfest échoue sur les actions qui l'utilisent ; la validation échoue dans le cœur à partir de 2026.11 (échéance passée). ([doc développeurs · blog/2025-10-14-device-filter-removed-from-target-selector.md, l. 15][c120])
+- **2026-07-20, politique IA d'Open Home Foundation** : s'applique à tous les dépôts `home-assistant` et `home-assistant-libs`, qui reçoivent un `AI_POLICY.md` et une référence dans leurs `AGENTS.md`. Pas d'échéance. ([doc développeurs · blog/2026-07-20-ai-policy.md, l. 22][c121])
+- **2026-09-30, Probatio remplace voluptuous** (depuis 2026.9) : rien à changer pour les intégrations personnalisées (`import voluptuous as vol` reste résolu), mais les messages d'erreur changent et la validation est plus stricte par endroits. Les tests qui comparent ces messages sont à revoir. ([doc développeurs · blog/2026-09-30-probatio-validation-engine.md, l. 29][c122])
+- **HACS devient la Marketplace (Home Assistant 2026.11)** : annoncé par l'encadré de `publish/index.md` dans la doc de HACS, qui renvoie vers les guides de contributors.home-assistant.io/marketplace/, lus le 2026-12-21.
+- **2026-10-16, la documentation des développeurs déménage** vers `contributors.home-assistant.io`, avec de nouveaux guides pour la Marketplace. Les liens de cette page y mènent depuis le 2026-12-21. Règles corrigées à cette occasion : C-05, C-06, C-07, C-13, C-16, C-17, C-21, C-34, C-35 et C-36.
+- **2026-10-20 et 2026-12-03, clés `categories` et `connectivity`** : facultatives dans le manifeste, mais une valeur inconnue fait échouer l'action HACS. ([doc développeurs · blog/2026-10-20-integration-categories.md, l. 36][c136] · [doc développeurs · blog/2026-12-03-marketplace-connectivity.md, l. 32][c140])
+- **2026-11-25, parties du README réservées à GitHub** : la Marketplace les retire à partir de 2026.12. ([doc développeurs · blog/2026-11-25-leave-readme-sections-out-of-the-marketplace.md, l. 13][c135])
+- **2026-12-01, le cœur ferme ses portes aux nouvelles intégrations** : elles vont à la Marketplace. ([doc développeurs · blog/2026-12-01-new-integrations-go-to-the-marketplace.md, l. 13][c130])
 - À regarder côté frontend : 2026-04-21 « Registering custom dashboard strategies » (2026.5) et 2026-05-27 « Custom card suggestions in the card picker » (2026.6), qui concernent directement un tableau de bord personnalisé.
 
 ## Non trouvé
 
-- Aucune règle sur le nombre ou le choix des topics, ni sur la longueur de la description. Le contrôle `information` (« information file ») n'est pas décrit dans `include.md`. La clé `render_readme` utilisée par Spook ne figure pas dans la table des clés de `start.md`.
-- Rien dans ces sources sur les nouveaux guides de la Marketplace (contributors.home-assistant.io/marketplace/), qui ne sont pas présents en local. On ne sait donc pas si des exigences ont changé depuis 2026.11, au-delà du fait que l'entrée au catalogue se fait toujours de la même manière.
-- Aucune règle HACS qui autorise ou interdit de commiter un bundle construit. Rien non plus sur ce que télécharge HACS pour la branche par défaut quand `zip_release` est actif (Spook n'a pas `hide_default_branch`).
-- Pas de liste détaillée des contrôles de hassfest pour une intégration personnalisée. Seuls sont documentés : « valid data », traductions, `version`, filtre `device` des sélecteurs. `development_validation.md` traite la validation des entrées utilisateur (probatio), pas hassfest. Rien sur une éventuelle validation de `quality_scale` pour une intégration personnalisée.
-- Aucune dimension d'image dans la doc Home Assistant locale. Elles ne viennent que du test de Spook, qui renvoie au README du dépôt brands (absent).
+- Aucune règle sur le nombre ou le choix des topics, ni sur la longueur de la description. La clé `render_readme` utilisée par Spook n'est dans aucune table de clés, et la Marketplace ignore les clés qu'elle ne connaît pas ([doc développeurs · marketplace/reference/hacs-json.md, l. 31][c139]).
+- Rien sur ce que télécharge HACS pour la branche par défaut quand `zip_release` est actif (Spook n'a pas `hide_default_branch`).
+- Pas de liste détaillée des contrôles de hassfest pour une intégration personnalisée. Seuls sont documentés : « valid data », traductions, `version`, filtre `device` des sélecteurs. Rien sur une éventuelle validation de `quality_scale` pour une intégration personnalisée.
 - Rien sur l'application de la politique IA aux dépôts tiers ni à HACS (qui n'est pas dans les organisations nommées).
-- La doc du gabarit et de Home Assistant ne dit rien de `pytest-homeassistant` (le paquet utilisé par Spook). Le gabarit cite `pytest-homeassistant-custom-component`. Le lien entre les deux n'est pas documenté ici.
-- Aucune consigne officielle (HACS ou Home Assistant) sur la manière d'injecter la version dans le manifeste.
-- `ha-dev-docs/blog` : aucun billet de 2025-01 à aujourd'hui consacré spécifiquement à HACS ou à hassfest (hors la mention du 2025-10-14).
+- Le gabarit cite encore `pytest-homeassistant-custom-component`. La doc officielle le remplace par `pytest-homeassistant` ([doc développeurs · marketplace/guides/testing.md, l. 10][c137], règle A-42).
+- Aucune consigne officielle sur la manière d'injecter la version dans le manifeste. La doc demande seulement qu'elle soit égale au tag ([doc développeurs · marketplace/guides/releases.md, l. 18][c138]).
 
 [c1]: https://github.com/hacs/documentation/blob/4f06a5bd11088a21a453fdcb3eda1603353e6c8a/source/docs/publish/start.md?plain=1#L19
 [c2]: https://github.com/hacs/documentation/blob/4f06a5bd11088a21a453fdcb3eda1603353e6c8a/source/docs/publish/include.md?plain=1#L17
@@ -304,26 +305,26 @@ Sources : [Spook · README.md, l. 7][c116] · [Spook · README.md, l. 50][c117] 
 [c7]: https://github.com/hacs/documentation/blob/4f06a5bd11088a21a453fdcb3eda1603353e6c8a/source/docs/publish/start.md?plain=1#L77
 [c8]: https://github.com/ludeeus/integration_blueprint/blob/cd399dac2a7e88d899dd62b3f5d8bbf91f1adadd/.github/renovate.json#L13
 [c9]: https://github.com/hacs/documentation/blob/4f06a5bd11088a21a453fdcb3eda1603353e6c8a/source/docs/publish/integration.md?plain=1#L52
-[c10]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/docs/creating_integration_manifest.md?plain=1#L56
-[c11]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/blog/2021-01-29-custom-integration-changes.md?plain=1#L31
-[c12]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/docs/creating_integration_manifest.md?plain=1#L67
-[c13]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/docs/creating_integration_manifest.md?plain=1#L177
+[c10]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/integrations/manifest.md?plain=1#L220
+[c11]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2021-01-29-custom-integration-changes.md?plain=1#L33
+[c12]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/integrations/manifest.md?plain=1#L69
+[c13]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/integrations/manifest.md?plain=1#L151
 [c14]: https://github.com/hacs/documentation/blob/4f06a5bd11088a21a453fdcb3eda1603353e6c8a/source/docs/publish/start.md?plain=1#L23
 [c15]: https://github.com/hacs/documentation/blob/4f06a5bd11088a21a453fdcb3eda1603353e6c8a/source/docs/publish/start.md?plain=1#L31
 [c16]: https://github.com/hacs/documentation/blob/4f06a5bd11088a21a453fdcb3eda1603353e6c8a/source/docs/publish/include.md?plain=1#L109
 [c17]: https://github.com/hacs/documentation/blob/4f06a5bd11088a21a453fdcb3eda1603353e6c8a/source/docs/publish/include.md?plain=1#L96
 [c18]: https://github.com/hacs/documentation/blob/4f06a5bd11088a21a453fdcb3eda1603353e6c8a/source/docs/publish/start.md?plain=1#L90
 [c19]: https://github.com/hacs/documentation/blob/4f06a5bd11088a21a453fdcb3eda1603353e6c8a/source/docs/publish/integration.md?plain=1#L73
-[c20]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/docs/core/integration/brand_images.md?plain=1#L35
+[c20]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/integrations/brands.md?plain=1#L50
 [c21]: https://github.com/hacs/documentation/blob/4f06a5bd11088a21a453fdcb3eda1603353e6c8a/source/docs/publish/integration.md?plain=1#L66
 [c22]: https://github.com/hacs/documentation/blob/4f06a5bd11088a21a453fdcb3eda1603353e6c8a/source/docs/publish/include.md?plain=1#L59
-[c23]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/blog/2026-02-24-brands-proxy-api.md?plain=1#L25
+[c23]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2026-02-24-brands-proxy-api.md?plain=1#L28
 [c24]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/tests/test_brand.py#L33
 [c25]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/tests/test_brand.py#L34
-[c26]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/blog/2026-02-24-brands-proxy-api.md?plain=1#L36
-[c27]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/docs/core/integration/brand_images.md?plain=1#L56
+[c26]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2026-02-24-brands-proxy-api.md?plain=1#L39
+[c27]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/integrations/brands.md?plain=1#L61
 [c28]: https://github.com/hacs/documentation/blob/4f06a5bd11088a21a453fdcb3eda1603353e6c8a/source/docs/publish/include.md?plain=1#L66
-[c29]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/docs/creating_integration_file_structure.md?plain=1#L37
+[c29]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/integrations/file-structure.md?plain=1#L53
 [c30]: https://github.com/hacs/documentation/blob/4f06a5bd11088a21a453fdcb3eda1603353e6c8a/source/docs/publish/action.md?plain=1#L8
 [c31]: https://github.com/hacs/documentation/blob/4f06a5bd11088a21a453fdcb3eda1603353e6c8a/source/docs/publish/action.md?plain=1#L84
 [c32]: https://github.com/ludeeus/integration_blueprint/blob/cd399dac2a7e88d899dd62b3f5d8bbf91f1adadd/.github/workflows/validate.yml#L36
@@ -331,12 +332,12 @@ Sources : [Spook · README.md, l. 7][c116] · [Spook · README.md, l. 50][c117] 
 [c34]: https://github.com/hacs/documentation/blob/4f06a5bd11088a21a453fdcb3eda1603353e6c8a/source/docs/publish/include.md?plain=1#L19
 [c35]: https://github.com/ludeeus/integration_blueprint/blob/cd399dac2a7e88d899dd62b3f5d8bbf91f1adadd/.github/workflows/validate.yml#L37
 [c36]: https://github.com/hacs/documentation/blob/4f06a5bd11088a21a453fdcb3eda1603353e6c8a/source/docs/publish/include.md?plain=1#L20
-[c37]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/blog/2020-04-16-hassfest.md?plain=1#L37
+[c37]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2020-04-16-hassfest.md?plain=1#L39
 [c38]: https://github.com/ludeeus/integration_blueprint/blob/cd399dac2a7e88d899dd62b3f5d8bbf91f1adadd/.github/workflows/validate.yml#L27
-[c39]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/blog/2020-04-16-hassfest.md?plain=1#L9
-[c40]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/docs/internationalization/custom_integration.md?plain=1#L13
-[c41]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/blog/2025-10-14-device-filter-removed-from-target-selector.md?plain=1#L9
-[c42]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/docs/internationalization/custom_integration.md?plain=1#L16
+[c39]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2020-04-16-hassfest.md?plain=1#L11
+[c40]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/integrations/translations.md?plain=1#L352
+[c41]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2025-10-14-device-filter-removed-from-target-selector.md?plain=1#L13
+[c42]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/integrations/translations.md?plain=1#L337
 [c43]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/AGENTS.md?plain=1#L43
 [c44]: https://github.com/hacs/documentation/blob/4f06a5bd11088a21a453fdcb3eda1603353e6c8a/source/docs/publish/start.md?plain=1#L43
 [c45]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/hacs.json#L7
@@ -349,9 +350,9 @@ Sources : [Spook · README.md, l. 7][c116] · [Spook · README.md, l. 50][c117] 
 [c52]: https://github.com/hacs/documentation/blob/4f06a5bd11088a21a453fdcb3eda1603353e6c8a/source/docs/publish/action.md?plain=1#L52
 [c53]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/.github/workflows/actions-lock.yaml#L38
 [c54]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/AGENTS.md?plain=1#L48
-[c55]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/docs/development_checklist.md?plain=1#L15
+[c55]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/development/checklist.md?plain=1#L12
 [c56]: https://github.com/ludeeus/integration_blueprint/blob/cd399dac2a7e88d899dd62b3f5d8bbf91f1adadd/.github/workflows/lint.yml#L41
-[c57]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/blog/2026-01-13-replace-pre-commit-with-prek.md?plain=1#L8
+[c57]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2026-01-13-replace-pre-commit-with-prek.md?plain=1#L11
 [c58]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/AGENTS.md?plain=1#L16
 [c59]: https://github.com/home-assistant/core/blob/3d989fe6f0e4c139fadd9b4706711c6e928940bf/AGENTS.md?plain=1#L35
 [c60]: https://github.com/ludeeus/integration_blueprint/blob/cd399dac2a7e88d899dd62b3f5d8bbf91f1adadd/.ruff.toml#L3
@@ -361,13 +362,13 @@ Sources : [Spook · README.md, l. 7][c116] · [Spook · README.md, l. 50][c117] 
 [c64]: https://github.com/home-assistant/core/blob/3d989fe6f0e4c139fadd9b4706711c6e928940bf/AGENTS.md?plain=1#L12
 [c65]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/.github/workflows/pr-labels.yaml#L21
 [c66]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/.github/release-drafter.yml#L3
-[c67]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/blog/2026-07-20-ai-policy.md?plain=1#L9
-[c68]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/docs/ai_policy.md?plain=1#L11
-[c69]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/docs/ai_policy.md?plain=1#L31
+[c67]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2026-07-20-ai-policy.md?plain=1#L13
+[c68]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/start/ai-policy.md?plain=1#L24
+[c69]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/start/ai-policy.md?plain=1#L57
 [c70]: https://github.com/home-assistant/core/blob/3d989fe6f0e4c139fadd9b4706711c6e928940bf/AGENTS.md?plain=1#L80
-[c71]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/docs/ai_policy.md?plain=1#L21
-[c72]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/docs/core/integration-quality-scale/index.md?plain=1#L162
-[c73]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/docs/core/integration-quality-scale/index.md?plain=1#L16
+[c71]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/start/ai-policy.md?plain=1#L34
+[c72]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/marketplace/guides/integrations.md?plain=1#L225
+[c73]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/quality-scale/index.md?plain=1#L32
 [c74]: https://github.com/hacs/documentation/blob/4f06a5bd11088a21a453fdcb3eda1603353e6c8a/source/docs/publish/include.md?plain=1#L21
 [c75]: https://github.com/hacs/documentation/blob/4f06a5bd11088a21a453fdcb3eda1603353e6c8a/source/docs/publish/include.md?plain=1#L35
 [c76]: https://github.com/hacs/documentation/blob/4f06a5bd11088a21a453fdcb3eda1603353e6c8a/source/docs/publish/include.md?plain=1#L87
@@ -413,7 +414,25 @@ Sources : [Spook · README.md, l. 7][c116] · [Spook · README.md, l. 50][c117] 
 [c116]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/README.md?plain=1#L7
 [c117]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/README.md?plain=1#L50
 [c118]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/README.md?plain=1#L12
-[c119]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/blog/2026-02-24-brands-proxy-api.md?plain=1#L8
-[c120]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/blog/2025-10-14-device-filter-removed-from-target-selector.md?plain=1#L11
-[c121]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/blog/2026-07-20-ai-policy.md?plain=1#L18
-[c122]: https://github.com/home-assistant/developers.home-assistant/blob/50b518898989b67bb76b69827f227aa6f0acd32a/blog/2026-09-30-probatio-validation-engine.md?plain=1#L27
+[c119]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2026-02-24-brands-proxy-api.md?plain=1#L11
+[c120]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2025-10-14-device-filter-removed-from-target-selector.md?plain=1#L15
+[c121]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2026-07-20-ai-policy.md?plain=1#L22
+[c122]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2026-09-30-probatio-validation-engine.md?plain=1#L29
+[c123]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/marketplace/guides/catalog.md?plain=1#L60
+[c124]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/integrations/brands.md?plain=1#L35
+[c125]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/integrations/brands.md?plain=1#L36
+[c126]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/marketplace/reference/validation.md?plain=1#L23
+[c127]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/marketplace/reference/validation.md?plain=1#L44
+[c128]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/marketplace/reference/validation.md?plain=1#L59
+[c129]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/marketplace/guides/releases.md?plain=1#L61
+[c130]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2026-12-01-new-integrations-go-to-the-marketplace.md?plain=1#L13
+[c131]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/marketplace/guides/catalog.md?plain=1#L38
+[c132]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/marketplace/guides/catalog.md?plain=1#L24
+[c133]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/marketplace/reference/repository-structure.md?plain=1#L120
+[c134]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/marketplace/reference/repository-structure.md?plain=1#L25
+[c135]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2026-11-25-leave-readme-sections-out-of-the-marketplace.md?plain=1#L13
+[c136]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2026-10-20-integration-categories.md?plain=1#L36
+[c137]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/marketplace/guides/testing.md?plain=1#L10
+[c138]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/marketplace/guides/releases.md?plain=1#L18
+[c139]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/marketplace/reference/hacs-json.md?plain=1#L31
+[c140]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2026-12-03-marketplace-connectivity.md?plain=1#L32

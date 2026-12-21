@@ -221,7 +221,7 @@ uv.lock
 
 | Quoi | Qui | Pourquoi |
 | --- | --- | --- |
-| Remettre les règles à jour d'après la nouvelle adresse de la documentation des développeurs | une pull request à part | La source suivie par la veille est gelée depuis octobre 2026 ([research.md](./research.md), R1). |
+| Remettre les règles à jour d'après la nouvelle adresse de la documentation des développeurs | fait le 2026-12-21, dans une pull request à part | La source suivie par la veille était gelée depuis octobre 2026 ([research.md](./research.md), R1). |
 | Ajouter des mots-clés au dépôt GitHub (`topics`) | le mainteneur | Il n'y en a aucun, et la validation HACS échoue sans eux (C-09). |
 | Protéger `main` et y rendre les six contrôles obligatoires | le mainteneur, une fois qu'ils ont tourné une première fois | La branche n'est pas protégée, donc FR-026 n'est pas tenue. |
 
