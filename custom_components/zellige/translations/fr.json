@@ -1,0 +1,20 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Ajouter Zellige",
+        "description": "Zellige Dashboard ajoute son onglet dans la barre latérale. Il n'y a rien à remplir."
+      }
+    }
+  },
+  "config_panel": {
+    "title": "Zellige",
+    "installed": "Zellige est installé. Aucun écran n'a encore été créé.",
+    "menu": "Ouvrir la barre latérale"
+  },
+  "exceptions": {
+    "frontend_missing": {
+      "message": "L'interface de Zellige est absente. Réinstallez Zellige, puis redémarrez Home Assistant."
+    }
+  }
+}

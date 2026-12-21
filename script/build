@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Build the interface into custom_components/zellige/static/, with compressed copies.
+set -euo pipefail
+cd "$(dirname "$0")/../frontend"
+
+npm run build

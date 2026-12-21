@@ -1,0 +1,13 @@
+{
+  "name": "@zellige/panel",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@zellige/shared": "0.0.0",
+    "lit": "3.3.3"
+  }
+}

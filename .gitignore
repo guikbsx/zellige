@@ -21,3 +21,6 @@ node_modules/
 /preview/
 /.claude/launch.json
 /.claude/settings.local.json
+
+# Built interface, delivered in the release archive and never in git
+custom_components/zellige/static/

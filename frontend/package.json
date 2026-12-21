@@ -1,0 +1,36 @@
+{
+  "name": "zellige-frontend",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "shared",
+    "panel"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace @zellige/panel && node scripts/compress.mjs",
+    "check:built": "cd .. && eslint --config frontend/eslint.config.js custom_components/zellige/static/",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint .",
+    "size": "node scripts/check-size.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "eslint": "10.17.0",
+    "eslint-plugin-lit": "2.4.0",
+    "happy-dom": "21.0.4",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.76.0",
+    "vite": "8.4.5",
+    "vitest": "5.1.2"
+  },
+  "prettier": {
+    "singleQuote": true,
+    "printWidth": 100
+  }
+}

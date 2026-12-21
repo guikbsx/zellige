@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Install what is needed to build, run and check Zellige, at the locked versions.
+# Usage: script/setup [python|frontend ...]
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+[ "$#" -gt 0 ] || set -- python frontend
+for part in "$@"; do
+  case "$part" in
+    python) uv sync --locked ;;
+    frontend) (cd frontend && npm ci --ignore-scripts) ;;
+    *) echo "Unknown part: $part (python or frontend)" >&2 && exit 2 ;;
+  esac
+done

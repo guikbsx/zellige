@@ -1,6 +1,6 @@
 # Vérifier le socle
 
-Ce guide sert une fois le socle écrit. Les commandes n'existent pas encore.
+Ce guide sert une fois le socle écrit.
 
 ## Prérequis
 
