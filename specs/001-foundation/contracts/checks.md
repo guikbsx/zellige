@@ -53,3 +53,5 @@ En cas de dépassement, le message donne le poids, la limite et les fichiers les
 ## Dependabot
 
 Chaque semaine, une proposition groupée par famille : Python, npm, actions GitHub. Il ignore `homeassistant` et ce qui doit suivre sa version : `pytest-homeassistant`, `home-assistant-frontend` et `habluetooth`. Ces quatre-là montent ensemble, à la main.
+
+Il écarte aussi TypeScript 7 et au-delà : `typescript-eslint` ne les accepte pas encore. La règle s'enlève quand une de ses versions les accepte.
