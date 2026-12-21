@@ -1,0 +1,20 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add Zellige",
+        "description": "Zellige Dashboard adds its own tab to the sidebar. There is nothing to fill in."
+      }
+    }
+  },
+  "config_panel": {
+    "title": "Zellige",
+    "installed": "Zellige is installed. No screen has been created yet.",
+    "menu": "Open the sidebar"
+  },
+  "exceptions": {
+    "frontend_missing": {
+      "message": "The Zellige interface is missing. Reinstall Zellige, then restart Home Assistant."
+    }
+  }
+}
