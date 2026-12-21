@@ -96,7 +96,7 @@ Un contributeur récupère le dépôt. En suivant la documentation du dépôt, i
 
 Le panneau vide affiche trois informations : la version de Zellige installée, le navigateur qui l'affiche et la taille de la zone dont le panneau dispose. L'administrateur peut aussi télécharger le diagnostic de Zellige depuis la page des intégrations.
 
-**Why this priority**: Une tablette au mur garde pendant des mois l'interface qu'elle a chargée : savoir quelle version elle affiche évite de chercher un défaut déjà corrigé. C'est aussi l'outil de l'essai qui reste à faire sur un vrai panneau mural (décision « Affichage mural » d'`AGENTS.md`, questions ouvertes 2 et 4) : on ouvre l'onglet sur le panneau et on y lit le navigateur, la place disponible et ce qui s'affiche autour.
+**Why this priority**: Une tablette au mur garde pendant des mois l'interface qu'elle a chargée : savoir quelle version elle affiche évite de chercher un défaut déjà corrigé. C'est aussi l'outil de l'essai qui reste à faire sur un vrai panneau mural (décisions « Affichage mural », « Module ou iframe » et « Navigateurs visés » d'`AGENTS.md`) : on ouvre l'onglet sur le panneau et on y lit le navigateur, la place disponible et ce qui s'affiche autour.
 
 **Independent Test**: Ouvrir le panneau sur deux appareils différents et comparer ce qu'il affiche ; télécharger le diagnostic.
 
