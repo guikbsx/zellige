@@ -11,10 +11,5 @@
     "title": "Zellige",
     "installed": "Zellige est installé. Aucun écran n'a encore été créé.",
     "menu": "Ouvrir la barre latérale"
-  },
-  "exceptions": {
-    "frontend_missing": {
-      "message": "L'interface de Zellige est absente. Réinstallez Zellige, puis redémarrez Home Assistant."
-    }
   }
 }
