@@ -163,6 +163,7 @@ Les plus importantes des 120 règles. Le détail et les sources sont dans `docs/
 - Le poids du paquet a un budget, vérifié en intégration continue (B-33).
 - Tout abonnement se libère quand l'élément quitte la page (B-19).
 - Les valeurs d'état s'affichent avec les fonctions de mise en forme de `hass`, pas avec un formatage maison (B-31).
+- Un texte qui porte `{valeur}` se lit avec ses valeurs, `text(clé, { valeur })` : le `localize` de Home Assistant formate en ICU et, s'il en manque une, renvoie un texte d'erreur et non l'anglais. Les types le refusent ; `TEXT_VALUES` (`shared/src/strings.ts`) tient la liste, et un test la garde égale aux fichiers de traduction.
 - Les animations se coupent sous `prefers-reduced-motion` (B-35).
 - L'élément se définit une seule fois, protégé par `customElements.get` (B-11).
 
