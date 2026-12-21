@@ -12,10 +12,13 @@ import type { Command, Commands, Pending } from '../commands';
 import { Spring } from '../motion';
 import { type Shown, shownDevice } from '../shown';
 import { percent } from '../templates/light';
-import type { Choice, Controls, Gauge, Group, Reading } from '../templates/types';
+import type { Choice, Controls, Gauge, Group, Push, Reading } from '../templates/types';
 import { touch } from '../touch';
 import { sheetFor } from '.';
+import type { ZelligeKeypad } from './keypad';
 import { sheetStyles } from './styles';
+import './keypad';
+import './push';
 
 /** Where the tile stands on the page of 480 × 480. */
 export interface Frame {
@@ -131,9 +134,12 @@ export class ZelligeSheet extends LitElement {
       ? sheetFor(context.entityId.split('.')[0]!)(context)
       : { groups: [] };
     const { gauge } = view;
-    const side = controls.groups.length > 0 || controls.reading !== undefined;
+    const side =
+      controls.groups.length > 0 || controls.reading !== undefined || controls.help !== undefined;
+    const ways = gauge || side || controls.push || controls.keypad;
+    const power = typeof view.circle === 'object';
     // With nothing but a switch, the switch takes the page.
-    const bare = !gauge && !side && view.circle !== undefined;
+    const bare = !ways && power;
     // Its room is known even of a device that no longer answers.
     const state = this.hass?.states?.[this.tile.entity_id];
     const room = state && this.hass!.formatEntityName?.(state, [{ type: 'area' }]);
@@ -153,11 +159,20 @@ export class ZelligeSheet extends LitElement {
             <h1>${name}</h1>
             <span class="state">${[room, shown.word].filter(Boolean).join(' · ')}</span>
           </div>
-          ${view.circle && !bare ? this.renderPower(shown, 'round') : nothing}
+          ${power && !bare && !view.action ? this.renderPower(shown, 'round') : nothing}
         </header>
         <div class="body">
-          ${gauge ? this.renderGauge(shown, gauge) : nothing}
-          ${side ? this.renderSide(controls) : nothing}
+          ${
+            controls.keypad
+              ? this.renderKeypad(controls)
+              : html`${
+                  controls.push
+                    ? this.renderPush(controls.push)
+                    : gauge
+                      ? this.renderGauge(shown, gauge)
+                      : nothing
+                }${side ? this.renderSide(controls) : nothing}`
+          }
           ${bare ? this.renderPower(shown, 'card power') : nothing}
         </div>
       </div>
@@ -165,16 +180,49 @@ export class ZelligeSheet extends LitElement {
   }
 
   private renderPower({ name, view }: Shown, look: string) {
-    const action = this.text(view.active ? 'wall_turn_off' : 'wall_turn_on');
+    const action = view.action?.label ?? this.text(view.active ? 'wall_turn_off' : 'wall_turn_on');
     return html`<button
       type="button"
-      class=${view.active ? `${look} on` : look}
+      class=${view.active && !view.action ? `${look} on` : look}
       aria-label=${`${name}: ${action}`}
-      aria-pressed=${String(view.active)}
+      aria-pressed=${view.action ? nothing : String(view.active)}
       ${touch(() => ({ tap: () => this.send(this.shown().view.circle) }))}
     >
-      ${icon('power')}${look === 'round' ? nothing : html`<span>${action}</span>`}
+      ${icon(view.action?.icon ?? 'power')}${look === 'round' ? nothing : html`<span>${action}</span>`}
     </button>`;
+  }
+
+  private renderPush({ label, icon: symbol, command }: Push) {
+    return html`<zellige-push
+      label=${label}
+      symbol=${symbol}
+      over=${this.text('wall_until_here')}
+      push=${this.text('wall_push')}
+      way=${this.text('wall_push_up')}
+      @zellige-pushed=${() => this.send(command)}
+    ></zellige-push>`;
+  }
+
+  // The code goes from the keypad to the call and nowhere else (FR-012).
+  private renderKeypad(controls: Controls) {
+    const keypad = controls.keypad!;
+    const { enter } = keypad;
+    const failed = this.commands?.pending(this.tile!.entity_id!)?.status === 'failed';
+    return html`<zellige-keypad
+      heading=${keypad.heading}
+      hint=${keypad.hint}
+      format=${keypad.format}
+      .submit=${enter !== undefined}
+      .refused=${failed}
+      .labels=${{
+        confirm: this.text('wall_confirm'),
+        erase: this.text('wall_erase'),
+        refused: this.text('wall_code_refused'),
+      }}
+      @zellige-code=${(event: CustomEvent<{ code: string }>) =>
+        this.send(enter, { code: event.detail.code })}
+      >${this.renderSide(controls)}</zellige-keypad
+    >`;
   }
 
   private renderGauge({ view }: Shown, gauge: Gauge) {
@@ -234,10 +282,13 @@ export class ZelligeSheet extends LitElement {
     </div>`;
   }
 
-  private renderSide({ groups, reading }: Controls) {
+  private renderSide({ groups, reading, help }: Controls) {
     const dots = groups.filter((group) => group.style === 'swatches');
+    const moves = groups.filter((group) => group.style === 'moves');
     const lists = groups.filter((group) => group.style === 'list');
     return html`<div class="side">
+      ${reading ? this.renderReading(reading) : nothing} ${help ? this.renderHelp(help) : nothing}
+      ${moves.map((group) => this.renderMoves(group))}
       ${dots.map((group) => this.renderDots(group))}
       ${
         lists.length
@@ -261,8 +312,30 @@ export class ZelligeSheet extends LitElement {
             </div>`
           : nothing
       }
-      ${reading ? this.renderReading(reading) : nothing}
     </div>`;
+  }
+
+  private renderMoves({ title, choices }: Group) {
+    return html`<div class="card">
+      <span class="over">${title}</span>
+      <div class="moves">
+        ${choices.map(
+          (choice) =>
+            html`<button
+              type="button"
+              class=${choice.selected ? 'round ink' : 'round'}
+              aria-label=${choice.label}
+              ${this.choose(choice)}
+            >
+              ${icon(choice.icon ?? 'ui-more')}
+            </button>`,
+        )}
+      </div>
+    </div>`;
+  }
+
+  private renderHelp(help: string[]) {
+    return html`<div class="card grow help">${help.map((line) => html`<p>${line}</p>`)}</div>`;
   }
 
   private renderDots({ title, named, choices }: Group) {
@@ -296,11 +369,20 @@ export class ZelligeSheet extends LitElement {
 
   // The element stays while the choices change: the command is read at the tap.
   private choose(choice: Choice) {
-    return touch(() => ({ tap: () => this.send(choice.command) }));
+    return touch(() => ({ tap: () => this.pick(choice) }));
   }
 
-  private send(command: Command | 'sheet' | undefined) {
-    if (typeof command === 'object') this.commands!.send(this.hass!, command);
+  private pick(choice: Choice) {
+    if (!choice.coded) return this.send(choice.command);
+    // The code typed on the keypad goes with this one call.
+    const keypad = this.renderRoot.querySelector<ZelligeKeypad>('zellige-keypad');
+    const code = keypad?.take();
+    if (code) this.send(choice.command, { code });
+    else keypad?.ask();
+  }
+
+  private send(command: Command | 'sheet' | undefined, secret?: Record<string, unknown>) {
+    if (typeof command === 'object') this.commands!.send(this.hass!, command, secret);
   }
 
   private step(direction: number) {

@@ -137,8 +137,7 @@ Rien de ce qui suit n'est nécessaire à la première histoire ; chaque point se
 
 - « Cette pièce » d'un aspirateur : l'action `vacuum.clean_area` et la correspondance des pièces ;
 - la liste de courses, l'agenda et les prévisions : leurs commandes WebSocket ;
-- l'image d'une caméra ou d'une entité `image` : son adresse signée ;
-- le code d'une alarme : `code_format` et `code_arm_required`.
+- l'image d'une caméra ou d'une entité `image` : son adresse signée.
 
 ## R19. Les sous-écrans
 
@@ -153,6 +152,26 @@ Rien de ce qui suit n'est nécessaire à la première histoire ; chaque point se
 - niveaux : plein 100 %, tamisé 30 %, veilleuse 5 % ;
 - deux cartes au plus à côté de la jauge : avec le blanc et la couleur, les niveaux cèdent la place, la jauge les couvre ;
 - une lumière qui ne fait que s'allumer et s'éteindre garde un sous-écran, avec un grand bouton.
+
+## R20. Le sens risqué
+
+**Décision.** Un appui, le rond et l'appui long ne font jamais le sens risqué : ils font le sens sûr, ou ouvrent le sous-écran. Le sens risqué se confirme par une jauge poussée jusqu'en haut (`zellige-push`) ou, pour une alarme qui a un code, par le pavé (`zellige-keypad`). Le test de sécurité (SC-005) essaie chaque domaine, chaque état et chaque classe, et refuse tout ce qui part sans cette confirmation.
+
+**La jauge à pousser** (décidé le 2026-12-21, choix délégué ; de la maquette de la serrure) :
+
+- elle repose en bas, suit le doigt, et ne demande rien tant que le doigt ne se lève pas tout en haut (98 % de la course) ; plus bas, elle revient en ressort et rien ne part ; un appui simple ne fait rien ;
+- au clavier, ce sont les flèches : quatre pas vers le haut valent une poussée, et perdre le focus la ramène en bas ; Entrée et Espace ne font rien ;
+- la zone d'arrivée reste dessinée au-dessus du remplissage, pour lire où l'on va jusqu'au bout.
+
+**Serrure.** Verrouillée, un appui ouvre le sous-écran, où la poussée déverrouille. Déverrouillée, ouverte, bloquée ou en cours, un appui verrouille. Le sous-écran d'une serrure déverrouillée est un grand bouton « Verrouiller ». Zellige n'utilise jamais `lock.open` (le pêne) et ne demande pas de code : une serrure dont Home Assistant exige un code sans code par défaut répond par une erreur, que le mur montre comme un échec. `code_format` d'une serrure est une expression régulière, non un mot (lu dans `lock/entity.py`).
+
+**Sirène.** Silencieuse, un appui ouvre le sous-écran, où la poussée la déclenche ; elle sonne, un appui l'arrête. Sans les fonctions `TURN_ON` ou `TURN_OFF`, le sens manquant n'existe pas. Ni tonalité, ni volume, ni durée.
+
+**Ouvertures.** Les classes `garage`, `gate` et `door` d'un `cover`, et toute vanne (`valve`), suivent le sens risqué ; les autres classes (volet, store, rideau, fenêtre, auvent…) sont des volets, où ouvrir part au premier appui. Fermé, un garage, un portail, une porte ou une vanne ouvre par la poussée du sous-écran, ou par le doigt poussé jusqu'en haut du grand carreau ; ouvert, la jauge est libre. Un appareil sans position ouvre en haut de la jauge et ferme en bas. En mouvement, un appui arrête (s'il sait), et rouvrir ne part jamais sans poussée pour une ouverture risquée.
+
+**Actions.** Une scène, une action, un bouton et un bouton d'entrée se lancent d'un appui. Un bouton de classe `restart` demande la poussée. Un script est « En cours » tant qu'il tourne ; un lancement est confirmé quand l'état ou `last_triggered` change.
+
+**Alarme** (lu dans `alarm_control_panel/const.py` et `entity.py`). L'appui ouvre toujours le sous-écran. Les modes sont ceux que `supported_features` déclare (absent, présent, nuit, vacances, personnalisé). `code_format` vaut `number`, `text` ou rien ; `code_arm_required` vaut vrai quand il n'est pas dit. Avec un code : un pavé numérique, ou un champ pour un code à lettres ; le code tapé sert à désarmer (la coche) et à armer quand Home Assistant le demande (un bouton de mode le prend, une fois). Sans code dans Home Assistant : désarmer passe par la jauge à pousser. Le code vit dans l'élément du pavé seul ; il rejoint l'appel au moment de l'envoi (`Commands.send(…, secret)`), jamais la commande gardée en attente, ni l'écran, ni le journal, et s'efface à l'envoi et à la fermeture. Un code faux est refusé par Home Assistant : le pavé le dit (« Code refusé ») et le code est déjà effacé.
 
 [hass]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/frontend/reference/hass-object.md
 [data]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/frontend/architecture/data.md

@@ -113,13 +113,13 @@ Avant d'écrire une ligne qui touche une API de Home Assistant, ouvrir la règle
 
 **Independent Test** : [quickstart.md](./quickstart.md), ligne « 3 ».
 
-- [ ] T044 [P] [US3] Tester la jauge de confirmation dans `frontend/wall/test/confirm.test.ts` : relâchée avant le haut, rien ; poussée jusqu'en haut, l'action
-- [ ] T045 [P] [US3] Tester serrure, sirène, ouvertures, bouton et alarme dans `frontend/wall/test/risky.test.ts`, et compléter `frontend/wall/test/safety.test.ts` avec chaque geste (appui, appui long, rond, frôlement, glissé interrompu) (FR-011, FR-012 ; SC-005)
-- [ ] T046 [US3] Écrire `frontend/wall/src/sheets/confirm.ts`, la jauge à pousser
-- [ ] T047 [P] [US3] Écrire `frontend/wall/src/templates/lock.ts` (serrure, sirène) et ses sous-écrans
-- [ ] T048 [P] [US3] Écrire `frontend/wall/src/templates/cover.ts` et `frontend/wall/src/sheets/cover.ts` (volet, garage, portail, vanne), dont le grand carreau fermé poussé jusqu'en haut ; les classes `garage`, `gate` et `door` suivent le sens risqué, les autres sont des volets ; le noter dans `docs/produit/domaines.md`
-- [ ] T049 [P] [US3] Écrire `frontend/wall/src/templates/action.ts` (scène, action, boutons ; un bouton de classe `restart` demande confirmation)
-- [ ] T050 [US3] Écrire `frontend/wall/src/templates/alarm.ts` et `frontend/wall/src/sheets/alarm.ts` : modes, pavé numérique, code jamais gardé ni journalisé (FR-012 ; research.md, R18)
+- [X] T044 [P] [US3] Tester la jauge de confirmation dans `frontend/wall/test/confirm.test.ts` : relâchée avant le haut, rien ; poussée jusqu'en haut, l'action
+- [X] T045 [P] [US3] Tester serrure, sirène, ouvertures, bouton et alarme dans `frontend/wall/test/risky.test.ts`, et compléter `frontend/wall/test/safety.test.ts` avec chaque geste (appui, appui long, rond, frôlement, glissé interrompu) (FR-011, FR-012 ; SC-005)
+- [X] T046 [US3] Écrire la jauge à pousser, `frontend/wall/src/sheets/push.ts` (élément `zellige-push`) ; le pavé du code est à côté, `frontend/wall/src/sheets/keypad.ts` (élément `zellige-keypad`)
+- [X] T047 [P] [US3] Écrire `frontend/wall/src/templates/lock.ts` (serrure, sirène) et ses sous-écrans
+- [X] T048 [P] [US3] Écrire `frontend/wall/src/templates/cover.ts` et `frontend/wall/src/sheets/cover.ts` (volet, garage, portail, vanne), dont le grand carreau fermé poussé jusqu'en haut ; les classes `garage`, `gate` et `door` suivent le sens risqué, les autres sont des volets ; le noter dans `docs/produit/domaines.md`
+- [X] T049 [P] [US3] Écrire `frontend/wall/src/templates/action.ts` (scène, action, boutons ; un bouton de classe `restart` demande confirmation)
+- [X] T050 [US3] Écrire `frontend/wall/src/templates/alarm.ts` et `frontend/wall/src/sheets/alarm.ts` : modes, pavé numérique, code jamais gardé ni journalisé (FR-012 ; research.md, R18)
 
 **Checkpoint** : aucune porte ne s'ouvre d'un doigt qui frôle.
 

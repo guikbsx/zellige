@@ -2,13 +2,10 @@
 import './setup';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { HassState } from '@zellige/shared/hass';
-import type { Layout, Screen, Tile } from '@zellige/shared/layout';
+import type { Tile } from '@zellige/shared/layout';
 
-import type { ZelligeSheet } from '../src/sheets/sheet';
-import type { ZelligeTile } from '../src/tile';
-import { ZelligeWall } from '../src/zellige-wall';
-import { entity, fakeHass, pointer, states, tile } from './fake';
+import { entity, pointer, tile } from './fake';
+import { layout, mountWall } from './mount';
 
 const CEILING = entity('light.ceiling', 'on', {
   friendly_name: 'Ceiling',
@@ -31,88 +28,7 @@ const TILES: Tile[] = [
   tile('climate.living', { col: 2, row: 1 }),
 ];
 
-const layout = (tiles: Tile[] = TILES): Layout => ({
-  screens: [
-    {
-      id: 'living',
-      name: 'Living room',
-      area_id: 'living',
-      mode: 'light',
-      sleep_after: 60,
-      header: { temperature: null, humidity: null, third: null },
-      pages: [{ tiles }],
-    } satisfies Screen,
-  ],
-  home: { weather: null, tiles: [] },
-  settings: { color: '#FFE14D', icons: 'zellige' },
-});
-
-async function mount() {
-  const feeds: Record<string, (event: unknown) => void> = {};
-  const { hass, callService } = fakeHass(states(CEILING, FAN, HEATING), {
-    language: 'en',
-    formatEntityName: (state, name) =>
-      name[0]!.type === 'area' ? 'Living room' : (state.attributes.friendly_name as string),
-    connection: {
-      subscribeMessage: async (callback, message) => {
-        feeds[message.type] = callback as (event: unknown) => void;
-        return () => {};
-      },
-    },
-  });
-  const wall = new ZelligeWall();
-  wall.hass = hass;
-  document.body.append(wall);
-  const settle = async () => {
-    await vi.advanceTimersByTimeAsync(0);
-    await wall.updateComplete;
-    await sheet()?.updateComplete;
-  };
-  const root = () => wall.shadowRoot!;
-  const sheet = () => root().querySelector<ZelligeSheet>('zellige-sheet');
-  const send = async (document: Layout) => {
-    feeds['zellige/layout/subscribe']!({ layout: document, wall: 'abc' });
-    await settle();
-  };
-  const change = async (...next: HassState[]) => {
-    wall.hass = { ...wall.hass!, states: { ...wall.hass!.states, ...states(...next) } };
-    await settle();
-  };
-  await settle();
-  await send(layout());
-
-  const part = async (index: number, selector: string) => {
-    const element = root().querySelectorAll<ZelligeTile>('zellige-tile')[index]!;
-    await element.updateComplete;
-    return element.shadowRoot!.querySelector<HTMLElement>(selector)!;
-  };
-  const hold = async (index: number) => {
-    const main = await part(index, '.main');
-    pointer(main, 'pointerdown');
-    await vi.advanceTimersByTimeAsync(450);
-    pointer(main, 'pointerup');
-    await settle();
-  };
-  const inside = () => sheet()!.shadowRoot!;
-  const read = (selector: string) =>
-    inside().querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim();
-  const button = (name: string) =>
-    Array.from(inside().querySelectorAll<HTMLButtonElement>('button')).find(
-      (one) => (one.getAttribute('aria-label') ?? one.textContent!.trim()) === name,
-    )!;
-  const press = async (name: string) => {
-    const found = button(name);
-    pointer(found, 'pointerdown');
-    pointer(found, 'pointerup');
-    await settle();
-  };
-  const slide = () => {
-    const found = inside().querySelector<HTMLElement>('.slide')!;
-    found.getBoundingClientRect = () => ({ top: 0, height: 386 }) as DOMRect;
-    return found;
-  };
-  return { wall, callService, sheet, send, change, part, hold, read, button, press, slide, settle };
-}
+const mount = () => mountWall([CEILING, FAN, HEATING], TILES);
 
 const reduceMotion = (reduce: boolean) => vi.stubGlobal('matchMedia', () => ({ matches: reduce }));
 

@@ -117,6 +117,8 @@ export class ZelligeTile extends LitElement {
       'tile',
       this.tile.size,
       shown.unavailable ? 'unavailable' : '',
+      view.plain ? 'plain' : '',
+      view.alert ? 'alert' : '',
       this.pressed ? 'pressed' : '',
       this.poked ? 'poked' : '',
     ].join(' ');
@@ -126,12 +128,12 @@ export class ZelligeTile extends LitElement {
         type="button"
         class="main"
         aria-label=${spoken.filter(Boolean).join(', ')}
-        aria-pressed=${typeof view.tap === 'object' ? String(view.active) : nothing}
+        aria-pressed=${typeof view.tap === 'object' && !view.action ? String(view.active) : nothing}
       ></button>
       <button
         type="button"
         class=${view.circle ? 'hit' : 'hit none'}
-        aria-label=${`${name}: ${this.text(view.active ? 'wall_turn_off' : 'wall_turn_on')}`}
+        aria-label=${`${name}: ${view.action?.label ?? this.text(view.active ? 'wall_turn_off' : 'wall_turn_on')}`}
       ></button>
     </div>`;
   }
@@ -147,6 +149,7 @@ export class ZelligeTile extends LitElement {
         >
       </span>
       ${medium && view.active && view.figure ? this.renderFigure(view.figure) : ''}
+      ${view.chevron ? this.renderChevron() : ''}
     </div>`;
   }
 
@@ -168,6 +171,7 @@ export class ZelligeTile extends LitElement {
         <span class="what">${gauge?.label}</span>
         ${figure ? this.renderFigure(figure) : ''}
       </span>`;
+    const chevron = view.chevron ? this.renderChevron() : '';
     return html`<div class="face" aria-hidden="true">
       ${layer()}
       ${
@@ -178,15 +182,27 @@ export class ZelligeTile extends LitElement {
               <span class="handle" style="bottom:${height - 13}px"></span>`
           : ''
       }
+      ${chevron}
     </div>`;
   }
 
   private renderCircle({ icon, view }: Shown) {
     // An action is drawn filled, a state in the accent.
     const look =
-      this.tile!.kind === 'lights_off' ? 'circle go' : view.active ? 'circle on' : 'circle';
+      this.tile!.kind === 'lights_off' || view.go
+        ? 'circle go'
+        : view.active
+          ? 'circle on'
+          : 'circle';
     return html`<span class=${look}
       ><svg viewBox="0 0 24 24">${unsafeSVG(iconBody(icon))}</svg></span
+    >`;
+  }
+
+  // The way to the risky side goes through a full screen: the chevron says so.
+  private renderChevron() {
+    return html`<span class="chevron" aria-hidden="true"
+      ><svg viewBox="0 0 24 24">${unsafeSVG(iconBody('ui-chevron'))}</svg></span
     >`;
   }
 

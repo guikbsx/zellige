@@ -156,3 +156,56 @@ describe('the check of the gauges', () => {
     expect(forbidden(lock, 'lock', undefined, 'locked')).toEqual(PARTS);
   });
 });
+
+// Every risky way is behind a gauge pushed to the top or, for an alarm that has
+// a code, the keypad: the full screen offers nothing else for it.
+describe('the risky ways of the full screens', () => {
+  const ask = (domain: string, value: string, attributes: Record<string, unknown>) => {
+    const entityId = `${domain}.thing`;
+    return sheetFor(domain)({
+      hass: {},
+      entityId,
+      state: { entity_id: entityId, state: value, attributes },
+      level: undefined,
+      text: (key: string) => key,
+    });
+  };
+  const features = { supported_features: 15, current_position: 0 };
+
+  it.each([
+    ['lock', 'locked', {}, 'lock.unlock'],
+    ['siren', 'off', { supported_features: 3 }, 'siren.turn_on'],
+    ['cover', 'closed', { ...features, device_class: 'garage' }, 'cover.open_cover'],
+    ['cover', 'closed', { ...features, device_class: 'gate' }, 'cover.open_cover'],
+    ['cover', 'closed', { ...features, device_class: 'door' }, 'cover.open_cover'],
+    ['valve', 'closed', features, 'valve.open_valve'],
+    ['button', 'unknown', { device_class: 'restart' }, 'button.press'],
+    [
+      'alarm_control_panel',
+      'armed_away',
+      { supported_features: 7 },
+      'alarm_control_panel.alarm_disarm',
+    ],
+  ])('%s %s %j is pushed to', (domain, value, attributes, action) => {
+    const { push, groups } = ask(domain, value, attributes);
+
+    expect(push?.command).toMatchObject({
+      domain: action.split('.')[0],
+      service: action.split('.')[1],
+    });
+    expect(groups.flatMap((group) => group.choices.map((choice) => choice.command))).toEqual(
+      expect.not.arrayContaining([expect.objectContaining({ service: action.split('.')[1] })]),
+    );
+  });
+
+  it('asks for the code of an alarm on a keypad, and for nothing else', () => {
+    const { push, keypad } = ask('alarm_control_panel', 'armed_away', {
+      supported_features: 7,
+      code_format: 'number',
+    });
+
+    expect(push).toBeUndefined();
+    expect(keypad?.enter).toMatchObject({ service: 'alarm_disarm' });
+    expect(keypad?.format).toBe('number');
+  });
+});

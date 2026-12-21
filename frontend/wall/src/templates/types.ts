@@ -27,18 +27,37 @@ export interface Gauge {
   /** How far one press of − or + moves it. */
   step: number;
   figure: (value: number) => Figure;
-  set: (value: number) => Command;
+  /** Nothing when letting go here asks nothing of the device. */
+  set: (value: number) => Command | undefined;
+}
+
+/** What the circle of a tile does, in words and in a drawing. */
+export interface Action {
+  label: string;
+  icon: string;
 }
 
 export interface View {
   word: string;
   /** The circle of the icon is filled with the colour. */
   active: boolean;
+  /** The word is written in the warning colour. */
+  alert?: boolean;
+  /** Instead of the icon of the domain: a lock that stands open. */
+  icon?: string;
   figure?: Figure;
   gauge?: Gauge;
   /** What a tap does; 'sheet' when it opens the full screen. */
   tap?: Command | 'sheet';
-  circle?: Command;
+  circle?: Command | 'sheet';
+  /** Instead of "Turn on" or "Turn off". */
+  action?: Action;
+  /** The tile leads to a full screen where the risky way is: a chevron says so. */
+  chevron?: boolean;
+  /** An action, not a switch: its circle is drawn full and it is never "on". */
+  go?: boolean;
+  /** On a small tile the word stays hidden, unless something is on its way. */
+  plain?: boolean;
   /** A long press opens the full screen; without one, it acts as a tap. */
   sheet: boolean;
 }
@@ -51,12 +70,16 @@ export interface Choice {
   command: Command;
   /** A choice drawn as a dot of this colour. */
   swatch?: string;
+  /** A round button with this drawing, its label read aloud. */
+  icon?: string;
+  /** Sent with the code typed on the keypad, which is never kept in the command. */
+  coded?: boolean;
 }
 
 export interface Group {
   title: string;
-  /** Dots side by side, or a list of words that scrolls. */
-  style: 'swatches' | 'list';
+  /** Dots side by side, round buttons in a row, or a list of words that scrolls. */
+  style: 'swatches' | 'moves' | 'list';
   /** Dots with their name written under them. */
   named?: boolean;
   choices: Choice[];
@@ -68,10 +91,34 @@ export interface Reading {
   note?: string;
 }
 
+/** A gauge to push to the top: the way to a risky action (FR-011). */
+export interface Push {
+  /** What pushing it does: "Unlock". */
+  label: string;
+  icon: string;
+  command: Command;
+}
+
+/** The numeric keypad of an alarm (FR-012). */
+export interface Keypad {
+  /** Above the field of the code: what is done with it. */
+  heading: string;
+  /** Under the field: what to do. */
+  hint: string;
+  /** Letters too, when Home Assistant wants them. */
+  format: 'number' | 'text';
+  /** The check mark sends it, with the typed code. */
+  enter?: Command;
+}
+
 /** What a full screen offers beside the gauge and the switch of its tile. */
 export interface Controls {
   groups: Group[];
   reading?: Reading;
+  /** Written under the reading, in the card of its own. */
+  help?: string[];
+  push?: Push;
+  keypad?: Keypad;
 }
 
 /** Only what the device declares (FR-013). */
