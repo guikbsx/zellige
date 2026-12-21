@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Run a throwaway Home Assistant with Zellige, reachable from this computer only.
+# Everything it writes goes to config/, which git ignores. Delete it to start over.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+mkdir -p config/.storage
+ln -sfn ../custom_components config/custom_components
+
+if [ ! -e config/configuration.yaml ]; then
+  cat > config/configuration.yaml <<'YAML'
+config:
+diagnostics:
+frontend:
+YAML
+fi
+
+# Two settings can only be written where Home Assistant keeps them:
+# - the address it listens on: an `http:` block is read once, then ignored;
+# - the first-start steps to skip: analytics, and the core settings, which would add
+#   weather, radio and speech integrations that reach the Internet and need more packages.
+uv run --locked python - <<'PY'
+import json
+from pathlib import Path
+
+from homeassistant.components import onboarding
+from homeassistant.components.http import config as http
+
+STORAGE = Path("config/.storage")
+
+
+def write(key, version, minor_version, data):
+    store = {"version": version, "minor_version": minor_version, "key": key, "data": data}
+    (STORAGE / key).write_text(json.dumps(store), encoding="utf-8")
+
+
+stable = http.HTTP_STORAGE_SCHEMA({"server_host": "127.0.0.1", "server_port": 8123})
+stable |= {"created_at": "2026-01-01T00:00:00+00:00", "error": None, "error_message": None}
+write(
+    http.STORAGE_KEY,
+    http.STORAGE_VERSION,
+    http.STORAGE_MINOR_VERSION,
+    {"stable": stable, "pending": None, "yaml_migration_done": True},
+)
+if not (STORAGE / onboarding.STORAGE_KEY).exists():
+    write(onboarding.STORAGE_KEY, onboarding.STORAGE_VERSION, 1, {"done": ["analytics", "core_config"]})
+PY
+
+exec uv run --locked hass --config config --skip-pip "$@"
