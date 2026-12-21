@@ -38,6 +38,16 @@ La taille de la cellule fixe le niveau de contrôle. **Décidé.**
 
 Le détail par domaine d'entité, avec le sens sûr et le sens risqué, est dans [domaines.md](domaines.md).
 
+## La jauge et les mouvements
+
+| Point | Statut |
+|---|---|
+| La poignée d'une jauge se voit toujours. À zéro ou éteinte, la jauge ne disparaît pas : une bande grise reste en bas et porte la poignée, sur le grand carreau comme en plein écran. | Décidé le 2026-12-21 |
+| À l'appui long, le carreau s'agrandit jusqu'aux bords de l'écran et son contenu apparaît dedans, à la manière du `matchedGeometryEffect` de SwiftUI. | Décidé le 2026-12-21 |
+| À la fermeture, le plein écran revient dans son carreau. | Proposé, non contesté |
+| Les changements d'état sont animés avec des ressorts, comme en SwiftUI : à l'extinction d'une lumière, la couleur s'efface en fondu. | Décidé le 2026-12-21 |
+| Seuls la taille, la position, l'opacité et la couleur bougent, sans flou. Les animations se coupent quand l'appareil demande moins de mouvement ([B-35](../home-assistant/frontend.md)). | Proposé, non contesté |
+
 ## Navigation
 
 | Point | Statut |
@@ -97,7 +107,7 @@ Les maquettes couvrent le mur (pièce, page « Maison », sous-écrans, veille, 
 
 ## Points ouverts
 
-- Mesurer la fluidité sur un vrai panneau avant de figer les animations et la vidéo en direct.
+- Mesurer la fluidité sur un vrai panneau avant de figer les animations (ressorts et ouverture d'un carreau) et la vidéo en direct.
 - Regarder sur un vrai panneau ce qui s'affiche autour d'un écran. Le choix est fait depuis le 2026-12-21 : un panneau Zellige, ouvert par l'application compagnon Android ou un navigateur kiosque (voir [AGENTS.md](../../AGENTS.md)). L'essai reste à faire.
 - Choisir les couleurs de la liste proposée.
 - Les hypothèses ci-dessus.
