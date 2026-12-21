@@ -18,7 +18,7 @@ Pourquoi : Home Assistant change tous les mois. Une intégration qui suit ses r�
 - Une page DOIT être une grille fixe de 4 colonnes sur 3 rangées, avec trois tailles de carreau : 1 × 1, 2 × 1 et 2 × 2.
 - La taille d'un carreau DOIT fixer son niveau de contrôle : un appui, un appui et un état, une jauge verticale. Un appui long ouvre le contrôle en plein écran.
 - La grille NE DOIT PAS contenir de curseur horizontal.
-- Le sens sûr d'une action DOIT partir au premier appui. Le sens risqué DOIT demander une confirmation dans le sous-écran.
+- Le sens sûr d'une action DOIT partir au premier appui. Le sens risqué DOIT demander une confirmation dans le sous-écran. Seule exception : sur le grand carreau d'une ouverture fermée (garage, portail, vanne), la jauge poussée jusqu'en haut vaut confirmation ; relâchée avant, rien ne part.
 - Un écran NE DOIT PAS se réorganiser tout seul.
 - Une spécification NE DOIT PAS redécider un point marqué « Décidé » dans `docs/produit/decisions.md`. Elle DOIT faire valider par le mainteneur toute « Hypothèse » sur laquelle elle s'appuie.
 
@@ -93,4 +93,4 @@ Pourquoi : un choix fait en passant devient une contrainte que personne n'a voul
 - La version suit trois niveaux. Majeur : un principe retiré ou redéfini. Mineur : un principe ou une section ajoutés. Correctif : une précision de rédaction.
 - Chaque plan et chaque pull request vérifient leur conformité. `/speckit-analyze` se lance avant `/speckit-implement`.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-21 | **Last Amended**: 2026-12-21
+**Version**: 1.1.0 | **Ratified**: 2026-12-21 | **Last Amended**: 2026-12-21
