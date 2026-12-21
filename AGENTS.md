@@ -2,7 +2,7 @@
 
 Zellige est une intégration personnalisée pour Home Assistant (domaine `zellige`). Elle affiche des tableaux de bord en carreaux, sur une grille fixe, pour les écrans muraux : des interrupteurs à écran et des tablettes Android. Elle se configure depuis son propre onglet dans Home Assistant et se distribue par HACS.
 
-Le socle est en place : l'intégration, son onglet encore vide, l'outillage et les contrôles. L'affichage mural se code histoire par histoire (`specs/002-wall-display/tasks.md`) ; l'éditeur reste à coder. Le dépôt contient aussi ce qu'il faut savoir avant de le faire : les décisions de produit, les règles de Home Assistant avec leurs sources, le cadre d'architecture et les questions encore ouvertes.
+Le socle est en place : l'intégration, son onglet encore vide, l'outillage et les contrôles. L'affichage mural est codé, histoire par histoire (`specs/002-wall-display/tasks.md`), en pull requests empilées ; il reste à l'essayer sur un vrai panneau. L'éditeur reste à coder. Le dépôt contient aussi ce qu'il faut savoir avant de le faire : les décisions de produit, les règles de Home Assistant avec leurs sources, le cadre d'architecture et les questions encore ouvertes.
 
 ## Où est quoi
 
@@ -97,7 +97,7 @@ Quatre statuts. **Sourcé** : une règle de Home Assistant l'impose. **Décidé*
 
 ### L'arborescence
 
-Ce qui existe, puis ce qui est à venir. Les noms à venir ne sont pas définitifs.
+Ce qui existe.
 
 ```text
 custom_components/zellige/
@@ -110,6 +110,7 @@ custom_components/zellige/
   layout.py            le schéma des écrans
   storage.py           le Store des écrans et ceux qui le suivent
   rooms.py             ce que le mur montre des pièces
+  mdi.py               les icônes de Home Assistant, lues dans son paquet (non documenté)
   websocket/           une commande par fichier, zellige/<zone>/<verbe>
   panel.py             enregistrement et retrait des deux panneaux
   static_files.py      service du paquet construit, et son suivi pendant le développement
@@ -118,17 +119,17 @@ custom_components/zellige/
   brand/               icône et logo
   static/              le paquet construit, hors git
 frontend/
-  shared/icons/        les icônes au trait et leur correspondance
-  shared/src/          types de hass, textes, commandes, thème, table des domaines
+  shared/icons/        les icônes au trait, leur correspondance, et celle vers les icônes de Home Assistant
+  shared/src/          types de hass, textes, commandes, thème et couleur, icônes, table des domaines
   panel/               l'onglet et ses tests
-  wall/src/            le mur : carreaux, gabarits, sous-écrans, gestes, ressorts, commandes en attente
+  wall/src/            le mur : carreaux, gabarits (templates/), sous-écrans (sheets/), pages, gestes,
+                       ressorts, commandes en attente, alertes, veille, disposition, police
+  wall/fonts/          la police Onest et sa licence
   wall/test/           ses tests
   scripts/             compression et budget de poids
 tests/                 un fichier de test par module
 specs/                 une spécification Spec Kit par fonction
 ```
-
-À venir avec les histoires suivantes de l'affichage mural : les autres gabarits et leurs sous-écrans, les pages « Maison » et la couleur au choix.
 
 ### Le chemin d'une action
 
