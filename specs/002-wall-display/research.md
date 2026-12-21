@@ -44,6 +44,7 @@ Les règles citées (`A-…`, `B-…`, `C-…`) sont dans [docs/home-assistant/]
 - Sécurité : classes `smoke`, `gas`, `carbon_monoxide`, `moisture`, masqués compris ; seules les entités désactivées manquent.
 - Lumières : sans catégorie et non masquées (FR-015).
 - Une entité absente des registres (définie en YAML sans identifiant) compte aussi, sans pièce.
+- Le bloc suit les droits de lecture du compte, entité par entité (décidé le 2026-12-21, choix délégué). Cela ne joue que pour un compte restreint. Les écrans enregistrés ne sont pas filtrés : ce sont ceux que l'administrateur a composés pour les murs.
 - L'envoi est recalculé quand un registre change ou qu'une entité de ces domaines apparaît ou disparaît, avec un léger délai pour grouper.
 
 ## R5. Rester abonné

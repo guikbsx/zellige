@@ -28,7 +28,7 @@ def subscribe(
     @callback
     def send() -> None:
         nonlocal sent
-        current = rooms.async_snapshot(hass)
+        current = rooms.async_snapshot(hass, connection.user)
         # Most registry changes do not touch what the wall shows.
         if current != sent:
             sent = current

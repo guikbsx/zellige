@@ -10,7 +10,11 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 import pytest
-from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
+from pytest_homeassistant.common import (
+    MockConfigEntry,
+    MockUser,
+    async_fire_time_changed,
+)
 from pytest_homeassistant.typing import MockHAClientWebSocket, WebSocketGenerator
 
 SUBSCRIBE = {"type": "zellige/rooms/subscribe"}
@@ -194,3 +198,34 @@ async def test_rooms_of_an_unloaded_entry(
     await client.send_json_auto_id(SUBSCRIBE)
 
     assert (await client.receive_json())["error"]["code"] == "not_loaded"
+
+
+@pytest.mark.usefixtures("static_dir")
+async def test_a_restricted_account_learns_only_what_it_may_read(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+    hass_admin_user: MockUser,
+) -> None:
+    """Rooms are names; the entities in them follow the rights of the account."""
+    hall = ar.async_get(hass).async_create("Hall").id
+    _add(hass, "light.allowed", area_id=hall)
+    _add(hass, "light.private", area_id=hall)
+    _add(hass, "binary_sensor.door", device_class="door", area_id=hall)
+    _add(hass, "binary_sensor.smoke", device_class="smoke")
+    _add(hass, "alarm_control_panel.home", "disarmed")
+    _add(hass, "person.alex", "home")
+    _add(hass, "weather.sky", "sunny")
+    await _setup(hass, config_entry)
+    hass_admin_user.groups = []
+    hass_admin_user.mock_policy({"entities": {"entity_ids": {"light.allowed": True}}})
+
+    assert await _follow(await hass_ws_client(hass)) == {
+        "areas": [{"id": hall, "name": "Hall"}],
+        "lights": [{"entity_id": "light.allowed", "area_id": hall}],
+        "openings": [],
+        "safety": [],
+        "alarms": [],
+        "persons": [],
+        "weather": [],
+    }
