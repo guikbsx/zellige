@@ -38,7 +38,8 @@ Détail et statuts dans `docs/produit/decisions.md`.
 
 - Une grille fixe de 4 colonnes sur 3 rangées de carreaux carrés. Sur un écran de 480 × 480 px, les maquettes donnent des carreaux de 104 px et une gouttière de 10 px.
 - Trois tailles de carreau : petit (1 × 1, un appui), moyen (2 × 1, un appui et un état), grand (2 × 2, une jauge verticale).
-- Un appui agit, un appui long ouvre un sous-écran plein écran. Aucun curseur horizontal.
+- Un appui agit, un appui long ouvre un sous-écran plein écran, que le carreau rejoint en s'agrandissant jusqu'aux bords. Aucun curseur horizontal.
+- Une jauge montre toujours sa poignée : à zéro ou éteinte, une bande grise reste en bas. Les changements d'état sont animés avec des ressorts.
 - Le sens sûr part au premier appui (verrouiller, fermer, arrêter). Le sens risqué (déverrouiller, ouvrir un garage, déclencher une sirène) ouvre le sous-écran, où il faut pousser la jauge jusqu'en haut.
 - Une page par pièce et une page « Maison ».
 - Un seul thème, Citron, en clair et en sombre. Sa couleur (jaune par défaut) se change dans les paramètres, parmi une liste ou librement ; le texte posé dessus passe en noir ou en blanc selon sa clarté.
