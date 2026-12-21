@@ -34,7 +34,7 @@ La taille de la cellule fixe le niveau de contrôle. **Décidé.**
 
 - Petit 1×1 : un appui.
 - Moyen 2×1 : un appui, et l'état affiché.
-- Grand 2×2 : une jauge verticale à glisser.
+- Grand 2×2 : une jauge verticale à glisser. Elle part de sa valeur et suit le doigt, sans sauter à l'endroit touché ; un frôlement ne change rien (décidé le 2026-12-21, choix délégué).
 - Appui long : le contrôle en plein écran (le sous-écran).
 - Pas de curseur horizontal dans la grille.
 - Le rond de l'icône agit toujours, quelle que soit la taille de la cellule : un appui allume ou éteint sans ouvrir le sous-écran, radiateur compris. Le reste de la cellule garde son geste.

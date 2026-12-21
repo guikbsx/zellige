@@ -205,11 +205,12 @@ describe('zellige-tile', () => {
     const { hass, callService } = fakeHass(states(DESK));
     const { element, main, read } = await mount(hass, tile('light.desk', { size: 'large' }));
 
-    pointer(main, 'pointerdown', 50, 200);
+    // The lamp is at 60 %: the gauge leaves from there, wherever the finger landed.
+    pointer(main, 'pointerdown', 50, 150);
     pointer(main, 'pointermove', 50, 94);
     await element.updateComplete;
 
-    expect(read('.figure')).toBe('50 %');
+    expect(read('.figure')).toBe('77 %');
     expect(callService).not.toHaveBeenCalled();
 
     pointer(main, 'pointerup', 50, 94);
@@ -217,9 +218,48 @@ describe('zellige-tile', () => {
     expect(callService).toHaveBeenCalledTimes(1);
     expect(callService.mock.calls[0]).toContainEqual({
       entity_id: 'light.desk',
-      brightness_pct: 50,
+      brightness_pct: 77,
     });
-    expect(read('.figure')).toBe('50 %');
+    expect(read('.figure')).toBe('77 %');
+  });
+
+  const LAMP_OFF = { ...DESK, state: 'off', attributes: { ...DESK.attributes, brightness: null } };
+  const HEATING = entity('climate.room', 'heat', {
+    temperature: 19,
+    min_temp: 7,
+    max_temp: 35,
+    supported_features: 1,
+  });
+
+  it.each([
+    ['a lamp that is off', LAMP_OFF],
+    ['a lamp that is on', DESK],
+    ['a heater', HEATING],
+  ])('is left alone by a brush near the top of %s', async (_what, state) => {
+    const { hass, callService } = fakeHass(states(state));
+    const { element, main } = await mount(hass, tile(state.entity_id, { size: 'large' }));
+
+    pointer(main, 'pointerdown', 50, 30);
+    pointer(main, 'pointermove', 50, 10);
+    pointer(main, 'pointerup', 50, 10);
+    await element.updateComplete;
+
+    expect(callService).not.toHaveBeenCalled();
+  });
+
+  it('reaches both ends of a gauge in one push across the tile', async () => {
+    const { hass, callService } = fakeHass(states(LAMP_OFF));
+    const { element, main } = await mount(hass, tile('light.desk', { size: 'large' }));
+
+    pointer(main, 'pointerdown', 50, 216);
+    pointer(main, 'pointermove', 50, 0);
+    pointer(main, 'pointerup', 50, 0);
+    await element.updateComplete;
+
+    expect(callService.mock.calls[0]).toContainEqual({
+      entity_id: 'light.desk',
+      brightness_pct: 100,
+    });
   });
 
   it('keeps a grey band and its handle when the light is off', async () => {

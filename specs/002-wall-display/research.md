@@ -108,7 +108,7 @@ Les règles citées (`A-…`, `B-…`, `C-…`) sont dans [docs/home-assistant/]
 
 ## R13. Gestes et mouvements
 
-**Décision.** Un module à nous sur les événements de pointeur (décidé). Appui long à 450 ms ; un doigt qui bouge de plus de 8 px n'appuie plus ; sur un grand carreau, le premier sens du glissé décide entre la jauge et la page. Les ressorts sont calculés en JavaScript (pas de `linear()` en CSS), et tout s'arrête sous `prefers-reduced-motion` (B-35).
+**Décision.** Un module à nous sur les événements de pointeur (décidé). Appui long à 450 ms ; un doigt qui bouge de plus de 8 px n'appuie plus ; sur un grand carreau, le premier sens du glissé décide entre la jauge et la page. La jauge part de sa valeur et bouge du déplacement du doigt, au-delà d'une zone morte de 24 px ; une jauge qui n'a pas bougé n'envoie rien (décidé le 2026-12-21, choix délégué). Écarté : prendre la valeur à l'endroit du doigt, qui faisait d'un frôlement un réglage, et aurait ouvert un garage d'un geste de quelques millimètres près du haut. Les ressorts sont calculés en JavaScript (pas de `linear()` en CSS), et tout s'arrête sous `prefers-reduced-motion` (B-35).
 
 ## R14. La taille de l'écran
 

@@ -38,8 +38,10 @@ interface Shown {
 
 const NOTHING: View = { word: '', active: false, sheet: false };
 
-// Where the finger is along the gauge, above the part that stays filled.
-const part = (at: number) => Math.min(1, Math.max(0, (at - REST / HEIGHT) / (1 - REST / HEIGHT)));
+// The fill travels above the part that stays filled: dragged, it keeps pace
+// with the finger.
+const climb = (from: number, by: number) =>
+  Math.min(1, Math.max(0, from + (by * HEIGHT) / (HEIGHT - REST)));
 
 function nameOf(hass: Hass, state: HassState): string {
   const written = hass.formatEntityName?.(state, [{ type: 'device' }, { type: 'entity' }], {
@@ -274,12 +276,17 @@ export class ZelligeTile extends LitElement {
   }
 
   private dragging() {
-    if (this.tile?.size !== 'large' || !this.shown().view.gauge) return {};
+    const gauge = this.tile?.size === 'large' ? this.shown().view.gauge : undefined;
+    if (!gauge) return {};
+    // It moves from where it stands, not to where the finger is.
+    const from = gauge.value;
     return {
       drag: {
-        move: (at: number) => (this.drag = part(at)),
-        end: (at: number) => {
-          this.act(this.shown().view.gauge?.set(part(at)));
+        move: (by: number) => (this.drag = climb(from, by)),
+        end: (by: number) => {
+          const value = climb(from, by);
+          // A gauge that has not moved asks nothing of the device.
+          if (value !== from) this.act(this.shown().view.gauge?.set(value));
           this.drag = undefined;
         },
         cancel: () => (this.drag = undefined),

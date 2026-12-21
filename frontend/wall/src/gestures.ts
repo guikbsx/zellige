@@ -6,12 +6,18 @@ export const HOLD_AFTER = 450;
 /** A finger that moves further than this does not tap (FR-010). */
 export const MOVE_SLOP = 8;
 
+/** A gauge ignores this first stretch of a drag: a brush changes nothing. */
+export const DRAG_SLOP = 24;
+
 export interface Gestures {
   tap: () => void;
   hold: () => void;
   press: (pressed: boolean) => void;
-  /** On a tile with a gauge. `at` goes from 0, its bottom, to 1, its top. */
-  drag?: { move: (at: number) => void; end: (at: number) => void; cancel: () => void };
+  /**
+   * On a tile with a gauge. `by` is how far the finger has climbed past
+   * DRAG_SLOP, in heights of the tile: negative on the way down.
+   */
+  drag?: { move: (by: number) => void; end: (by: number) => void; cancel: () => void };
 }
 
 interface Finger {
@@ -27,9 +33,10 @@ interface Finger {
 export function listen(element: HTMLElement, gestures: () => Gestures): () => void {
   let finger: Finger | undefined;
 
-  const at = (event: PointerEvent) => {
-    const { top, height } = element.getBoundingClientRect();
-    return Math.min(1, Math.max(0, 1 - (event.clientY - top) / height));
+  const climbed = (from: number, event: PointerEvent) => {
+    const up = from - event.clientY;
+    const past = Math.max(0, Math.abs(up) - DRAG_SLOP);
+    return (Math.sign(up) * past) / element.getBoundingClientRect().height;
   };
 
   const release = () => {
@@ -71,13 +78,13 @@ export function listen(element: HTMLElement, gestures: () => Gestures): () => vo
         // The first direction decides between the gauge and the page.
         if (Math.abs(dy) > Math.abs(dx)) finger.drag = gestures().drag;
       }
-      finger.drag?.move(at(event));
+      finger.drag?.move(climbed(finger.y, event));
     },
     pointerup: (event) => {
       if (finger?.id !== event.pointerId) return;
-      const { moved, held, drag } = finger;
+      const { moved, held, drag, y } = finger;
       release();
-      if (drag) drag.end(at(event));
+      if (drag) drag.end(climbed(y, event));
       else if (!moved && !held) gestures().tap();
     },
     pointercancel: (event) => {
