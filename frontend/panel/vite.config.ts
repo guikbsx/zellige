@@ -13,7 +13,7 @@ export default defineConfig({
     emptyOutDir: true,
     modulePreload: false,
     rolldownOptions: {
-      input: 'src/zellige-panel.ts',
+      input: 'src/missing.ts',
       // One script with a fixed name and no lazy chunk: a chunk would import the
       // entry again, without its fingerprint, and load a second copy (B-09).
       output: { entryFileNames: 'zellige-panel.js', codeSplitting: false },
