@@ -83,19 +83,19 @@ Avant d'écrire une ligne qui touche une API de Home Assistant, ouvrir la règle
 
 ### Tests for User Story 2
 
-- [ ] T028 [P] [US2] Écrire `tests/test_repository.py` : version minimale identique partout (`data-model.md`, « Versions.version minimale »), clés `en.json` et `fr.json` égales (SC-003), contenu de `hacs.json`, huit images de marque aux bonnes tailles, lues dans l'en-tête PNG (`data-model.md`, « Images de marque.taille »)
-- [ ] T029 [P] [US2] Écrire `frontend/scripts/check-size.mjs` et son test `frontend/scripts/check-size.test.mjs` : le budget de [contracts/checks.md](./contracts/checks.md), un message qui donne le poids, la limite et les fichiers les plus lourds (FR-025)
+- [X] T028 [P] [US2] Écrire `tests/test_repository.py` : version minimale identique partout (`data-model.md`, « Versions.version minimale »), clés `en.json` et `fr.json` égales (SC-003), contenu de `hacs.json`, huit images de marque aux bonnes tailles, lues dans l'en-tête PNG (`data-model.md`, « Images de marque.taille »)
+- [X] T029 [P] [US2] Écrire `frontend/scripts/check-size.mjs` et son test `frontend/scripts/check-size.test.mjs` : le budget de [contracts/checks.md](./contracts/checks.md), un message qui donne le poids, la limite et les fichiers les plus lourds (FR-025)
 
 ### Implementation for User Story 2
 
-- [ ] T030 [P] [US2] Écrire `hacs.json` : nom, version minimale, `zip_release` et `filename` (C-03, C-04, C-21)
-- [ ] T031 [P] [US2] Dessiner les huit images provisoires dans `custom_components/zellige/brand/` : un carreau simple aux couleurs de Citron (R12, C-12, C-13). Le programme qui les produit n'ajoute aucune dépendance et n'entre pas dans le dépôt
-- [ ] T032 [P] [US2] Compléter `README.md` : usage, version minimale, comment contribuer, étapes d'installation entre les marqueurs de la Marketplace (C-36). Il dit toujours que rien n'est encore installable
-- [ ] T033 [P] [US2] Ajouter la relecture du fichier construit (syntaxe ES2019, aucun `globalThis`) dans `frontend/eslint.config.js` et `frontend/package.json` (B-34)
-- [ ] T034 [US2] Écrire `script/check` : un argument par contrôle, tous sans argument, les deux seuils de couverture, et un verdict qui ne se dit pas vert si Docker manque ([contracts/checks.md](./contracts/checks.md), FR-024, FR-029, SC-006)
-- [ ] T035 [US2] Écrire `.github/workflows/ci.yml` : `ruff`, `tests`, `frontend`, `workflows`, chacun par `script/check` (C-24, C-25)
-- [ ] T036 [P] [US2] Écrire `.github/workflows/validate.yml` : `hassfest` et `hacs`, sur chaque changement, chaque jour et à la main, sans contrôle ignoré (C-16 à C-18, FR-023)
-- [ ] T037 [P] [US2] Écrire `.github/dependabot.yml` selon [contracts/checks.md](./contracts/checks.md), « Dependabot »
+- [X] T030 [P] [US2] Écrire `hacs.json` : nom, version minimale, `zip_release` et `filename` (C-03, C-04, C-21)
+- [X] T031 [P] [US2] Dessiner les huit images provisoires dans `custom_components/zellige/brand/` : un carreau simple aux couleurs de Citron (R12, C-12, C-13). Le programme qui les produit n'ajoute aucune dépendance et n'entre pas dans le dépôt
+- [X] T032 [P] [US2] Compléter `README.md` : usage, version minimale, comment contribuer, étapes d'installation entre les marqueurs de la Marketplace (C-36). Il dit toujours que rien n'est encore installable
+- [X] T033 [P] [US2] Ajouter la relecture du fichier construit (syntaxe ES2019, aucun `globalThis`) dans `frontend/eslint.config.js` et `frontend/package.json` (B-34)
+- [X] T034 [US2] Écrire `script/check` : un argument par contrôle, tous sans argument, les deux seuils de couverture, et un verdict qui ne se dit pas vert si Docker manque ([contracts/checks.md](./contracts/checks.md), FR-024, FR-029, SC-006)
+- [X] T035 [US2] Écrire `.github/workflows/ci.yml` : `ruff`, `tests`, `frontend`, `workflows`, chacun par `script/check` (C-24, C-25)
+- [X] T036 [P] [US2] Écrire `.github/workflows/validate.yml` : `hassfest` et `hacs`, sur chaque changement, chaque jour et à la main, sans contrôle ignoré (C-16 à C-18, FR-023)
+- [X] T037 [P] [US2] Écrire `.github/dependabot.yml` selon [contracts/checks.md](./contracts/checks.md), « Dependabot »
 - [X] T038 [US2] (mainteneur) Ajouter des mots-clés au dépôt GitHub, avant la première exécution de `.github/workflows/validate.yml` : sans eux, `hacs` échoue (C-09)
 - [ ] T039 [US2] Pousser la branche, ouvrir la pull request et amener au vert les six contrôles de `.github/workflows/ci.yml` et `.github/workflows/validate.yml`, en moins de 10 minutes (SC-005)
 - [ ] T040 [US2] (mainteneur) Protéger `main` et y rendre obligatoires les six contrôles nommés dans `specs/001-foundation/contracts/checks.md` (FR-026)
