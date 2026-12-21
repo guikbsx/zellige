@@ -9,7 +9,7 @@ export const STATIC_DIR = fileURLToPath(
   new URL('../../custom_components/zellige/static/', import.meta.url),
 );
 
-export const COMPRESSIBLE = /\.(css|js|json|svg)$/;
+export const COMPRESSIBLE = /\.(css|js|json|svg|txt)$/;
 
 export function compress(directory) {
   for (const entry of readdirSync(directory, { recursive: true, withFileTypes: true })) {

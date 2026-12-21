@@ -31,7 +31,7 @@ export const tile = (entityId: string, extra: Partial<Tile> = {}): Tile => ({
 
 /** A pointer event, with the few fields the gestures read. */
 export function pointer(element: Element, type: string, x = 50, y = 50) {
-  const event = new Event(type, { bubbles: true });
+  const event = new Event(type, { bubbles: true, composed: true });
   Object.assign(event, { clientX: x, clientY: y, pointerId: 1, button: 0, isPrimary: true });
   element.dispatchEvent(event);
 }

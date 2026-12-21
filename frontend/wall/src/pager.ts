@@ -19,6 +19,8 @@ export interface PagerHost {
   enabled: () => boolean;
   count: () => number;
   index: () => number;
+  /** How far a page is dragged, in pixels; the width of the element when there is one in sight. */
+  pageWidth?: () => number;
   /** While the finger moves: where the pages stand, in pages (1.4 lies between the second and the third). */
   follow: (position: number) => void;
   /** The finger lets go: the page the pages settle on. */
@@ -38,7 +40,7 @@ interface Finger {
 export function swipe(element: HTMLElement, host: PagerHost): () => void {
   let finger: Finger | undefined;
 
-  const width = () => element.getBoundingClientRect().width || 480;
+  const width = () => host.pageWidth?.() || element.getBoundingClientRect().width || 480;
 
   // Beyond the ends, the pages give way less and less.
   const position = (fraction: number) => {

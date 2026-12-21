@@ -5,6 +5,7 @@ import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 
 import type { Hass, HassState, Localize } from '@zellige/shared/hass';
 import { iconBody } from '@zellige/shared/icons';
+import { IconFollower } from '../icon-follower';
 import type { Rooms, Tile } from '@zellige/shared/layout';
 import { text, type TextKey } from '@zellige/shared/strings';
 
@@ -54,6 +55,8 @@ const climb = (from: number, by: number) => within(from + (by * HEIGHT) / (HEIGH
 const icon = (name: string) => html`<svg viewBox="0 0 24 24">${unsafeSVG(iconBody(name))}</svg>`;
 
 export class ZelligeSheet extends LitElement {
+  readonly icons = new IconFollower(this);
+
   static override properties = {
     hass: { attribute: false },
     tile: { attribute: false },

@@ -3,6 +3,7 @@
 import { css } from 'lit';
 
 import { alertStyles } from './alert';
+import { sleepStyles } from './sleep';
 
 export const wallStyles = css`
   :host {
@@ -376,6 +377,7 @@ export const wallStyles = css`
     color: var(--sub);
   }
   ${alertStyles}
+  ${sleepStyles}
 `;
 
 export const tileStyles = css`

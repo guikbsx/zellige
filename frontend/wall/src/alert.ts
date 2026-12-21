@@ -94,8 +94,8 @@ export const alertStyles = css`
     left: 0;
     top: 0;
     z-index: 50;
-    width: 480px;
-    height: 480px;
+    right: 0;
+    bottom: 0;
     box-sizing: border-box;
     padding: 44px 32px 32px;
     background: #c62828;

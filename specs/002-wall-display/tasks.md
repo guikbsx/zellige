@@ -196,14 +196,14 @@ Avant d'écrire une ligne qui touche une API de Home Assistant, ouvrir la règle
 
 **Independent Test** : [quickstart.md](./quickstart.md), ligne « 9 », sur 480 × 480, 720 × 720, 1280 × 800 et 480 × 854.
 
-- [ ] T071 [P] [US9] Tester dans `frontend/wall/test/sleep.test.ts` : délai, jamais, réveil sans action, retour à la première page de l'écran du panneau, rechargement d'une ancienne version (FR-031)
-- [ ] T072 [US9] Écrire `frontend/wall/src/sleep.ts` et `frontend/wall/src/parent.ts`, seul module qui touche à la fenêtre qui l'entoure (B-24 ; FR-031)
-- [ ] T073 [P] [US9] Tester puis écrire `frontend/shared/src/theme/accent.ts` : texte noir ou blanc, contraste d'au moins 4,5 pour 1, rayures et halos dérivés (FR-033)
-- [ ] T074 [P] [US9] Tester les icônes de Home Assistant dans `tests/test_websocket_icons.py` (dont le paquet installé), puis écrire `custom_components/zellige/mdi.py`, `websocket/icons_get.py` et `frontend/shared/src/websocket/icons-get.ts` (research.md, R10 ; FR-034, FR-038)
-- [ ] T075 [US9] Brancher les deux styles d'icônes dans `frontend/shared/src/icons.ts` et le mur, avec repli sur Zellige
-- [ ] T076 [US9] Disposer deux pages sur un paysage ou un portrait assez grand, centrer une page seule, dans `frontend/wall/src/zellige-wall.ts`
-- [ ] T077 [US9] (mainteneur) Accepter le téléchargement de la police Onest (WOFF2 latin et latin étendu, et `OFL.txt`) depuis Google Fonts
-- [ ] T078 [US9] Livrer la police dans `frontend/wall/` avec sa licence, chargée par le mur, comptée dans le budget (FR-037 ; research.md, R11)
+- [X] T071 [P] [US9] Tester dans `frontend/wall/test/sleep.test.ts` : délai, jamais, réveil sans action, retour à la première page de l'écran du panneau, rechargement d'une ancienne version (FR-031)
+- [X] T072 [US9] Écrire `frontend/wall/src/sleep.ts` et `frontend/wall/src/parent.ts`, seul module qui touche à la fenêtre qui l'entoure (B-24 ; FR-031)
+- [X] T073 [P] [US9] Tester puis écrire `frontend/shared/src/theme/accent.ts` : texte noir ou blanc, contraste d'au moins 4,5 pour 1, rayures et halos dérivés (FR-033)
+- [X] T074 [P] [US9] Tester les icônes de Home Assistant dans `tests/test_websocket_icons.py` (dont le paquet installé), puis écrire `custom_components/zellige/mdi.py`, `websocket/icons_get.py` et `frontend/shared/src/websocket/icons-get.ts` (research.md, R10 ; FR-034, FR-038)
+- [X] T075 [US9] Brancher les deux styles d'icônes dans `frontend/shared/src/icons.ts` et le mur, avec repli sur Zellige
+- [X] T076 [US9] Disposer deux pages sur un paysage ou un portrait assez grand, centrer une page seule, dans `frontend/wall/src/zellige-wall.ts`
+- [X] T077 [US9] (mainteneur, accepté le 2026-12-21) Accepter le téléchargement de la police Onest (WOFF2 latin et latin étendu, et `OFL.txt`) depuis Google Fonts
+- [X] T078 [US9] Livrer la police dans `frontend/wall/` avec sa licence, chargée par le mur, comptée dans le budget (FR-037 ; research.md, R11)
 
 ---
 
