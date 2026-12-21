@@ -7,19 +7,21 @@ from unittest.mock import patch
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.zellige.const import DOMAIN, PANEL_ENTRY
+from custom_components.zellige.const import DOMAIN, PANEL_ENTRY, WALL_ENTRY
 
 # Tests never depend on a real build of the interface.
 ENTRY_SCRIPT = b"// fake panel\n"
+WALL_SCRIPT = b"// fake wall\n"
 
 
 @pytest.fixture
 def static_dir(tmp_path: Path) -> Generator[Path]:
     """Point the integration at a fake interface in a temporary folder."""
     directory = tmp_path / "static"
-    entry = directory / PANEL_ENTRY
-    entry.parent.mkdir(parents=True)
-    entry.write_bytes(ENTRY_SCRIPT)
+    for name, content in ((PANEL_ENTRY, ENTRY_SCRIPT), (WALL_ENTRY, WALL_SCRIPT)):
+        script = directory / name
+        script.parent.mkdir(parents=True)
+        script.write_bytes(content)
     with patch("custom_components.zellige.static_files.STATIC_DIR", directory):
         yield directory
 

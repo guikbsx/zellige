@@ -1,0 +1,268 @@
+"""The layout document: its schema, its cross-checks and its defaults.
+
+The shape is in specs/002-wall-display/data-model.md. It is checked the same way
+when an editor saves it and when it is read back from `.storage` (A-20).
+"""
+
+from typing import Any, Final, NotRequired, TypedDict
+
+from homeassistant.core import split_entity_id
+from homeassistant.helpers import config_validation as cv
+import probatio
+
+from .domains import Domains
+
+DEFAULT_COLOR: Final = "#FFE14D"
+ICON_STYLES: Final = ("zellige", "home_assistant")
+MODES: Final = ("light", "dark", "auto")
+COLUMNS: Final = 4
+ROWS: Final = 3
+# Width and height of each size, in cells.
+SIZES: Final = {"small": (1, 1), "medium": (2, 1), "large": (2, 2)}
+
+
+class Tile(TypedDict):
+    """One tile: a place, a size, and what it shows."""
+
+    col: int
+    row: int
+    size: str
+    kind: str
+    entity_id: NotRequired[str]
+    screen_id: NotRequired[str]
+    name: NotRequired[str]
+    icon: NotRequired[str]
+
+
+class Page(TypedDict):
+    """A grid of 4 by 3 places."""
+
+    tiles: list[Tile]
+
+
+class Header(TypedDict):
+    """The measures shown next to the clock."""
+
+    temperature: str | None
+    humidity: str | None
+    third: str | None
+
+
+class Screen(TypedDict):
+    """What one panel shows."""
+
+    id: str
+    name: str
+    area_id: str | None
+    mode: str
+    sleep_after: int | None
+    header: Header
+    pages: list[Page]
+
+
+class Home(TypedDict):
+    """The "Home" page, shared by all screens."""
+
+    weather: str | None
+    tiles: list[Tile]
+
+
+class Settings(TypedDict):
+    """What holds for the whole installation."""
+
+    color: str
+    icons: str
+
+
+class Layout(TypedDict):
+    """The whole document."""
+
+    screens: list[Screen]
+    home: Home
+    settings: Settings
+
+
+def _integer(minimum: int, maximum: int | None = None) -> probatio.All:
+    def whole(value: object) -> int:
+        # `True` is an `int` to Python, not to a layout.
+        if type(value) is not int:
+            msg = "expected a whole number"
+            raise probatio.Invalid(msg)
+        return value
+
+    return probatio.All(whole, probatio.Range(min=minimum, max=maximum))
+
+
+_TEXT = probatio.All(str, probatio.Length(min=1, max=100))
+_SCREEN_ID = probatio.All(str, probatio.Match(r"^[a-z0-9_]{1,64}\Z"))
+_SENSOR = probatio.Any(None, cv.entity_domain("sensor"))
+
+_HEADER = probatio.Schema(
+    {
+        probatio.Optional("temperature", default=None): _SENSOR,
+        probatio.Optional("humidity", default=None): _SENSOR,
+        probatio.Optional("third", default=None): _SENSOR,
+    }
+)
+
+# Tiles are checked one by one: a broken one must not take its page with it.
+_PAGE = probatio.Schema({probatio.Required("tiles"): list})
+
+_SCREEN = probatio.Schema(
+    {
+        probatio.Required("id"): _SCREEN_ID,
+        probatio.Required("name"): _TEXT,
+        probatio.Optional("area_id", default=None): probatio.Any(None, _TEXT),
+        probatio.Optional("mode", default="auto"): probatio.In(MODES),
+        probatio.Optional("sleep_after", default=60): probatio.Any(None, _integer(10)),
+        probatio.Optional("header", default=dict): _HEADER,
+        probatio.Required("pages"): probatio.All(
+            [_PAGE], probatio.Length(min=1, max=5)
+        ),
+    }
+)
+
+_DOCUMENT = probatio.Schema(
+    {
+        probatio.Optional("screens", default=list): [_SCREEN],
+        probatio.Optional("home", default=dict): {
+            probatio.Optional("weather", default=None): probatio.Any(
+                None, cv.entity_domain("weather")
+            ),
+            probatio.Optional("tiles", default=list): list,
+        },
+        probatio.Optional("settings", default=dict): {
+            probatio.Optional("color", default=DEFAULT_COLOR): probatio.All(
+                str, probatio.Match(r"^#[0-9A-Fa-f]{6}\Z")
+            ),
+            probatio.Optional("icons", default="zellige"): probatio.In(ICON_STYLES),
+        },
+    }
+)
+
+_PLACE = {
+    probatio.Required("col"): _integer(0, COLUMNS - 1),
+    probatio.Required("row"): _integer(0, ROWS - 1),
+    probatio.Required("size"): probatio.In(tuple(SIZES)),
+    probatio.Optional("name"): _TEXT,
+    probatio.Optional("icon"): _TEXT,
+}
+_TILES = {
+    "entity": probatio.Schema(
+        {
+            **_PLACE,
+            probatio.Required("kind"): "entity",
+            probatio.Required("entity_id"): cv.entity_id,
+        }
+    ),
+    "screen": probatio.Schema(
+        {
+            **_PLACE,
+            probatio.Required("kind"): "screen",
+            probatio.Required("screen_id"): _SCREEN_ID,
+        }
+    ),
+    "lights_off": probatio.Schema({**_PLACE, probatio.Required("kind"): "lights_off"}),
+}
+
+
+def empty() -> Layout:
+    """Return the document of an installation without screens."""
+    return _DOCUMENT({})
+
+
+def validate(data: object, domains: Domains) -> Layout:
+    """Return the document with its defaults, or raise `probatio.Invalid`."""
+    document, problems = _check(data, domains)
+    if problems:
+        raise problems[0]
+    return document
+
+
+def load(data: object, domains: Domains) -> tuple[Layout, list[probatio.Invalid]]:
+    """Read a saved document, leaving out the tiles that cannot be shown.
+
+    Their places stay empty. A document whose shape is wrong raises.
+    """
+    return _check(data, domains)
+
+
+def _check(data: object, domains: Domains) -> tuple[Layout, list[probatio.Invalid]]:
+    document: Layout = _DOCUMENT(data)
+    screen_ids: set[str] = set()
+    for index, screen in enumerate(document["screens"]):
+        if screen["id"] in screen_ids:
+            msg = "another screen already has this id"
+            raise probatio.Invalid(msg, path=["screens", index, "id"])
+        screen_ids.add(screen["id"])
+
+    problems: list[probatio.Invalid] = []
+    pages: list[tuple[list[Any], Page | Home]] = [
+        (["screens", index, "pages", number], page)
+        for index, screen in enumerate(document["screens"])
+        for number, page in enumerate(screen["pages"])
+    ]
+    pages.append((["home"], document["home"]))
+    for path, page in pages:
+        kept: list[Tile] = []
+        taken: set[tuple[int, int]] = set()
+        for index, item in enumerate(page["tiles"]):
+            try:
+                tile = _tile(item)
+                cells = _cells(tile)
+                _check_content(tile, screen_ids, domains)
+                _check_free(cells, taken)
+            except probatio.Invalid as err:
+                err.prepend([*path, "tiles", index])
+                problems.append(err)
+                continue
+            taken |= cells
+            kept.append(tile)
+        page["tiles"] = kept
+    return document, problems
+
+
+def _tile(item: object) -> Tile:
+    kind = item.get("kind") if isinstance(item, dict) else None
+    if not isinstance(kind, str) or kind not in _TILES:
+        msg = "unknown kind of tile"
+        raise probatio.Invalid(msg, path=["kind"])
+    return _TILES[kind](item)
+
+
+def _cells(tile: Tile) -> set[tuple[int, int]]:
+    width, height = SIZES[tile["size"]]
+    if tile["col"] + width > COLUMNS or tile["row"] + height > ROWS:
+        msg = "does not fit in the grid"
+        raise probatio.Invalid(msg)
+    return {
+        (col, row)
+        for col in range(tile["col"], tile["col"] + width)
+        for row in range(tile["row"], tile["row"] + height)
+    }
+
+
+def _check_free(cells: set[tuple[int, int]], taken: set[tuple[int, int]]) -> None:
+    if cells & taken:
+        msg = "overlaps another tile"
+        raise probatio.Invalid(msg)
+
+
+def _check_content(tile: Tile, screen_ids: set[str], domains: Domains) -> None:
+    """Check that what the tile shows exists, and comes in this size."""
+    if tile["kind"] == "entity":
+        domain = split_entity_id(tile["entity_id"])[0]
+        if domain not in domains:
+            msg = f"there is no tile for the domain {domain}"
+            raise probatio.Invalid(msg, path=["entity_id"])
+        sizes = domains[domain]["sizes"]
+    elif tile["kind"] == "screen":
+        if tile["screen_id"] not in screen_ids:
+            msg = "no screen has this id"
+            raise probatio.Invalid(msg, path=["screen_id"])
+        sizes = ["small", "medium"]
+    else:
+        sizes = ["small"]
+    if tile["size"] not in sizes:
+        msg = "this tile does not come in this size"
+        raise probatio.Invalid(msg, path=["size"])

@@ -3,7 +3,7 @@
   "name": "Zellige Dashboard",
   "codeowners": ["@guikbsx"],
   "config_flow": true,
-  "dependencies": ["frontend", "http", "panel_custom"],
+  "dependencies": ["frontend", "http", "panel_custom", "websocket_api"],
   "documentation": "https://github.com/guikbsx/zellige",
   "integration_type": "service",
   "iot_class": "calculated",

@@ -12,3 +12,8 @@ PANEL_URL_PATH: Final = "zellige"
 PANEL_ELEMENT: Final = "zellige-panel"
 STATIC_URL: Final = f"/api/{DOMAIN}/static"
 PANEL_ENTRY: Final = "panel/zellige-panel.js"
+
+# Permanent once published: see specs/002-wall-display/contracts/names.md.
+WALL_URL_PATH: Final = "zellige_wall"
+WALL_ELEMENT: Final = "zellige-wall"
+WALL_ENTRY: Final = "wall/zellige-wall.js"

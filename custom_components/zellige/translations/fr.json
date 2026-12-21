@@ -18,6 +18,9 @@
   "exceptions": {
     "frontend_missing": {
       "message": "L'interface de Zellige est absente. Réinstallez Zellige, puis redémarrez Home Assistant."
+    },
+    "storage_invalid": {
+      "message": "Les écrans Zellige enregistrés sont illisibles. Restaurez une sauvegarde, ou supprimez Zellige puis ajoutez-le à nouveau pour repartir sans écran."
     }
   }
 }

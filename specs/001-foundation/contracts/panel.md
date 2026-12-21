@@ -48,6 +48,8 @@ Le refus d'une seconde entrée est un texte de Home Assistant, déjà traduit. `
 
 ## Diagnostic
 
+L'affichage mural l'étend : voir [sa page](../../002-wall-display/contracts/wall.md).
+
 ```json
 {
   "version": "0.0.0",

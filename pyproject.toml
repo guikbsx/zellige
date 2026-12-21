@@ -63,6 +63,9 @@ ignore = [
     "PLR2004", # tests compare with literal values
 ]
 
+# A subpackage of the integration imports from it as Home Assistant core does.
+"custom_components/zellige/websocket/*.py" = ["TID252"]
+
 [tool.ruff.lint.isort]
 force-sort-within-sections = true
 known-first-party = ["custom_components.zellige"]

@@ -29,7 +29,7 @@ describe('checkSize', () => {
     expect(checkSize(directory)).toEqual([]);
   });
 
-  it('only counts the gzip copies', () => {
+  it('counts the gzip copy of a file that has one', () => {
     file('panel/zellige-panel.js', 500_000);
     file('panel/zellige-panel.js.br', 500_000);
     file('panel/zellige-panel.js.gz', 1_000);
@@ -49,14 +49,42 @@ describe('checkSize', () => {
     expect(problem.indexOf('zellige-panel.js.gz')).toBeLessThan(problem.indexOf('small.js.gz'));
   });
 
-  it('applies the budget of the whole package', () => {
-    file('font.woff2.gz', 200_001);
+  it('counts a file without a compressed copy as it is', () => {
+    file('wall/font.woff2', 200_001);
 
     const problems = checkSize(directory);
 
     expect(problems).toHaveLength(1);
     expect(problems[0]).toContain('200000');
-    expect(problems[0]).toContain('font.woff2.gz');
+    expect(problems[0]).toContain('font.woff2');
+  });
+
+  it('weighs each surface on its own', () => {
+    file('panel/zellige-panel.js.gz', 100_000);
+    file('wall/zellige-wall.js.gz', 100_000);
+
+    expect(checkSize(directory)).toEqual([]);
+  });
+
+  it('names the surface that is too heavy', () => {
+    file('panel/zellige-panel.js.gz', 1_000);
+    file('wall/zellige-wall.js.gz', 100_001);
+
+    const problems = checkSize(directory);
+
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain('Scripts of wall');
+  });
+
+  it('adds what surfaces share to each of them', () => {
+    file('shared.woff2', 150_000);
+    file('panel/zellige-panel.js.gz', 1_000);
+    file('wall/zellige-wall.js.gz', 60_000);
+
+    const problems = checkSize(directory);
+
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain('All files of wall');
   });
 
   it('refuses a package with nothing to measure', () => {

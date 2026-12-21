@@ -1,0 +1,340 @@
+"""Test saving the screens and following them, through the WebSocket commands."""
+
+from collections.abc import Callable
+from copy import deepcopy
+import hashlib
+from pathlib import Path
+from typing import Any
+
+from homeassistant.core import HomeAssistant
+import pytest
+from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.typing import MockHAClientWebSocket, WebSocketGenerator
+
+from .conftest import WALL_SCRIPT
+
+SUBSCRIBE = {"type": "zellige/layout/subscribe"}
+
+EMPTY = {
+    "screens": [],
+    "home": {"weather": None, "tiles": []},
+    "settings": {"color": "#FFE14D", "icons": "zellige"},
+}
+
+LAYOUT: dict[str, Any] = {
+    "screens": [
+        {
+            "id": "living_room",
+            "name": "Salon",
+            "area_id": "living_room",
+            "mode": "dark",
+            "sleep_after": None,
+            "header": {
+                "temperature": "sensor.living_room_temperature",
+                "humidity": None,
+                "third": None,
+            },
+            "pages": [
+                {
+                    "tiles": [
+                        {
+                            "col": 0,
+                            "row": 0,
+                            "size": "large",
+                            "kind": "entity",
+                            "entity_id": "light.ceiling",
+                        },
+                        {
+                            "col": 2,
+                            "row": 0,
+                            "size": "medium",
+                            "kind": "entity",
+                            "entity_id": "switch.fan",
+                            "name": "Ventilo",
+                            "icon": "fan",
+                        },
+                        {"col": 3, "row": 2, "size": "small", "kind": "lights_off"},
+                    ]
+                }
+            ],
+        }
+    ],
+    "home": {
+        "weather": "weather.home",
+        "tiles": [
+            {
+                "col": 0,
+                "row": 0,
+                "size": "medium",
+                "kind": "screen",
+                "screen_id": "living_room",
+            }
+        ],
+    },
+    "settings": {"color": "#4DB6FF", "icons": "home_assistant"},
+}
+
+
+async def _setup(hass: HomeAssistant, config_entry: MockConfigEntry) -> None:
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+
+
+async def _follow(client: MockHAClientWebSocket) -> dict[str, Any]:
+    """Subscribe and return the first document received."""
+    await client.send_json_auto_id(SUBSCRIBE)
+    assert (await client.receive_json())["success"]
+    return (await client.receive_json())["event"]
+
+
+async def _save(client: MockHAClientWebSocket, layout: object) -> dict[str, Any]:
+    await client.send_json_auto_id({"type": "zellige/layout/save", "layout": layout})
+    return await client.receive_json()
+
+
+@pytest.mark.usefixtures("static_dir")
+async def test_follow_without_administrator_rights(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+    hass_read_only_access_token: str,
+) -> None:
+    """A wall panel account gets the screens, and the fingerprint of the wall."""
+    await _setup(hass, config_entry)
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+
+    event = await _follow(client)
+
+    assert event == {
+        "layout": EMPTY,
+        "wall": hashlib.sha256(WALL_SCRIPT).hexdigest()[:16],
+    }
+
+
+@pytest.mark.usefixtures("static_dir")
+async def test_saved_screens_reach_the_walls(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+) -> None:
+    """Every change is pushed to who already follows."""
+    await _setup(hass, config_entry)
+    wall = await hass_ws_client(hass)
+    admin = await hass_ws_client(hass)
+    await _follow(wall)
+
+    assert (await _save(admin, LAYOUT))["success"]
+
+    assert (await wall.receive_json())["event"]["layout"] == LAYOUT
+
+
+@pytest.mark.usefixtures("static_dir")
+async def test_defaults_are_filled_in(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+) -> None:
+    """What may be left out comes back written."""
+    await _setup(hass, config_entry)
+    client = await hass_ws_client(hass)
+    bare = {
+        "screens": [
+            {"id": "hall", "name": "Entrée", "pages": [{"tiles": []}]},
+        ]
+    }
+
+    assert (await _save(client, bare))["success"]
+    event = await _follow(client)
+
+    assert event["layout"] == {
+        **EMPTY,
+        "screens": [
+            {
+                "id": "hall",
+                "name": "Entrée",
+                "area_id": None,
+                "mode": "auto",
+                "sleep_after": 60,
+                "header": {"temperature": None, "humidity": None, "third": None},
+                "pages": [{"tiles": []}],
+            }
+        ],
+    }
+
+
+@pytest.mark.usefixtures("static_dir")
+async def test_saving_needs_an_administrator(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+    hass_read_only_access_token: str,
+) -> None:
+    """A wall panel account changes nothing."""
+    await _setup(hass, config_entry)
+    client = await hass_ws_client(hass, hass_read_only_access_token)
+
+    response = await _save(client, LAYOUT)
+
+    assert response["error"]["code"] == "unauthorized"
+    assert (await _follow(client))["layout"] == EMPTY
+
+
+def _screen(layout: dict[str, Any]) -> dict[str, Any]:
+    return layout["screens"][0]
+
+
+def _tiles(layout: dict[str, Any]) -> list[dict[str, Any]]:
+    return _screen(layout)["pages"][0]["tiles"]
+
+
+type Change = Callable[[dict[str, Any]], None]
+
+
+def _set(target: str, **values: object) -> Change:
+    """Return a change of one part of a valid document."""
+
+    def change(layout: dict[str, Any]) -> None:
+        part = {
+            "screen": _screen(layout),
+            "large": _tiles(layout)[0],
+            "medium": _tiles(layout)[1],
+            "off": _tiles(layout)[2],
+            "room": layout["home"]["tiles"][0],
+            "home": layout["home"],
+            "settings": layout["settings"],
+            "header": _screen(layout)["header"],
+        }[target]
+        part.update(values)
+
+    return change
+
+
+def _drop(target: str, key: str) -> Change:
+    def change(layout: dict[str, Any]) -> None:
+        parts = {"large": _tiles(layout)[0], "room": layout["home"]["tiles"][0]}
+        parts[target].pop(key)
+
+    return change
+
+
+def _twice(layout: dict[str, Any]) -> None:
+    layout["screens"].append(deepcopy(_screen(layout)))
+
+
+def _overlap(layout: dict[str, Any]) -> None:
+    _tiles(layout).append(
+        {"col": 1, "row": 1, "size": "small", "kind": "lights_off"},
+    )
+
+
+@pytest.mark.parametrize(
+    ("change", "where"),
+    [
+        pytest.param(_set("screen", id="Salon"), "id", id="id with a capital"),
+        pytest.param(_set("screen", id="a" * 65), "id", id="id too long"),
+        pytest.param(_twice, "id", id="id used twice"),
+        pytest.param(_set("screen", name=""), "name", id="no name"),
+        pytest.param(_set("screen", name="a" * 101), "name", id="name too long"),
+        pytest.param(_set("screen", area_id=3), "area_id", id="room not a text"),
+        pytest.param(_set("screen", mode="dim"), "mode", id="unknown mode"),
+        pytest.param(_set("screen", sleep_after=5), "sleep_after", id="sleeps at once"),
+        pytest.param(_set("screen", sleep_after="60"), "sleep_after", id="text delay"),
+        pytest.param(
+            _set("header", third="light.ceiling"), "third", id="header not a sensor"
+        ),
+        pytest.param(_set("screen", pages=[]), "pages", id="no page"),
+        pytest.param(
+            _set("screen", pages=[{"tiles": []}] * 6), "pages", id="too many pages"
+        ),
+        pytest.param(_set("large", col=4), "col", id="column outside"),
+        pytest.param(_set("large", col=True), "col", id="column not a number"),
+        pytest.param(_set("large", row=3), "row", id="row outside"),
+        pytest.param(_set("large", size="huge"), "size", id="unknown size"),
+        pytest.param(_set("large", kind="card"), "kind", id="unknown kind"),
+        pytest.param(_drop("large", "entity_id"), "entity_id", id="no entity"),
+        pytest.param(_set("large", entity_id="bad"), "entity_id", id="bad entity"),
+        pytest.param(_set("large", colour="red"), "colour", id="unknown key"),
+        pytest.param(_set("medium", name=""), "name", id="empty tile name"),
+        pytest.param(_set("medium", icon="a" * 101), "icon", id="icon too long"),
+        pytest.param(_set("medium", col=3), "tiles", id="leaves the grid"),
+        pytest.param(_set("large", row=2), "tiles", id="leaves the grid below"),
+        pytest.param(_overlap, "tiles", id="two tiles on one place"),
+        pytest.param(
+            _set("medium", size="large"), "size", id="size the domain does not have"
+        ),
+        pytest.param(
+            _set("large", entity_id="sensor.power"),
+            "entity_id",
+            id="domain without a tile",
+        ),
+        pytest.param(_set("off", size="medium", col=2), "size", id="large lights off"),
+        pytest.param(
+            _set("off", entity_id="light.a"), "entity_id", id="lights off with entity"
+        ),
+        pytest.param(_drop("room", "screen_id"), "screen_id", id="room without screen"),
+        pytest.param(
+            _set("room", screen_id="attic"), "screen_id", id="screen that is not there"
+        ),
+        pytest.param(_set("room", size="large"), "size", id="large room tile"),
+        pytest.param(
+            _set("home", weather="sensor.outside"), "weather", id="not a weather"
+        ),
+        pytest.param(_set("settings", color="yellow"), "color", id="colour by name"),
+        pytest.param(_set("settings", icons="material"), "icons", id="unknown style"),
+    ],
+)
+@pytest.mark.usefixtures("static_dir")
+async def test_invalid_screens_are_refused(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+    change: Change,
+    where: str,
+) -> None:
+    """Each rule of the data model, with where it broke."""
+    await _setup(hass, config_entry)
+    client = await hass_ws_client(hass)
+    layout = deepcopy(LAYOUT)
+    change(layout)
+
+    response = await _save(client, layout)
+
+    assert response["error"]["code"] == "invalid_layout"
+    assert where in response["error"]["message"]
+    assert (await _follow(client))["layout"] == EMPTY
+
+
+@pytest.mark.usefixtures("static_dir")
+async def test_commands_of_an_unloaded_entry(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+) -> None:
+    """The commands stay registered, and say Zellige is not there."""
+    await _setup(hass, config_entry)
+    client = await hass_ws_client(hass)
+    assert await hass.config_entries.async_unload(config_entry.entry_id)
+
+    await client.send_json_auto_id(SUBSCRIBE)
+    assert (await client.receive_json())["error"]["code"] == "not_loaded"
+    assert (await _save(client, LAYOUT))["error"]["code"] == "not_loaded"
+
+
+async def test_walls_hear_of_a_new_build_after_a_reload(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+    static_dir: Path,
+) -> None:
+    """A wall kept open learns that the script it runs is no longer served."""
+    await _setup(hass, config_entry)
+    client = await hass_ws_client(hass)
+    first = await _follow(client)
+    (static_dir / "wall" / "zellige-wall.js").write_bytes(b"// next build\n")
+
+    assert await hass.config_entries.async_reload(config_entry.entry_id)
+
+    event = (await client.receive_json())["event"]
+    assert event["wall"] == hashlib.sha256(b"// next build\n").hexdigest()[:16]
+    assert event["wall"] != first["wall"]
