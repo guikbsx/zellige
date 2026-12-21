@@ -21,7 +21,7 @@ script/build
 script/develop
 ```
 
-`script/develop` démarre Home Assistant sur `http://127.0.0.1:8123`, avec Zellige disponible et les faux appareils de la démo de Home Assistant. Il n'écoute que sur cet ordinateur. Ses données vont dans `config/`, que git ignore. Au premier démarrage, Home Assistant fait créer un compte local : des identifiants inventés suffisent.
+`script/develop` démarre Home Assistant sur `http://127.0.0.1:8123`, avec Zellige disponible et les faux appareils de la démo de Home Assistant. Il n'écoute que sur cet ordinateur. Ses données vont dans le `config/` de la copie principale du dépôt, que git ignore, et servent à toutes les copies de travail (`git worktree`). Au premier démarrage, Home Assistant fait créer un compte local : des identifiants inventés suffisent. Il montre le Zellige de la copie d'où il est lancé.
 
 **Attendu** : moins de 15 minutes entre une copie neuve et le panneau vide (SC-008).
 
@@ -49,7 +49,7 @@ script/check
 ### 2. Retirer et recharger (parcours 3)
 
 1. Recharger dix fois, désactiver, réactiver, supprimer, rajouter. **Attendu** : l'entrée de la barre latérale suit aussitôt, rien de Zellige dans les journaux.
-2. Supprimer, puis chercher `zellige` dans `config/.storage`. **Attendu** : aucune donnée de Zellige.
+2. Supprimer, puis chercher `zellige` dans le `.storage` de ce dossier `config/`. **Attendu** : aucune donnée de Zellige.
 3. Décharger pendant que le panneau est ouvert sur un second appareil ou une seconde fenêtre. **Attendu** : aucune erreur technique brute ; rouvrir l'onglet après le rechargement suffit.
 
 ### 3. Interface absente
