@@ -1,13 +1,18 @@
 {
   "domain": "zellige",
   "name": "Zellige Dashboard",
-  "codeowners": ["@guikbsx"],
+  "codeowners": [
+    "@guikbsx"
+  ],
   "config_flow": true,
-  "dependencies": ["frontend", "http", "panel_custom"],
+  "dependencies": [
+    "frontend",
+    "http",
+    "panel_custom"
+  ],
   "documentation": "https://github.com/guikbsx/zellige",
   "integration_type": "service",
   "iot_class": "calculated",
-  "issue_tracker": "https://github.com/guikbsx/zellige/issues",
   "single_config_entry": true,
   "version": "0.0.0"
 }
