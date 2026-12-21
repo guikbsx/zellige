@@ -1,0 +1,54 @@
+# Contrôles et commandes
+
+## Les six contrôles
+
+Ces noms sont ceux que la protection de `main` rend obligatoires. Les changer demande de mettre à jour ce réglage.
+
+| Contrôle | Workflow | Commande locale | Exigences |
+| --- | --- | --- | --- |
+| `hassfest` | `validate.yml` | `script/check hassfest` (demande Docker) | FR-019, FR-022, FR-023 |
+| `hacs` | `validate.yml` | aucune (voir plus bas) | FR-019, FR-022, FR-023 |
+| `ruff` | `ci.yml` | `script/check ruff` | FR-022 |
+| `tests` | `ci.yml` | `script/check tests` | FR-020, FR-022, FR-024 |
+| `frontend` | `ci.yml` | `script/check frontend` | FR-022, FR-025 |
+| `workflows` | `ci.yml` | `script/check workflows` | FR-027 |
+
+`script/check` sans argument lance tout ce qui peut tourner sur place. Si Docker est absent, il dit que `hassfest` n'a pas été lancé et ne se déclare pas vert.
+
+L'intégration continue appelle les mêmes scripts : une seule définition par contrôle (FR-029). Seuls `hassfest` et `hacs` passent par leur action officielle.
+
+## Quand ils tournent
+
+- Sur chaque pull request et chaque changement de `main` : les six.
+- Une fois par jour : `hassfest` et `hacs`.
+- À la main : tous.
+
+## Règles des workflows
+
+- `permissions: contents: read` partout, rien de plus (C-24).
+- Chaque action est épinglée sur un commit, avec sa version en commentaire (C-25). `persist-credentials: false` à chaque récupération du dépôt.
+- L'action HACS reçoit `category: integration`, aucun `ignore`, et `comment: false` : elle n'a pas le droit de commenter.
+
+Deux limites connues :
+
+- Les actions hassfest et HACS lancent chacune une image Docker qui suit la dernière version. Les épingler sur un commit ne fige pas cette image. C'est aussi ce qui prévient des nouvelles règles.
+- Sur une pull request venue d'une copie du dépôt (fork), l'action HACS juge la copie, qui n'a en général pas de mots-clés. Le contrôle peut échouer sans que le changement soit en cause.
+
+## Budget de poids
+
+Le contrôle `frontend` construit l'interface, puis additionne les copies `.gz` de `custom_components/zellige/static/`. 1 ko vaut 1 000 octets.
+
+| Mesure | Maximum |
+| --- | --- |
+| Tous les fichiers | 200 ko |
+| Fichiers `.js` | 100 ko |
+
+En cas de dépassement, le message donne le poids, la limite et les fichiers les plus lourds.
+
+## Seuils de couverture
+
+100 % pour `config_flow.py`, 95 % pour l'ensemble des autres modules.
+
+## Dependabot
+
+Chaque semaine, une proposition groupée par famille : Python, npm, actions GitHub. Il ignore `homeassistant` et ce qui doit suivre sa version : `pytest-homeassistant`, `home-assistant-frontend` et `habluetooth`. Ces quatre-là montent ensemble, à la main.
