@@ -14,9 +14,9 @@ Le socle livre une intégration qu'on ajoute en un clic, un onglet vide réserv�
 
 Le raisonnement et les essais sont dans [research.md](./research.md), les données dans [data-model.md](./data-model.md), les noms et les interfaces dans [contracts/](./contracts/), la vérification pas à pas dans [quickstart.md](./quickstart.md).
 
-## À relire en priorité
+## Accepté par le mainteneur
 
-Trois points demandent l'accord du mainteneur. Accepter ce plan vaut accord.
+Le mainteneur a accepté ce plan le 2026-12-21, avec les trois points qui demandaient son accord.
 
 1. **Les noms qui deviennent définitifs** à la première publication (FR-021) : [contracts/names.md](./contracts/names.md).
 2. **Les dépendances** : la table « Dépendances » plus bas (constitution, principe IV).
