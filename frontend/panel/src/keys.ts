@@ -2,9 +2,10 @@
 // pass from one tile to the next, M (or « Move to… ») starts a move, the arrows choose the
 // place, Enter puts the tile there, Escape drops the move. Only the choices are here, as
 // functions: the screen applies them and says each step to a screen reader.
+import type { Grid } from '@zellige/shared/formats';
 import type { PlacedTile, Tile } from '@zellige/shared/layout';
 
-import { COLUMNS, ROWS, spanOf, type Spot } from './place';
+import { spanOf, type Spot } from './place';
 
 export type Direction = 'left' | 'right' | 'up' | 'down';
 
@@ -57,12 +58,12 @@ const OFFSET: Record<Direction, Spot> = {
  * The place one cell from `from` towards `direction`, kept inside the grid for a tile of
  * `size`. At the edge it stays where it is.
  */
-export function stepFrom(from: Spot, size: Tile['size'], direction: Direction): Spot {
+export function stepFrom(grid: Grid, from: Spot, size: Tile['size'], direction: Direction): Spot {
   const { cols, rows } = spanOf(size);
   const way = OFFSET[direction];
   return {
-    col: Math.min(Math.max(from.col + way.col, 0), COLUMNS - cols),
-    row: Math.min(Math.max(from.row + way.row, 0), ROWS - rows),
+    col: Math.min(Math.max(from.col + way.col, 0), grid.columns - cols),
+    row: Math.min(Math.max(from.row + way.row, 0), grid.rows - rows),
   };
 }
 

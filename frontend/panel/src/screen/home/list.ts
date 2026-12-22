@@ -10,6 +10,7 @@ import type { HomePage, Screen } from '@zellige/shared/layout';
 import { sayer, type PlainKey } from '@zellige/shared/strings';
 import type { Catalog } from '@zellige/shared/websocket/catalog-subscribe';
 
+import { gridOf } from '../../format';
 import { iconSvg } from '../../icon';
 import { go } from '../../route';
 import { defaultIcon, labelOf, type Names, ZelligeEdDevices } from '../devices';
@@ -223,6 +224,7 @@ export class ZelligeEdHomeList extends LitElement {
   private add(line: Line) {
     if (!line.screenId) return;
     const tile = newHomeTile(
+      gridOf(this.screen),
       this.home!.tiles,
       { kind: 'screen', screen_id: line.screenId },
       ROOM_SIZES,

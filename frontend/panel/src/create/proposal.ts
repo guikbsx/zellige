@@ -3,13 +3,17 @@
 // writes nothing: « Validate » only asks the page that holds the draft to create it.
 import { css, html, LitElement, nothing, svg, type TemplateResult } from 'lit';
 
+import { geometryOf } from '@zellige/shared/draw/geometry';
+import { windowsOf } from '@zellige/shared/draw/pages';
 import { nameOf } from '@zellige/shared/draw/shown';
+import { formatOf, placesOf } from '@zellige/shared/formats';
 import type { Hass, Localize } from '@zellige/shared/hass';
 import type { Layout, NewScreen, Rooms, Size, Tile } from '@zellige/shared/layout';
 import { type PlainKey, sayer } from '@zellige/shared/strings';
 import type { Catalog } from '@zellige/shared/websocket/catalog-subscribe';
 import type { HistoryCoverage, Proposal } from '@zellige/shared/websocket/proposal-get';
 
+import { gridOf } from '../format';
 import '../preview';
 import { editorStyles } from '../styles';
 import { reasonText } from './reasons';
@@ -19,9 +23,6 @@ export const CANCEL = 'zellige-ed-proposal-cancel';
 
 /** The rows of « Why these sizes » before « See all ». */
 const FIRST_ROWS = 5;
-
-/** Places on a page: four columns by three rows. */
-const PLACES = 12;
 
 const CELLS: Record<Size, number> = { small: 1, medium: 2, large: 4 };
 
@@ -205,11 +206,17 @@ export class ZelligeEdProposal extends LitElement {
       .pages {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        align-items: start;
         gap: 16px;
         margin-bottom: 16px;
       }
       figure {
         margin: 0;
+      }
+      /* A portrait page is not as wide as its column: it would be twice as high as the window. */
+      figure.tall {
+        justify-self: center;
+        width: min(340px, 100%);
       }
       figcaption {
         display: flex;
@@ -405,35 +412,53 @@ export class ZelligeEdProposal extends LitElement {
     </section>`;
   }
 
+  // One figure by page the panel shows: an adaptive page may take several windows, at the size
+  // of a small one, and its cells have no places to count.
   private renderPages(screen: NewScreen) {
     // The previews draw a screen that has an identifier: the draft has none until it is created.
     const drawn = { ...screen, id: 'proposal' };
+    const adaptive = formatOf(screen) === 'adaptive';
+    const { columns, rows } = gridOf(screen);
+    const box = geometryOf(formatOf(screen));
+    const tall = box.height > box.width;
+    const shown = screen.pages.flatMap((page, index) =>
+      windowsOf({ key: `${index}`, kind: 'screen', screen: drawn, ...page }, box).map(
+        ({ tiles }, window) => ({ index, window, tiles }),
+      ),
+    );
     return html`<div class="pages">
-      ${screen.pages.map((page, index) => {
-        const used = page.tiles.reduce((sum, tile) => sum + CELLS[tile.size], 0);
-        return html`<figure>
-          <zellige-ed-preview
-            .hass=${this.hass}
-            .localize=${this.localize}
-            .rooms=${this.rooms}
-            .layout=${this.layout}
-            .screen=${drawn}
-            .index=${index}
-          ></zellige-ed-preview>
-          <figcaption>
-            <strong>${screen.name} ${index + 1}</strong>
-            <span>${this.pageCaption(page.tiles.length, PLACES - used)}</span>
-          </figcaption>
-        </figure>`;
-      })}
+      ${shown.map(
+        ({ index, window, tiles }, at) =>
+          html`<figure class=${tall ? 'tall' : ''}>
+            <zellige-ed-preview
+              .hass=${this.hass}
+              .localize=${this.localize}
+              .rooms=${this.rooms}
+              .layout=${this.layout}
+              .screen=${drawn}
+              .index=${index}
+              .windowAt=${window}
+            ></zellige-ed-preview>
+            <figcaption>
+              <strong>${screen.name} ${at + 1}</strong>
+              <span
+                >${this.pageCaption(
+                  tiles.length,
+                  adaptive ? undefined : columns * rows - placesOf(tiles),
+                )}</span
+              >
+            </figcaption>
+          </figure>`,
+      )}
     </div>`;
   }
 
-  private pageCaption(tiles: number, free: number) {
+  private pageCaption(tiles: number, free: number | undefined) {
     const count =
       tiles === 1
         ? this.text('editor_create_page_tiles_one', { count: 1 })
         : this.text('editor_create_page_tiles_many', { count: tiles });
+    if (free === undefined) return count;
     if (free <= 0) return `${count}, ${this.text('editor_create_page_full')}`;
     const places =
       free === 1

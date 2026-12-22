@@ -1,6 +1,6 @@
-// One page of a screen as the wall draws it, read-only, in the mode of the screen, at the size
-// its place gives it. It is the drawing of the wall itself (constitution III): nothing here
-// reads or changes a device, the tiles are drawn and no more.
+// One page of a screen as the wall draws it, read-only, in the format, the mode and the colour
+// of the screen, at the size its place gives it. It is the drawing of the wall itself
+// (constitution III): nothing here reads or changes a device, the tiles are drawn and no more.
 import { css, html, LitElement, nothing } from 'lit';
 
 import {
@@ -11,22 +11,21 @@ import {
   openBadge,
   weatherOf,
 } from '@zellige/shared/draw/header';
+import { geometryOf, type Geometry } from '@zellige/shared/draw/geometry';
 import '@zellige/shared/draw/page';
 import type { PageDots, PageHead } from '@zellige/shared/draw/page';
 import { homePageOf, type WallPage, windowsOf } from '@zellige/shared/draw/pages';
 import { pageStyles } from '@zellige/shared/draw/styles';
+import { formatOf } from '@zellige/shared/formats';
 import type { Hass, Localize } from '@zellige/shared/hass';
 import type { Layout, Rooms, Screen } from '@zellige/shared/layout';
 import { sayer } from '@zellige/shared/strings';
-import { DEFAULT_COLOR, isDark, themeTokens } from '@zellige/shared/theme';
+import { colorOf, isDark, themeTokens } from '@zellige/shared/theme';
 
 import { styleOf } from './tokens';
 
-/** What a page is drawn at, in pixels: the wall's panels are 480 across. */
-const PAGE = 480;
-
-/** The scale before the first measure, and where nothing can be measured. */
-const FIRST_SCALE = 0.42;
+/** The width before the first measure, and where nothing can be measured: a thumbnail. */
+const FIRST_WIDTH = 201.6;
 
 export class ZelligeEdPreview extends LitElement {
   static override properties = {
@@ -37,7 +36,8 @@ export class ZelligeEdPreview extends LitElement {
     screen: { attribute: false },
     index: { attribute: false },
     home: { attribute: false },
-    scale: { state: true },
+    windowAt: { attribute: false },
+    width: { state: true },
   };
 
   // `zellige-page` draws in this tree, which therefore adopts what it is drawn with.
@@ -50,7 +50,6 @@ export class ZelligeEdPreview extends LitElement {
       .frame {
         position: relative;
         width: 100%;
-        aspect-ratio: 1 / 1;
         overflow: hidden;
         border-radius: 12px;
         background: var(--paper);
@@ -61,8 +60,6 @@ export class ZelligeEdPreview extends LitElement {
         position: absolute;
         top: 0;
         left: 0;
-        width: ${PAGE}px;
-        height: ${PAGE}px;
         transform-origin: 0 0;
         font-family: Onest, system-ui, Roboto, sans-serif;
       }
@@ -88,7 +85,10 @@ export class ZelligeEdPreview extends LitElement {
    */
   declare home?: { weather: string | null } | undefined;
 
-  declare private scale: number;
+  /** Which window of that page, from 0: an adaptive one may take several. */
+  declare windowAt?: number;
+
+  declare private width: number;
 
   private resizes: ResizeObserver | undefined;
 
@@ -96,7 +96,7 @@ export class ZelligeEdPreview extends LitElement {
 
   constructor() {
     super();
-    this.scale = FIRST_SCALE;
+    this.width = FIRST_WIDTH;
   }
 
   override connectedCallback() {
@@ -116,12 +116,15 @@ export class ZelligeEdPreview extends LitElement {
     const at = this.index ?? 0;
     const tiles = screen.pages[at]?.tiles ?? [];
     const { home } = this;
-    const page: WallPage = home
-      ? homePageOf(screen, { weather: home.weather, tiles })
-      : windowsOf({ key: `${screen.id}:${at}`, kind: 'screen', screen, tiles })[0]!;
+    const box = geometryOf(formatOf(screen));
+    const windows = home
+      ? [homePageOf(screen, { weather: home.weather, tiles }, box)]
+      : this.windowsAt(screen, at, box);
+    const shown = Math.min(this.windowAt ?? 0, windows.length - 1);
+    const page = windows[shown]!;
     const tokens = themeTokens(
       isDark(screen.mode, this.hass?.states),
-      layout.settings.color || DEFAULT_COLOR,
+      colorOf(screen, layout.settings),
     );
     const time = clockText(this.hass, new Date());
     const head: PageHead = home
@@ -148,15 +151,19 @@ export class ZelligeEdPreview extends LitElement {
           },
         };
     // Where the page stands among the others, as the dots at the foot of the wall say it.
-    const count = home ? 1 : screen.pages.length;
+    const sizes = home ? [1] : screen.pages.map((_, i) => this.windowsAt(screen, i, box).length);
+    const count = sizes.reduce((sum, one) => sum + one, 0);
+    const index = home ? 0 : sizes.slice(0, at).reduce((sum, one) => sum + one, shown);
     const dots: PageDots | undefined =
       count > 1
-        ? { count, index: at, label: this.text('wall_page_of', { page: at + 1, total: count }) }
+        ? { count, index, label: this.text('wall_page_of', { page: index + 1, total: count }) }
         : undefined;
     // Inert as well as hidden: the drawing holds buttons of the wall, which the keys must not
     // reach from here.
-    return html`<div class="frame" inert aria-hidden="true" style=${styleOf(tokens)}>
-      <div class="page" style="transform:scale(${this.scale})">
+    const frame = `${styleOf(tokens)};aspect-ratio:${box.width} / ${box.height}`;
+    const place = `width:${box.width}px;height:${box.height}px;transform:scale(${this.width / box.width})`;
+    return html`<div class="frame" inert aria-hidden="true" style=${frame}>
+      <div class="page" style=${place}>
         <zellige-page
           .hass=${this.hass}
           .localize=${this.localize}
@@ -166,14 +173,21 @@ export class ZelligeEdPreview extends LitElement {
           .head=${head}
           .dots=${dots}
           .readonly=${true}
+          .box=${box}
         ></zellige-page>
       </div>
     </div>`;
   }
 
+  /** The windows the page `at` of the screen takes: one on a grid, more on an adaptive screen. */
+  private windowsAt(screen: Screen, at: number, box: Geometry): WallPage[] {
+    const tiles = screen.pages[at]?.tiles ?? [];
+    return windowsOf({ key: `${screen.id}:${at}`, kind: 'screen', screen, tiles }, box);
+  }
+
   private measure() {
     const { width } = this.getBoundingClientRect();
-    if (width > 0) this.scale = width / PAGE;
+    if (width > 0) this.width = width;
   }
 }
 

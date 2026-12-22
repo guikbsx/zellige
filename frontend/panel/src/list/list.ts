@@ -5,11 +5,14 @@
 // is drawn: a line that would say nothing true is not drawn.
 import { css, html, LitElement, nothing } from 'lit';
 
+import { geometryOf } from '@zellige/shared/draw/geometry';
 import { pagesOf } from '@zellige/shared/draw/pages';
+import { formatOf } from '@zellige/shared/formats';
 import type { Hass, Localize } from '@zellige/shared/hass';
 import type { Layout, Mode, Screen } from '@zellige/shared/layout';
 import { sayer, type PlainKey } from '@zellige/shared/strings';
 
+import { FORMAT_NAME } from '../format';
 import '../panels/line';
 import '../preview';
 import { go, type Route } from '../route';
@@ -100,8 +103,12 @@ export class ZelligeEdList extends LitElement {
         border-radius: 16px;
         background: var(--ed-surface);
       }
+      /* Every screen in a well of the same width, whatever the shape of its page. */
       .thumb {
+        display: flex;
         flex: 0 0 202px;
+        align-items: center;
+        justify-content: center;
         width: 202px;
         padding: 6px;
         border-radius: 14px;
@@ -312,6 +319,7 @@ export class ZelligeEdList extends LitElement {
     return html`<article class="card">
       <div class="thumb">
         <zellige-ed-preview
+          style=${this.thumbWidth(screen)}
           .hass=${this.hass}
           .localize=${this.localize}
           .rooms=${this.state?.rooms}
@@ -321,7 +329,7 @@ export class ZelligeEdList extends LitElement {
       </div>
       <div class="info">
         <h2 title=${screen.name}>${screen.name}</h2>
-        <p class="meta">${this.text(MODE[screen.mode])}</p>
+        <p class="meta">${this.look(screen)}</p>
         <p class="meta">${this.pages(layout, screen)}</p>
         <zellige-ed-presence
           .localize=${this.localize}
@@ -339,6 +347,18 @@ export class ZelligeEdList extends LitElement {
         </button>
       </div>
     </article>`;
+  }
+
+  // A tall page is as high as the well, not as wide.
+  private thumbWidth(screen: Screen) {
+    const { width, height } = geometryOf(formatOf(screen));
+    return `width:${Math.min(1, width / height) * 100}%`;
+  }
+
+  private look(screen: Screen) {
+    const format = formatOf(screen);
+    const mode = this.text(MODE[screen.mode]);
+    return format === 'square' ? mode : `${this.text(FORMAT_NAME[format])} · ${mode}`;
   }
 
   private renderSuggestions(screen: Screen) {

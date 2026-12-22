@@ -4,11 +4,11 @@
 import { describe, expect, it } from 'vitest';
 
 import { DOMAINS } from '@zellige/shared/domains';
+import { GRIDS } from '@zellige/shared/formats';
 import type { PlacedTile, Size, Tile } from '@zellige/shared/layout';
 
 import {
   allowedSizes,
-  COLUMNS,
   firstFree,
   freeCells,
   freeSpots,
@@ -19,7 +19,6 @@ import {
   moveToPage,
   planAdd,
   resizeTile,
-  ROWS,
   sizeOptions,
   spanOf,
   tileAt,
@@ -28,6 +27,8 @@ import {
 } from '../src/place';
 
 const SIZES: Size[] = ['small', 'medium', 'large'];
+const SQUARE = GRIDS.square;
+const { columns: COLUMNS, rows: ROWS } = SQUARE;
 
 const tile = (col: number, row: number, size: Size, id = `light.l${col}${row}`): PlacedTile => ({
   col,
@@ -45,7 +46,7 @@ const smalls = (count: number): PlacedTile[] =>
 function valid(tiles: Tile[]): boolean {
   const seen = new Set<string>();
   for (const one of tiles as PlacedTile[]) {
-    if (!insideGrid(one, one.size)) return false;
+    if (!insideGrid(SQUARE, one, one.size)) return false;
     const { cols, rows } = spanOf(one.size);
     for (let col = one.col; col < one.col + cols; col += 1) {
       for (let row = one.row; row < one.row + rows; row += 1) {
@@ -74,7 +75,7 @@ function pageOf(seed: number): Tile[] {
   for (let attempt = 0; attempt < 30; attempt += 1) {
     const size = SIZES[Math.floor(next() * 3)]!;
     const spot = { col: Math.floor(next() * COLUMNS), row: Math.floor(next() * ROWS) };
-    if (isFree(tiles, spot, size))
+    if (isFree(SQUARE, tiles, spot, size))
       tiles.push(tile(spot.col, spot.row, size, `light.s${seed}t${attempt}`));
   }
   return tiles;
@@ -88,33 +89,33 @@ describe('the footprint of a size', () => {
   });
 
   it('fits the grid of 4 × 3 or does not', () => {
-    expect(insideGrid({ col: 3, row: 2 }, 'small')).toBe(true);
-    expect(insideGrid({ col: 3, row: 0 }, 'medium')).toBe(false);
-    expect(insideGrid({ col: 2, row: 0 }, 'medium')).toBe(true);
-    expect(insideGrid({ col: 0, row: 2 }, 'large')).toBe(false);
-    expect(insideGrid({ col: 2, row: 1 }, 'large')).toBe(true);
-    expect(insideGrid({ col: -1, row: 0 }, 'small')).toBe(false);
-    expect(insideGrid({ col: 0.5, row: 0 }, 'small')).toBe(false);
+    expect(insideGrid(SQUARE, { col: 3, row: 2 }, 'small')).toBe(true);
+    expect(insideGrid(SQUARE, { col: 3, row: 0 }, 'medium')).toBe(false);
+    expect(insideGrid(SQUARE, { col: 2, row: 0 }, 'medium')).toBe(true);
+    expect(insideGrid(SQUARE, { col: 0, row: 2 }, 'large')).toBe(false);
+    expect(insideGrid(SQUARE, { col: 2, row: 1 }, 'large')).toBe(true);
+    expect(insideGrid(SQUARE, { col: -1, row: 0 }, 'small')).toBe(false);
+    expect(insideGrid(SQUARE, { col: 0.5, row: 0 }, 'small')).toBe(false);
   });
 });
 
 describe('the free places', () => {
   it('are all of them on an empty page: 12 small, 9 medium, 6 large', () => {
-    expect(freeSpots([], 'small')).toHaveLength(12);
-    expect(freeSpots([], 'medium')).toHaveLength(9);
-    expect(freeSpots([], 'large')).toHaveLength(6);
-    expect(freeCells([])).toBe(12);
+    expect(freeSpots(SQUARE, [], 'small')).toHaveLength(12);
+    expect(freeSpots(SQUARE, [], 'medium')).toHaveLength(9);
+    expect(freeSpots(SQUARE, [], 'large')).toHaveLength(6);
+    expect(freeCells(SQUARE, [])).toBe(12);
   });
 
   it('are read from left to right, then top to bottom', () => {
-    expect(freeSpots([], 'medium').slice(0, 4)).toEqual([
+    expect(freeSpots(SQUARE, [], 'medium').slice(0, 4)).toEqual([
       { col: 0, row: 0 },
       { col: 1, row: 0 },
       { col: 2, row: 0 },
       { col: 0, row: 1 },
     ]);
-    expect(firstFree([tile(0, 0, 'small')], 'small')).toEqual({ col: 1, row: 0 });
-    expect(firstFree([tile(0, 0, 'medium')], 'medium')).toEqual({ col: 2, row: 0 });
+    expect(firstFree(SQUARE, [tile(0, 0, 'small')], 'small')).toEqual({ col: 1, row: 0 });
+    expect(firstFree(SQUARE, [tile(0, 0, 'medium')], 'medium')).toEqual({ col: 2, row: 0 });
   });
 
   it('skip the places a tile covers, whatever its size', () => {
@@ -123,9 +124,9 @@ describe('the free places', () => {
     expect(tileAt(tiles, { col: 1, row: 1 })).toBe(tiles[0]);
     expect(tileAt(tiles, { col: 3, row: 0 })).toBe(tiles[1]);
     expect(tileAt(tiles, { col: 2, row: 1 })).toBeUndefined();
-    expect(freeCells(tiles)).toBe(12 - 4 - 2);
-    expect(firstFree(tiles, 'large')).toEqual({ col: 2, row: 1 });
-    expect(firstFree(tiles, 'medium')).toEqual({ col: 2, row: 1 });
+    expect(freeCells(SQUARE, tiles)).toBe(12 - 4 - 2);
+    expect(firstFree(SQUARE, tiles, 'large')).toEqual({ col: 2, row: 1 });
+    expect(firstFree(SQUARE, tiles, 'medium')).toEqual({ col: 2, row: 1 });
   });
 
   it('are none for a size that has no room left, and then there is no first one', () => {
@@ -136,17 +137,17 @@ describe('the free places', () => {
       tile(2, 2, 'medium'),
     ];
 
-    expect(firstFree(tiles, 'large')).toBeUndefined();
-    expect(freeSpots(tiles, 'large')).toEqual([]);
-    expect(firstFree(tiles, 'small')).toEqual({ col: 2, row: 1 });
+    expect(firstFree(SQUARE, tiles, 'large')).toBeUndefined();
+    expect(freeSpots(SQUARE, tiles, 'large')).toEqual([]);
+    expect(firstFree(SQUARE, tiles, 'small')).toEqual({ col: 2, row: 1 });
   });
 
   it('leave out the tile being moved: its own place counts as free for it', () => {
     const tiles = [tile(1, 1, 'medium')];
 
-    expect(isFree(tiles, { col: 1, row: 1 }, 'medium')).toBe(false);
-    expect(isFree(tiles, { col: 1, row: 1 }, 'medium', 0)).toBe(true);
-    expect(isFree(tiles, { col: 2, row: 1 }, 'medium', 0)).toBe(true);
+    expect(isFree(SQUARE, tiles, { col: 1, row: 1 }, 'medium')).toBe(false);
+    expect(isFree(SQUARE, tiles, { col: 1, row: 1 }, 'medium', 0)).toBe(true);
+    expect(isFree(SQUARE, tiles, { col: 2, row: 1 }, 'medium', 0)).toBe(true);
   });
 });
 
@@ -154,7 +155,7 @@ describe('moving a tile on its page (FR-027, mockup ED-6)', () => {
   it('puts it on a free place', () => {
     const tiles = [tile(0, 0, 'small', 'light.a'), tile(1, 0, 'small', 'light.b')];
 
-    const move = moveTile(tiles, 0, { col: 3, row: 2 });
+    const move = moveTile(SQUARE, tiles, 0, { col: 3, row: 2 });
 
     expect(move.kind).toBe('place');
     if (move.kind !== 'place') return;
@@ -169,7 +170,7 @@ describe('moving a tile on its page (FR-027, mockup ED-6)', () => {
       tile(2, 0, 'small', 'light.b'),
     ];
 
-    const move = moveTile(tiles, 0, { col: 2, row: 1 });
+    const move = moveTile(SQUARE, tiles, 0, { col: 2, row: 1 });
 
     expect(move.kind).toBe('place');
     if (move.kind !== 'place') return;
@@ -179,7 +180,7 @@ describe('moving a tile on its page (FR-027, mockup ED-6)', () => {
   it('lets a tile slide over its own old place', () => {
     const tiles = [tile(0, 0, 'medium')];
 
-    const move = moveTile(tiles, 0, { col: 1, row: 0 });
+    const move = moveTile(SQUARE, tiles, 0, { col: 1, row: 0 });
 
     expect(move.kind).toBe('place');
     if (move.kind !== 'place') return;
@@ -187,7 +188,9 @@ describe('moving a tile on its page (FR-027, mockup ED-6)', () => {
   });
 
   it('does nothing when it is dropped where it is', () => {
-    expect(moveTile([tile(1, 1, 'medium')], 0, { col: 1, row: 1 })).toEqual({ kind: 'same' });
+    expect(moveTile(SQUARE, [tile(1, 1, 'medium')], 0, { col: 1, row: 1 })).toEqual({
+      kind: 'same',
+    });
   });
 
   it.each(SIZES)('exchanges two tiles of the same size, %s', (size) => {
@@ -196,7 +199,7 @@ describe('moving a tile on its page (FR-027, mockup ED-6)', () => {
     const third = tile(2, 2, 'small', 'light.c');
     const tiles = size === 'large' ? [one, { ...two, col: 2, row: 0 }] : [one, two, third];
 
-    const move = moveTile(tiles, 0, { col: tiles[1]!.col, row: tiles[1]!.row });
+    const move = moveTile(SQUARE, tiles, 0, { col: tiles[1]!.col, row: tiles[1]!.row });
 
     expect(move.kind).toBe('swap');
     if (move.kind !== 'swap') return;
@@ -213,7 +216,7 @@ describe('moving a tile on its page (FR-027, mockup ED-6)', () => {
   it('exchanges with the one tile of the same size that the dropped tile partly covers', () => {
     const tiles = [tile(0, 0, 'medium', 'light.a'), tile(2, 2, 'medium', 'light.b')];
 
-    const move = moveTile(tiles, 0, { col: 1, row: 2 });
+    const move = moveTile(SQUARE, tiles, 0, { col: 1, row: 2 });
 
     expect(move.kind).toBe('swap');
     if (move.kind !== 'swap') return;
@@ -224,12 +227,12 @@ describe('moving a tile on its page (FR-027, mockup ED-6)', () => {
   it('refuses a tile of another size, and says which', () => {
     const tiles = [tile(0, 0, 'small'), tile(1, 0, 'medium')];
 
-    expect(moveTile(tiles, 0, { col: 1, row: 0 })).toEqual({
+    expect(moveTile(SQUARE, tiles, 0, { col: 1, row: 0 })).toEqual({
       kind: 'refused',
       reason: 'other_size',
       with: 1,
     });
-    expect(moveTile(tiles, 1, { col: 0, row: 0 })).toEqual({
+    expect(moveTile(SQUARE, tiles, 1, { col: 0, row: 0 })).toEqual({
       kind: 'refused',
       reason: 'other_size',
       with: 0,
@@ -244,24 +247,36 @@ describe('moving a tile on its page (FR-027, mockup ED-6)', () => {
       tile(3, 2, 'small'),
     ];
 
-    expect(moveTile(tiles, 0, { col: 0, row: 1 })).toEqual({ kind: 'refused', reason: 'straddle' });
+    expect(moveTile(SQUARE, tiles, 0, { col: 0, row: 1 })).toEqual({
+      kind: 'refused',
+      reason: 'straddle',
+    });
     // A small tile over one small tile is an exchange, not a refusal.
-    expect(moveTile(tiles, 3, { col: 0, row: 1 })).toMatchObject({ kind: 'swap', with: 1 });
+    expect(moveTile(SQUARE, tiles, 3, { col: 0, row: 1 })).toMatchObject({ kind: 'swap', with: 1 });
   });
 
   it('refuses a place outside the grid', () => {
     const tiles = [tile(0, 0, 'medium')];
 
-    expect(moveTile(tiles, 0, { col: 3, row: 0 })).toEqual({ kind: 'refused', reason: 'outside' });
-    expect(moveTile(tiles, 0, { col: 0, row: 3 })).toEqual({ kind: 'refused', reason: 'outside' });
-    expect(moveTile(tiles, 0, { col: -1, row: 0 })).toEqual({ kind: 'refused', reason: 'outside' });
+    expect(moveTile(SQUARE, tiles, 0, { col: 3, row: 0 })).toEqual({
+      kind: 'refused',
+      reason: 'outside',
+    });
+    expect(moveTile(SQUARE, tiles, 0, { col: 0, row: 3 })).toEqual({
+      kind: 'refused',
+      reason: 'outside',
+    });
+    expect(moveTile(SQUARE, tiles, 0, { col: -1, row: 0 })).toEqual({
+      kind: 'refused',
+      reason: 'outside',
+    });
   });
 
   it('never moves a tile that was not asked for, when it refuses', () => {
     const tiles = [tile(0, 0, 'small'), tile(1, 0, 'medium'), tile(0, 1, 'large')];
     const before = JSON.stringify(tiles);
 
-    expect(moveTile(tiles, 0, { col: 1, row: 0 }).kind).toBe('refused');
+    expect(moveTile(SQUARE, tiles, 0, { col: 1, row: 0 }).kind).toBe('refused');
     expect(JSON.stringify(tiles)).toBe(before);
   });
 
@@ -273,7 +288,7 @@ describe('moving a tile on its page (FR-027, mockup ED-6)', () => {
       for (let index = 0; index < tiles.length; index += 1) {
         for (let col = -1; col <= COLUMNS; col += 1) {
           for (let row = -1; row <= ROWS; row += 1) {
-            const move = moveTile(tiles, index, { col, row });
+            const move = moveTile(SQUARE, tiles, index, { col, row });
             if (move.kind === 'place' || move.kind === 'swap') {
               expect(move.tiles, `${index} → ${col},${row}`).toHaveLength(tiles.length);
               expect(valid(move.tiles), `${index} → ${col},${row}`).toBe(true);
@@ -294,7 +309,7 @@ describe('moving a tile to another page (FR-027, fourth case)', () => {
     const from = [tile(0, 0, 'medium', 'light.a'), tile(2, 0, 'small', 'light.b')];
     const to = [tile(0, 0, 'medium', 'light.c')];
 
-    const move = moveToPage(from, 0, to);
+    const move = moveToPage(SQUARE, from, 0, to);
 
     expect(move.kind).toBe('page');
     if (move.kind !== 'page') return;
@@ -320,9 +335,15 @@ describe('moving a tile to another page (FR-027, fourth case)', () => {
       tile(2, 2, 'small'),
     ];
 
-    expect(moveToPage([tile(0, 0, 'large')], 0, to)).toEqual({ kind: 'refused', reason: 'full' });
-    expect(moveToPage([tile(0, 0, 'medium')], 0, to)).toEqual({ kind: 'refused', reason: 'full' });
-    const small = moveToPage([tile(0, 0, 'small')], 0, to);
+    expect(moveToPage(SQUARE, [tile(0, 0, 'large')], 0, to)).toEqual({
+      kind: 'refused',
+      reason: 'full',
+    });
+    expect(moveToPage(SQUARE, [tile(0, 0, 'medium')], 0, to)).toEqual({
+      kind: 'refused',
+      reason: 'full',
+    });
+    const small = moveToPage(SQUARE, [tile(0, 0, 'small')], 0, to);
     expect(small).toMatchObject({ kind: 'page', spot: { col: 1, row: 2 } });
   });
 });
@@ -331,7 +352,7 @@ describe('the sizes of a tile (FR-026)', () => {
   const one: Tile = tile(0, 0, 'small');
 
   it('offers the sizes the domain has, the current one included', () => {
-    expect(sizeOptions([one], 0, ['small', 'medium'])).toEqual([
+    expect(sizeOptions(SQUARE, [one], 0, ['small', 'medium'])).toEqual([
       { size: 'small', fits: true },
       { size: 'medium', fits: true },
     ]);
@@ -340,7 +361,7 @@ describe('the sizes of a tile (FR-026)', () => {
   it('greys a size whose neighbouring places are not free, and says which tile is in the way', () => {
     const tiles = [one, tile(1, 0, 'small', 'light.b')];
 
-    expect(sizeOptions(tiles, 0, SIZES)).toEqual([
+    expect(sizeOptions(SQUARE, tiles, 0, SIZES)).toEqual([
       { size: 'small', fits: true },
       { size: 'medium', fits: false, blocked: 'occupied', by: 1 },
       { size: 'large', fits: false, blocked: 'occupied', by: 1 },
@@ -350,7 +371,7 @@ describe('the sizes of a tile (FR-026)', () => {
   it('greys a size that would leave the grid', () => {
     const tiles = [tile(3, 2, 'small')];
 
-    expect(sizeOptions(tiles, 0, SIZES)).toEqual([
+    expect(sizeOptions(SQUARE, tiles, 0, SIZES)).toEqual([
       { size: 'small', fits: true },
       { size: 'medium', fits: false, blocked: 'edge' },
       { size: 'large', fits: false, blocked: 'edge' },
@@ -360,31 +381,35 @@ describe('the sizes of a tile (FR-026)', () => {
   it('keeps the places the tile has now when it grows, and never moves anything', () => {
     const tiles = [tile(0, 0, 'medium'), tile(0, 1, 'small')];
 
-    const bigger = resizeTile(tiles, 0, 'large');
+    const bigger = resizeTile(SQUARE, tiles, 0, 'large');
 
     expect(bigger).toBeUndefined();
-    const smaller = resizeTile(tiles, 0, 'small');
+    const smaller = resizeTile(SQUARE, tiles, 0, 'small');
     expect(smaller?.[0]).toMatchObject({ col: 0, row: 0, size: 'small' });
     expect(smaller?.[1]).toBe(tiles[1]);
-    expect(resizeTile([tile(0, 0, 'small')], 0, 'large')?.[0]).toMatchObject({ size: 'large' });
+    expect(resizeTile(SQUARE, [tile(0, 0, 'small')], 0, 'large')?.[0]).toMatchObject({
+      size: 'large',
+    });
   });
 
   it('may use the place the tile covers itself when it grows', () => {
-    expect(resizeTile([tile(0, 0, 'medium')], 0, 'large')?.[0]).toMatchObject({ size: 'large' });
+    expect(resizeTile(SQUARE, [tile(0, 0, 'medium')], 0, 'large')?.[0]).toMatchObject({
+      size: 'large',
+    });
   });
 
   it('is the sizes of the table of the domains, for the 33 of them, and no others (SC-007)', () => {
     for (const [domain, entry] of Object.entries(DOMAINS)) {
       const one: Tile = { col: 0, row: 0, size: 'small', kind: 'entity', entity_id: `${domain}.x` };
       expect(allowedSizes(one), domain).toEqual(entry.sizes);
-      const options = sizeOptions([one], 0, allowedSizes(one));
+      const options = sizeOptions(SQUARE, [one], 0, allowedSizes(one));
       expect(
         options.map((option) => option.size),
         domain,
       ).toEqual(entry.sizes);
       // Every size of the domain stands at every place that has the room, and nowhere else.
       for (const size of entry.sizes) {
-        for (const spot of freeSpots([], size)) {
+        for (const spot of freeSpots(SQUARE, [], size)) {
           expect(valid([{ ...one, ...spot, size }]), `${domain} ${size}`).toBe(true);
         }
       }
@@ -412,13 +437,13 @@ describe('where a device is added (FR-028, FR-030, mockup ED-7)', () => {
   const full = (): Tile[] => smalls(12);
 
   it('goes to the first free place of the size that was proposed', () => {
-    const plan = planAdd([[tile(0, 0, 'medium')]], 0, SIZES, 'medium');
+    const plan = planAdd(SQUARE, [[tile(0, 0, 'medium')]], 0, SIZES, 'medium');
 
     expect(plan).toEqual({ kind: 'direct', page: 0, size: 'medium', spot: { col: 2, row: 0 } });
   });
 
   it('goes to the page that is open, not to the first page', () => {
-    const plan = planAdd([[tile(0, 0, 'medium')], []], 1, SIZES, 'large');
+    const plan = planAdd(SQUARE, [[tile(0, 0, 'medium')], []], 1, SIZES, 'large');
 
     expect(plan).toEqual({ kind: 'direct', page: 1, size: 'large', spot: { col: 0, row: 0 } });
   });
@@ -432,10 +457,10 @@ describe('where a device is added (FR-028, FR-030, mockup ED-7)', () => {
       tile(3, 1, 'small'),
       ...[0, 1, 2, 3].map((col) => tile(col, 2, 'small', `light.r${col}`)),
     ];
-    expect(freeCells(first)).toBe(0);
+    expect(freeCells(SQUARE, first)).toBe(0);
     const second = smalls(11);
 
-    const plan = planAdd([first, second], 0, SIZES, 'medium');
+    const plan = planAdd(SQUARE, [first, second], 0, SIZES, 'medium');
 
     expect(plan.kind).toBe('ask');
     if (plan.kind !== 'ask') return;
@@ -461,7 +486,7 @@ describe('where a device is added (FR-028, FR-030, mockup ED-7)', () => {
   });
 
   it('keeps the size when another page has the room for it', () => {
-    const plan = planAdd([full(), []], 0, SIZES, 'medium');
+    const plan = planAdd(SQUARE, [full(), []], 0, SIZES, 'medium');
 
     expect(plan.kind).toBe('ask');
     if (plan.kind !== 'ask') return;
@@ -469,7 +494,7 @@ describe('where a device is added (FR-028, FR-030, mockup ED-7)', () => {
   });
 
   it('offers no new page when the screen has five', () => {
-    const plan = planAdd([full(), full(), full(), full(), full()], 0, SIZES, 'small');
+    const plan = planAdd(SQUARE, [full(), full(), full(), full(), full()], 0, SIZES, 'small');
 
     expect(plan.kind).toBe('ask');
     if (plan.kind !== 'ask') return;
@@ -478,7 +503,7 @@ describe('where a device is added (FR-028, FR-030, mockup ED-7)', () => {
   });
 
   it('offers nothing to shrink when every tile is as small as it can be', () => {
-    const plan = planAdd([full()], 0, ['small'], 'small');
+    const plan = planAdd(SQUARE, [full()], 0, ['small'], 'small');
 
     expect(plan.kind).toBe('ask');
     if (plan.kind !== 'ask') return;
@@ -495,7 +520,7 @@ describe('where a device is added (FR-028, FR-030, mockup ED-7)', () => {
       tile(2, 2, 'medium', 'light.r'),
     ];
 
-    const plan = planAdd([page], 0, SIZES, 'small');
+    const plan = planAdd(SQUARE, [page], 0, SIZES, 'small');
 
     expect(plan.kind).toBe('ask');
     if (plan.kind !== 'ask') return;
@@ -508,7 +533,7 @@ describe('where a device is added (FR-028, FR-030, mockup ED-7)', () => {
       ...smalls(12).slice(1),
     ];
 
-    const plan = planAdd([page], 0, SIZES, 'small');
+    const plan = planAdd(SQUARE, [page], 0, SIZES, 'small');
 
     expect(plan.kind).toBe('ask');
     if (plan.kind !== 'ask') return;
@@ -518,17 +543,17 @@ describe('where a device is added (FR-028, FR-030, mockup ED-7)', () => {
   it('puts a device in the biggest size of its domain that fits, up to the one proposed', () => {
     const tiles = [tile(0, 0, 'medium'), tile(0, 1, 'medium'), tile(0, 2, 'medium')];
 
-    expect(largestFit(tiles, ['small', 'medium'], 'medium')).toEqual({
+    expect(largestFit(SQUARE, tiles, ['small', 'medium'], 'medium')).toEqual({
       size: 'medium',
       spot: { col: 2, row: 0 },
     });
-    expect(largestFit(smalls(11), ['small', 'medium', 'large'], 'large')).toEqual({
+    expect(largestFit(SQUARE, smalls(11), ['small', 'medium', 'large'], 'large')).toEqual({
       size: 'small',
       spot: { col: 3, row: 2 },
     });
-    expect(largestFit(smalls(12), ['small'], 'small')).toBeUndefined();
+    expect(largestFit(SQUARE, smalls(12), ['small'], 'small')).toBeUndefined();
     // A size above the proposed one is never taken.
-    expect(largestFit([], ['small', 'medium', 'large'], 'small')?.size).toBe('small');
+    expect(largestFit(SQUARE, [], ['small', 'medium', 'large'], 'small')?.size).toBe('small');
   });
 });
 

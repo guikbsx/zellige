@@ -62,6 +62,9 @@ Ils s'ajoutent à ceux du [socle](../../001-foundation/contracts/names.md) et de
 | États d'écriture | `saving`, `saved`, `failed`, `conflict`, `offline` |
 | Formats d'écran (spécification 004) | `square`, `portrait`, `landscape`, `adaptive` |
 | Champs de la version 1.3 (004) | `format` et `color` (écran), `formats` (`home` : `portrait`, `landscape`, `adaptive`, chacun `{ tiles }`), `format` (`home/save`, `proposal/get`) ; clé de stockage `zellige.layout` 1.3 |
+| Formats, lot E : élément de la vue adaptative | `zellige-ed-order`, fourni par le lot A : `zellige-ed-screen` le montre à la place de sa propre vue quand l'écran est adaptatif, avec les mêmes propriétés qu'il reçoit (`hass`, `localize`, `state`, `saver`, `revision`, `screenId`, `draft`, `suggesting`) |
+| Formats, lot E : propriétés nouvelles | `windowAt` de `zellige-ed-preview` (la fenêtre d'une page adaptative), `grid` de `zellige-ed-tile`, `format` et `follows` de `zellige-ed-home-page` |
+| Formats, lot E : textes | `editor_format_*` (le choix du format, son changement, les aperçus, la page « Maison » par format) et `editor_color_*` (la couleur d'un écran et la couleur par défaut). `editor_install_scope`, `editor_install_color_title` et `editor_install_color_hint` sont remplacés par `editor_color_scope`, `editor_color_default_title` et `editor_color_default_hint` |
 
 ## Ce qui n'est pas figé
 

@@ -1,12 +1,13 @@
 // The rules of the grid (FR-026 to FR-030, SC-007; mockups ED-6 and ED-7): where a tile can
 // stand, what a move does, which sizes a tile may take, where an added device goes. Pure
 // functions over the tiles of one page: they never touch the page they are given, and what
-// they return always has every tile inside the grid and none over another.
+// they return always has every tile inside the grid and none over another. The grid is that of
+// the format of the screen (`gridOf`, format.ts): each function is told which, so that none
+// takes a page to be square by forgetting to ask.
 import { DOMAINS, domainOf } from '@zellige/shared/domains';
+import { placesOf, type Grid } from '@zellige/shared/formats';
 import type { PlacedTile, Size, Tile } from '@zellige/shared/layout';
 
-export const COLUMNS = 4;
-export const ROWS = 3;
 /** A screen holds at most five pages (the server checks it too). */
 export const MAX_PAGES = 5;
 
@@ -28,15 +29,15 @@ const RANK: Record<Size, number> = { small: 0, medium: 1, large: 2 };
 
 export const spanOf = (size: Size) => SPANS[size];
 
-export function insideGrid(spot: Spot, size: Size): boolean {
+export function insideGrid({ columns, rows: high }: Grid, spot: Spot, size: Size): boolean {
   const { cols, rows } = SPANS[size];
   return (
     Number.isInteger(spot.col) &&
     Number.isInteger(spot.row) &&
     spot.col >= 0 &&
     spot.row >= 0 &&
-    spot.col + cols <= COLUMNS &&
-    spot.row + rows <= ROWS
+    spot.col + cols <= columns &&
+    spot.row + rows <= high
   );
 }
 
@@ -71,29 +72,37 @@ export function tileAt(tiles: Tile[], spot: Spot): Tile | undefined {
 }
 
 /** Whether a tile of `size` fits at `spot`. `ignore` is the tile being moved or resized. */
-export function isFree(tiles: Tile[], spot: Spot, size: Size, ignore?: number): boolean {
-  return insideGrid(spot, size) && covered(tiles, spot, size, ignore).length === 0;
+export function isFree(
+  grid: Grid,
+  tiles: Tile[],
+  spot: Spot,
+  size: Size,
+  ignore?: number,
+): boolean {
+  return insideGrid(grid, spot, size) && covered(tiles, spot, size, ignore).length === 0;
 }
 
 /** Every place where a tile of `size` fits, from left to right then top to bottom. */
-export function freeSpots(tiles: Tile[], size: Size, ignore?: number): Spot[] {
+export function freeSpots(grid: Grid, tiles: Tile[], size: Size, ignore?: number): Spot[] {
   const spots: Spot[] = [];
-  for (let row = 0; row < ROWS; row += 1) {
-    for (let col = 0; col < COLUMNS; col += 1) {
-      if (isFree(tiles, { col, row }, size, ignore)) spots.push({ col, row });
+  for (let row = 0; row < grid.rows; row += 1) {
+    for (let col = 0; col < grid.columns; col += 1) {
+      if (isFree(grid, tiles, { col, row }, size, ignore)) spots.push({ col, row });
     }
   }
   return spots;
 }
 
-export const firstFree = (tiles: Tile[], size: Size, ignore?: number): Spot | undefined =>
-  freeSpots(tiles, size, ignore)[0];
+export const firstFree = (
+  grid: Grid,
+  tiles: Tile[],
+  size: Size,
+  ignore?: number,
+): Spot | undefined => freeSpots(grid, tiles, size, ignore)[0];
 
-/** The places of the page that no tile covers (a page has twelve). */
-export function freeCells(tiles: Tile[]): number {
-  const used = tiles.reduce((sum, tile) => sum + SPANS[tile.size].cols * SPANS[tile.size].rows, 0);
-  return COLUMNS * ROWS - used;
-}
+/** The places of the page that no tile covers (a square page has twelve). */
+export const freeCells = (grid: Grid, tiles: Tile[]): number =>
+  grid.columns * grid.rows - placesOf(tiles);
 
 const at = (tile: Tile, spot: Spot): Tile => ({ ...tile, col: spot.col, row: spot.row });
 
@@ -110,9 +119,9 @@ export type Move =
  * place takes it; one tile of the same size, even partly under it, trades places with it;
  * anything else is refused. Nothing else ever moves.
  */
-export function moveTile(tiles: Tile[], index: number, anchor: Spot): Move {
+export function moveTile(grid: Grid, tiles: Tile[], index: number, anchor: Spot): Move {
   const tile = placed(tiles[index]!);
-  if (!insideGrid(anchor, tile.size)) return { kind: 'refused', reason: 'outside' };
+  if (!insideGrid(grid, anchor, tile.size)) return { kind: 'refused', reason: 'outside' };
   if (anchor.col === tile.col && anchor.row === tile.row) return { kind: 'same' };
   const under = covered(tiles, anchor, tile.size, index);
   if (under.length === 0) {
@@ -142,9 +151,9 @@ export function moveTile(tiles: Tile[], index: number, anchor: Spot): Move {
 export type PageMove =
   { kind: 'page'; from: Tile[]; to: Tile[]; spot: Spot } | { kind: 'refused'; reason: 'full' };
 
-export function moveToPage(from: Tile[], index: number, to: Tile[]): PageMove {
+export function moveToPage(grid: Grid, from: Tile[], index: number, to: Tile[]): PageMove {
   const tile = from[index]!;
-  const spot = firstFree(to, tile.size);
+  const spot = firstFree(grid, to, tile.size);
   if (!spot) return { kind: 'refused', reason: 'full' };
   return {
     kind: 'page',
@@ -171,19 +180,29 @@ export type SizeOption =
  * For each size, whether the tile can take it where it stands (FR-026). The tile keeps its
  * top-left corner and nothing is moved to make room: a size that does not fit says why.
  */
-export function sizeOptions(tiles: Tile[], index: number, sizes: readonly Size[]): SizeOption[] {
+export function sizeOptions(
+  grid: Grid,
+  tiles: Tile[],
+  index: number,
+  sizes: readonly Size[],
+): SizeOption[] {
   const tile = placed(tiles[index]!);
   return sizes.map((size): SizeOption => {
-    if (!insideGrid(tile, size)) return { size, fits: false, blocked: 'edge' };
+    if (!insideGrid(grid, tile, size)) return { size, fits: false, blocked: 'edge' };
     const by = covered(tiles, tile, size, index)[0];
     return by === undefined ? { size, fits: true } : { size, fits: false, blocked: 'occupied', by };
   });
 }
 
 /** The page with the tile in another size, or nothing when that size does not fit. */
-export function resizeTile(tiles: Tile[], index: number, size: Size): Tile[] | undefined {
+export function resizeTile(
+  grid: Grid,
+  tiles: Tile[],
+  index: number,
+  size: Size,
+): Tile[] | undefined {
   if (tiles[index]!.size === size) return tiles;
-  if (!isFree(tiles, placed(tiles[index]!), size, index)) return undefined;
+  if (!isFree(grid, tiles, placed(tiles[index]!), size, index)) return undefined;
   return tiles.map((tile, at_) => (at_ === index ? { ...tile, size } : tile));
 }
 
@@ -191,13 +210,14 @@ const byRank = (sizes: readonly Size[]) => [...sizes].sort((one, other) => RANK[
 
 /** The biggest size, among those allowed and no bigger than `proposed`, that fits a page. */
 export function largestFit(
+  grid: Grid,
   tiles: Tile[],
   allowed: readonly Size[],
   proposed: Size,
 ): { size: Size; spot: Spot } | undefined {
   for (const size of byRank(allowed)) {
     if (RANK[size] > RANK[proposed]) continue;
-    const spot = firstFree(tiles, size);
+    const spot = firstFree(grid, tiles, size);
     if (spot) return { size, spot };
   }
   return undefined;
@@ -235,22 +255,23 @@ function smaller(tile: Tile): Size | undefined {
  * made smaller (the biggest tile first), a new page while the screen has fewer than five.
  */
 export function planAdd(
+  grid: Grid,
   pages: Tile[][],
   current: number,
   allowed: readonly Size[],
   proposed: Size,
 ): AddPlan {
   const here = pages[current] ?? [];
-  const spot = firstFree(here, proposed);
+  const spot = firstFree(grid, here, proposed);
   if (spot) return { kind: 'direct', page: current, size: proposed, spot };
 
   const options: AddOption[] = [];
   const other = pages.findIndex(
-    (tiles, page) => page !== current && largestFit(tiles, allowed, proposed) !== undefined,
+    (tiles, page) => page !== current && largestFit(grid, tiles, allowed, proposed) !== undefined,
   );
   if (other >= 0) {
-    const fit = largestFit(pages[other]!, allowed, proposed)!;
-    options.push({ kind: 'page', page: other, free: freeCells(pages[other]!), ...fit });
+    const fit = largestFit(grid, pages[other]!, allowed, proposed)!;
+    options.push({ kind: 'page', page: other, free: freeCells(grid, pages[other]!), ...fit });
   }
 
   const candidates = here
@@ -260,7 +281,7 @@ export function planAdd(
   for (const { tile, index } of candidates) {
     const to = smaller(tile)!;
     const shrunk = here.map((one, at_) => (at_ === index ? { ...one, size: to } : one));
-    const fit = largestFit(shrunk, allowed, proposed);
+    const fit = largestFit(grid, shrunk, allowed, proposed);
     if (!fit) continue;
     options.push({
       kind: 'shrink',
@@ -275,5 +296,5 @@ export function planAdd(
   }
 
   if (pages.length < MAX_PAGES) options.push({ kind: 'new_page', size: proposed });
-  return { kind: 'ask', free: freeCells(here), options };
+  return { kind: 'ask', free: freeCells(grid, here), options };
 }

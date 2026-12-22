@@ -4,6 +4,7 @@
 // wall follows what is saved. Nothing here ever commands a device (FR-002).
 import { css, html, LitElement, nothing, unsafeCSS } from 'lit';
 
+import { formatOf } from '@zellige/shared/formats';
 import type { Hass, Localize } from '@zellige/shared/hass';
 import type {
   HomePage,
@@ -11,6 +12,7 @@ import type {
   NewScreen,
   PlacedTile,
   Screen,
+  SharedHome,
   Size,
   Tile,
 } from '@zellige/shared/layout';
@@ -21,6 +23,7 @@ import { isDark } from '@zellige/shared/theme';
 import '../pickers/device';
 import '../pickers/icon';
 import '../pickers/scene-action';
+import { gridOf } from '../format';
 import { tileFor, whereIs } from '../pickers/refs';
 import { stepFrom, type Direction, type KeyAction } from '../keys';
 import { BAR_HEIGHT, type Section } from '../phone/bar';
@@ -29,6 +32,7 @@ import { PHONE_WIDTH, PhoneLayout } from '../phone/layout';
 import '../phone/sheet';
 import { isFree, resizeTile, type AddOption, type Spot } from '../place';
 import { go } from '../route';
+import '../soon';
 import type { Saver, Target } from '../saving';
 import { edited, type Draft } from '../store/draft';
 import type { EditorState } from '../store/store';
@@ -46,6 +50,8 @@ import {
   editHome,
   editTiles,
   homeTileFor,
+  homeViewOf,
+  isWritten,
   SHARED,
   sharedBy,
   shownHome,
@@ -536,9 +542,28 @@ export class ZelligeEdScreen extends LitElement {
     else saver?.close(SHARED);
   }
 
+  // The whole view is that of the order. Until it is in the page, the sentence of what is not
+  // there yet shows in its place, with the way back.
+  private renderOrder() {
+    return html`<zellige-ed-order
+      .hass=${this.hass}
+      .localize=${this.localize}
+      .state=${this.state}
+      .saver=${this.saver}
+      .revision=${this.revision}
+      .screenId=${this.screenId}
+      .draft=${this.draft}
+      .suggesting=${this.suggesting}
+      ><zellige-ed-soon .localize=${this.localize}></zellige-ed-soon
+    ></zellige-ed-order>`;
+  }
+
   protected override render() {
     const screen = this.screen;
     if (!screen) return html`<p>${this.text('editor_common_loading')}</p>`;
+    // An adaptive screen is ordered, not placed: it has its own view (specs/004-screen-formats).
+    const format = formatOf(screen);
+    if (format === 'adaptive') return this.renderOrder();
     const names = this.names(screen);
     // The tabs are those of the screen, the views below them those of the page in front.
     const real = (this.home && this.saver?.current<Screen>(this.target)) || screen;
@@ -668,7 +693,19 @@ export class ZelligeEdScreen extends LitElement {
             .target=${move?.target ?? aimed?.target}
           ></zellige-ed-stage>
           ${phone ? look : nothing}
-          ${phone ? nothing : html`<p class="caption">${this.text('editor_screen_preview')}</p>`}
+          ${
+            phone
+              ? nothing
+              : html`<p class="caption">
+                  ${this.text(
+                    format === 'portrait'
+                      ? 'editor_format_preview_portrait'
+                      : format === 'landscape'
+                        ? 'editor_format_preview_landscape'
+                        : 'editor_screen_preview',
+                  )}
+                </p>`
+          }
           <p class="hint">${this.text(phone ? 'editor_phone_hint' : 'editor_screen_hint')}</p>
           ${
             aimed
@@ -683,7 +720,13 @@ export class ZelligeEdScreen extends LitElement {
                   .hass=${this.hass}
                   .localize=${this.localize}
                   .common=${!real.home}
-                  .shownOn=${sharedBy(names.screens, real).map((one) => one.name)}
+                  .format=${formatOf(real)}
+                  .follows=${!isWritten(this.saver?.current<SharedHome>(SHARED), formatOf(real))}
+                  .shownOn=${sharedBy(
+                    names.screens,
+                    real,
+                    this.saver?.current<SharedHome>(SHARED),
+                  ).map((one) => one.name)}
                   .screenName=${real.name}
                   .others=${names.screens.length - 1}
                   .weather=${shown.weather}
@@ -769,6 +812,7 @@ export class ZelligeEdScreen extends LitElement {
       .again=${this.refused}
       .home=${this.home}
       .compact=${compact}
+      .grid=${gridOf(this.screen)}
     ></zellige-ed-tile>`;
   }
 
@@ -823,11 +867,11 @@ export class ZelligeEdScreen extends LitElement {
   private aimed(screen: Screen) {
     const { aim } = this;
     const place = aim && placeFor(screen, aim.size);
-    if (!aim || !place) return undefined;
+    if (!aim || !place?.spot) return undefined;
     const tile = tileFor(aim.entityId, 'small', { col: 0, row: 0 });
     return {
       name: labelOf(tile, this.names(screen)),
-      target: { ...place, size: aim.size, ok: true, dashed: true },
+      target: { page: place.page, spot: place.spot, size: aim.size, ok: true, dashed: true },
     };
   }
 
@@ -1012,7 +1056,7 @@ export class ZelligeEdScreen extends LitElement {
     this.moving = {
       ...moving,
       to: moving.page,
-      anchor: stepFrom(moving.anchor, tile.size, direction),
+      anchor: stepFrom(gridOf(screen), moving.anchor, tile.size, direction),
     };
   }
 
@@ -1134,7 +1178,7 @@ export class ZelligeEdScreen extends LitElement {
   private placeOnHome(tile: Tile) {
     const at = this.screen ? tilesOf(this.screen, 0).length : 0;
     const placed = (screen: Screen) =>
-      isFree(tilesOf(screen, 0), tile as PlacedTile, tile.size)
+      isFree(gridOf(screen), tilesOf(screen, 0), tile as PlacedTile, tile.size)
         ? appendTile(screen, 0, tile)
         : screen;
     if (this.change(placed)) {
@@ -1153,7 +1197,7 @@ export class ZelligeEdScreen extends LitElement {
       this.section = 'page';
       return;
     }
-    const tile = homeTileFor(tiles, ref);
+    const tile = homeTileFor(gridOf(screen), tiles, ref);
     if (tile) {
       this.placeOnHome(tile);
       return;
@@ -1165,10 +1209,12 @@ export class ZelligeEdScreen extends LitElement {
 
   // To an own page: a copy of the shared one, from which the two part. Back: the own page goes.
   private readonly onHomeMode = (event: CustomEvent<{ own: boolean }>) => {
-    const shared = this.saver?.current<HomePage>(SHARED);
-    if (!shared) return;
-    const home = event.detail.own
-      ? { weather: shared.weather, tiles: structuredClone(shared.tiles) }
+    const shared = this.saver?.current<SharedHome>(SHARED);
+    const own = this.saver?.current<Screen>(this.target);
+    if (!shared || !own) return;
+    const { weather, tiles } = homeViewOf(shared, formatOf(own));
+    const home: HomePage | null = event.detail.own
+      ? { weather, tiles: structuredClone(tiles) }
       : null;
     if (this.saver?.edit<Screen>(this.target, (screen) => ({ ...screen, home }))) {
       this.picked = undefined;
@@ -1197,7 +1243,7 @@ export class ZelligeEdScreen extends LitElement {
     const at = this.picked;
     const screen = this.screen;
     if (!at || !screen) return;
-    if (!resizeTile(tilesOf(screen, at.page), at.index, event.detail.size)) return;
+    if (!resizeTile(gridOf(screen), tilesOf(screen, at.page), at.index, event.detail.size)) return;
     this.change((copy) => patchTile(copy, at.page, at.index, { size: event.detail.size }));
   };
 
@@ -1297,6 +1343,7 @@ export class ZelligeEdScreen extends LitElement {
         pages: screen.pages.map((_, at) => this.pageLabel(screen, at)),
         page: this.page,
         tileNames: tilesOf(screen, this.page).map((one) => labelOf(one, names)),
+        places: gridOf(screen).columns * gridOf(screen).rows,
       },
     };
   };
