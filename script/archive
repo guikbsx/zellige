@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# Build the interface, pack the release archive that HACS installs (C-21), then check what is in
+# it (C-22). The release workflow and continuous integration run this same script: a release
+# cannot be tried without publishing one, so every pull request packs and checks an archive.
+# Usage: script/archive [TAG]
+#   TAG  the release tag, `v0.1.0` or `0.1.0`. Its number becomes the `version` of the manifest
+#        inside the archive; the manifest of the repository is left alone. Anything that is not
+#        a version number is refused. Without TAG, the manifest is packed as it is.
+# The archive is written at the root of the repository, under the `filename` of hacs.json. HACS
+# extracts it into the integration folder, so its root is the content of that folder.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+INTEGRATION=custom_components/zellige
+
+fail() {
+  echo "$1" >&2
+  exit 1
+}
+
+version=""
+if [ "$#" -gt 0 ]; then
+  version="${1#v}"
+  number='^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$'
+  [[ "$version" =~ $number ]] || fail "Not a version number: \"$1\". Expected 1.2.3 or v1.2.3."
+fi
+
+name="$(node -p 'require("./hacs.json").filename')"
+[ -n "$name" ] && [ "$name" != undefined ] || fail "hacs.json has no filename."
+archive="$PWD/$name"
+
+script/build
+
+# The archive is packed from a copy: the manifest is rewritten there, never in the repository.
+stage="$(mktemp -d)"
+trap 'rm -rf "$stage"' EXIT
+cp -R "$INTEGRATION/." "$stage/"
+find "$stage" \( -name __pycache__ -o -name '*.pyc' -o -name .DS_Store \) -prune -exec rm -rf {} +
+
+if [ -n "$version" ]; then
+  # A line edit keeps the layout of the file; the check below reads the version back.
+  sed -E "s/^( *\"version\": *)\"[^\"]*\"/\\1\"$version\"/" "$stage/manifest.json" >"$stage/manifest.new"
+  mv "$stage/manifest.new" "$stage/manifest.json"
+fi
+
+rm -f "$archive"
+# Sorted names and no extra file attributes: the listing is the same from one run to the next.
+(cd "$stage" && find . -type f | sed 's|^\./||' | LC_ALL=C sort | zip -X -q "$archive" -@)
+
+# What Home Assistant is told to load, from the code that tells it.
+entry() {
+  local found
+  found="$(sed -n "s/^$1: Final = \"\\(.*\\)\"\$/\\1/p" "$INTEGRATION/const.py")"
+  [ -n "$found" ] || fail "$1 is not in const.py."
+  echo "$found"
+}
+panel="$(entry PANEL_ENTRY)"
+wall="$(entry WALL_ENTRY)"
+
+echo "== $name"
+listing="$(unzip -Z1 "$archive")"
+echo "$listing"
+echo
+
+problems=""
+problem() { problems="$problems  $1"$'\n'; }
+has() { grep -Fxq -- "$1" <<<"$listing"; }
+has_match() { grep -Eq -- "$1" <<<"$listing"; }
+count_match() { grep -Ec -- "$1" <<<"$listing" || true; }
+
+for file in manifest.json __init__.py config_flow.py translations/en.json translations/fr.json \
+  brand/icon.png "static/$panel" "static/$panel.gz" "static/$panel.br" \
+  "static/$wall" "static/$wall.gz" "static/$wall.br"; do
+  has "$file" || problem "missing: $file"
+done
+has_match '^static/wall/assets/[^/]+\.woff2$' || problem "missing: the wall fonts (static/wall/assets/*.woff2)"
+has_match '^static/wall/assets/OFL\.txt$' || problem "missing: the font licence (static/wall/assets/OFL.txt)"
+
+# Several scripts in a surface folder would mean a lazy chunk that loads a second copy (B-09).
+for surface in panel wall; do
+  scripts="$(count_match "^static/$surface/[^/]+\\.js\$")"
+  [ "$scripts" -eq 1 ] || problem "static/$surface holds $scripts scripts, expected 1"
+done
+
+# The content of the folder, not the folder itself: HACS extracts the archive into it.
+if has_match '^custom_components/'; then
+  problem "the archive holds the folder custom_components/, not its content"
+fi
+if has_match '(^|/)__pycache__/|\.pyc$|\.DS_Store$'; then
+  problem "the archive holds files that are not part of the integration"
+fi
+
+packed="$(unzip -p "$archive" manifest.json | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).version')"
+if [ -n "$version" ]; then
+  [ "$packed" = "$version" ] || problem "manifest.json says version \"$packed\", expected \"$version\""
+fi
+
+[ -z "$problems" ] || fail "The archive is not right:"$'\n'"$problems"
+echo "$name is as expected: version $packed, interface included."

@@ -37,6 +37,15 @@ def test_hacs_manifest() -> None:
     }
 
 
+def test_the_release_workflow_attaches_the_archive_hacs_installs() -> None:
+    """The file the release workflow uploads is the one named in hacs.json."""
+    filename = json.loads(read("hacs.json"))["filename"]
+    release = read(".github/workflows/release.yml")
+
+    assert f"path: {filename}\n" in release
+    assert f'gh release upload "$RELEASE_TAG" {filename} ' in release
+
+
 def test_one_minimum_version() -> None:
     """Every place names the same minimum Home Assistant version."""
     minimum = json.loads(read("hacs.json"))["homeassistant"]

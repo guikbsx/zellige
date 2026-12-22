@@ -15,6 +15,7 @@ Le socle est en place : l'intégration, son onglet encore vide, l'outillage et l
 | `docs/home-assistant/depot.md` | Règles `C-01` à `C-36` : dépôt, HACS, intégration continue, versions. |
 | `docs/home-assistant/sources.md` | D'où viennent les règles, à quel commit, et comment les tenir à jour. |
 | `docs/architecture/questions-ouvertes.md` | Ce qui n'est pas tranché, avec les options. |
+| `docs/publier-une-version.md` | Les étapes, dans l'ordre, pour publier une version. |
 | `specs/002-wall-display/` | L'affichage mural : la spécification, son plan et ses tâches. |
 | `.specify/` et `.claude/skills/speckit-*` | Spec Kit : constitution, gabarits, commandes. |
 | `specs/001-foundation/` | La spécification du socle, première fonction, son plan et ses tâches. Les cases cochées disent ce qui est fait. |

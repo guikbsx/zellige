@@ -24,3 +24,6 @@ node_modules/
 
 # Built interface, delivered in the release archive and never in git
 custom_components/zellige/static/
+
+# Release archive written by script/archive
+/zellige.zip
