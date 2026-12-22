@@ -108,14 +108,11 @@ describe('the list of the devices of the room', () => {
     expect(words(plug!)).toContain('Medium');
   });
 
-  it('keeps the devices of other rooms out, until they are asked for', async () => {
+  it('keeps the devices of other rooms out of the list: a choice of their own offers them', async () => {
     const panel = await open();
+
     expect(names(rows(panel, 'Not placed yet'))).not.toContain('Kitchen light');
-
-    await click(panel, inside(parts(panel).devices, '.others'));
-
-    expect(names(rows(panel, 'Not placed yet'))).toContain('Kitchen light');
-    expect(words(rows(panel, 'Not placed yet').at(-1)!)).toContain('Kitchen');
+    expect(inside(parts(panel).devices, 'button[data-picker="device"]')).not.toBeNull();
   });
 
   it('marks what arrived in the last fourteen days, and that only', async () => {
@@ -125,8 +122,6 @@ describe('the list of the devices of the room', () => {
 
     expect(words(corner!)).toContain('New');
     expect(words(rows(panel, 'On this page')[0]!)).not.toContain('New');
-    await click(panel, inside(parts(panel).devices, '.others'));
-    expect(words(rows(panel, 'Not placed yet').at(-1)!)).not.toContain('New');
   });
 
   it('stops marking a device as new after fourteen days', async () => {

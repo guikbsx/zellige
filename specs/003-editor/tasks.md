@@ -334,14 +334,14 @@ Les conflits de fond sont rares. Quelques fichiers reçoivent une ligne de plusi
 
 **Visible à la fin** : « Écran vide », « Scène ou action », « Appareils d'autres pièces ».
 
-- [ ] T132 [P] [US7] Tester `frontend/panel/test/empty-screen.test.ts` : un nom et au besoin une pièce, une page vide, sans pièce « Appareils d'autres pièces » sert de liste (FR-014)
-- [ ] T133 [US7] Écrire l'écran vide dans `frontend/panel/src/create/empty.ts` (`screens/create`)
-- [ ] T134 [P] [US7] Tester le choix « Scène ou action » : deux onglets, recherche, nom, pièce, « + », « Déjà sur Salon 1 » marqué et non reposable, « Tout éteindre » seulement avec une pièce ou sur la page « Maison » (FR-033, FR-035 ; maquette ED-12)
-- [ ] T135 [US7] Écrire `frontend/panel/src/pickers/scene-action.ts`
-- [ ] T136 [P] [US7] Tester « Appareils d'autres pièces » : niveaux 1 et 2 avec leur pièce, jamais le niveau 3, un domaine sans carreau jamais, un appareil déjà posé → l'éditeur le dit et propose de le montrer (FR-034, FR-030, FR-032)
-- [ ] T137 [US7] Écrire `frontend/panel/src/pickers/device.ts`
-- [ ] T138 [P] [US7] Écrire les textes `editor_pick_*`, `editor_empty_*`
-- [ ] T139 Mesurer le poids ; regarder (quickstart.md, lot 11)
+- [X] T132 [P] [US7] Tester `frontend/panel/test/empty-screen.test.ts` : un nom et au besoin une pièce, une page vide, sans pièce « Appareils d'autres pièces » sert de liste (FR-014)
+- [X] T133 [US7] Écrire l'écran vide dans `frontend/panel/src/create/empty.ts` (`screens/create`)
+- [X] T134 [P] [US7] Tester le choix « Scène ou action » : deux onglets, recherche, nom, pièce, « + », « Déjà sur Salon 1 » marqué et non reposable, « Tout éteindre » seulement avec une pièce ou sur la page « Maison » (FR-033, FR-035 ; maquette ED-12)
+- [X] T135 [US7] Écrire `frontend/panel/src/pickers/scene-action.ts`
+- [X] T136 [P] [US7] Tester « Appareils d'autres pièces » : niveaux 1 et 2 avec leur pièce, jamais le niveau 3, un domaine sans carreau jamais, un appareil déjà posé → l'éditeur le dit et propose de le montrer (FR-034, FR-030, FR-032)
+- [X] T137 [US7] Écrire `frontend/panel/src/pickers/device.ts`
+- [X] T138 [P] [US7] Écrire les textes `editor_pick_*`, `editor_empty_*`
+- [X] T139 Mesurer le poids ; regarder (quickstart.md, lot 11)
 
 ---
 

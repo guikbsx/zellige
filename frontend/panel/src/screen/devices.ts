@@ -49,8 +49,6 @@ export interface ListingInput extends Names {
   screen: Screen;
   page: number;
   query: string;
-  /** Every room, not only the one of the screen. */
-  everywhere: boolean;
   /** The time that « New » counts from. */
   now: number;
 }
@@ -101,7 +99,7 @@ export interface Names {
 export function labelOf(tile: Tile, { hass, catalog, screens, say }: Names): string {
   if (tile.kind === 'entity') return tileName(hass, tile, catalog);
   if (tile.name) return tile.name;
-  if (tile.kind === 'lights_off') return say('editor_domain_lights_off');
+  if (tile.kind === 'lights_off') return say('wall_lights_off');
   return screens.find((other) => other.id === tile.screen_id)?.name ?? '';
 }
 
@@ -126,7 +124,7 @@ const tileRow = (
 };
 
 export function listing(input: ListingInput): Listing {
-  const { screen, page, catalog, query, everywhere, now, hass } = input;
+  const { screen, page, catalog, query, now, hass } = input;
   const areas = new Map((catalog?.areas ?? []).map((area) => [area.id, area.name]));
   const byId = new Map((catalog?.entities ?? []).map((entity) => [entity.entity_id, entity]));
   const roomOf = (id: string) => {
@@ -146,8 +144,10 @@ export function listing(input: ListingInput): Listing {
   });
 
   const placed = placedEntities(screen);
+  // The devices of the room of the screen: the others are found with « Devices from other rooms »,
+  // which is the whole list of a screen that has no room.
   const inScope = (entity: CatalogEntity) =>
-    everywhere || screen.area_id === null || entity.area_id === screen.area_id;
+    screen.area_id !== null && entity.area_id === screen.area_id;
   const unplaced = (catalog?.entities ?? [])
     .filter((entity) => !placed.has(entity.entity_id) && inScope(entity))
     .filter((entity) => domainOf(entity.entity_id) in DOMAINS)
@@ -187,7 +187,6 @@ export class ZelligeEdDevices extends LitElement {
     page: { attribute: false },
     selected: { attribute: false },
     query: { state: true },
-    everywhere: { state: true },
     otherOpen: { state: true },
     limits: { state: true },
   };
@@ -349,9 +348,10 @@ export class ZelligeEdDevices extends LitElement {
         font-weight: 600;
         cursor: pointer;
       }
-      .others[aria-pressed='true'] {
-        border-color: var(--ed-accent-edge);
-        background: var(--ed-surface);
+      .picks {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
       }
       .none {
         margin: 0;
@@ -379,8 +379,6 @@ export class ZelligeEdDevices extends LitElement {
 
   declare private query: string;
 
-  declare private everywhere: boolean;
-
   declare private otherOpen: boolean;
 
   declare private limits: Record<string, number>;
@@ -392,7 +390,6 @@ export class ZelligeEdDevices extends LitElement {
   constructor() {
     super();
     this.query = '';
-    this.everywhere = false;
     this.otherOpen = true;
     this.limits = {};
   }
@@ -407,7 +404,6 @@ export class ZelligeEdDevices extends LitElement {
       catalog: this.catalog,
       screens: this.screens ?? [],
       query: this.query,
-      everywhere: this.everywhere,
       now: Date.now(),
       say: (key) => this.text(key),
     });
@@ -442,19 +438,23 @@ export class ZelligeEdDevices extends LitElement {
           : nothing
       }
       ${
-        screen.area_id !== null
-          ? html`<button
+        screen.area_id === null
+          ? html`<p class="none">${this.text('editor_empty_list_hint')}</p>`
+          : nothing
+      }
+      <div class="picks">
+        ${(['scene', 'device'] as const).map(
+          (kind) =>
+            html`<button
               class="others"
               type="button"
-              aria-pressed=${this.everywhere ? 'true' : 'false'}
-              @click=${() => {
-                this.everywhere = !this.everywhere;
-              }}
+              data-picker=${kind}
+              @click=${() => this.dispatch('zellige-ed-picker', { kind })}
             >
-              ${this.text('editor_screen_other_rooms')}
-            </button>`
-          : nothing
-      }`;
+              ${this.text(kind === 'scene' ? 'editor_scene_title' : 'editor_screen_other_rooms')}
+            </button>`,
+        )}
+      </div>`;
   }
 
   private renderSection(id: string, title: PlainKey, rows: Row[]): TemplateResult | typeof nothing {
