@@ -1,10 +1,12 @@
-// The wall: the screen of this panel, on a page of 480 × 480 scaled to the room
-// it is given (research.md, R14).
+// The wall: the screen of this panel, on pages scaled to the room it is given
+// (research.md, R14): squares of 480 × 480, or pages of the screen's format that fill
+// the room (specs/004-screen-formats).
 import { html, LitElement, nothing, type PropertyValues } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 
 import { installFont } from '@zellige/shared/draw/font';
 import { cancelGestures } from '@zellige/shared/draw/gestures';
+import { type Geometry, geometryOf, pageStyle } from '@zellige/shared/draw/geometry';
 import {
   clockText,
   fitHeader,
@@ -29,33 +31,57 @@ import { activeAlerts, type Alert, lightsOn, type Scope } from '@zellige/shared/
 import { nameOf } from '@zellige/shared/draw/shown';
 import type { ZelligeTile } from '@zellige/shared/draw/tile';
 import { lightsWord } from '@zellige/shared/draw/templates/room';
+import { formatOf } from '@zellige/shared/formats';
 import type { Hass, Localize, PanelInfo } from '@zellige/shared/hass';
 import { setIcons } from '@zellige/shared/icons';
 import type { Layout, PlacedTile, Rooms, Screen } from '@zellige/shared/layout';
 import { reloadPage } from '@zellige/shared/parent';
 import { loadStrings, sayer } from '@zellige/shared/strings';
 import { Subscription } from '@zellige/shared/subscription';
-import { DEFAULT_COLOR, isDark, themeTokens } from '@zellige/shared/theme';
+import { colorOf, isDark, themeTokens } from '@zellige/shared/theme';
 import { DISPLAY_SUBSCRIBE, type DisplayEvent } from '@zellige/shared/websocket/display-subscribe';
 import { LAYOUT_SUBSCRIBE, type LayoutEvent } from '@zellige/shared/websocket/layout-subscribe';
 import { ROOMS_SUBSCRIBE } from '@zellige/shared/websocket/rooms-subscribe';
 
 import { askedScreen } from './address';
 import { alertPill, alertView } from './alert';
-import { arrange, type Arrangement, lastPosition, PAGE } from './arrangement';
+import {
+  arrange,
+  type Arrangement,
+  lastPosition,
+  PAGE,
+  sheetPlace,
+  tilePlace,
+} from './arrangement';
 import { Commands } from './commands';
 import { Link, lostCard } from './connection';
 import { veilOpacity } from './dimming';
 import { ScreenMemory } from './memory';
 import { Presence } from './presence';
 import { swipe } from './pager';
-import type { Frame } from './sheets/sheet';
+import type { Around, Frame } from './sheets/sheet';
 import './sheets/sheet';
 import { delayOf, SHIELD_TAIL, Sleep, sleepView } from './sleep';
 import { wallStyles } from './styles';
 import { choices } from './waiting';
 
 const TOUCHES = ['pointerdown', 'pointermove', 'keydown'];
+
+/** The pages in sight, and the geometry each of them is drawn with. */
+type Shape = Arrangement & { box: Geometry };
+
+/** A tile of a page, by the page and its rank on an adaptive one (which the window moves). */
+interface Looked {
+  source: string;
+  rank: number | undefined;
+}
+
+const sameFrame = (one: Frame, other: Frame) =>
+  one.x === other.x &&
+  one.y === other.y &&
+  one.width === other.width &&
+  one.height === other.height &&
+  one.radius === other.radius;
 
 export class ZelligeWall extends LitElement {
   static override properties = {
@@ -124,8 +150,14 @@ export class ZelligeWall extends LitElement {
   /** Awake again, with the finger that woke the panel still down. */
   declare private shield: boolean;
 
-  /** How many pages are in sight, and how big: worked out before each drawing. */
-  private shape: Arrangement = { across: 1, down: 1, scale: 1 };
+  /** How many pages are in sight, how big and of what format: worked out before each drawing. */
+  private shape: Shape = { across: 1, down: 1, scale: 1, box: geometryOf('square') };
+
+  /** The width of the page the headers were fitted to. */
+  private fitted = PAGE;
+
+  /** What was in view when the window last took another grid: turned back, it is found again. */
+  private anchor: Looked | undefined;
 
   /**
    * The screen the address of the wall names (`/zellige_wall/<id>`), if it names one: this window
@@ -272,17 +304,55 @@ export class ZelligeWall extends LitElement {
     }
     if (changed.has('hass') || changed.has('rooms')) this.watchAlerts();
     this.sleep.configure(delayOf(this.screen()), this.alerting);
+    // Read before the window takes another grid, which moves the tiles from page to page.
+    const looked = changed.has('room') ? this.looked() : undefined;
+    const before = this.shape.box;
     this.shape = this.arranged();
     if (this.shape.scale > 0) this.scale = this.shape.scale;
+    const { columns, rows } = this.shape.box;
+    if (looked && (before.columns !== columns || before.rows !== rows)) this.keepInView(looked);
     // A page that has gone leaves the panel on the last one.
     const last = lastPosition(this.pages().length, this.shape);
     if (this.page > last) this.goTo(last, true);
-    // A full screen whose tile has left the screen closes. Whatever the change: a long press
-    // that ends after the screen has changed asks for a tile that is no longer there, and
-    // would block every other full screen.
-    if (this.open && !this.openTile()) this.open = undefined;
+    this.followOpen();
     // Last, once the page in front is known: it is what the signal says.
     this.present();
+  }
+
+  /** The tile the person is looking at on an adaptive screen, where the pages can change. */
+  private looked(): Looked | undefined {
+    const page = this.pages()[this.page];
+    if (!page?.source) return undefined;
+    const kept = this.anchor;
+    const still =
+      kept?.source === page.source && page.tiles.some((tile) => tile.rank === kept.rank);
+    const rank = this.found()?.tile.rank ?? (still ? kept!.rank : page.tiles[0]?.rank);
+    return { source: page.source, rank };
+  }
+
+  private keepInView(looked: Looked) {
+    this.anchor = looked;
+    const at = this.pages().findIndex(
+      (page) =>
+        page.source === looked.source &&
+        (looked.rank === undefined || page.tiles.some((tile) => tile.rank === looked.rank)),
+    );
+    if (at >= 0) this.goTo(at, true);
+  }
+
+  // A full screen whose tile has left the screen closes. Whatever the change: a long press
+  // that ends after the screen has changed asks for a tile that is no longer there, and
+  // would block every other full screen. One whose tile has moved goes back to where it is now.
+  private followOpen() {
+    if (!this.open) return;
+    const pages = this.pages();
+    const found = this.found(pages);
+    if (!found) {
+      this.open = undefined;
+      return;
+    }
+    const from = this.frameOf(pages, found.page, found.tile);
+    if (!sameFrame(from, this.open.from)) this.open = { key: this.open.key, from };
   }
 
   // The address asks for a screen, for this window only: what the panel kept is not read, and
@@ -303,15 +373,30 @@ export class ZelligeWall extends LitElement {
     this.dim();
     this.listenToTitle();
     this.listenToSwipe();
-    this.renderRoot.querySelectorAll<HTMLElement>('header').forEach(fitHeader);
+    this.fitHeaders();
     this.focusAlert();
     if (this.hass?.language) document.documentElement.lang = this.hass.language;
   }
 
+  /** The size of the pages in sight, in the measures of the pages. */
+  private stageSize() {
+    const { across, down, box } = this.shape;
+    return { width: across * box.width, height: down * box.height };
+  }
+
+  // A header is measured again only when its words change, or here when its page takes another
+  // width: what had the room may not have it any more.
+  private fitHeaders() {
+    const { width } = this.shape.box;
+    this.renderRoot.querySelectorAll<HTMLElement>('header').forEach((header) => {
+      if (width !== this.fitted) delete header.dataset.written;
+      fitHeader(header);
+    });
+    this.fitted = width;
+  }
+
   protected override render() {
-    const { across, down } = this.shape;
-    const width = across * PAGE;
-    const height = down * PAGE;
+    const { width, height } = this.stageSize();
     return html`<div
         class=${this.link.lostAt ? 'stage offline' : 'stage'}
         style="width:${width}px;height:${height}px;margin:${-height / 2}px 0 0 ${-width / 2}px;transform:scale(${this.scale});visibility:${this.sleep.asleep ? 'hidden' : 'visible'}"
@@ -428,9 +513,12 @@ export class ZelligeWall extends LitElement {
     if (!this.layout) return nothing;
     const own = this.picking ? undefined : this.screen();
     if (!own) return this.renderWaiting();
-    const pages = pagesOf(this.layout, own, this.displayed(own));
+    const pages = this.pages();
     const position = this.slide.value;
-    return html`<div class="track" style="transform:translateX(${-position * PAGE}px)">
+    return html`<div
+        class="track"
+        style="transform:translateX(${-position * this.shape.box.width}px)"
+      >
         ${repeat(
           pages,
           (page) => page.key,
@@ -446,7 +534,7 @@ export class ZelligeWall extends LitElement {
     const alerts = this.alerts();
     const alert = alertPill(alerts, text, () => this.showAlert());
     // Only the pages in sight are there to read, touch or tab to.
-    const { across, down } = this.shape;
+    const { across, down, box } = this.shape;
     const hidden = index <= position - 1 || index >= position + across * down;
     const hold = () => this.pick();
     const head: PageHead =
@@ -475,8 +563,9 @@ export class ZelligeWall extends LitElement {
             },
           };
     return html`<zellige-page
-      style="left:${down > 1 ? 0 : index * PAGE}px;top:${down > 1 ? index * PAGE : 0}px;visibility:${hidden ? 'hidden' : 'visible'}"
+      style="${pageStyle(box)}left:${down > 1 ? 0 : index * box.width}px;top:${down > 1 ? index * box.height : 0}px;visibility:${hidden ? 'hidden' : 'visible'}"
       aria-hidden=${hidden ? 'true' : nothing}
+      .box=${box.format === 'square' ? undefined : box}
       .page=${page}
       .head=${head}
       .hass=${this.hass}
@@ -512,16 +601,21 @@ export class ZelligeWall extends LitElement {
     return this.layout?.screens.find((screen) => screen.id === this.visiting) ?? own;
   }
 
-  private arranged(): Arrangement {
+  private arranged(): Shape {
+    const own = this.screen();
     const room = this.room;
-    if (!room) return { across: 1, down: 1, scale: this.scale };
-    return arrange(room.width, room.height, this.pages().length);
+    // The list of screens stands on the page of the screen that was in front.
+    const box = geometryOf(formatOf(own && this.displayed(own)), room);
+    if (!room) return { across: 1, down: 1, scale: this.scale, box };
+    // Square pages keep their size, one or two in sight; the others fill the room, one at a time.
+    if (box.format !== 'square') return { across: 1, down: 1, scale: box.scale, box };
+    return { ...arrange(room.width, room.height, this.pages(box).length), box };
   }
 
-  private pages(): WallPage[] {
+  private pages(box = this.shape.box): WallPage[] {
     const own = this.picking ? undefined : this.screen();
     if (!this.layout || !own) return [];
-    return pagesOf(this.layout, own, this.displayed(own));
+    return pagesOf(this.layout, own, this.displayed(own), box);
   }
 
   private goTo(index: number, now: boolean) {
@@ -610,7 +704,7 @@ export class ZelligeWall extends LitElement {
         lastPosition(this.pages().length, this.shape) > 0,
       count: () => lastPosition(this.pages().length, this.shape) + 1,
       index: () => this.page,
-      pageWidth: () => PAGE * this.scale,
+      pageWidth: () => this.shape.box.width * this.scale,
       follow: (position) => {
         this.slide.jump(position);
         this.requestUpdate();
@@ -620,63 +714,84 @@ export class ZelligeWall extends LitElement {
   }
 
   private renderSheet(pages: WallPage[]) {
-    const tile = this.openTile(pages);
-    if (!tile) return nothing;
-    const page = pages.find((one) => one.tiles.includes(tile));
+    const found = this.found(pages);
+    if (!found) return nothing;
+    const { page, tile } = found;
+    const place = this.sheetSpot();
     return html`<zellige-sheet
-      style=${this.sheetBox()}
+      style=${this.sheetBox(place)}
+      .around=${this.around(place)}
       .hass=${this.hass}
       .tile=${tile}
       .rooms=${this.rooms}
-      .scope=${page ? scopeOf(page) : undefined}
+      .scope=${scopeOf(page)}
       .from=${this.open!.from}
       .commands=${this.commands}
-      .pending=${page ? this.commands.pending(pendingKey(page, tile)) : undefined}
+      .pending=${this.commands.pending(pendingKey(page, tile))}
       .localize=${this.localize}
       @zellige-closed=${() => (this.open = undefined)}
     ></zellige-sheet>`;
   }
 
-  /** Where the full screen stands: all of the stage, or a page in the middle of it. */
-  private origin() {
-    return {
-      x: ((this.shape.across - 1) * PAGE) / 2,
-      y: ((this.shape.down - 1) * PAGE) / 2,
-    };
+  /** Where the full screen stands: a square of 480 in the middle of the stage. */
+  private sheetSpot() {
+    const { width, height } = this.stageSize();
+    return sheetPlace(width, height);
   }
 
-  private sheetBox() {
-    const { x, y } = this.origin();
-    if (x === 0 && y === 0) return '';
-    return `left:${x}px;top:${y}px;right:auto;bottom:auto;width:${PAGE}px;height:${PAGE}px`;
+  private sheetBox({ x, y, scale }: ReturnType<typeof sheetPlace>) {
+    if (x === 0 && y === 0 && scale === 1) return '';
+    const shrunk = scale === 1 ? '' : `;transform:scale(${scale});transform-origin:0 0`;
+    return `left:${x}px;top:${y}px;right:auto;bottom:auto;width:${PAGE}px;height:${PAGE}px${shrunk}`;
   }
 
-  private openTile(pages = this.pages()): PlacedTile | undefined {
+  /**
+   * On a page that is not square, the stage around the full screen, in its measures: the tile it
+   * grows out of may stand there, and what is left of the page is veiled.
+   */
+  private around({ x, y, scale }: ReturnType<typeof sheetPlace>): Around | undefined {
+    if (this.shape.box.format === 'square') return undefined;
+    const { width, height } = this.stageSize();
+    return { x: x / scale, y: y / scale, width: width / scale, height: height / scale };
+  }
+
+  /** The open full screen's tile, and the page it is on. */
+  private found(pages = this.pages()): { page: WallPage; tile: PlacedTile } | undefined {
     const key = this.open?.key;
     if (!key) return undefined;
     for (const page of pages) {
-      for (const tile of page.tiles) if (keyOf(page, tile) === key) return tile;
+      for (const tile of page.tiles) if (keyOf(page, tile) === key) return { page, tile };
     }
     return undefined;
   }
 
-  private openSheet(from: WallPage, element: ZelligeTile) {
-    const tile = element.tile!;
-    if (this.open) return;
-    const page = this.renderRoot.querySelector<HTMLElement>('.stage')!.getBoundingClientRect();
-    const box = element.getBoundingClientRect();
-    // In the measures of the page, which is scaled to its room.
-    const origin = this.origin();
-    this.open = {
-      key: keyOf(from, tile),
-      from: {
-        x: (box.left - page.left) / this.scale - origin.x,
-        y: (box.top - page.top) / this.scale - origin.y,
-        width: box.width / this.scale,
-        height: box.height / this.scale,
-        radius: tile.size === 'large' ? 24 : 20,
-      },
+  /** Where a tile stands, in the measures of the full screen. */
+  private frameOf(pages: WallPage[], page: WallPage, tile: PlacedTile): Frame {
+    const { box, down } = this.shape;
+    const index = pages.indexOf(page);
+    const place = tilePlace(box, tile);
+    const sheet = this.sheetSpot();
+    const x = place.x + (down > 1 ? 0 : (index - this.slide.value) * box.width);
+    const y = place.y + (down > 1 ? index * box.height : 0);
+    return {
+      x: (x - sheet.x) / sheet.scale,
+      y: (y - sheet.y) / sheet.scale,
+      width: place.width / sheet.scale,
+      height: place.height / sheet.scale,
+      radius: (tile.size === 'large' ? 24 : 20) / sheet.scale,
     };
+  }
+
+  private openSheet(from: WallPage, element: ZelligeTile) {
+    if (this.open) return;
+    const pages = this.pages();
+    const key = keyOf(from, element.tile!);
+    for (const page of pages) {
+      const tile = page.tiles.find((one) => keyOf(page, one) === key);
+      if (!tile) continue;
+      this.open = { key, from: this.frameOf(pages, page, tile) };
+      return;
+    }
   }
 
   private retry() {
@@ -721,8 +836,11 @@ export class ZelligeWall extends LitElement {
 
   // The colours live on the host, where the tiles inherit them.
   private paint() {
-    const dark = isDark(this.screen()?.mode ?? 'auto', this.hass?.states);
-    const color = this.layout?.settings.color ?? DEFAULT_COLOR;
+    const own = this.screen();
+    const dark = isDark(own?.mode ?? 'auto', this.hass?.states);
+    // The colour of the screen in front, a visited room's own one included; the mode stays
+    // the panel's.
+    const color = colorOf(own && this.displayed(own), this.layout?.settings);
     if (`${dark} ${color}` === this.theme) return;
     this.theme = `${dark} ${color}`;
     for (const [name, value] of Object.entries(themeTokens(dark, color))) {
