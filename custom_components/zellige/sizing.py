@@ -14,8 +14,10 @@ from .text import fold
 WINDOW_DAYS: Final = 30
 # Settings in that time that earn a large tile: about two a week.
 LARGE_FROM_SETTINGS: Final = 8
-# A page holds this many large tiles at most.
+# A square page holds this many large tiles at most; a larger page, as many for its
+# size (specs/004-screen-formats, FR-006).
 MAX_LARGE: Final = 2
+SQUARE_PLACES: Final = 12
 
 
 @dataclass(frozen=True)
@@ -52,9 +54,16 @@ def choose(row: Domain, usage: Usage | None) -> Choice:
     return Choice("small", "toggle_only", usage.toggles)
 
 
-def capped(row: Domain, choice: Choice, large_on_page: int) -> Choice:
+def large_allowed(places: int) -> int:
+    """Return how many large tiles a page of that many places holds at most."""
+    return MAX_LARGE * places // SQUARE_PLACES
+
+
+def capped(
+    row: Domain, choice: Choice, large_on_page: int, limit: int = MAX_LARGE
+) -> Choice:
     """Bring a large tile down when its page already holds enough of them."""
-    if choice.size != "large" or large_on_page < MAX_LARGE:
+    if choice.size != "large" or large_on_page < limit:
         return choice
     size = "medium" if "medium" in row["sizes"] else "small"
     return Choice(size, "large_limit", choice.count)

@@ -6,7 +6,7 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant
 import probatio
 
-from .. import proposal
+from .. import layout, proposal
 from ..const import DOMAIN
 from ..storage import SCREENS
 from ..text import fold
@@ -24,6 +24,9 @@ ERRORS = {
     {
         probatio.Required("type"): f"{DOMAIN}/proposal/get",
         probatio.Required("area_id"): probatio.All(str, probatio.Length(max=255)),
+        probatio.Optional("format", default=layout.DEFAULT_FORMAT): probatio.In(
+            layout.FORMATS
+        ),
     }
 )
 @require_loaded
@@ -38,7 +41,7 @@ async def get(
     taken = {fold(screen["name"]) for screen in screens.layout["screens"]}
     try:
         result = await proposal.async_propose(
-            hass, screens.domains, msg["area_id"], taken
+            hass, screens.domains, msg["area_id"], taken, msg["format"]
         )
     except proposal.ProposalError as err:
         connection.send_error(msg["id"], err.code, ERRORS[err.code])

@@ -1,9 +1,12 @@
 // The document of the screens, as custom_components/zellige/layout.py checks it
-// (specs/002-wall-display/data-model.md, and specs/003-editor/data-model.md for the
-// fields of version 1.2). The server always sends the fields of 1.2; they are optional
-// here because a document of 1.1 reads the same without them, which is how the wall
-// reads it.
+// (specs/002-wall-display/data-model.md, specs/003-editor/data-model.md for the fields of
+// version 1.2, and specs/004-screen-formats for those of 1.3). The server always sends the
+// fields of 1.2 and 1.3; they are optional here because a document of 1.1 reads the same
+// without them, which is how the wall reads it.
 export type Size = 'small' | 'medium' | 'large';
+
+/** The grid of a screen (see `./formats`). The list is open. */
+export type Format = 'square' | 'portrait' | 'landscape';
 
 export type Mode = 'light' | 'dark' | 'auto';
 
@@ -34,6 +37,10 @@ export interface Screen {
   rev?: number;
   name: string;
   area_id: string | null;
+  /** `square` when absent. */
+  format?: Format;
+  /** Its own colour, `#RRGGBB`; `null` or absent: the one of the settings. */
+  color?: string | null;
   mode: Mode;
   sleep_after: number | null;
   /** Whether the sleeping screen shows the lights that are on. `true` when absent. */
@@ -53,9 +60,16 @@ export interface Settings {
   icons: 'zellige' | 'home_assistant';
 }
 
+/** The shared « Maison »: its `tiles` are those of the square format. */
+export interface SharedHome extends HomePage {
+  rev?: number;
+  /** The pages of the other formats; one that is not there is the square one. */
+  formats?: Partial<Record<Exclude<Format, 'square'>, Page>>;
+}
+
 export interface Layout {
   screens: Screen[];
-  home: HomePage & { rev?: number };
+  home: SharedHome;
   settings: Settings;
 }
 

@@ -1,4 +1,4 @@
-"""`zellige/home/save`: replace the shared "Home" page."""
+"""`zellige/home/save`: replace the shared "Home" page of one format."""
 
 from typing import Any
 
@@ -18,6 +18,10 @@ from .common import require_loaded, write
         probatio.Required("type"): f"{DOMAIN}/home/save",
         probatio.Required("base_rev"): layout.REVISION,
         probatio.Required("home"): dict,
+        # A client of 0.1.0 sends none: it writes the square page.
+        probatio.Optional("format", default=layout.DEFAULT_FORMAT): probatio.In(
+            layout.FORMATS
+        ),
     }
 )
 @require_loaded
@@ -34,6 +38,10 @@ async def save(
         msg,
         screens,
         lambda: edit.save_home(
-            screens.layout, msg["base_rev"], msg["home"], screens.domains
+            screens.layout,
+            msg["base_rev"],
+            msg["home"],
+            screens.domains,
+            msg["format"],
         ),
     )

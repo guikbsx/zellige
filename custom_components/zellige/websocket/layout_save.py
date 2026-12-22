@@ -29,7 +29,9 @@ async def save(
     """Check the whole document, then keep it, whoever wrote what since."""
     screens = hass.data[SCREENS]
     try:
-        document = layout.validate(msg["layout"], screens.domains)
+        document = layout.validate(
+            edit.keep_unsaid(screens.layout, msg["layout"]), screens.domains
+        )
     except probatio.Invalid as err:
         connection.send_error(msg["id"], "invalid_layout", str(err))
         return

@@ -19,7 +19,7 @@ from homeassistant.util.hass_dict import HassKey
 from . import catalog, usage
 from .const import DOMAIN
 from .domains import Domain
-from .layout import COLUMNS, ROWS, SIZES, Page, Screen
+from .layout import GRIDS, SIZES, Grid, Page, Screen
 from .memory import MEMORY, Mark
 from .rooms import area_id_of
 from .storage import SCREENS
@@ -82,7 +82,7 @@ def _entities(screen: Screen) -> list[str]:
     return list(dict.fromkeys(found))
 
 
-def _first_free(pages: list[Page], size: str) -> Place | None:
+def _first_free(pages: list[Page], size: str, grid: Grid) -> Place | None:
     """Return the first place of a size, reading the pages, then row by row."""
     width, height = SIZES[size]
     for number, page in enumerate(pages):
@@ -92,8 +92,8 @@ def _first_free(pages: list[Page], size: str) -> Place | None:
             for x in range(SIZES[tile["size"]][0])
             for y in range(SIZES[tile["size"]][1])
         }
-        for row in range(ROWS - height + 1):
-            for col in range(COLUMNS - width + 1):
+        for row in range(grid.rows - height + 1):
+            for col in range(grid.columns - width + 1):
                 if not taken & {
                     (col + x, row + y) for x in range(width) for y in range(height)
                 }:
@@ -101,9 +101,10 @@ def _first_free(pages: list[Page], size: str) -> Place | None:
     return None
 
 
-def _fit(pages: list[Page], row: Domain) -> tuple[str, list[str], Place | None]:
+def _fit(screen: Screen, row: Domain) -> tuple[str, list[str], Place | None]:
     """Return the size to offer, the sizes that fit, and the place of the first."""
-    places = {size: _first_free(pages, size) for size in row["sizes"]}
+    grid = GRIDS[screen["format"]]
+    places = {size: _first_free(screen["pages"], size, grid) for size in row["sizes"]}
     sizes = [size for size, place in places.items() if place]
     # What the domain proposes if it fits, else the largest that does.
     size = (
@@ -220,7 +221,7 @@ class Suggestions:
         self, screen: Screen, entity: catalog.Entity, domains: dict[str, Domain]
     ) -> Suggestion:
         size, sizes, place = _fit(
-            screen["pages"], domains[split_entity_id(entity["entity_id"])[0]]
+            screen, domains[split_entity_id(entity["entity_id"])[0]]
         )
         added = entity["added"]
         return {

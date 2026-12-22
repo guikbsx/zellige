@@ -14,6 +14,7 @@ from custom_components.zellige import domains, layout, storage
 from script.load_examples import (
     AREAS,
     CONFIGURATIONS,
+    CURRENT_MINOR,
     DISABLED,
     HIDDEN,
     LARGE_ROOM_SIZE,
@@ -108,18 +109,26 @@ def test_the_legacy_file_reads_as_the_examples_do() -> None:
 
 
 def test_the_current_file_is_the_examples_written_in_full() -> None:
-    """Version 1.2 is what the server keeps, defaults and revisions included."""
+    """Version 1.3 is what the server keeps: defaults and revisions included.
+
+    A square screen with no colour of its own writes neither (specs/004).
+    """
     table = domains.load()
 
-    stored = stored_document(_examples(), minor=2)
+    stored = stored_document(_examples(), minor=CURRENT_MINOR)
 
-    assert stored["minor_version"] == 2
-    assert stored["data"] == layout.validate(_examples(), table)
+    assert stored["minor_version"] == storage.STORAGE_MINOR_VERSION == 3
+    kept = layout.validate(_examples(), table)
+    for screen in kept["screens"]:
+        assert (screen.pop("format"), screen.pop("color")) == ("square", None)
+    assert stored["data"] == kept
 
 
 def test_the_unreadable_file_has_two_tiles_that_cannot_be_read() -> None:
     """On the first screen: a size the domain has not, and one that does not fit."""
-    document = stored_document(with_unreadable(_examples()), minor=2)["data"]
+    document = stored_document(with_unreadable(_examples()), minor=CURRENT_MINOR)[
+        "data"
+    ]
 
     loaded, problems = layout.load(document, domains.load())
 
@@ -215,7 +224,9 @@ def test_the_large_room_has_more_switches_than_five_pages_hold() -> None:
 
     assert len(names) == LARGE_ROOM_SIZE == 70
     assert len(set(names)) == 70
-    assert LARGE_ROOM_SIZE > 5 * layout.COLUMNS * layout.ROWS
+    square = layout.GRIDS["square"]
+    places = 5 * square.columns * square.rows
+    assert places < LARGE_ROOM_SIZE
 
 
 async def test_the_template_helper_takes_the_answers_of_the_script(

@@ -1,11 +1,13 @@
 """The layout document: its schema, its cross-checks and its defaults.
 
-The shape is in specs/002-wall-display/data-model.md and what version 1.2 adds in
-specs/003-editor/data-model.md. It is checked the same way when an editor saves it
-and when it is read back from `.storage` (A-20).
+The shape is in specs/002-wall-display/data-model.md, what version 1.2 adds in
+specs/003-editor/data-model.md and what 1.3 adds, the format and the colour of a
+screen, in specs/004-screen-formats.
+It is checked the same way when an editor saves it and when it is read back from
+`.storage` (A-20).
 """
 
-from typing import Any, Final, NotRequired, TypedDict, cast
+from typing import Any, Final, NamedTuple, NotRequired, TypedDict, cast
 
 from homeassistant.core import split_entity_id
 from homeassistant.helpers import config_validation as cv
@@ -16,8 +18,26 @@ from .domains import Domains
 DEFAULT_COLOR: Final = "#FFE14D"
 ICON_STYLES: Final = ("zellige", "home_assistant")
 MODES: Final = ("light", "dark", "auto")
-COLUMNS: Final = 4
-ROWS: Final = 3
+
+
+class Grid(NamedTuple):
+    """The places of a page."""
+
+    columns: int
+    rows: int
+
+
+# The grid of each format that has a fixed one. These names are definitive, and the
+# interface has the same table (frontend/shared/src/formats.ts).
+GRIDS: Final = {
+    "square": Grid(4, 3),
+    "portrait": Grid(4, 6),
+    "landscape": Grid(6, 3),
+}
+# What a screen may be. The list is open: a later format need not have a fixed grid.
+FORMATS: Final = tuple(GRIDS)
+# The format of a screen that says none: every screen made before the formats.
+DEFAULT_FORMAT: Final = "square"
 # Seconds before a screen sleeps. A day at most: a browser runs a longer timer at once.
 MIN_SLEEP_AFTER: Final = 10
 MAX_SLEEP_AFTER: Final = 86_400
@@ -42,7 +62,7 @@ class Tile(TypedDict):
 
 
 class Page(TypedDict):
-    """A grid of 4 by 3 places."""
+    """A grid of places, the one of the format it is in."""
 
     tiles: list[Tile]
 
@@ -69,6 +89,9 @@ class Screen(TypedDict):
     rev: int
     name: str
     area_id: str | None
+    format: str
+    # Its own colour; `None` follows the one of the settings.
+    color: str | None
     mode: str
     sleep_after: int | None
     remind_lights: bool
@@ -82,7 +105,10 @@ class Home(TypedDict):
 
     rev: int
     weather: str | None
+    # The page of the square format.
     tiles: list[Tile]
+    # The pages of the other formats, by name; one that is not there is the square one.
+    formats: NotRequired[dict[str, Page]]
 
 
 class Settings(TypedDict):
@@ -124,6 +150,8 @@ REVISION: Final = _integer(1)
 
 _TEXT = probatio.All(str, probatio.Length(min=1, max=100))
 _SCREEN_ID = probatio.All(str, probatio.Match(r"^[a-z0-9_]{1,64}\Z"))
+_FORMAT = probatio.In(FORMATS)
+_COLOR = probatio.All(str, probatio.Match(r"^#[0-9A-Fa-f]{6}\Z"))
 _SENSOR = probatio.Any(None, cv.entity_domain("sensor"))
 _WEATHER = probatio.Any(None, cv.entity_domain("weather"))
 
@@ -151,6 +179,8 @@ _SCREEN = probatio.Schema(
         probatio.Optional("rev", default=1): REVISION,
         probatio.Required("name"): _TEXT,
         probatio.Optional("area_id", default=None): probatio.Any(None, _TEXT),
+        probatio.Optional("format", default=DEFAULT_FORMAT): _FORMAT,
+        probatio.Optional("color", default=None): probatio.Any(None, _COLOR),
         probatio.Optional("mode", default="auto"): probatio.In(MODES),
         probatio.Optional("sleep_after", default=60): probatio.Any(
             None, _integer(MIN_SLEEP_AFTER, MAX_SLEEP_AFTER)
@@ -164,6 +194,12 @@ _SCREEN = probatio.Schema(
     }
 )
 
+_HOME_FORMATS = {
+    probatio.Optional(name): {probatio.Optional("tiles", default=list): list}
+    for name in FORMATS
+    if name != DEFAULT_FORMAT
+}
+
 _DOCUMENT = probatio.Schema(
     {
         probatio.Optional("screens", default=list): [_SCREEN],
@@ -171,20 +207,24 @@ _DOCUMENT = probatio.Schema(
             probatio.Optional("rev", default=1): REVISION,
             probatio.Optional("weather", default=None): _WEATHER,
             probatio.Optional("tiles", default=list): list,
+            probatio.Optional("formats"): _HOME_FORMATS,
         },
         probatio.Optional("settings", default=dict): {
             probatio.Optional("rev", default=1): REVISION,
-            probatio.Optional("color", default=DEFAULT_COLOR): probatio.All(
-                str, probatio.Match(r"^#[0-9A-Fa-f]{6}\Z")
-            ),
+            probatio.Optional("color", default=DEFAULT_COLOR): _COLOR,
             probatio.Optional("icons", default="zellige"): probatio.In(ICON_STYLES),
         },
     }
 )
 
+# The widest and the tallest grid: each page then checks its own.
 _PLACE = {
-    probatio.Required("col"): _integer(0, COLUMNS - 1),
-    probatio.Required("row"): _integer(0, ROWS - 1),
+    probatio.Required("col"): _integer(
+        0, max(grid.columns for grid in GRIDS.values()) - 1
+    ),
+    probatio.Required("row"): _integer(
+        0, max(grid.rows for grid in GRIDS.values()) - 1
+    ),
     probatio.Required("size"): probatio.In(tuple(SIZES)),
     probatio.Optional("name"): _TEXT,
     probatio.Optional("icon"): _TEXT,
@@ -272,24 +312,13 @@ def _check(data: object, domains: Domains) -> tuple[Layout, list[probatio.Invali
         screen_ids.add(screen["id"])
 
     problems: list[probatio.Invalid] = []
-    pages: list[tuple[list[Any], Page | OwnHome | Home]] = [
-        (["screens", index, "pages", number], page)
-        for index, screen in enumerate(document["screens"])
-        for number, page in enumerate(screen["pages"])
-    ]
-    pages += [
-        (["screens", index, "home"], screen["home"])
-        for index, screen in enumerate(document["screens"])
-        if screen["home"] is not None
-    ]
-    pages.append((["home"], document["home"]))
-    for path, page in pages:
+    for path, grid, page in _pages(document):
         kept: list[Tile] = []
         taken: set[tuple[int, int]] = set()
         for index, item in enumerate(page["tiles"]):
             try:
                 tile = _tile(item)
-                cells = _cells(tile)
+                cells = _cells(tile, grid)
                 _check_content(tile, screen_ids, domains)
                 _check_free(cells, taken)
             except probatio.Invalid as err:
@@ -302,6 +331,30 @@ def _check(data: object, domains: Domains) -> tuple[Layout, list[probatio.Invali
     return document, problems
 
 
+def _pages(
+    document: Layout,
+) -> list[tuple[list[Any], Grid, Page | OwnHome | Home]]:
+    """Return every page of the document, with its path and its grid."""
+    pages: list[tuple[list[Any], Grid, Page | OwnHome | Home]] = [
+        (["screens", index, "pages", number], GRIDS[screen["format"]], page)
+        for index, screen in enumerate(document["screens"])
+        for number, page in enumerate(screen["pages"])
+    ]
+    # A screen's own "Home" page is in its format.
+    pages += [
+        (["screens", index, "home"], GRIDS[screen["format"]], screen["home"])
+        for index, screen in enumerate(document["screens"])
+        if screen["home"] is not None
+    ]
+    home = document["home"]
+    pages.append((["home"], GRIDS[DEFAULT_FORMAT], home))
+    pages += [
+        (["home", "formats", name], GRIDS[name], page)
+        for name, page in home.get("formats", {}).items()
+    ]
+    return pages
+
+
 def _tile(item: object) -> Tile:
     kind = item.get("kind") if isinstance(item, dict) else None
     if not isinstance(kind, str) or kind not in _TILES:
@@ -310,11 +363,15 @@ def _tile(item: object) -> Tile:
     return _TILES[kind](item)
 
 
-def _cells(tile: Tile) -> set[tuple[int, int]]:
+def _cells(tile: Tile, grid: Grid) -> set[tuple[int, int]]:
     width, height = SIZES[tile["size"]]
-    if tile["col"] + width > COLUMNS or tile["row"] + height > ROWS:
-        msg = "does not fit in the grid"
-        raise probatio.Invalid(msg)
+    for key, end, last in (
+        ("col", tile["col"] + width, grid.columns),
+        ("row", tile["row"] + height, grid.rows),
+    ):
+        if end > last:
+            msg = "does not fit in the grid"
+            raise probatio.Invalid(msg, path=[key])
     return {
         (col, row)
         for col in range(tile["col"], tile["col"] + width)

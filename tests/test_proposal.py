@@ -311,6 +311,7 @@ async def test_the_screen_is_a_new_one_named_after_the_room(
     assert result["screen"] == {
         "name": "Salon 2",
         "area_id": room,
+        "format": "square",
         "mode": "auto",
         "sleep_after": 60,
         "remind_lights": True,

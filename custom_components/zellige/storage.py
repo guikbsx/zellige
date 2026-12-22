@@ -11,25 +11,31 @@ from homeassistant.util.hass_dict import HassKey
 from . import layout
 from .const import DOMAIN
 from .domains import Domains
-from .layout import HOME_OBJECT, Layout, Unreadable
+from .layout import DEFAULT_FORMAT, HOME_OBJECT, Home, Layout, Screen, Unreadable
 
 STORAGE_KEY: Final = f"{DOMAIN}.layout"
-# 1.2 adds fields that all have a default: a new major version is for a change that
-# the code could not read without converting the file first.
+# 1.2 and 1.3 add fields that all have a default: a new major version is for a change
+# that the code could not read without converting the file first. A minor one also
+# lets 0.1.0 take the file back: it rewrites the header and reads what it knows.
 STORAGE_VERSION: Final = 1
-STORAGE_MINOR_VERSION: Final = 2
+STORAGE_MINOR_VERSION: Final = 3
+# The first minor version that needs nothing posed: 1.3 changes no content of 1.2.
+_COMPLETE_MINOR_VERSION: Final = 2
 
 _LOGGER = logging.getLogger(__name__)
 
 
 def migrate(data: object) -> object:
-    """Bring a document of version 1.1 to 1.2, and leave the rest as it is.
+    """Bring a document of an earlier version to 1.3, and leave the rest as it is.
 
     Version 1.2 gives each screen, the shared "Home" page and the settings a `rev`,
-    and each screen `remind_lights`. Nothing is read, rejected or removed: a tile
-    that cannot be read stays in the file until its object is written, and a
+    and each screen `remind_lights`. Version 1.3 poses nothing: a screen without a
+    format is square, one without a colour follows the settings, and the "Home" page
+    without `formats` is the square one for all. Nothing is read, rejected or removed:
+    a tile that cannot be read stays in the file until its object is written, and a
     document that is no document is for the checks that follow to report. What is
-    there already is kept, so that running it again changes nothing.
+    there already is kept, what 1.3 added to a file that 0.1.0 set back to 1.2
+    included, so that running it again changes nothing.
     """
     if not isinstance(data, dict):
         return data
@@ -50,11 +56,13 @@ class LayoutStore(Store[Mapping[str, Any]]):
     async def _async_migrate_func(
         self,
         old_major_version: int,  # noqa: ARG002
-        old_minor_version: int,  # noqa: ARG002
+        old_minor_version: int,
         old_data: object,
     ) -> object:
-        """Migrate a 1.1 file; Home Assistant writes the result straight away."""
-        return migrate(old_data)
+        """Migrate an older file; Home Assistant writes the result straight away."""
+        if old_minor_version < _COMPLETE_MINOR_VERSION:
+            return migrate(old_data)
+        return old_data
 
 
 class Screens:
@@ -132,12 +140,13 @@ class Screens:
 
     def _document_to_keep(self) -> Mapping[str, Any]:
         document: dict[str, Any] = dict(self.layout)
-        if self._as_read:
-            document["screens"] = [
-                self._as_read.get(screen["id"], screen)
-                for screen in self.layout["screens"]
-            ]
-            document["home"] = self._as_read.get(HOME_OBJECT, self.layout["home"])
+        document["screens"] = [
+            self._as_read.get(screen["id"]) or _screen_to_keep(screen)
+            for screen in self.layout["screens"]
+        ]
+        document["home"] = self._as_read.get(HOME_OBJECT) or _home_to_keep(
+            self.layout["home"]
+        )
         return document
 
     @callback
@@ -165,6 +174,23 @@ class Screens:
         """Tell the listeners to send what they follow again."""
         for listener in list(self._listeners):
             listener()
+
+
+# What 0.1.0 does not know stays out of the file until it is used, so that going
+# back to 0.1.0 still reads it (specs/004-screen-formats).
+def _screen_to_keep(screen: Screen) -> Mapping[str, Any]:
+    kept: dict[str, Any] = dict(screen)
+    if kept["format"] == DEFAULT_FORMAT:
+        del kept["format"]
+    if kept["color"] is None:
+        del kept["color"]
+    return kept
+
+
+def _home_to_keep(home: Home) -> Mapping[str, Any]:
+    if home.get("formats", True):
+        return home
+    return {key: value for key, value in home.items() if key != "formats"}
 
 
 SCREENS: HassKey[Screens] = HassKey(f"{DOMAIN}_screens")

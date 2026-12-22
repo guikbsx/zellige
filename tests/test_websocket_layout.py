@@ -87,6 +87,10 @@ LAYOUT: dict[str, Any] = {
 # the settings were already there, with their defaults, and have changed.
 SAVED: dict[str, Any] = {
     **LAYOUT,
+    # The server says of each screen that it is square, with no colour of its own.
+    "screens": [
+        {"format": "square", "color": None, **screen} for screen in LAYOUT["screens"]
+    ],
     "home": {**LAYOUT["home"], "rev": 2},
     "settings": {**LAYOUT["settings"], "rev": 2},
 }
@@ -173,6 +177,8 @@ async def test_defaults_are_filled_in(
                 "rev": 1,
                 "name": "Entrée",
                 "area_id": None,
+                "format": "square",
+                "color": None,
                 "mode": "auto",
                 "sleep_after": 60,
                 "remind_lights": True,
@@ -242,7 +248,7 @@ async def test_a_wall_of_version_1_1_reads_the_event_it_knows(
 
     layout = (await _follow(client))["layout"]
 
-    added = ("rev", "remind_lights", "home")
+    added = ("rev", "remind_lights", "home", "format", "color")
     assert {
         **layout,
         "screens": [
