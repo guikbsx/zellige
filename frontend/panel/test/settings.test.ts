@@ -94,6 +94,49 @@ describe('what the settings say of the screen', () => {
   });
 });
 
+describe('the groups of the page (FR-023)', () => {
+  const groups = (panel: Parameters<typeof page>[0]) =>
+    Array.from(page(panel).querySelectorAll('.group'), (group) => [
+      words(group.querySelector('h2')),
+      Array.from(group.querySelectorAll('.rows > details > summary > span:first-child'), words),
+    ]);
+
+  it('are « Screen », « Appearance » and the rest, folded, with « Delete » at the foot', async () => {
+    const panel = await openSettings(new FakeSettings());
+
+    expect(groups(panel)).toEqual([
+      ['Screen', []],
+      ['Appearance', []],
+      ['More', ['Header', 'Sleep', 'Panel', 'Home Assistant device']],
+    ]);
+    expect(Array.from(page(panel).querySelectorAll('details'), (row) => row.open)).toEqual([
+      false,
+      false,
+      false,
+      false,
+    ]);
+    const last = Array.from(page(panel).querySelectorAll('fieldset button')).at(-1);
+    expect(words(last)).toBe('Delete the screen');
+    expect(page(panel).querySelectorAll('.btn.primary')).toHaveLength(0);
+  });
+
+  it('say on each folded row what it holds', async () => {
+    const panel = await openSettings(new FakeSettings());
+
+    const values = Array.from(page(panel).querySelectorAll('summary .value'), (value) =>
+      words(value),
+    );
+
+    expect(values).toEqual(['Temperature', '1 min', '', 'Screen Salon']);
+  });
+
+  it('explain nothing in paragraphs', async () => {
+    const panel = await openSettings(new FakeSettings());
+
+    expect(page(panel).querySelectorAll('p')).toHaveLength(0);
+  });
+});
+
 describe('the mode', () => {
   it('offers light, dark and auto, and no theme', async () => {
     const panel = await openSettings(new FakeSettings());
@@ -101,7 +144,6 @@ describe('the mode', () => {
     const modes = Array.from(root.querySelectorAll<HTMLInputElement>('input[name="mode"]'));
 
     expect(modes.map((one) => one.value)).toEqual(['light', 'dark', 'auto']);
-    expect(words(root)).toContain('Auto: dark from sunset to sunrise.');
     expect(words(root).toLowerCase()).not.toContain('theme');
   });
 
@@ -364,7 +406,6 @@ describe('the room', () => {
 
     expect(lastSaved(server)).toEqual({ ...SALON, area_id: 'bureau' });
     expect(lastSaved(server).pages).toEqual(SALON.pages);
-    expect(words(page(panel))).toContain('Changing the room moves no tile.');
   });
 
   it('can be taken off: the screen has no room then', async () => {
@@ -391,10 +432,13 @@ describe('the panels that show the screen', () => {
       ],
     };
     const panel = await openSettings(server);
-    const line = page(panel).querySelector('zellige-ed-presence')!.shadowRoot!;
+    const [short, whole] = Array.from(page(panel).querySelectorAll('zellige-ed-presence'), (one) =>
+      words(one.shadowRoot),
+    );
 
-    expect(words(line)).toContain('Online');
-    expect(words(line)).toContain('Kitchen wall');
+    expect(short).toBe('Online');
+    expect(whole).toContain('Online');
+    expect(whole).toContain('Kitchen wall');
   });
 
   it('says « No panel » for a screen that nobody shows, and leads to the guide', async () => {

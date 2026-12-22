@@ -14,11 +14,10 @@ import { clean, openSettings, page, prepare, settle, view, words } from './setti
 beforeEach(prepare);
 afterEach(clean);
 
-// The block is the one with a link to the device: its title is in the language of the panel.
+// The row is the one that unfolds a link to the device: its words are in the language of the panel.
 const card = (panel: ZelligePanel) =>
-  Array.from(page(panel).querySelectorAll('section.card')).find((section) =>
-    section.querySelector('a'),
-  )!;
+  Array.from(page(panel).querySelectorAll('details')).find((row) => row.querySelector('a'))!;
+const title = (panel: ZelligePanel) => words(card(panel).querySelector('summary'));
 
 /** The settings of the screen, with the texts of Home Assistant in French. */
 async function inFrench(server: FakeSettings) {
@@ -46,10 +45,9 @@ describe('the block of the device', () => {
   it('says what the screen becomes in Home Assistant, with the name the device will have', async () => {
     const panel = await openSettings(new FakeSettings());
 
-    expect(words(card(panel).querySelector('h2'))).toBe('Home Assistant device');
-    expect(words(card(panel))).toContain(
-      'This screen appears in Home Assistant as the device « Screen Salon », with three entities for your automations.',
-    );
+    expect(title(panel)).toBe('Home Assistant device Screen Salon');
+    // Unfolded only when asked for.
+    expect(card(panel).open).toBe(false);
   });
 
   it('names the three entities, each with one sentence', async () => {
@@ -68,21 +66,16 @@ describe('the block of the device', () => {
 
     const brightness = words(card(panel).querySelector('li'));
 
-    expect(brightness).toContain(
-      'A level from 0 to 100 that the screen applies by darkening itself',
-    );
-    expect(brightness).toContain('It is not the brightness of the tablet or the switch');
+    expect(brightness).toContain('From 0 to 100: the screen darkens itself');
+    expect(brightness).toContain('This is not the brightness of the tablet.');
   });
 
   it('says that the sleep and the page are for reading, and that they wait for a panel', async () => {
     const panel = await openSettings(new FakeSettings());
     const items = Array.from(card(panel).querySelectorAll('li'), (item) => words(item));
 
-    expect(items[1]).toContain('Read only');
-    expect(items[2]).toContain('Read only');
-    expect(words(card(panel))).toContain(
-      'Sleep and page shown are unavailable while no panel shows this screen.',
-    );
+    expect(items[1]).toContain('Read only, while a panel shows it.');
+    expect(items[2]).toContain('Read only, while a panel shows it.');
   });
 
   it('is in French too, with « Écran Salon » as the name of the device', async () => {
@@ -90,7 +83,7 @@ describe('the block of the device', () => {
     const text = words(card(panel));
 
     expect(text).toContain('Appareil Home Assistant');
-    expect(text).toContain("l'appareil « Écran Salon »");
+    expect(text).toContain('Écran Salon');
     expect(text).toContain('Luminosité');
     expect(text).toContain('Veille');
     expect(text).toContain('Page affichée');
@@ -107,7 +100,7 @@ describe('the block of the device', () => {
     input.dispatchEvent(new Event('change', { bubbles: true }));
     await settle(panel);
 
-    expect(words(card(panel))).toContain('« Screen Grand salon »');
+    expect(title(panel)).toBe('Home Assistant device Screen Grand salon');
   });
 
   it('writes nothing: it is read, never written', async () => {
