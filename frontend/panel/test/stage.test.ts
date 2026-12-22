@@ -5,7 +5,7 @@
 import './setup';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { Screen } from '@zellige/shared/layout';
+import type { PlacedTile, Screen } from '@zellige/shared/layout';
 
 import { boxOf, styleOfBox } from '../src/screen/grid';
 import { ZelligeEdStage } from '../src/screen/preview';
@@ -20,7 +20,7 @@ async function settle(element: ZelligeEdStage) {
   }
 }
 
-const TILES: Screen['pages'][number]['tiles'] = [
+const TILES: PlacedTile[] = [
   { col: 0, row: 0, size: 'small', kind: 'entity', entity_id: 'light.desk' },
   { col: 1, row: 0, size: 'medium', kind: 'entity', entity_id: 'switch.plug' },
   { col: 0, row: 1, size: 'large', kind: 'entity', entity_id: 'light.lamp' },

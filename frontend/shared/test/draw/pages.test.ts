@@ -181,3 +181,83 @@ describe('the tile of a screen that is not in the document', () => {
     expect(page.tiles.map((tile) => tile.screen_id)).toEqual(['attic', 'kitchen']);
   });
 });
+
+describe('an adaptive screen', () => {
+  const tiles = (count: number, prefix = 'a'): Tile[] =>
+    Array.from({ length: count }, (_, at) => ({
+      size: 'small' as const,
+      kind: 'entity' as const,
+      entity_id: `light.${prefix}${at}`,
+    }));
+  const own = screen('living', {
+    format: 'adaptive',
+    pages: [{ tiles: tiles(15) }, { tiles: tiles(2, 'b') }],
+  });
+
+  it('takes as many pages of the window as its tiles need, each page of the screen apart', () => {
+    const pages = pagesOf(layout(), own, own, { columns: 2, rows: 3 });
+
+    expect(pages.map((page) => [page.key, page.number, page.tiles.length])).toEqual([
+      ['living:0', 1, 6],
+      ['living:0/1', 1, 6],
+      ['living:0/2', 1, 3],
+      ['living:1', 2, 2],
+      ['home', undefined, 2],
+    ]);
+  });
+
+  it('has the grid of 480 × 480 when the window says none', () => {
+    const pages = pagesOf(layout(), own, own);
+
+    expect(pages.map((page) => page.tiles.length).slice(0, 3)).toEqual([12, 3, 2]);
+  });
+
+  it('names a tile the same wherever the window puts it', () => {
+    const narrow = pagesOf(layout(), own, own, { columns: 2, rows: 3 });
+    const wide = pagesOf(layout(), own, own, { columns: 8, rows: 6 });
+    const last = (pages: ReturnType<typeof pagesOf>, id: string) => {
+      const page = pages.find((one) => one.tiles.some((tile) => tile.entity_id === id))!;
+      return keyOf(
+        page,
+        page.tiles.find((tile) => tile.entity_id === id)!,
+      );
+    };
+
+    expect(last(narrow, 'light.a14')).toBe(last(wide, 'light.a14'));
+    expect(last(narrow, 'light.a14')).toBe('living:0 #14 small light.a14');
+  });
+
+  it('shows the shared « Maison » in the order it is read, its own room left out', () => {
+    const home = homeOf(pagesOf(layout(), own, own))!;
+
+    expect(home.tiles.map((tile) => [tile.screen_id ?? tile.kind, tile.col, tile.row])).toEqual([
+      ['kitchen', 0, 0],
+      ['lights_off', 2, 0],
+    ]);
+  });
+
+  it('shows the adaptive « Maison » once it has one', () => {
+    const shared = {
+      ...SHARED,
+      formats: { adaptive: { tiles: [{ size: 'small' as const, kind: 'lights_off' as const }] } },
+    };
+
+    const home = homeOf(pagesOf(layout(shared), own, own))!;
+
+    expect(home.tiles.map((tile) => tile.kind)).toEqual(['lights_off']);
+  });
+});
+
+describe('the page « Maison » of a screen with another grid', () => {
+  const tall = screen('living', { format: 'portrait' });
+
+  it('is the square one until the format has its own', () => {
+    expect(homeOf(pagesOf(layout(), tall, tall))!.tiles).toHaveLength(2);
+  });
+
+  it('is that of the format', () => {
+    const shared = { ...SHARED, formats: { portrait: { tiles: [place(0, 5, 'lights_off')] } } };
+
+    expect(homeOf(pagesOf(layout(shared), tall, tall))!.tiles).toEqual([place(0, 5, 'lights_off')]);
+  });
+});

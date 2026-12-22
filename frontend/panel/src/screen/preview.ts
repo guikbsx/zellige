@@ -5,13 +5,14 @@
 import { css, html, LitElement, nothing } from 'lit';
 
 import type { Hass, Localize } from '@zellige/shared/hass';
-import type { Layout, Mode, Rooms, Screen, Tile } from '@zellige/shared/layout';
+import type { Layout, Mode, PlacedTile, Rooms, Screen, Tile } from '@zellige/shared/layout';
 import { sayer } from '@zellige/shared/strings';
 
 import { DragGesture, type DragHandlers, type Point } from '../drag';
 import { keyAction, neighbour } from '../keys';
 import '../preview';
 import { editorStyles } from '../styles';
+import { tilesOf } from './edits';
 import { boxOf, CELL, cellAt, cornerOf, extentOf, PAGE, styleOfBox } from './grid';
 import type { Target } from './moves';
 
@@ -194,8 +195,8 @@ export class ZelligeEdStage extends LitElement {
       ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
-  private get tiles(): Tile[] {
-    return this.screen?.pages[this.index ?? 0]?.tiles ?? [];
+  private get tiles(): PlacedTile[] {
+    return tilesOf(this.screen, this.index ?? 0);
   }
 
   /** A point of the window, in pixels of the page of 480 (the preview is shown at any scale). */
@@ -258,7 +259,7 @@ export class ZelligeEdStage extends LitElement {
     const page = this.index ?? 0;
     // The toggle changes what is looked at, never the screen: a copy is drawn.
     const shown = this.mode ? { ...screen, mode: this.mode } : screen;
-    const tiles = screen.pages[page]?.tiles ?? [];
+    const tiles = tilesOf(screen, page);
     const { ghost, target, lifted } = this;
     return html`<div class="stage">
       <zellige-ed-preview

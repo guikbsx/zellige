@@ -2,7 +2,7 @@
 // pass from one tile to the next, M (or « Move to… ») starts a move, the arrows choose the
 // place, Enter puts the tile there, Escape drops the move. Only the choices are here, as
 // functions: the screen applies them and says each step to a screen reader.
-import type { Tile } from '@zellige/shared/layout';
+import type { PlacedTile, Tile } from '@zellige/shared/layout';
 
 import { COLUMNS, ROWS, spanOf, type Spot } from './place';
 
@@ -68,7 +68,8 @@ export function stepFrom(from: Spot, size: Tile['size'], direction: Direction): 
 
 const centre = (tile: Tile) => {
   const { cols, rows } = spanOf(tile.size);
-  return { x: tile.col + cols / 2, y: tile.row + rows / 2 };
+  const { col, row } = tile as PlacedTile;
+  return { x: col + cols / 2, y: row + rows / 2 };
 };
 
 /**

@@ -5,14 +5,18 @@
 // without them, which is how the wall reads it.
 export type Size = 'small' | 'medium' | 'large';
 
-/** The grid of a screen (see `./formats`). The list is open. */
-export type Format = 'square' | 'portrait' | 'landscape';
+/** How a screen lays out its tiles (see `./formats`). */
+export type Format = 'square' | 'portrait' | 'landscape' | 'adaptive';
+
+/** The formats that place their tiles on a fixed grid. */
+export type GridFormat = Exclude<Format, 'adaptive'>;
 
 export type Mode = 'light' | 'dark' | 'auto';
 
 export interface Tile {
-  col: number;
-  row: number;
+  /** Its place on a grid; absent on an adaptive page, where the order of the list says it. */
+  col?: number;
+  row?: number;
   size: Size;
   kind: 'entity' | 'screen' | 'lights_off';
   entity_id?: string;
@@ -20,6 +24,14 @@ export interface Tile {
   name?: string;
   icon?: string;
 }
+
+/** A tile with its place, as it is drawn. */
+export type PlacedTile = Tile & {
+  col: number;
+  row: number;
+  /** For a tile of an adaptive page, its rank in the list: it names it wherever it lands. */
+  rank?: number;
+};
 
 export interface Page {
   tiles: Tile[];

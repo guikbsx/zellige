@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { DOMAINS } from '@zellige/shared/domains';
-import type { Size, Tile } from '@zellige/shared/layout';
+import type { PlacedTile, Size, Tile } from '@zellige/shared/layout';
 
 import {
   allowedSizes,
@@ -29,7 +29,7 @@ import {
 
 const SIZES: Size[] = ['small', 'medium', 'large'];
 
-const tile = (col: number, row: number, size: Size, id = `light.l${col}${row}`): Tile => ({
+const tile = (col: number, row: number, size: Size, id = `light.l${col}${row}`): PlacedTile => ({
   col,
   row,
   size,
@@ -38,13 +38,13 @@ const tile = (col: number, row: number, size: Size, id = `light.l${col}${row}`):
 });
 
 // A page of twelve small tiles, or part of it.
-const smalls = (count: number): Tile[] =>
+const smalls = (count: number): PlacedTile[] =>
   Array.from({ length: count }, (_, at) => tile(at % COLUMNS, Math.floor(at / COLUMNS), 'small'));
 
 /** Every cell of the grid is covered once at most, and every tile is inside. */
 function valid(tiles: Tile[]): boolean {
   const seen = new Set<string>();
-  for (const one of tiles) {
+  for (const one of tiles as PlacedTile[]) {
     if (!insideGrid(one, one.size)) return false;
     const { cols, rows } = spanOf(one.size);
     for (let col = one.col; col < one.col + cols; col += 1) {

@@ -1,6 +1,6 @@
 // Citron, the one theme, in light and in dark: the values of the mockups.
 import type { States } from '../hass';
-import type { Mode } from '../layout';
+import type { Mode, Screen, Settings } from '../layout';
 import { accentOf } from './accent';
 
 export const DEFAULT_COLOR = '#FFE14D';
@@ -38,6 +38,12 @@ export function isDark(mode: Mode, states: States | undefined): boolean {
   if (mode === 'auto') return states?.['sun.sun']?.state === 'below_horizon';
   return mode === 'dark';
 }
+
+/** The colour a screen is drawn in: its own, else the one of the installation. */
+export const colorOf = (
+  screen?: Pick<Screen, 'color'>,
+  settings?: Pick<Settings, 'color'>,
+): string => screen?.color || settings?.color || DEFAULT_COLOR;
 
 export function themeTokens(dark: boolean, color: string): Record<string, string> {
   const accent = accentOf(color);

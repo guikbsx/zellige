@@ -31,7 +31,7 @@ import type { ZelligeTile } from '@zellige/shared/draw/tile';
 import { lightsWord } from '@zellige/shared/draw/templates/room';
 import type { Hass, Localize, PanelInfo } from '@zellige/shared/hass';
 import { setIcons } from '@zellige/shared/icons';
-import type { Layout, Rooms, Screen, Tile } from '@zellige/shared/layout';
+import type { Layout, PlacedTile, Rooms, Screen } from '@zellige/shared/layout';
 import { reloadPage } from '@zellige/shared/parent';
 import { loadStrings, sayer } from '@zellige/shared/strings';
 import { Subscription } from '@zellige/shared/subscription';
@@ -651,7 +651,7 @@ export class ZelligeWall extends LitElement {
     return `left:${x}px;top:${y}px;right:auto;bottom:auto;width:${PAGE}px;height:${PAGE}px`;
   }
 
-  private openTile(pages = this.pages()): Tile | undefined {
+  private openTile(pages = this.pages()): PlacedTile | undefined {
     const key = this.open?.key;
     if (!key) return undefined;
     for (const page of pages) {
@@ -708,7 +708,8 @@ export class ZelligeWall extends LitElement {
     if (this.visiting || this.picking || this.asked !== null) return null;
     const page = this.pages()[this.page];
     if (!page) return null;
-    return page.kind === 'home' ? 'home' : String(this.page + 1);
+    // An adaptive page may take several pages of the window: the number is the screen's.
+    return page.kind === 'home' ? 'home' : String(page.number ?? this.page + 1);
   }
 
   private follow() {

@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./domains": "./src/domains.ts",
+    "./formats": "./src/formats.ts",
     "./draw/*": "./src/draw/*.ts",
     "./draw/templates": "./src/draw/templates/index.ts",
     "./hass": "./src/hass.ts",

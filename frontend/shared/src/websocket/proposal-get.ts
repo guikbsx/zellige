@@ -1,6 +1,6 @@
 // Twin of custom_components/zellige/websocket/proposal_get.py. Administrators only.
 import type { Hass } from '../hass';
-import type { NewScreen } from '../layout';
+import type { Format, NewScreen } from '../layout';
 import { call } from './call';
 
 /** What the editor writes a sentence for; the server sends no text. */
@@ -49,9 +49,14 @@ export interface Proposal {
 export type ProposalErrorCode = 'not_found' | 'empty_area';
 
 /**
- * The screen a room would make, from how its devices were used. Nothing is kept.
+ * The screen a room would make in a format, from how its devices were used. Nothing is kept.
  * Rejects with `{ code }` of a `ProposalErrorCode` when there is no proposal.
  */
-export function getProposal(hass: Hass, areaId: string): Promise<Proposal> {
-  return call(hass, { type: 'zellige/proposal/get', area_id: areaId });
+export function getProposal(
+  hass: Hass,
+  areaId: string,
+  format: Format = 'square',
+): Promise<Proposal> {
+  const which = format === 'square' ? {} : { format };
+  return call(hass, { type: 'zellige/proposal/get', area_id: areaId, ...which });
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isDark, themeTokens } from '../src/theme/citron';
+import { colorOf, DEFAULT_COLOR, isDark, themeTokens } from '../src/theme/citron';
 
 const sun = (state: string) => ({ 'sun.sun': { entity_id: 'sun.sun', state, attributes: {} } });
 
@@ -20,6 +20,15 @@ describe('the Citron theme', () => {
     expect(Object.keys(themeTokens(true, '#FFE14D'))).toEqual(
       Object.keys(themeTokens(false, '#FFE14D')),
     );
+  });
+
+  it('draws a screen in its own colour, else in that of the installation', () => {
+    const settings = { color: '#3366FF' };
+
+    expect(colorOf({ color: '#F2557A' }, settings)).toBe('#F2557A');
+    expect(colorOf({ color: null }, settings)).toBe('#3366FF');
+    expect(colorOf({}, settings)).toBe('#3366FF');
+    expect(colorOf(undefined, undefined)).toBe(DEFAULT_COLOR);
   });
 
   it('puts the colour of the installation in the tokens', () => {

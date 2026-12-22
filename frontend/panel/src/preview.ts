@@ -13,7 +13,7 @@ import {
 } from '@zellige/shared/draw/header';
 import '@zellige/shared/draw/page';
 import type { PageDots, PageHead } from '@zellige/shared/draw/page';
-import { homePageOf, type WallPage } from '@zellige/shared/draw/pages';
+import { homePageOf, type WallPage, windowsOf } from '@zellige/shared/draw/pages';
 import { pageStyles } from '@zellige/shared/draw/styles';
 import type { Hass, Localize } from '@zellige/shared/hass';
 import type { Layout, Rooms, Screen } from '@zellige/shared/layout';
@@ -118,7 +118,7 @@ export class ZelligeEdPreview extends LitElement {
     const { home } = this;
     const page: WallPage = home
       ? homePageOf(screen, { weather: home.weather, tiles })
-      : { key: `${screen.id}:${at}`, kind: 'screen', screen, tiles };
+      : windowsOf({ key: `${screen.id}:${at}`, kind: 'screen', screen, tiles })[0]!;
     const tokens = themeTokens(
       isDark(screen.mode, this.hass?.states),
       layout.settings.color || DEFAULT_COLOR,

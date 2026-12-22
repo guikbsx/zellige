@@ -28,8 +28,8 @@ const REST = 30;
 
 // The fill travels above the part that stays filled: dragged, it keeps pace
 // with the finger.
-const climb = (from: number, by: number) =>
-  Math.min(1, Math.max(0, from + (by * HEIGHT) / (HEIGHT - REST)));
+const climb = (from: number, by: number, height: number) =>
+  Math.min(1, Math.max(0, from + (by * height) / (height - REST)));
 
 export class ZelligeTile extends LitElement {
   readonly icons = new IconFollower(this);
@@ -45,6 +45,7 @@ export class ZelligeTile extends LitElement {
     rooms: { attribute: false },
     scope: { attribute: false },
     readonly: { attribute: false },
+    inner: { attribute: false },
     drag: { state: true },
     pressed: { state: true },
     poked: { state: true },
@@ -79,6 +80,9 @@ export class ZelligeTile extends LitElement {
    */
   declare readonly?: boolean;
 
+  /** For a large tile whose two rows stand apart: its height inside, 216 otherwise. */
+  declare inner?: number | undefined;
+
   declare private drag: number | undefined;
 
   declare private pressed: boolean;
@@ -93,6 +97,11 @@ export class ZelligeTile extends LitElement {
   private counter: ReturnType<typeof setInterval> | undefined;
 
   private unwatchFont: (() => void) | undefined;
+
+  /** Fits the figures again: the tile has changed its width. */
+  refit() {
+    if (this.hasUpdated) fitFigures(this.renderRoot, true);
+  }
 
   protected override shouldUpdate(changed: PropertyValues) {
     if (!changed.has('hass') || changed.size > 1) return true;
@@ -194,6 +203,8 @@ export class ZelligeTile extends LitElement {
       word,
       view.active && view.figure && `${view.figure.value} ${view.figure.unit}`.trim(),
     ];
+    // A large tile is drawn at the height of the mockups unless the page stretches it.
+    const stretched = large && this.inner !== undefined && this.inner !== HEIGHT;
     const classes = [
       'tile',
       this.tile.size,
@@ -203,7 +214,7 @@ export class ZelligeTile extends LitElement {
       this.pressed ? 'pressed' : '',
       this.poked ? 'poked' : '',
     ].join(' ');
-    return html`<div class=${classes}>
+    return html`<div class=${classes} style=${stretched ? `--inner:${this.inner}px` : nothing}>
       ${large ? this.renderLarge(shown, figure) : this.renderFlat(shown)}
       ${
         this.readonly
@@ -243,7 +254,8 @@ export class ZelligeTile extends LitElement {
     const { gauge } = view;
     const value = this.gaugeValue(view);
     const lit = value > 0 && (view.active || this.drag !== undefined);
-    const height = gauge ? Math.round(REST + (HEIGHT - REST) * value) : 0;
+    const inner = this.inner ?? HEIGHT;
+    const height = gauge ? Math.round(REST + (inner - REST) * value) : 0;
     const figure = dragged ?? view.figure ?? gauge?.figure(gauge.value);
     const layer = () =>
       html`<span class=${lit ? 'layer' : 'layer off'}>
@@ -357,11 +369,12 @@ export class ZelligeTile extends LitElement {
     if (!gauge) return {};
     // It moves from where it stands, not to where the finger is.
     const from = gauge.value;
+    const height = () => this.inner ?? HEIGHT;
     return {
       drag: {
-        move: (by: number) => (this.drag = climb(from, by)),
+        move: (by: number) => (this.drag = climb(from, by, height())),
         end: (by: number) => {
-          const value = climb(from, by);
+          const value = climb(from, by, height());
           // A gauge that has not moved asks nothing of the device.
           if (value !== from) this.act(this.shown().view.gauge?.set(value));
           this.drag = undefined;

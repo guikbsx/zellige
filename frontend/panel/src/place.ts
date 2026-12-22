@@ -3,7 +3,7 @@
 // functions over the tiles of one page: they never touch the page they are given, and what
 // they return always has every tile inside the grid and none over another.
 import { DOMAINS, domainOf } from '@zellige/shared/domains';
-import type { Size, Tile } from '@zellige/shared/layout';
+import type { PlacedTile, Size, Tile } from '@zellige/shared/layout';
 
 export const COLUMNS = 4;
 export const ROWS = 3;
@@ -42,6 +42,10 @@ export function insideGrid(spot: Spot, size: Size): boolean {
 
 type Place = Spot & { size: Size };
 
+// The grid of the editor holds placed tiles only: an adaptive screen is ordered, not placed
+// (specs/004-screen-formats).
+const placed = (tile: Tile) => tile as PlacedTile;
+
 function touches(one: Place, other: Place): boolean {
   const a = SPANS[one.size];
   const b = SPANS[other.size];
@@ -57,13 +61,13 @@ function touches(one: Place, other: Place): boolean {
 export function covered(tiles: Tile[], spot: Spot, size: Size, ignore?: number): number[] {
   const found: number[] = [];
   tiles.forEach((tile, index) => {
-    if (index !== ignore && touches({ ...spot, size }, tile)) found.push(index);
+    if (index !== ignore && touches({ ...spot, size }, placed(tile))) found.push(index);
   });
   return found;
 }
 
 export function tileAt(tiles: Tile[], spot: Spot): Tile | undefined {
-  return tiles.find((tile) => touches({ ...spot, size: 'small' }, tile));
+  return tiles.find((tile) => touches({ ...spot, size: 'small' }, placed(tile)));
 }
 
 /** Whether a tile of `size` fits at `spot`. `ignore` is the tile being moved or resized. */
@@ -107,7 +111,7 @@ export type Move =
  * anything else is refused. Nothing else ever moves.
  */
 export function moveTile(tiles: Tile[], index: number, anchor: Spot): Move {
-  const tile = tiles[index]!;
+  const tile = placed(tiles[index]!);
   if (!insideGrid(anchor, tile.size)) return { kind: 'refused', reason: 'outside' };
   if (anchor.col === tile.col && anchor.row === tile.row) return { kind: 'same' };
   const under = covered(tiles, anchor, tile.size, index);
@@ -121,7 +125,7 @@ export function moveTile(tiles: Tile[], index: number, anchor: Spot): Move {
   const other = under[0]!;
   if (tiles[other]!.size !== tile.size)
     return { kind: 'refused', reason: 'other_size', with: other };
-  const there = { col: tiles[other]!.col, row: tiles[other]!.row };
+  const there = { col: placed(tiles[other]!).col, row: placed(tiles[other]!).row };
   const here = { col: tile.col, row: tile.row };
   return {
     kind: 'swap',
@@ -168,7 +172,7 @@ export type SizeOption =
  * top-left corner and nothing is moved to make room: a size that does not fit says why.
  */
 export function sizeOptions(tiles: Tile[], index: number, sizes: readonly Size[]): SizeOption[] {
-  const tile = tiles[index]!;
+  const tile = placed(tiles[index]!);
   return sizes.map((size): SizeOption => {
     if (!insideGrid(tile, size)) return { size, fits: false, blocked: 'edge' };
     const by = covered(tiles, tile, size, index)[0];
@@ -179,7 +183,7 @@ export function sizeOptions(tiles: Tile[], index: number, sizes: readonly Size[]
 /** The page with the tile in another size, or nothing when that size does not fit. */
 export function resizeTile(tiles: Tile[], index: number, size: Size): Tile[] | undefined {
   if (tiles[index]!.size === size) return tiles;
-  if (!isFree(tiles, tiles[index]!, size, index)) return undefined;
+  if (!isFree(tiles, placed(tiles[index]!), size, index)) return undefined;
   return tiles.map((tile, at_) => (at_ === index ? { ...tile, size } : tile));
 }
 
