@@ -497,12 +497,18 @@ describe('the gauge of a large tile (specs/005, FR-005, FR-006)', () => {
     expect((await gauge(lamp(255), 226)).height()).toBe(160);
   });
 
-  it('has no stripes and no word under its figure', async () => {
+  it('keeps its stripes, still while the fill moves, and writes no word under its figure', async () => {
     const { root } = await gauge(lamp(153));
+    const css = ZelligeTile.styles.cssText;
 
-    expect(root.querySelector('.hatch')).toBeNull();
+    expect(root.querySelector('.fill > .hatch')).not.toBeNull();
     expect(root.querySelector('.what')).toBeNull();
-    expect(ZelligeTile.styles.cssText).not.toContain('repeating-linear-gradient');
+    // Grey when unlit, in the colour when lit, of a fixed height anchored at the foot: the
+    // fill uncovers them without moving them.
+    expect(css).toMatch(
+      /\.hatch \{[^}]*bottom: 0;\s*height: var\(--inner, 216px\);\s*background: repeating-linear-gradient\(-55deg, var\(--hatch-a\)/,
+    );
+    expect(css).toMatch(/\.fill\.lit \.hatch \{[^}]*var\(--accent-stripe\) 7px 9px/);
   });
 
   it('writes the name once: the fill never comes over it', async () => {

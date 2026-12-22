@@ -41,6 +41,7 @@
                   <span class="figure">
                     20 unit
                 <span class="fill lit" style="height:86px">
+                  <span class="hatch">
                   <span class="layer">
                     <span class="figure">
                       20 unit

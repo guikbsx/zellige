@@ -7,6 +7,7 @@ import type { Tile } from '@zellige/shared/layout';
 import { entity, pointer, tile } from './fake';
 import { layout, mountWall } from './mount';
 import { ZelligeSheet } from '../src/sheets/sheet';
+import { pushStyles } from '../src/sheets/styles';
 
 const CEILING = entity('light.ceiling', 'on', {
   friendly_name: 'Ceiling',
@@ -342,11 +343,11 @@ describe('a full screen that says little (specs/005, FR-011 and FR-012)', () => 
     return wall;
   }
 
-  it('draws a large gauge with its figure, and no word, stripe or card around it', async () => {
+  it('draws a large striped gauge with its figure, and no word or card around it', async () => {
     const wall = await opened();
 
     expect(inside(wall).querySelector('.gauge')!.classList).toContain('wide');
-    expect(inside(wall).querySelector('.hatch')).toBeNull();
+    expect(inside(wall).querySelector('.fill > .hatch')).not.toBeNull();
     expect(inside(wall).querySelector('.legend')).toBeNull();
     expect(inside(wall).querySelector('.over')).toBeNull();
     expect(wall.read('.gauge .figure')).toBe('71 %');
@@ -440,6 +441,18 @@ describe('a full screen that says little (specs/005, FR-011 and FR-012)', () => 
 
     // 24 px of slop, then 100 px of climb on a card of 386.
     expect(Math.abs(handle() - from - 100)).toBeLessThanOrEqual(2);
+  });
+
+  it('keeps the stripes of the gauges, the one to push included', () => {
+    expect(ZelligeSheet.styles.cssText).toMatch(
+      /\.hatch \{[^}]*height: 384px;\s*background: repeating-linear-gradient\(-55deg, var\(--hatch-a\)/,
+    );
+    expect(ZelligeSheet.styles.cssText).toMatch(
+      /\.fill\.lit \.hatch \{[^}]*var\(--accent-stripe\) 7px 9px/,
+    );
+    expect(pushStyles.cssText).toMatch(
+      /\.fill \{[^}]*repeating-linear-gradient\([^)]*var\(--accent\)[^}]*var\(--accent-stripe\) 7px 9px/,
+    );
   });
 
   it('stacks the two steps at the foot of the gauge, the raise above the lower', async () => {

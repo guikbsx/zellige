@@ -34,7 +34,9 @@ export const sheetStyles = css`
     background: var(--accent);
   }
   .backdrop {
-    background: var(--paper);
+    background:
+      radial-gradient(60% 55% at 15% 0%, var(--tint-a), transparent 70%),
+      radial-gradient(55% 55% at 100% 100%, var(--tint-b), transparent 70%), var(--paper);
   }
   .content {
     display: flex;
@@ -220,14 +222,25 @@ export const sheetStyles = css`
     right: 0;
     bottom: 0;
     overflow: hidden;
-    background: var(--line);
-    transition:
-      background-color 0.4s,
-      color 0.4s;
+    transition: color 0.4s;
+  }
+  .hatch {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 384px;
+    background: repeating-linear-gradient(-55deg, var(--hatch-a) 0 7px, var(--hatch-b) 7px 9px);
   }
   .fill.lit {
-    background: var(--accent);
     color: var(--on-accent);
+  }
+  .fill.lit .hatch {
+    background: repeating-linear-gradient(
+      -55deg,
+      var(--accent) 0 7px,
+      var(--accent-stripe) 7px 9px
+    );
   }
   .fill.lit .steps .round {
     border-color: var(--on-accent);
@@ -242,7 +255,7 @@ export const sheetStyles = css`
     margin-left: -28px;
     border-radius: 3px;
     background: var(--ink);
-    opacity: 0.6;
+    opacity: 0.32;
   }
   .fill.lit + .handle {
     background: var(--on-accent);
@@ -772,7 +785,11 @@ export const pushStyles = css`
     right: 0;
     bottom: 0;
     overflow: hidden;
-    background: var(--accent);
+    background: repeating-linear-gradient(
+      -55deg,
+      var(--accent) 0 7px,
+      var(--accent-stripe) 7px 9px
+    );
     color: var(--on-accent);
   }
   .legend {

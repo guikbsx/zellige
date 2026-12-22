@@ -34,8 +34,9 @@ export const wallStyles = css`
     height: 480px;
     margin: -240px 0 0 -240px;
     overflow: hidden;
-    /* Flat: colour on the wall is for what is switched on. */
-    background: var(--paper);
+    background:
+      radial-gradient(60% 55% at 15% 0%, var(--tint-a), transparent 70%),
+      radial-gradient(55% 55% at 100% 100%, var(--tint-b), transparent 70%), var(--paper);
   }
   .track {
     position: absolute;

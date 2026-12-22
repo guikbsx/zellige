@@ -44,6 +44,7 @@
                     <small>
                       %
                 <span class="fill lit" style="height:90px">
+                  <span class="hatch">
                   <span class="layer">
                     <span class="figure">
                       50

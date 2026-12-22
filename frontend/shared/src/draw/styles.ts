@@ -490,14 +490,27 @@ export const tileStyles = css`
     right: 0;
     bottom: 0;
     overflow: hidden;
-    background: var(--line);
-    transition:
-      background-color 0.4s,
-      color 0.4s;
+    transition: color 0.4s;
+  }
+  /* Fixed in size and anchored at the bottom: the stripes stay still as the
+     fill moves. */
+  .hatch {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: var(--inner, 216px);
+    background: repeating-linear-gradient(-55deg, var(--hatch-a) 0 7px, var(--hatch-b) 7px 9px);
   }
   .fill.lit {
-    background: var(--accent);
     color: var(--on-accent);
+  }
+  .fill.lit .hatch {
+    background: repeating-linear-gradient(
+      -55deg,
+      var(--accent) 0 7px,
+      var(--accent-stripe) 7px 9px
+    );
   }
   .handle {
     position: absolute;
@@ -506,7 +519,7 @@ export const tileStyles = css`
     height: 5px;
     border-radius: 3px;
     background: var(--ink);
-    opacity: 0.6;
+    opacity: 0.32;
   }
   .fill.lit + .handle {
     background: var(--on-accent);

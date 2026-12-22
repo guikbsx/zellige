@@ -397,7 +397,9 @@ export class ZelligeSheet extends LitElement {
     return html`<div class=${wide ? 'gauge wide' : 'gauge'}>
       <div class="face" aria-hidden="true">
         ${face()}
-        <span class=${lit ? 'fill lit' : 'fill'} style="height:${height}px">${face()}</span>
+        <span class=${lit ? 'fill lit' : 'fill'} style="height:${height}px">
+          <span class="hatch"></span>${face()}
+        </span>
         <span class="handle" style="bottom:${height - 18}px"></span>
       </div>
       <div

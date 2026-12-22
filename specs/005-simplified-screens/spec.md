@@ -28,7 +28,7 @@ Version visée : 0.3.0.
 **La jauge**
 
 - **FR-005** La jauge s'arrête sous le titre : à 100 %, le remplissage arrive au bas de la ligne du rond et du nom, qui restent toujours lisibles. Le geste suit la même course, pour que la poignée reste sous le doigt.
-- **FR-006** Plus de hachures dans le remplissage ni de mot sous le chiffre (« Intensité », « Consigne »). La poignée reste toujours visible, à droite, et la bande grise à zéro reste.
+- **FR-006** Le remplissage garde ses hachures, aux rayures de la couleur quand il est allumé, grises sinon ; elles restent fixes pendant qu'il bouge. Plus de mot sous le chiffre (« Intensité », « Consigne »). La poignée reste toujours visible, à droite, et la bande grise à zéro reste.
 
 **L'en-tête d'une pièce**
 
@@ -39,7 +39,7 @@ Version visée : 0.3.0.
 **L'appui long**
 
 - **FR-010** Le titre est le nom seul ; une ligne dessous ne reste que si elle apprend quelque chose (même règle que FR-003).
-- **FR-011** La jauge est grande, sans étiquette « Intensité » ni « À glisser », sans hachures ; les boutons − et + sont empilés en bas à droite de la jauge.
+- **FR-011** La jauge est grande, avec ses hachures, sans étiquette « Intensité » ni « À glisser » ; les boutons − et + sont empilés en bas à droite de la jauge.
 - **FR-012** Lumière : les trois blancs en colonne, et un bouton « Couleurs » qui montre les couleurs à leur place, avec le retour. Les autres sous-écrans suivent les mêmes principes : aucune étiquette redondante, le secondaire replié.
 
 ## L'éditeur

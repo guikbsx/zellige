@@ -44,6 +44,7 @@
                     <small>
                       %
                 <span class="fill lit" style="height:90px">
+                  <span class="hatch">
                   <span class="layer">
                     <span class="figure">
                       50
@@ -285,6 +286,7 @@
                     <small>
                       %
                 <span class="fill lit" style="height:66px">
+                  <span class="hatch">
                   <span class="layer">
                     <span class="figure">
                       30
@@ -445,6 +447,7 @@
                   <span class="figure">
                     word 5
                 <span class="fill" style="height:90px">
+                  <span class="hatch">
                   <span class="layer off">
                     <span class="figure">
                       word 5

@@ -299,7 +299,7 @@ export class ZelligeTile extends LitElement {
       ${
         gauge
           ? html`<span class=${lit ? 'fill lit' : 'fill'} style="height:${height}px">
-                <span class=${layer}>${written}</span>
+                <span class="hatch"></span><span class=${layer}>${written}</span>
               </span>
               <span class="handle" style="bottom:${height - 15}px"></span>`
           : ''
