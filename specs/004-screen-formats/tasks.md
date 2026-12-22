@@ -37,12 +37,12 @@ M, E, A et D partent de `main` une fois F fusionné et avancent en même temps. 
 
 Histoires 2, 3, 5 et 6 (côté mur). Prêts : `geometryOf(format, room)`, `pageStyle(box)`, la propriété `box` de `zellige-page`, `pagesOf(layout, own, shown, grid)`, `colorOf`. `pagesOf` choisit déjà la page « Maison » du format, et le numéro de page signalé est celui de l'écran.
 
-- [ ] T010 [US2] Mesurer la place et calculer la géométrie du format de l'écran montré ; en portrait, paysage et adaptatif, une seule page à la fois qui remplit tout (`arrangement.ts`, `zellige-wall.ts` : taille de la scène, glissé sur la largeur de la page, points)
-- [ ] T011 [US3] Adaptatif : donner à `pagesOf` la grille de la fenêtre ; une rotation ou un redimensionnement redessine sans recharger, en gardant la cellule en vue
-- [ ] T012 [US2] Ce qui occupe toute la scène suit sa taille : liste des écrans, attente, connexion perdue, alerte, veille (`styles.ts`, `waiting.ts`, `connection.ts`, `alert.ts`, `sleep.ts`)
-- [ ] T013 [US2] Le plein écran d'une cellule part d'elle et y revient sur une page non carrée ; il reste un carré de 480 au milieu (Par défaut) (`sheets/sheet.ts`)
-- [ ] T014 [US6] La couleur de l'écran montré : `colorOf(displayed, settings)` dans `paint()`, veille comprise
-- [ ] T015 Tests : 390 × 844, 800 × 1280, 1280 × 800, 1024 × 800 (barre latérale) ; les instantanés carrés ne changent pas ; aucun défilement de haut en bas ; rien que Chrome 67 ignore
+- [x] T010 [US2] Mesurer la place et calculer la géométrie du format de l'écran montré ; en portrait, paysage et adaptatif, une seule page à la fois qui remplit tout (`arrangement.ts`, `zellige-wall.ts` : taille de la scène, glissé sur la largeur de la page, points)
+- [x] T011 [US3] Adaptatif : donner à `pagesOf` la grille de la fenêtre ; une rotation ou un redimensionnement redessine sans recharger, en gardant la cellule en vue
+- [x] T012 [US2] Ce qui occupe toute la scène suit sa taille : liste des écrans, attente, connexion perdue, alerte, veille (`styles.ts`, `waiting.ts`, `connection.ts`, `alert.ts`, `sleep.ts`)
+- [x] T013 [US2] Le plein écran d'une cellule part d'elle et y revient sur une page non carrée ; il reste un carré de 480 au milieu (Par défaut) (`sheets/sheet.ts`)
+- [x] T014 [US6] La couleur de l'écran montré : `colorOf(displayed, settings)` dans `paint()`, veille comprise
+- [x] T015 Tests : 390 × 844, 800 × 1280, 1280 × 800, 1024 × 800 (barre latérale) ; les instantanés carrés ne changent pas ; aucun défilement de haut en bas ; rien que Chrome 67 ignore
 
 ## Lot E : l'éditeur, formats et couleur
 
@@ -68,11 +68,11 @@ Histoire 3. Prêts : `ADAPTIVE_PLACES`, `placesOf`, `unplaced` (ce qu'on écrit 
 
 ## Lot D : le mode d'emploi
 
-- [ ] T040 [US7] README : les formats, la couleur ; masquer la barre latérale et régler l'application Android, d'après la spécification ; ce que fait un retour en 0.1.0
-- [ ] T041 Des écrans d'exemple portrait, paysage et adaptatif pour le Home Assistant de développement
+- [x] T040 [US7] README : les formats, la couleur ; masquer la barre latérale et régler l'application Android, d'après la spécification ; ce que fait un retour en 0.1.0
+- [x] T041 Des écrans d'exemple portrait, paysage et adaptatif pour le Home Assistant de développement
 
 ## Lot V : après M, E, A et D
 
-- [ ] T050 (mainteneur) Amendement de la constitution, principe II, dans sa propre pull request ([plan.md](./plan.md#constitution-check))
+- [x] T050 (mainteneur) Amendement de la constitution, principe II, dans sa propre pull request ([plan.md](./plan.md#constitution-check))
 - [ ] T051 (panneau) Regarder un écran de chaque format sur une vraie tablette, barre latérale masquée et visible ; un écran adaptatif sur un téléphone et un ordinateur
 - [ ] T052 (mainteneur) Publier 0.2.0

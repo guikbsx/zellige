@@ -4,7 +4,7 @@ Des tableaux de bord en carreaux pour les écrans muraux Home Assistant.
 
 > **Version 0.1.** La première version installable. L'éditeur et le mur ont été essayés dans un Home Assistant de développement, pas encore sur un vrai panneau mural.
 
-Zellige est une intégration personnalisée pour [Home Assistant](https://www.home-assistant.io/). Elle remplace les cartes libres par une grille fixe de carreaux, pensée pour les petits écrans tactiles posés au mur. Chaque carreau a une taille, et sa taille décide de ce qu'on peut y faire : un appui, un état, une jauge.
+Zellige est une intégration personnalisée pour [Home Assistant](https://www.home-assistant.io/). Elle remplace les cartes libres par une grille fixe de carreaux, pensée pour les écrans tactiles posés au mur. Chaque carreau a une taille, et sa taille décide de ce qu'on peut y faire : un appui, un état, une jauge.
 
 ## Usage
 
@@ -12,9 +12,40 @@ Zellige ajoute un onglet « Zellige » dans la barre latérale de Home Assistant
 
 L'éditeur demande un navigateur récent : Chrome 100, Safari 15.4 ou Firefox 98 et plus. Le mur, lui, s'ouvre sur les navigateurs embarqués de 2018 (Chrome 67).
 
-L'affichage mural est une page de Home Assistant à l'adresse `/zellige_wall`, absente de la barre latérale et ouverte à tous les comptes : une tablette au mur ou un interrupteur à écran l'ouvre avec un compte sans droits d'administrateur, par l'application compagnon ou un navigateur en mode kiosque. Au premier affichage, le panneau propose les écrans et se souvient de son choix ; on peut aussi le brancher depuis l'éditeur (« Brancher un panneau »). `/zellige_wall/<identifiant de l'écran>` (ou `/zellige_wall?screen=<identifiant de l'écran>`) ouvre un écran précis sans rien enregistrer : c'est ce que fait « Voir sur le panneau ». Les écrans d'exemple de `script/examples` servent à essayer le tout dans le Home Assistant de développement.
+L'affichage mural est une page de Home Assistant à l'adresse `/zellige_wall`, absente de la barre latérale et ouverte à tous les comptes : une tablette au mur ou un interrupteur à écran l'ouvre avec un compte sans droits d'administrateur, par l'application compagnon ou un navigateur en mode kiosque. Au premier affichage, le panneau propose les écrans et se souvient de son choix ; on peut aussi le brancher depuis l'éditeur (« Brancher un panneau »). `/zellige_wall/<identifiant de l'écran>` (ou `/zellige_wall?screen=<identifiant de l'écran>`) ouvre un écran précis sans rien enregistrer : c'est ce que fait « Voir sur le panneau ». Les écrans d'exemple de `script/examples` servent à essayer le tout dans le Home Assistant de développement ; avec `--formats`, il y en a aussi un en portrait, un en paysage et un adaptatif.
 
-Les écrans sont enregistrés dans le dossier `.storage` de Home Assistant, dans un format qui change avec l'éditeur. **Revenir à une version de Zellige sans l'éditeur n'est pas pris en charge** : la version ancienne refuse ce qu'elle ne connaît pas. Pour y revenir, il faut restaurer une sauvegarde de Home Assistant faite avant la mise à jour.
+### Les formats d'écran (à partir de la version 0.2.0)
+
+Chaque écran a son format, choisi à sa création et modifiable dans ses réglages. Les cellules restent carrées, dans les mêmes trois tailles.
+
+| Format | Grille | Pour | Ce que fait la page |
+| --- | --- | --- | --- |
+| Carré | 4 colonnes × 3 rangées | Un panneau mural carré | Comme en 0.1.0. |
+| Portrait | 4 × 6 | Une tablette debout | Elle grandit jusqu'à remplir la place ; la grille reste centrée. |
+| Paysage | 6 × 3 | Une tablette couchée | De même. |
+| Adaptatif | Selon la fenêtre | Tablette, téléphone, ordinateur | Les cellules gardent leur taille et leur ordre ; la fenêtre décide du nombre de colonnes, et la suite se balaie sur le côté. |
+
+Aucune page ne défile de haut en bas. En carré, portrait et paysage, les cellules ont la même place sur tous les appareils. En adaptatif, on ne les place pas : on les met dans l'ordre, avec un aperçu aux largeurs d'un téléphone, d'une tablette et d'un ordinateur.
+
+Passer à un format plus grand garde chaque cellule à sa place. Passer à un format plus petit nomme d'abord les cellules qui ne tiennent plus, et ne change rien sans confirmation ; les appareils retirés retournent dans « Pas encore placés ». La page « Maison » d'un format suit la carrée tant qu'on ne l'a pas retouchée depuis un écran de ce format.
+
+### La couleur d'un écran (à partir de la version 0.2.0)
+
+Dans les réglages d'un écran, on lui donne sa couleur, ou « Celle de l'installation ». Elle colore les cellules allumées et les jauges de cet écran, sur le mur, sur la pièce qu'on visite et dans l'aperçu. La couleur est celle de l'écran, pas du panneau : deux panneaux qui montrent le même écran ont la même.
+
+### Sur une tablette
+
+Home Assistant garde sa barre latérale, qui prend de la largeur au mur. Pour la masquer sur une tablette, ouvrir son profil **sur cette tablette** et, dans « Ce navigateur » (« Cette application mobile » dans l'application compagnon), activer « Toujours masquer la barre latérale » ([documentation de Home Assistant](https://github.com/home-assistant/home-assistant.io/blob/08fc5a5d5d5e0d9ecaf0efc3299faf8a9bb6dc11/source/dashboards/customizing-the-sidebar.markdown?plain=1#L92)). Le mur n'a pas le bouton qui la rouvre : dans l'application compagnon, on peut donner à un geste l'action « Show sidebar » ([documentation de l'application](https://github.com/home-assistant/companion.home-assistant/blob/5ef79e19e20c2a6e1beafdc02ced23129deb88be/docs/integrations/gestures.md?plain=1#L29)). Le réglage ne vaut que pour l'appareil sur lequel on le fait.
+
+L'application Android peut servir d'écran d'accueil et garder l'écran allumé ([documentation](https://github.com/home-assistant/companion.home-assistant/blob/5ef79e19e20c2a6e1beafdc02ced23129deb88be/docs/integrations/android-home-app-launcher.md?plain=1#L56)). Son réglage « Fullscreen » masque les barres d'Android, pas celle de Home Assistant. Sur iPad et iPhone, l'application a un [mode kiosque](https://github.com/home-assistant/companion.home-assistant/blob/5ef79e19e20c2a6e1beafdc02ced23129deb88be/docs/integrations/ios-kiosk-mode.md?plain=1#L54) qui masque la barre. Rien de cela n'a encore été essayé sur une vraie tablette.
+
+### Revenir à une version ancienne
+
+Les écrans sont enregistrés dans le dossier `.storage` de Home Assistant.
+
+- **De la 0.2.0 à la 0.1.0.** Une installation qui n'a utilisé ni format autre que le carré, ni couleur d'écran, ni page « Maison » d'un autre format revient sans rien perdre et sans rien faire. Sinon, la 0.1.0 refuse le document : le mur et l'éditeur ne s'ouvrent plus. Rien n'est effacé, et repasser en 0.2.0 retrouve tout.
+- **Attention :** le message que la 0.1.0 affiche alors (« Les écrans Zellige enregistrés sont illisibles ») propose entre autres de supprimer Zellige. **Ne pas le faire** : cela efface vos écrans.
+- **Vers une version sans l'éditeur**, ce n'est pas pris en charge : il faut restaurer une sauvegarde de Home Assistant faite avant la mise à jour.
 
 Version minimale : Home Assistant 2026.12.3.
 
