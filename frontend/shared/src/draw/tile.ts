@@ -221,6 +221,7 @@ export class ZelligeTile extends LitElement {
       view.chevron ? 'nav' : '',
       view.plain ? 'plain' : '',
       view.alert ? 'alert' : '',
+      view.quiet ? 'quiet' : '',
       this.pressed ? 'pressed' : '',
       this.poked ? 'poked' : '',
     ].join(' ');

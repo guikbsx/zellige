@@ -30,7 +30,7 @@
       <div class="grid">
         <zellige-tile style="grid-column:1 / span 2;grid-row:1 / span 2">
           #shadow
-            <div class="tile large        ">
+            <div class="tile large         ">
               <div aria-hidden="true" class="face">
                 <span class="layer">
                   <span class="head">
@@ -69,7 +69,7 @@
               <button aria-label="Radiateur: Turn off" class="hit" type="button">
         <zellige-tile style="grid-column:3 / span 2;grid-row:1 / span 2">
           #shadow
-            <div class="tile large        ">
+            <div class="tile large       quiet  ">
               <div aria-hidden="true" class="face">
                 <span class="layer">
                   <span class="head">
@@ -114,7 +114,7 @@
               <button aria-label="Bureau: Turn off" class="hit" type="button">
         <zellige-tile style="grid-column:1 / span 2;grid-row:3 / span 1">
           #shadow
-            <div class="tile medium  lit      ">
+            <div class="tile medium  lit     quiet  ">
               <div aria-hidden="true" class="face">
                 <span class="top">
                   <span class="circle on">
@@ -135,7 +135,7 @@
               <button aria-label="Chevet: Turn off" class="hit" type="button">
         <zellige-tile style="grid-column:3 / span 1;grid-row:3 / span 1">
           #shadow
-            <div class="tile small  lit      ">
+            <div class="tile small  lit     quiet  ">
               <div aria-hidden="true" class="face">
                 <span class="top">
                   <span class="circle on">
@@ -153,7 +153,7 @@
               <button aria-label="Ventilation: Turn off" class="hit" type="button">
         <zellige-tile style="grid-column:4 / span 1;grid-row:3 / span 1">
           #shadow
-            <div class="tile small        ">
+            <div class="tile small         ">
               <div aria-hidden="true" class="face">
                 <span class="top">
                   <span class="circle">
@@ -196,7 +196,7 @@
       <div class="grid">
         <zellige-tile style="grid-column:1 / span 2;grid-row:1 / span 1">
           #shadow
-            <div class="tile medium   off nav    ">
+            <div class="tile medium   off nav     ">
               <div aria-hidden="true" class="face">
                 <span class="top">
                   <span class="circle">
@@ -215,7 +215,7 @@
               <button aria-label="Alarme: Turn on" class="hit" type="button">
         <zellige-tile style="grid-column:3 / span 1;grid-row:1 / span 1">
           #shadow
-            <div class="tile small  lit      ">
+            <div class="tile small  lit     quiet  ">
               <div aria-hidden="true" class="face">
                 <span class="top">
                   <span class="circle on">
@@ -233,7 +233,7 @@
               <button aria-label="Télécommande: Turn off" class="hit" type="button">
         <zellige-tile style="grid-column:4 / span 1;grid-row:1 / span 1">
           #shadow
-            <div class="tile small  lit      ">
+            <div class="tile small  lit     quiet  ">
               <div aria-hidden="true" class="face">
                 <span class="top">
                   <span class="circle on">
@@ -249,7 +249,7 @@
               <button aria-label="Invités: Turn off" class="hit" type="button">
         <zellige-tile style="grid-column:1 / span 2;grid-row:2 / span 1">
           #shadow
-            <div class="tile medium  lit      ">
+            <div class="tile medium  lit     quiet  ">
               <div aria-hidden="true" class="face">
                 <span class="top">
                   <span class="circle on">
@@ -268,7 +268,7 @@
               <button aria-label="Rappel du soir: Turn off" class="hit" type="button">
         <zellige-tile style="grid-column:3 / span 1;grid-row:2 / span 1">
           #shadow
-            <div class="tile small     plain   ">
+            <div class="tile small     plain    ">
               <div aria-hidden="true" class="face">
                 <span class="top">
                   <span class="circle">
@@ -285,7 +285,7 @@
               <button aria-label="Bonne nuit: Run" class="hit" type="button">
         <zellige-tile style="grid-column:4 / span 1;grid-row:2 / span 1">
           #shadow
-            <div class="tile small     plain   ">
+            <div class="tile small     plain    ">
               <div aria-hidden="true" class="face">
                 <span class="top">
                   <span class="circle">
@@ -302,7 +302,7 @@
               <button aria-label="Cinéma: Run" class="hit" type="button">
         <zellige-tile style="grid-column:1 / span 1;grid-row:3 / span 1">
           #shadow
-            <div class="tile small     plain   ">
+            <div class="tile small     plain    ">
               <div aria-hidden="true" class="face">
                 <span class="top">
                   <span class="circle">
@@ -318,7 +318,7 @@
               <button aria-label="Bouton: Run" class="hit" type="button">
         <zellige-tile style="grid-column:2 / span 1;grid-row:3 / span 1">
           #shadow
-            <div class="tile small     plain   ">
+            <div class="tile small     plain    ">
               <div aria-hidden="true" class="face">
                 <span class="top">
                   <span class="circle">
@@ -334,7 +334,7 @@
               <button aria-label="Sonnette: Run" class="hit" type="button">
         <zellige-tile style="grid-column:3 / span 2;grid-row:3 / span 1">
           #shadow
-            <div class="tile medium        ">
+            <div class="tile medium         ">
               <div aria-hidden="true" class="face">
                 <span class="top">
                   <span class="circle">
@@ -388,7 +388,7 @@
       <div class="grid">
         <zellige-tile style="grid-column:1 / span 2;grid-row:1 / span 1">
           #shadow
-            <div class="tile medium  lit  nav    ">
+            <div class="tile medium  lit  nav     ">
               <div aria-hidden="true" class="face">
                 <span class="top">
                   <span class="circle on">
@@ -411,7 +411,7 @@
               <button aria-label="Salon: Salon" class="hit" type="button">
         <zellige-tile style="grid-column:4 / span 1;grid-row:3 / span 1">
           #shadow
-            <div class="tile small        ">
+            <div class="tile small         ">
               <div aria-hidden="true" class="face">
                 <span class="top">
                   <span class="circle">

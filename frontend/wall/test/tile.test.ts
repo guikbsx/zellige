@@ -373,3 +373,74 @@ describe('a lit, a switched off and an action tile (specs/005, FR-001, FR-002)',
     expect(css).toMatch(/\.tile\.off \.name \{[^}]*color: var\(--sub\);/);
   });
 });
+
+describe('the line of state (specs/005, FR-003)', () => {
+  const drawn = async (state: ReturnType<typeof entity>, size: Size = 'medium') => {
+    const { element, root, read } = await mount(
+      fakeHass(states(state)).hass,
+      tile(state.entity_id, { size }),
+    );
+    const quiet = root.querySelector('.tile')!.classList.contains('quiet');
+    return { element, root, read, quiet };
+  };
+
+  it.each([
+    ['light.desk', 'on'],
+    ['light.desk', 'off'],
+    ['switch.plug', 'on'],
+    ['fan.desk', 'off'],
+    ['humidifier.room', 'on'],
+    ['input_boolean.guest', 'off'],
+    ['remote.tv', 'on'],
+    ['media_player.tv', 'off'],
+    ['media_player.tv', 'on'],
+    ['automation.lights', 'on'],
+    ['automation.lights', 'off'],
+    ['siren.hall', 'off'],
+    ['climate.room', 'off'],
+    ['water_heater.tank', 'off'],
+    ['timer.eggs', 'idle'],
+    ['timer.eggs', 'active'],
+  ])('is not written when the colour says it: %s %s', async (id, state) => {
+    const { quiet, root } = await drawn(entity(id, state));
+
+    expect(quiet).toBe(true);
+    // Whoever cannot see the colour still hears the state.
+    expect(root.querySelector('.main')!.getAttribute('aria-label')).toContain(
+      root.querySelector('.word')!.textContent!,
+    );
+  });
+
+  it.each([
+    ['lock.door', 'locked'],
+    ['lock.door', 'jammed'],
+    ['cover.blind', 'open'],
+    ['cover.blind', 'closed'],
+    ['media_player.tv', 'playing'],
+    ['media_player.tv', 'paused'],
+    ['vacuum.robot', 'docked'],
+    ['timer.eggs', 'paused'],
+    ['climate.room', 'heat'],
+    ['siren.hall', 'on'],
+    ['select.mode', 'on'],
+    ['weather.home', 'sunny'],
+    ['alarm_control_panel.home', 'disarmed'],
+  ])('stays when it teaches something: %s %s', async (id, state) => {
+    expect((await drawn(entity(id, state))).quiet).toBe(false);
+  });
+
+  it('comes back while a command is on its way', async () => {
+    const { element, root, read, quiet } = await drawn(DESK);
+    expect(quiet).toBe(true);
+
+    root.querySelector<HTMLElement>('.main')!.click();
+    await element.updateComplete;
+
+    expect(read('.word')).toBe('Sending…');
+    expect(root.querySelector('.tile')!.classList).not.toContain('quiet');
+  });
+
+  it('is hidden by the style of the tile', () => {
+    expect(ZelligeTile.styles.cssText).toMatch(/\.tile\.quiet \.word \{[^}]*display: none;/);
+  });
+});

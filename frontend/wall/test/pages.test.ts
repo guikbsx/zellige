@@ -439,6 +439,23 @@ describe('the page « Maison »', () => {
     expect(room.querySelector('.chevron')).not.toBeNull();
   });
 
+  it('fills a room with something lit, and says nothing more of one that is dark', async () => {
+    const wall = await second();
+    const room = () => named(wall.front(), 'Kitchen').shadowRoot!;
+    const classes = () => room().querySelector('.tile')!.classList;
+    expect(classes()).toContain('lit');
+    expect(classes()).not.toContain('quiet');
+
+    await wall.hass2({
+      states: { ...wall.hass.states, ...states(entity('light.kitchen_lamp', 'off')) },
+    });
+
+    // « Everything is off » is what a neutral tile says already; it is still heard.
+    expect(classes()).not.toContain('lit');
+    expect(classes()).toContain('quiet');
+    expect(room().querySelector('.main')!.getAttribute('aria-label')).toContain('Everything is off');
+  });
+
   it('says that a room is not found when its screen was deleted', async () => {
     const wall = await panel(
       layout([LIVING, KITCHEN], {

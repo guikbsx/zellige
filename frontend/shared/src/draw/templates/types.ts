@@ -45,6 +45,8 @@ export interface Action {
 
 export interface View {
   word: string;
+  /** The word only says what the colour says already: it is heard, not written. */
+  quiet?: boolean;
   /** The circle of the icon is filled with the colour. */
   active: boolean;
   /** The word is written in the warning colour. */
@@ -165,6 +167,9 @@ export type Sheet = (context: Context) => Controls;
 
 export const number = (value: unknown, otherwise: number) =>
   typeof value === 'number' ? value : otherwise;
+
+/** On and off are told by the colour of the tile. */
+export const onOff = (state: HassState) => state.state === 'on' || state.state === 'off';
 
 export const stateWord = (hass: Hass, state: HassState) =>
   hass.formatEntityState?.(state) ?? state.state;

@@ -330,7 +330,8 @@ export const tileStyles = css`
     width: 16px;
     height: 16px;
   }
-  .tile.plain.small .word {
+  .tile.plain.small .word,
+  .tile.quiet .word {
     display: none;
   }
   .tile.lit .word,

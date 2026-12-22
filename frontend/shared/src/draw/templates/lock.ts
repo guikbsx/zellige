@@ -60,6 +60,8 @@ export const siren: Template = ({ hass, entityId, state, text }) => {
   const sounding = state.state === 'on';
   const view: View = {
     word: stateWord(hass, state),
+    // Sounding is a warning: it is written.
+    quiet: state.state === 'off',
     active: sounding,
     alert: sounding,
     icon: sounding ? 'siren' : 'siren-off',

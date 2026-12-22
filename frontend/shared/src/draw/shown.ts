@@ -66,8 +66,11 @@ export function shownDevice({ hass, tile, commands, level, localize, extra }: De
   const context: Context = { hass, entityId, state, level, text: written, ...extra };
   const view = templateFor(domain)(context);
   const word = status ? written(STATUS_TEXT[status]) : view.word;
-  // Something is on its way: the word of a plain tile is no longer hidden.
-  if (status && view.plain) view.plain = false;
+  // Something is on its way: what was not written is now.
+  if (status) {
+    view.plain = false;
+    view.quiet = false;
+  }
   return {
     name: name!,
     word,
