@@ -1,5 +1,5 @@
-// The top of a page: its name, what to know at a glance, and the time. The
-// measures and the openings of a room come with their story.
+// The top of a page: its name, what to know at a glance, and the time. The page of a room
+// says little (specs/005, FR-007 and FR-008): the air is written when it asks for something.
 import { html, nothing } from 'lit';
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 
@@ -13,6 +13,7 @@ import { lightsOn, openCount, openingsOpen } from './rooms';
 import { nameOf } from './shown';
 import { degrees, lightsWord } from './templates/room';
 
+/** The editor still asks for it: the page of a room does not write it any more (FR-007). */
 export function lightsPhrase(
   states: States | undefined,
   rooms: Rooms | undefined,
@@ -74,14 +75,21 @@ const icon = (name: string) => html`<svg viewBox="0 0 24 24">${unsafeSVG(iconBod
  */
 const NOT_A_MEASURE = new Set(['battery', 'signal_strength', 'timestamp', 'date', 'enum']);
 
-export type Tone = 'warm' | 'cool' | 'plain';
+/** The temperature stands large and alone; a warning is in the warning colour. */
+export type Look = 'temperature' | 'plain' | 'warning';
 
 export interface Measure {
   icon: string;
   value: string;
   label: string;
-  tone: Tone;
+  look: Look;
 }
+
+/** The measures of the air a room shows only out of the ordinary. */
+const OUT_OF_THE_ORDINARY: Record<string, (value: number) => boolean> = {
+  humidity: (percent) => percent < 35 || percent > 65,
+  carbon_dioxide: (ppm) => ppm > 1000,
+};
 
 /** What a third measure looks like, by what it measures. */
 const THIRD_ICON: Record<string, string> = {
@@ -106,23 +114,30 @@ const THIRD_ICON: Record<string, string> = {
 function measureOf(
   hass: Hass,
   id: string | null,
-  tone: Tone,
-  fallback: string,
+  slot: 'temperature' | 'humidity' | 'third',
 ): Measure | undefined {
   const state: HassState | undefined = id ? hass.states?.[id] : undefined;
   if (!id || !state || id.split('.')[0] !== 'sensor') return undefined;
   if (state.state === 'unavailable' || state.state === 'unknown') return undefined;
-  const kind = state.attributes.device_class as string | undefined;
+  const declared = state.attributes.device_class as string | undefined;
   const counter =
     state.attributes.state_class === 'total' || state.attributes.state_class === 'total_increasing';
-  if ((kind && NOT_A_MEASURE.has(kind)) || (kind === 'energy' && counter)) return undefined;
+  if ((declared && NOT_A_MEASURE.has(declared)) || (declared === 'energy' && counter)) {
+    return undefined;
+  }
+  // A sensor that says no class is what its place says it is.
+  const kind = declared || (slot === 'third' ? undefined : slot);
+  const unusual = kind ? OUT_OF_THE_ORDINARY[kind] : undefined;
+  const number = Number(state.state);
+  const watched = unusual !== undefined && Number.isFinite(number);
+  if (watched && !unusual!(number)) return undefined;
   const written = hass.formatEntityState?.(state) ?? state.state;
-  const drawn = (kind && THIRD_ICON[kind]) || fallback;
+  const drawn = (kind && THIRD_ICON[kind]) || 'ui-info';
   return {
     icon: hasIcon(drawn) ? drawn : 'ui-info',
     value: degrees(written).value,
     label: `${nameOf(hass, state)} ${written}`,
-    tone,
+    look: watched ? 'warning' : slot === 'temperature' ? 'temperature' : 'plain',
   };
 }
 
@@ -130,9 +145,9 @@ function measureOf(
 export function measuresOf(hass: Hass | undefined, header: Screen['header']): Measure[] {
   if (!hass) return [];
   return [
-    measureOf(hass, header.temperature, 'warm', 'temperature'),
-    measureOf(hass, header.humidity, 'cool', 'humidity'),
-    measureOf(hass, header.third, 'plain', 'ui-info'),
+    measureOf(hass, header.temperature, 'temperature'),
+    measureOf(hass, header.humidity, 'humidity'),
+    measureOf(hass, header.third, 'third'),
   ].filter((measure): measure is Measure => measure !== undefined);
 }
 
@@ -159,7 +174,7 @@ export interface Extras {
 }
 
 /**
- * The name gives way first: smaller, then the measures lose their round pad
+ * The name gives way first: smaller, then what stands beside it closes up
  * (specification, story 7). What then still goes past the edge, clock first, takes the
  * name off the way back: its arrow stays. Measured on the page, since only the browser
  * knows how wide a name is; redone only when what is written changes, or when `again` asks
@@ -184,20 +199,30 @@ export function fitHeader(header: HTMLElement, again = false) {
     header.setAttribute('data-fit', 'tight');
 }
 
-export const header = (name: string, phrase: string, time: string, extras: Extras = {}) =>
-  html`<header>
+/** `room` is the page of a room: its line under the name is for what stands open only. */
+export const header = (
+  name: string,
+  phrase: string,
+  time: string,
+  extras: Extras = {},
+  room = false,
+) => {
+  const line = extras.badge
+    ? html`<span class="badge">${extras.badge}</span>`
+    : room
+      ? ''
+      : phrase;
+  return html`<header class=${room ? 'room' : nothing}>
     <div class="title">
       <h1>${name}</h1>
-      <span class="state"
-        >${extras.badge ? html`<span class="badge">${extras.badge}</span>` : phrase}</span
-      >
+      ${line ? html`<span class="state">${line}</span>` : nothing}
     </div>
     <div class="side">
       ${extras.alert ?? nothing}
       ${(extras.measures ?? []).map(
         (measure) =>
-          html`<span class="measure" aria-label=${measure.label}
-            ><span class=${`pad ${measure.tone}`}>${icon(measure.icon)}</span>${measure.value}</span
+          html`<span class=${`measure ${measure.look}`} aria-label=${measure.label}
+            >${measure.look === 'temperature' ? nothing : icon(measure.icon)}${measure.value}</span
           >`,
       )}
       ${
@@ -225,3 +250,4 @@ export const header = (name: string, phrase: string, time: string, extras: Extra
       <span class="clock">${time}</span>
     </div>
   </header>`;
+};

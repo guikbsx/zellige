@@ -1,10 +1,10 @@
 <div class="stage" style="width:480px;height:480px;margin:-240px 0 0 -240px;transform:scale(1);visibility:visible">
   <div class="track" style="transform:translateX(0px)">
     <zellige-page class="page" style="left:0px;top:0px;visibility:visible">
-      <header data-written="
+      <header class="room" data-written="
     
       Chambre
-      2 lights on
+      
     
     
       
@@ -17,13 +17,8 @@
         <div class="title">
           <h1>
             Chambre
-          <span class="state">
-            2 lights on
         <div class="side">
-          <span aria-label="outside_temperature 21.4 unit" class="measure">
-            <span class="pad warm">
-              <svg viewBox="0 0 24 24">
-                <path d="43:a35c1daf">
+          <span aria-label="outside_temperature 21.4 unit" class="measure temperature">
             21.4 unit
           <span class="clock">
             10:04
@@ -136,10 +131,10 @@
               <button aria-label="All lights off" class="main" type="button">
               <button aria-label="All lights off: All lights off" class="hit" type="button">
     <zellige-page aria-hidden="true" class="page" style="left:480px;top:0px;visibility:hidden">
-      <header data-written="
+      <header class="room" data-written="
     
       Chambre
-      2 lights on
+      
     
     
       
@@ -152,13 +147,8 @@
         <div class="title">
           <h1>
             Chambre
-          <span class="state">
-            2 lights on
         <div class="side">
-          <span aria-label="outside_temperature 21.4 unit" class="measure">
-            <span class="pad warm">
-              <svg viewBox="0 0 24 24">
-                <path d="43:a35c1daf">
+          <span aria-label="outside_temperature 21.4 unit" class="measure temperature">
             21.4 unit
           <span class="clock">
             10:04

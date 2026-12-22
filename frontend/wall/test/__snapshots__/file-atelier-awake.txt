@@ -1,7 +1,7 @@
 <div class="stage" style="width:480px;height:480px;margin:-240px 0 0 -240px;transform:scale(1);visibility:visible">
   <div class="track" style="transform:translateX(0px)">
     <zellige-page class="page" style="left:0px;top:0px;visibility:visible">
-      <header data-written="
+      <header class="room" data-written="
     
       Atelier
       
@@ -17,7 +17,6 @@
         <div class="title">
           <h1>
             Atelier
-          <span class="state">
         <div class="side">
           <span class="clock">
             10:04

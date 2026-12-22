@@ -200,7 +200,8 @@ export class ZelligePage extends LitElement {
     const { page, head } = this;
     if (!page) return nothing;
     const box = this.box ?? geometryOf(formatOf(page.screen));
-    return html`${head ? header(head.name, head.phrase, head.time, head.extras) : nothing}
+    const room = page.kind === 'screen';
+    return html`${head ? header(head.name, head.phrase, head.time, head.extras, room) : nothing}
       <div class="grid" style=${gridStyle(box) ?? nothing}>
         ${repeat(
           page.tiles,

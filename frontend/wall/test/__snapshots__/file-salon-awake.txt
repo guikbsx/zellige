@@ -1,14 +1,14 @@
 <div class="stage" style="width:480px;height:480px;margin:-240px 0 0 -240px;transform:scale(1);visibility:visible">
   <div class="track" style="transform:translateX(0px)">
     <zellige-page class="page" style="left:0px;top:0px;visibility:visible">
-      <header data-written="
+      <header class="room" data-written="
     
       Salon
-      1 light on
+      
     
     
       
-      21.4 unit48 unit
+      21.4 unit
       
       
       10:04
@@ -17,19 +17,9 @@
         <div class="title">
           <h1>
             Salon
-          <span class="state">
-            1 light on
         <div class="side">
-          <span aria-label="outside_temperature 21.4 unit" class="measure">
-            <span class="pad warm">
-              <svg viewBox="0 0 24 24">
-                <path d="43:a35c1daf">
+          <span aria-label="outside_temperature 21.4 unit" class="measure temperature">
             21.4 unit
-          <span aria-label="outside_humidity 48 unit" class="measure">
-            <span class="pad cool">
-              <svg viewBox="0 0 24 24">
-                <path d="69:c8328b23">
-            48 unit
           <span class="clock">
             10:04
       <div class="grid">
@@ -135,14 +125,14 @@
               <button aria-label="Living room, word playing" class="main" type="button">
               <button aria-label="Living room: Turn off" class="hit" type="button">
     <zellige-page aria-hidden="true" class="page" style="left:480px;top:0px;visibility:hidden">
-      <header data-written="
+      <header class="room" data-written="
     
       Salon
-      1 light on
+      
     
     
       
-      21.4 unit48 unit
+      21.4 unit
       
       
       10:04
@@ -151,19 +141,9 @@
         <div class="title">
           <h1>
             Salon
-          <span class="state">
-            1 light on
         <div class="side">
-          <span aria-label="outside_temperature 21.4 unit" class="measure">
-            <span class="pad warm">
-              <svg viewBox="0 0 24 24">
-                <path d="43:a35c1daf">
+          <span aria-label="outside_temperature 21.4 unit" class="measure temperature">
             21.4 unit
-          <span aria-label="outside_humidity 48 unit" class="measure">
-            <span class="pad cool">
-              <svg viewBox="0 0 24 24">
-                <path d="69:c8328b23">
-            48 unit
           <span class="clock">
             10:04
       <div class="grid">

@@ -32,7 +32,7 @@ const phrase = (on: string[], areaId: string | null = 'living') =>
     sayer(() => undefined),
   );
 
-describe('the header of a room', () => {
+describe('the lights of a room, as the editor asks for them', () => {
   it('counts the lights of its room that are on', () => {
     expect(phrase([])).toBe('Everything is off');
     expect(phrase(['light.kitchen'])).toBe('Everything is off');

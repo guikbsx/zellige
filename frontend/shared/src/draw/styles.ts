@@ -113,33 +113,18 @@ export const pageStyles = css`
     font-size: 15px;
     font-weight: 600;
   }
-  .measure .pad {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 30px;
-    height: 30px;
-    margin-right: 6px;
-    border-radius: 50%;
-    background: var(--line);
-    color: var(--ink);
-  }
-  .measure .pad.warm {
-    background: var(--accent);
-    color: var(--on-accent);
-  }
-  .measure .pad.cool {
-    background: #c9ceff;
-    color: #111210;
-  }
   .measure svg {
-    width: 16px;
-    height: 16px;
+    width: 15px;
+    height: 15px;
+    margin-right: 4px;
     fill: none;
     stroke: currentColor;
     stroke-width: 1.6;
     stroke-linecap: round;
     stroke-linejoin: round;
+  }
+  .measure.warning {
+    color: var(--warn);
   }
   .badge {
     display: inline-block;
@@ -158,13 +143,67 @@ export const pageStyles = css`
   header[data-fit='tight'] .side > * + * {
     margin-left: 6px;
   }
-  header[data-fit='flat'] .measure .pad,
-  header[data-fit='tight'] .measure .pad {
-    width: auto;
-    height: auto;
-    margin-right: 3px;
+  /* The page of a room: a large name, the temperature and the time on its line. */
+  header.room {
+    top: 28px;
+    align-items: baseline;
+  }
+  header.room h1 {
+    margin: 0;
+    font-size: 36px;
+    font-weight: 700;
+    letter-spacing: -0.7px;
+  }
+  header.room .state {
+    min-height: 0;
+    margin-top: 2px;
+  }
+  header.room .side {
+    align-items: baseline;
+  }
+  header.room .side > * + * {
+    margin-left: 16px;
+  }
+  header.room .pill.danger {
+    align-self: center;
+  }
+  /* A block of text, so that what is read sits on the line of the name. */
+  header.room .measure {
+    display: block;
+    font-size: 17px;
+  }
+  header.room .measure svg {
+    display: inline-block;
+    vertical-align: -2px;
+  }
+  header.room .measure.temperature {
+    font-size: 24px;
+  }
+  header.room .clock {
+    display: block;
+    padding: 0;
     background: none;
     color: var(--sub);
+    font-size: 17px;
+    font-weight: 500;
+  }
+  header.room[data-fit] h1 {
+    font-size: 28px;
+    letter-spacing: -0.5px;
+  }
+  header.room[data-fit='flat'] .side > * + *,
+  header.room[data-fit='tight'] .side > * + * {
+    margin-left: 8px;
+  }
+  header.room[data-fit='flat'] .measure,
+  header.room[data-fit='tight'] .measure,
+  header.room[data-fit='flat'] .clock,
+  header.room[data-fit='tight'] .clock {
+    font-size: 15px;
+  }
+  header.room[data-fit='flat'] .measure.temperature,
+  header.room[data-fit='tight'] .measure.temperature {
+    font-size: 19px;
   }
   .pill svg {
     width: 18px;

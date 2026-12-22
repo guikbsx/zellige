@@ -89,11 +89,16 @@ describe('zellige-page', () => {
     const without = await mount();
     expect(without.page.querySelector('header')).toBeNull();
 
-    const { page } = await mount({
-      head: { name: 'Salon', phrase: '2 lights on', time: '10:30' },
-    });
+    const head = { name: 'Salon', phrase: '2 lights on', time: '10:30' };
+    const { page } = await mount({ head });
     expect(page.querySelector('header h1')!.textContent).toBe('Salon');
-    expect(page.querySelector('header .state')!.textContent).toContain('2 lights on');
+    expect(page.querySelector('header')!.classList).toContain('room');
+    // The page of a room no longer says how many lights are on (specs/005, FR-007).
+    expect(page.querySelector('header .state')).toBeNull();
+
+    const home = await mount({ head, page: { ...PAGE, kind: 'home' } });
+    expect(home.page.querySelector('header')!.classList).not.toContain('room');
+    expect(home.page.querySelector('header .state')!.textContent).toContain('2 lights on');
   });
 
   it('draws the dots of the pages in sight', async () => {
