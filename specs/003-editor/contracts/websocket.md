@@ -148,4 +148,4 @@ L'éditeur déduit « en ligne » et « vu il y a 12 s » en comparant `seen_at`
 
 ### `zellige/panels/rename`, `zellige/panels/forget`
 
-Administrateurs seulement. `{ "panel_id": "…", "name": "Cuisine" }` (`name` vaut `null` pour revenir à « Panneau N » ; 1 à 40 caractères) et `{ "panel_id": "…" }`. Réponse : un résultat vide ; erreur `not_found`. Un panneau oublié qui se signale de nouveau reparaît avec un nouveau numéro.
+Administrateurs seulement. `{ "panel_id": "…", "name": "Cuisine" }` (`name` vaut `null` pour revenir à « Panneau N » ; 1 à 40 caractères, pas seulement des espaces : sinon `invalid_format`) et `{ "panel_id": "…" }`. Réponse : un résultat vide ; erreur `not_found`. Un panneau oublié qui se signale de nouveau reparaît avec un nouveau numéro.

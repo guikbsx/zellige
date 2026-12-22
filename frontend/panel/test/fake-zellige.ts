@@ -1,11 +1,12 @@
 // A Home Assistant that answers the commands of Zellige as the integration does, for the tests
-// of the editor: the feeds (`layout`, `rooms`, `catalog`) and the writes of a screen, with the
-// revision that only the server moves.
+// of the editor: the feeds (`layout`, `rooms`, `catalog`, `panels`) and the writes of a screen,
+// with the revision that only the server moves; and the panels, with their name and their end.
 import { vi } from 'vitest';
 
 import type { Hass, HassConnection } from '@zellige/shared/hass';
 import type { Layout, Rooms, Screen, Unreadable } from '@zellige/shared/layout';
 import type { Catalog } from '@zellige/shared/websocket/catalog-subscribe';
+import type { PanelsEvent, WallPanel } from '@zellige/shared/websocket/panels-subscribe';
 
 export const NO_ROOMS: Rooms = {
   areas: [],
@@ -52,7 +53,21 @@ export const STATES = {
   'switch.plug': { entity_id: 'switch.plug', state: 'off', attributes: {} },
 };
 
-type Feed = 'zellige/layout/subscribe' | 'zellige/rooms/subscribe' | 'zellige/catalog/subscribe';
+type Feed =
+  | 'zellige/layout/subscribe'
+  | 'zellige/rooms/subscribe'
+  | 'zellige/catalog/subscribe'
+  | 'zellige/panels/subscribe';
+
+/** A panel as the server keeps it, with the defaults of one that has just arrived. */
+export const panelOf = (id: string, number: number, extra: Partial<WallPanel> = {}): WallPanel => ({
+  id,
+  number,
+  name: null,
+  screen_id: null,
+  seen_at: '2026-12-22T09:40:00+00:00',
+  ...extra,
+});
 
 export class FakeZellige {
   layout: Layout;
@@ -62,6 +77,12 @@ export class FakeZellige {
   rooms: Rooms = NO_ROOMS;
 
   catalog: Catalog = NO_CATALOG;
+
+  /** The panels the server knows, and its time. */
+  panels: PanelsEvent = { now: '2026-12-22T09:40:00+00:00', panels: [] };
+
+  /** Whether an account without administrator rights exists. */
+  hasNonAdmin = true;
 
   connected = true;
 
@@ -109,7 +130,14 @@ export class FakeZellige {
         ...(this.unreadable ? { unreadable: this.unreadable } : {}),
       };
     }
+    if (type === 'zellige/panels/subscribe') return this.panels;
     return type === 'zellige/rooms/subscribe' ? this.rooms : this.catalog;
+  }
+
+  /** The server has other panels, or another time, and tells those who follow them. */
+  setPanels(panels: WallPanel[], now = this.panels.now) {
+    this.panels = { now, panels };
+    this.push('zellige/panels/subscribe');
   }
 
   /** How many listeners follow a feed. */
@@ -132,6 +160,16 @@ export class FakeZellige {
   /** Answers a write as the integration does: the event first, then the result. */
   readonly callWS = vi.fn(async (message: Record<string, unknown>) => {
     this.writes.push(message);
+    if (message.type === 'zellige/accounts/summary') return { has_non_admin: this.hasNonAdmin };
+    if (message.type === 'zellige/panels/rename') {
+      return this.changePanels(message.panel_id as string, (panel) => ({
+        ...panel,
+        name: message.name as string | null,
+      }));
+    }
+    if (message.type === 'zellige/panels/forget') {
+      return this.changePanels(message.panel_id as string, () => undefined);
+    }
     if (message.type !== 'zellige/screens/save') throw { code: 'unknown_command' };
     const screen = message.screen as Screen;
     const stored = this.layout.screens.find((other) => other.id === screen.id);
@@ -146,6 +184,14 @@ export class FakeZellige {
     });
     return { rev };
   });
+
+  private changePanels(id: string, change: (panel: WallPanel) => WallPanel | undefined) {
+    if (!this.panels.panels.some((panel) => panel.id === id)) throw { code: 'not_found' };
+    this.setPanels(
+      this.panels.panels.flatMap((panel) => (panel.id === id ? (change(panel) ?? []) : [panel])),
+    );
+    return null;
+  }
 
   /** What Home Assistant passes to the panel, again each time something changes. */
   hass(extra: Partial<Hass> = {}): Hass {

@@ -288,25 +288,26 @@ describe('zellige-panel', () => {
 });
 
 describe('what the editor follows (FR-008, B-19)', () => {
-  it('asks for the screens, the rooms and the devices, and draws the list', async () => {
+  it('asks for the screens, the rooms, the devices and the panels, and draws the list', async () => {
     const { server, panel } = await opened();
 
     expect(server.asked.slice().sort()).toEqual([
       'zellige/catalog/subscribe',
       'zellige/layout/subscribe',
+      'zellige/panels/subscribe',
       'zellige/rooms/subscribe',
     ]);
     const list = view(panel);
     expect(list.shadowRoot!.querySelectorAll('.card')).toHaveLength(2);
   });
 
-  it('lets go of all three when it leaves the page', async () => {
+  it('lets go of all four when it leaves the page', async () => {
     const { server, panel } = await opened();
 
     panel.remove();
     await settle(panel);
 
-    expect(server.unsubscribed).toHaveBeenCalledTimes(3);
+    expect(server.unsubscribed).toHaveBeenCalledTimes(4);
   });
 
   it('says that the connection is lost, greys what it holds, and comes back by itself', async () => {
@@ -330,7 +331,7 @@ describe('what the editor follows (FR-008, B-19)', () => {
 
     expect(banners(panel)).toEqual([]);
     expect(content(panel).querySelector('main')!.className).toBe('');
-    expect(server.asked).toHaveLength(3);
+    expect(server.asked).toHaveLength(4);
     expect(view(panel).shadowRoot!.querySelectorAll('.card')).toHaveLength(3);
   });
 
@@ -349,25 +350,20 @@ describe('what the editor follows (FR-008, B-19)', () => {
 });
 
 describe('the routes', () => {
-  it.each([['See the addresses', { view: 'panels' }]])(
-    'opens a view for « %s », which says it is not there yet, with a way back',
-    async (label) => {
-      const { panel } = await opened();
+  it('opens the guide of the panels for « See the addresses », and comes back with « Later »', async () => {
+    const { panel } = await opened();
 
-      press(view(panel).shadowRoot!, label);
-      await settle(panel);
+    press(view(panel).shadowRoot!, 'See the addresses');
+    await settle(panel);
 
-      expect(view(panel).localName).toBe('zellige-ed-soon');
-      expect(view(panel).shadowRoot!.textContent).toContain(
-        'This part of the editor is not available yet.',
-      );
+    expect(view(panel).localName).toBe('zellige-ed-panels');
+    expect(view(panel).shadowRoot!.querySelector('h1')!.textContent).toBe('Connect a panel');
 
-      press(view(panel).shadowRoot!, 'Back');
-      await settle(panel);
+    press(view(panel).shadowRoot!, 'Later');
+    await settle(panel);
 
-      expect(view(panel).localName).toBe('zellige-ed-list');
-    },
-  );
+    expect(view(panel).localName).toBe('zellige-ed-list');
+  });
 
   it('opens a screen, keeps it open while it is shown, and lets go of it on the way back', async () => {
     const { panel } = await opened();

@@ -9,6 +9,7 @@ import type { Hass, Localize } from '@zellige/shared/hass';
 import './create/create';
 import './installation/installation';
 import './list/list';
+import './panels/panels';
 import type { Route } from './route';
 import type { Saver } from './saving';
 import './screen/screen-view';
@@ -64,7 +65,12 @@ const VIEWS: Views = {
       .revision=${props.revision}
     ></zellige-ed-installation>`,
 
-  panels: soon,
+  panels: (props) =>
+    html`<zellige-ed-panels
+      .hass=${props.hass}
+      .localize=${props.localize}
+      .state=${props.state}
+    ></zellige-ed-panels>`,
 
   suggestions: soon,
 };
