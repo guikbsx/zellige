@@ -5,9 +5,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Hass } from '@zellige/shared/hass';
 
 import { EditorStore, type EditorState } from '../src/store/store';
-import { FakeZellige, layoutOf, screenOf } from './fake-zellige';
+import { FakeZellige, layoutOf, panelOf, screenOf } from './fake-zellige';
 
-const FEEDS = ['zellige/catalog/subscribe', 'zellige/layout/subscribe', 'zellige/rooms/subscribe'];
+const FEEDS = [
+  'zellige/catalog/subscribe',
+  'zellige/layout/subscribe',
+  'zellige/panels/subscribe',
+  'zellige/rooms/subscribe',
+];
 
 const settle = () => vi.advanceTimersByTimeAsync(0);
 
@@ -29,11 +34,12 @@ describe('the state of the page', () => {
       unreadable: undefined,
       rooms: undefined,
       catalog: undefined,
+      panels: undefined,
       connected: true,
     });
   });
 
-  it('asks for the screens, the rooms and the devices once it has a connection', async () => {
+  it('asks for the screens, the rooms, the devices and the panels once it has a connection', async () => {
     const server = new FakeZellige();
     const { store } = follow();
 
@@ -129,6 +135,44 @@ describe('the state of the page', () => {
     server.refused.clear();
     await vi.advanceTimersByTimeAsync(5000);
     expect(store.state.catalog).toBe(server.catalog);
+  });
+});
+
+describe('the panels', () => {
+  it('keeps what the server says, with the moment it came in, and follows each change', async () => {
+    const server = new FakeZellige();
+    server.panels = { now: '2026-12-22T09:40:00+00:00', panels: [panelOf('a'.repeat(16), 1)] };
+    const { store, seen } = follow();
+    vi.setSystemTime(new Date('2026-12-22T09:40:03Z'));
+
+    store.update(server.hass());
+    await settle();
+
+    expect(store.state.panels).toEqual({
+      now: '2026-12-22T09:40:00+00:00',
+      panels: [panelOf('a'.repeat(16), 1)],
+      received: Date.parse('2026-12-22T09:40:03Z'),
+    });
+    expect(seen).toContain('panels');
+
+    server.setPanels([], '2026-12-22T09:41:00+00:00');
+
+    expect(store.state.panels?.panels).toEqual([]);
+    expect(store.state.panels?.now).toBe('2026-12-22T09:41:00+00:00');
+  });
+
+  it('asks again while Zellige is not loaded, as the other feeds do', async () => {
+    const server = new FakeZellige();
+    server.refused.set('zellige/panels/subscribe', { code: 'not_loaded' });
+    const { store } = follow();
+    store.update(server.hass());
+    await settle();
+    expect(store.state.panels).toBeUndefined();
+
+    server.refused.clear();
+    await vi.advanceTimersByTimeAsync(5000);
+
+    expect(store.state.panels).toBeDefined();
   });
 });
 

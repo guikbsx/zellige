@@ -7,6 +7,7 @@ import { html, type TemplateResult } from 'lit';
 import type { Hass, Localize } from '@zellige/shared/hass';
 
 import './list/list';
+import './panels/panels';
 import type { Route } from './route';
 import type { Saver } from './saving';
 import './soon';
@@ -41,7 +42,12 @@ const VIEWS: Views = {
 
   settings: soon,
 
-  panels: soon,
+  panels: (props) =>
+    html`<zellige-ed-panels
+      .hass=${props.hass}
+      .localize=${props.localize}
+      .state=${props.state}
+    ></zellige-ed-panels>`,
 
   suggestions: soon,
 };
