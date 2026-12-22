@@ -5,7 +5,7 @@ openings, the safety sensors, the alarms, the vacuums that clean by room, who
 is home and the weather.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 import logging
 from typing import Final, TypedDict
 
@@ -79,7 +79,7 @@ class Rooms(TypedDict):
     weather: list[str]
 
 
-def _area_id(hass: HomeAssistant, entry: er.RegistryEntry | None) -> str | None:
+def area_id_of(hass: HomeAssistant, entry: er.RegistryEntry | None) -> str | None:
     """Return the room of an entity: its own, or else its device's."""
     if entry is None:
         return None
@@ -143,7 +143,7 @@ def async_snapshot(hass: HomeAssistant, user: User) -> Rooms:
         entry = entities.async_get(state.entity_id)
         placed: Placed = {
             "entity_id": state.entity_id,
-            "area_id": _area_id(hass, entry),
+            "area_id": area_id_of(hass, entry),
         }
         match state.domain:
             # FR-015: neither a setting of a device nor a hidden light.
@@ -163,11 +163,20 @@ def async_snapshot(hass: HomeAssistant, user: User) -> Rooms:
 
 
 @callback
-def async_listen(hass: HomeAssistant, on_change: Callable[[], None]) -> CALLBACK_TYPE:
-    """Call `on_change` when the snapshot may differ, until unsubscribed."""
+def async_listen(
+    hass: HomeAssistant,
+    on_change: Callable[[], None],
+    domains: Iterable[str] = DOMAINS,
+    cooldown: float = COOLDOWN,
+) -> CALLBACK_TYPE:
+    """Call `on_change` when the snapshot may differ, until unsubscribed.
+
+    The registries and the states of `domains` are what it watches.
+    """
     debouncer = Debouncer(
-        hass, _LOGGER, cooldown=COOLDOWN, immediate=False, function=callback(on_change)
+        hass, _LOGGER, cooldown=cooldown, immediate=False, function=callback(on_change)
     )
+    watched = tuple(domains)
 
     @callback
     def changed(_event: Event) -> None:
@@ -177,8 +186,8 @@ def async_listen(hass: HomeAssistant, on_change: Callable[[], None]) -> CALLBACK
         hass.bus.async_listen(ar.EVENT_AREA_REGISTRY_UPDATED, changed),
         hass.bus.async_listen(dr.EVENT_DEVICE_REGISTRY_UPDATED, changed),
         hass.bus.async_listen(er.EVENT_ENTITY_REGISTRY_UPDATED, changed),
-        async_track_state_added_domain(hass, DOMAINS, changed),
-        async_track_state_removed_domain(hass, DOMAINS, changed),
+        async_track_state_added_domain(hass, watched, changed),
+        async_track_state_removed_domain(hass, watched, changed),
     ]
 
     @callback
