@@ -1,6 +1,6 @@
 // The lists of modes (docs/produit/domaines.md): the tile says the option in
 // force, and a touch opens the options in big buttons.
-import { domainOf } from '@zellige/shared/domains';
+import { domainOf } from '../../domains';
 
 import type { Command } from '../commands';
 import { stateWord, type Template } from './types';

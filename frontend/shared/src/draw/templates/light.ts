@@ -1,6 +1,6 @@
 // The lights, the fans and the humidifiers (docs/produit/domaines.md): one tap
 // switches them, and a large tile is a gauge of intensity, speed or humidity.
-import type { HassState } from '@zellige/shared/hass';
+import type { HassState } from '../../hass';
 
 import type { Command } from '../commands';
 import { number, stateWord, type Template, type View } from './types';

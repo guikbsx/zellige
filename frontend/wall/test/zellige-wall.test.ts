@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Hass } from '@zellige/shared/hass';
 import type { Layout, Rooms, Screen } from '@zellige/shared/layout';
 
-import type { ZelligeTile } from '../src/tile';
+import type { ZelligeTile } from '@zellige/shared/draw/tile';
 import { ZelligeWall } from '../src/zellige-wall';
 import { entity, fakeHass, states, tile } from './fake';
 

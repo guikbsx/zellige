@@ -3,7 +3,7 @@ import { nothing } from 'lit';
 import { AsyncDirective } from 'lit/async-directive.js';
 import { directive, type ElementPart } from 'lit/directive.js';
 
-import { type Gestures, listen } from './gestures';
+import { type Gestures, listen } from '@zellige/shared/draw/gestures';
 
 // The element goes with its template, and so does what listens to it: a panel that stays
 // on for months would otherwise keep every element it ever drew.

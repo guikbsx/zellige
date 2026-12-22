@@ -1,7 +1,7 @@
 // The times of day and the timers (docs/produit/domaines.md). A time opens its
 // full screen; a timer starts and pauses at a tap, and counts down on its tile.
-import { domainOf } from '@zellige/shared/domains';
-import type { Hass, HassState } from '@zellige/shared/hass';
+import { domainOf } from '../../domains';
+import type { Hass, HassState } from '../../hass';
 
 import type { Command } from '../commands';
 import { clockText } from '../clock';

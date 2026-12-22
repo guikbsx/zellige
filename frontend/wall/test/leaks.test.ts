@@ -6,9 +6,9 @@ import './setup';
 import { html, nothing, render } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { listening, listen } from '../src/gestures';
+import { listening, listen } from '@zellige/shared/draw/gestures';
 import { touch } from '../src/touch';
-import { ZelligeTile } from '../src/tile';
+import { ZelligeTile } from '@zellige/shared/draw/tile';
 import { Commands } from '../src/commands';
 import { entity, fakeHass, pointer, states, tile } from './fake';
 import { layout, mountWall } from './mount';

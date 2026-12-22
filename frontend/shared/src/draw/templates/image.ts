@@ -1,8 +1,8 @@
 // The cameras and the images (docs/produit/domaines.md): no thumbnail in the
 // grid, the tile says what the device is doing, and a touch shows the picture
 // whole on its full screen.
-import { domainOf } from '@zellige/shared/domains';
-import type { HassState } from '@zellige/shared/hass';
+import { domainOf } from '../../domains';
+import type { HassState } from '../../hass';
 
 import { stateWord, type Template } from './types';
 

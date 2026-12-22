@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { Rooms } from '@zellige/shared/layout';
 import { sayer } from '@zellige/shared/strings';
 
-import { clockText, lightsPhrase } from '../src/header';
+import { clockText, lightsPhrase } from '@zellige/shared/draw/header';
 import { entity, states } from './fake';
 
 const rooms: Rooms = {

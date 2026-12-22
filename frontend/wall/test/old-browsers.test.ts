@@ -3,7 +3,8 @@ import './setup';
 import { describe, expect, it } from 'vitest';
 
 import { keypadStyles, pushStyles, sheetStyles } from '../src/sheets/styles';
-import { tileStyles, wallStyles } from '../src/styles';
+import { tileStyles } from '@zellige/shared/draw/styles';
+import { wallStyles } from '../src/styles';
 
 const UNKNOWN = [
   /\binset\s*:/,

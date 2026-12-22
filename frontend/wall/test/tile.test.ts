@@ -6,7 +6,7 @@ import type { Hass } from '@zellige/shared/hass';
 import type { Size, Tile } from '@zellige/shared/layout';
 
 import { Commands } from '../src/commands';
-import { ZelligeTile } from '../src/tile';
+import { ZelligeTile } from '@zellige/shared/draw/tile';
 import { entity, fakeHass, pointer, states, tile } from './fake';
 
 const DESK = entity('light.desk', 'on', {

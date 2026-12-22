@@ -8,8 +8,8 @@ import type { Hass, HassState } from '@zellige/shared/hass';
 import type { Layout, Rooms, Screen } from '@zellige/shared/layout';
 
 import { alertStyles } from '../src/alert';
-import { measuresOf } from '../src/header';
-import { activeAlerts } from '../src/rooms';
+import { measuresOf } from '@zellige/shared/draw/header';
+import { activeAlerts } from '@zellige/shared/draw/rooms';
 import { ZelligeWall } from '../src/zellige-wall';
 import { entity, fakeHass, pointer, states, tile } from './fake';
 

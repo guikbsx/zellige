@@ -1,6 +1,6 @@
 // The options of a list of modes, in big buttons: Home Assistant's own words.
-import { choose } from '../templates/selector';
-import type { Sheet } from '../templates/types';
+import { choose } from '@zellige/shared/draw/templates/selector';
+import type { Sheet } from '@zellige/shared/draw/templates/types';
 
 export const selectorSheet: Sheet = ({ hass, entityId, state, text }) => {
   const options = (state.attributes.options ?? []) as string[];

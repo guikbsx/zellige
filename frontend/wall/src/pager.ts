@@ -1,6 +1,6 @@
 // The swipe from one page to the next, on pointer events (FR-019). A finger
 // that goes up or down belongs to a gauge, never to the pages.
-import { onCancelGestures } from './gestures';
+import { onCancelGestures } from '@zellige/shared/draw/gestures';
 
 /** How far a finger goes before it is told whether it swipes. */
 export const SWIPE_SLOP = 10;

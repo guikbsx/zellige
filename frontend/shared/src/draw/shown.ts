@@ -1,12 +1,12 @@
 // What a device shows, on its tile and on its full screen: what was asked of it
 // while the answer is on its way.
-import { domainOf } from '@zellige/shared/domains';
-import type { Hass, HassState, Localize } from '@zellige/shared/hass';
-import { iconName } from '@zellige/shared/icons';
-import type { Tile } from '@zellige/shared/layout';
-import { type PlainKey, sayer } from '@zellige/shared/strings';
+import { domainOf } from '../domains';
+import type { Hass, HassState, Localize } from '../hass';
+import { iconName } from '../icons';
+import type { Tile } from '../layout';
+import { type PlainKey, sayer } from '../strings';
 
-import type { Commands, Status } from './commands';
+import type { Status, Waiting } from './commands';
 import { templateFor } from './templates';
 import { type Context, NOTHING, type View } from './templates/types';
 
@@ -40,7 +40,7 @@ export function nameOf(hass: Hass, state: HassState): string {
 interface Device {
   hass: Hass;
   tile: Tile;
-  commands: Commands;
+  commands: Waiting;
   level: number | undefined;
   localize: Localize | undefined;
   /** What the full screen asked for, and where the page is: for the sheets. */

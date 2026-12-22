@@ -3,10 +3,10 @@
 import { html, nothing } from 'lit';
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 
-import type { Hass, HassState, States } from '@zellige/shared/hass';
-import { hasIcon, iconBody } from '@zellige/shared/icons';
-import type { Rooms, Screen } from '@zellige/shared/layout';
-import type { Say } from '@zellige/shared/strings';
+import type { Hass, HassState, States } from '../hass';
+import { hasIcon, iconBody } from '../icons';
+import type { Rooms, Screen } from '../layout';
+import type { Say } from '../strings';
 
 import { clockText } from './clock';
 import { lightsOn, openCount, openingsOpen } from './rooms';

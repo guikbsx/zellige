@@ -2,9 +2,9 @@
 // and stopping start at a tap. Opening a garage, a gate, a door or a valve that
 // is closed asks for a gauge pushed to the top (FR-011), on the tile or on its
 // full screen; once open, the position is free.
-import { domainOf } from '@zellige/shared/domains';
-import type { HassState } from '@zellige/shared/hass';
-import { hasIcon, iconName } from '@zellige/shared/icons';
+import { domainOf } from '../../domains';
+import type { HassState } from '../../hass';
+import { hasIcon, iconName } from '../../icons';
 
 import type { Command } from '../commands';
 import { type Action, number, stateWord, type Template, type View } from './types';

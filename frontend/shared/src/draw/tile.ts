@@ -3,15 +3,15 @@
 import { html, LitElement, nothing, type PropertyValues } from 'lit';
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 
-import type { Hass, Localize } from '@zellige/shared/hass';
-import { iconBody } from '@zellige/shared/icons';
-import { IconFollower } from './icon-follower';
-import type { Rooms, Screen, Tile } from '@zellige/shared/layout';
-import { sayer } from '@zellige/shared/strings';
+import type { Hass, Localize } from '../hass';
+import { iconBody } from '../icons';
+import type { Rooms, Screen, Tile } from '../layout';
+import { sayer } from '../strings';
 
-import type { Commands, Pending } from './commands';
+import { NOTHING_ON_ITS_WAY, type Pending, type Sender } from './commands';
 import { fitFigures, onFontLoaded } from './fit';
 import { listen } from './gestures';
+import { IconFollower } from './icon-follower';
 import { Spring } from './motion';
 import type { Scope } from './rooms';
 import { type Shown, shownDevice } from './shown';
@@ -44,6 +44,7 @@ export class ZelligeTile extends LitElement {
     target: { attribute: false },
     rooms: { attribute: false },
     scope: { attribute: false },
+    readonly: { attribute: false },
     drag: { state: true },
     pressed: { state: true },
     poked: { state: true },
@@ -55,7 +56,7 @@ export class ZelligeTile extends LitElement {
 
   declare tile?: Tile;
 
-  declare commands?: Commands;
+  declare commands?: Sender;
 
   declare pending?: Pending | undefined;
 
@@ -71,6 +72,12 @@ export class ZelligeTile extends LitElement {
 
   /** Where the tile stands, for what « Tout éteindre » turns off. */
   declare scope?: Scope | undefined;
+
+  /**
+   * Drawn and nothing more: no gesture is heard, no command is sent and no full screen is
+   * asked for, whatever the tile is given (the editor draws the wall this way, FR-002).
+   */
+  declare readonly?: boolean;
 
   declare private drag: number | undefined;
 
@@ -126,7 +133,11 @@ export class ZelligeTile extends LitElement {
     super.disconnectedCallback();
   }
 
-  protected override updated() {
+  protected override updated(changed: PropertyValues) {
+    if (changed.has('readonly') && this.hasUpdated) {
+      if (this.readonly) this.stopListening();
+      else this.listenToTouch();
+    }
     // Taken out of the page and drawn once more: no interval to start for nobody.
     if (!this.isConnected) return;
     const ticking = !!this.tile && this.shown().view.ticking === true;
@@ -146,7 +157,7 @@ export class ZelligeTile extends LitElement {
   private stoppers: Array<() => void> = [];
 
   private listenToTouch() {
-    if (this.stoppers.length > 0) return;
+    if (this.readonly || this.stoppers.length > 0) return;
     const main = this.renderRoot.querySelector<HTMLElement>('.main')!;
     const circle = this.renderRoot.querySelector<HTMLElement>('.hit')!;
     this.stoppers = [
@@ -194,17 +205,21 @@ export class ZelligeTile extends LitElement {
     ].join(' ');
     return html`<div class=${classes}>
       ${large ? this.renderLarge(shown, figure) : this.renderFlat(shown)}
-      <button
-        type="button"
-        class="main"
-        aria-label=${spoken.filter(Boolean).join(', ')}
-        aria-pressed=${typeof view.tap === 'object' && !view.action ? String(view.active) : nothing}
-      ></button>
-      <button
-        type="button"
-        class=${view.circle ? 'hit' : 'hit none'}
-        aria-label=${`${name}: ${view.action?.label ?? this.text(view.active ? 'wall_turn_off' : 'wall_turn_on')}`}
-      ></button>
+      ${
+        this.readonly
+          ? nothing
+          : html`<button
+                type="button"
+                class="main"
+                aria-label=${spoken.filter(Boolean).join(', ')}
+                aria-pressed=${typeof view.tap === 'object' && !view.action ? String(view.active) : nothing}
+              ></button>
+              <button
+                type="button"
+                class=${view.circle ? 'hit' : 'hit none'}
+                aria-label=${`${name}: ${view.action?.label ?? this.text(view.active ? 'wall_turn_off' : 'wall_turn_on')}`}
+              ></button>`
+      }
     </div>`;
   }
 
@@ -301,7 +316,7 @@ export class ZelligeTile extends LitElement {
         tile,
         rooms: this.rooms,
         scope: this.scope ?? { kind: 'house' },
-        status: this.pending?.status,
+        status: this.readonly ? undefined : this.pending?.status,
         key: this.waitKey ?? '',
         text,
       });
@@ -309,30 +324,32 @@ export class ZelligeTile extends LitElement {
     return shownDevice({
       hass: this.hass!,
       tile,
-      commands: this.commands!,
+      commands: this.readonly ? NOTHING_ON_ITS_WAY : this.commands!,
       level: this.level,
       localize: this.localize,
     });
   }
 
   private act(command: View['tap']) {
+    if (this.readonly) return;
     if (command === 'sheet') this.open();
     else if (command === 'visit') this.visit();
     else if (command) this.commands!.send(this.hass!, command);
   }
 
   private hold(command: View['tap']) {
+    if (this.readonly) return;
     if (this.shown().view.sheet) this.open();
     else this.act(command);
   }
 
   private open() {
-    this.dispatchEvent(new CustomEvent('zellige-open'));
+    this.dispatchEvent(new CustomEvent('zellige-open', { bubbles: true }));
   }
 
   private visit() {
     const id = this.tile?.screen_id;
-    if (id) this.dispatchEvent(new CustomEvent('zellige-visit', { detail: id }));
+    if (id) this.dispatchEvent(new CustomEvent('zellige-visit', { detail: id, bubbles: true }));
   }
 
   private dragging() {

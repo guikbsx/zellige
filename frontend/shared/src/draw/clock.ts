@@ -1,5 +1,5 @@
 // The time of day as the account writes it.
-import type { Hass } from '@zellige/shared/hass';
+import type { Hass } from '../hass';
 
 export function clockText(hass: Hass | undefined, now: Date): string {
   const format = hass?.locale?.time_format;

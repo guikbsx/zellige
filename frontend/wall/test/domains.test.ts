@@ -9,8 +9,8 @@ import type { Hass, HassState } from '@zellige/shared/hass';
 import { sayer } from '@zellige/shared/strings';
 
 import { sheetFor } from '../src/sheets';
-import { templateFor } from '../src/templates';
-import type { Context, Controls, View } from '../src/templates/types';
+import { templateFor } from '@zellige/shared/draw/templates';
+import type { Context, Controls, View } from '@zellige/shared/draw/templates/types';
 
 const hass: Hass = {
   language: 'en',

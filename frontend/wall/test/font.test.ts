@@ -2,7 +2,7 @@
 import './setup';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { installFont } from '../src/font';
+import { installFont } from '@zellige/shared/draw/font';
 
 afterEach(() => document.head.replaceChildren());
 

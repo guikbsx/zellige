@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest';
 import type { Hass, HassState } from '@zellige/shared/hass';
 import { sayer } from '@zellige/shared/strings';
 
-import { templateFor } from '../src/templates';
-import type { View } from '../src/templates/types';
+import { templateFor } from '@zellige/shared/draw/templates';
+import type { View } from '@zellige/shared/draw/templates/types';
 
 const hass: Hass = {
   formatEntityState: (state) => `word ${state.state}`,

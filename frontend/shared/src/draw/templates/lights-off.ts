@@ -1,9 +1,9 @@
 // « Tout éteindre » (FR-015): the lights of the room, or of the whole house on
 // the page « Maison ». Never a plug, a heater or a player.
 import type { Command } from '../commands';
-import type { Hass } from '@zellige/shared/hass';
-import type { Rooms, Tile } from '@zellige/shared/layout';
-import type { PlainKey, Say } from '@zellige/shared/strings';
+import type { Hass } from '../../hass';
+import type { Rooms, Tile } from '../../layout';
+import type { PlainKey, Say } from '../../strings';
 
 import type { Status } from '../commands';
 import { lightsOn, type Scope } from '../rooms';

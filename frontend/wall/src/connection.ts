@@ -8,7 +8,7 @@ import type { Hass } from '@zellige/shared/hass';
 import { iconBody } from '@zellige/shared/icons';
 import type { Say } from '@zellige/shared/strings';
 
-import { clockText } from './header';
+import { clockText } from '@zellige/shared/draw/header';
 
 export class Link {
   /** The time of the last state the wall knows, while the link is down. */
