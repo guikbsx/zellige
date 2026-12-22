@@ -115,6 +115,24 @@ describe('« See on the panel » (R15)', () => {
     );
   });
 
+  it.each([
+    ['square', 'zellige-wall', 'popup,width=480,height=480'],
+    ['portrait', 'zellige-wall-portrait', 'popup,width=480,height=822'],
+    ['landscape', 'zellige-wall-landscape', 'popup,width=708,height=480'],
+    ['adaptive', 'zellige-wall-adaptive', 'popup,width=1024,height=768'],
+  ] as const)(
+    'gives a %s screen a window of its shape, which another shape does not take over',
+    (format, name, features) => {
+      const open = vi.fn();
+      vi.stubGlobal('window', { open });
+
+      openWall('kitchen', format);
+
+      // A window of the same name keeps its size: one name by format.
+      expect(open).toHaveBeenCalledWith('/zellige_wall/kitchen', name, features);
+    },
+  );
+
   it('says nothing and does nothing else: the wall is only looked at', () => {
     const open = vi.fn();
     vi.stubGlobal('window', { open, parent: { location: { reload: vi.fn() } } });

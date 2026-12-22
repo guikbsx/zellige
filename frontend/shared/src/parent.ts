@@ -1,5 +1,8 @@
 // The one module that reaches the page around the wall (B-24). Home Assistant
 // documents none of it: each call has its fallback, and the wall works without.
+import { pageOf } from './draw/geometry';
+import { GRIDS } from './formats';
+import type { Format } from './layout';
 
 /** Load the page again, the whole of it: the wall runs in an iframe of Home Assistant. */
 export function reloadPage(): void {
@@ -37,10 +40,16 @@ const WALL_PATH = '/zellige_wall';
 export const wallAddress = (screenId: string): string =>
   `${WALL_PATH}/${encodeURIComponent(screenId)}`;
 
+/** An adaptive screen has no shape of its own: a tablet lying down. */
+const ADAPTIVE_WINDOW = { width: 1024, height: 768 };
+
 /**
- * « See on the panel »: the wall on a screen, in a window the size of the panel. It opens in the
- * page of Home Assistant that holds the editor, and it signals nothing and writes nothing.
+ * « See on the panel »: the wall on a screen, in a window of the shape of its format. It opens
+ * in the page of Home Assistant that holds the editor, and it signals nothing and writes nothing.
  */
-export function openWall(screenId: string): void {
-  window.open(wallAddress(screenId), 'zellige-wall', 'popup,width=480,height=480');
+export function openWall(screenId: string, format: Format = 'square'): void {
+  const { width, height } = format === 'adaptive' ? ADAPTIVE_WINDOW : pageOf(GRIDS[format]);
+  // A window that is already open keeps its size: one name by format.
+  const name = format === 'square' ? 'zellige-wall' : `zellige-wall-${format}`;
+  window.open(wallAddress(screenId), name, `popup,width=${width},height=${height}`);
 }
