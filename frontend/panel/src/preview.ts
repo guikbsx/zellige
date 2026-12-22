@@ -11,7 +11,7 @@ import {
   openBadge,
   weatherOf,
 } from '@zellige/shared/draw/header';
-import { geometryOf, type Geometry } from '@zellige/shared/draw/geometry';
+import { geometryOf, pageStyle, type Geometry } from '@zellige/shared/draw/geometry';
 import '@zellige/shared/draw/page';
 import type { PageDots, PageHead } from '@zellige/shared/draw/page';
 import { homePageOf, type WallPage, windowsOf } from '@zellige/shared/draw/pages';
@@ -165,6 +165,7 @@ export class ZelligeEdPreview extends LitElement {
     return html`<div class="frame" inert aria-hidden="true" style=${frame}>
       <div class="page" style=${place}>
         <zellige-page
+          style=${pageStyle(box)}
           .hass=${this.hass}
           .localize=${this.localize}
           .rooms=${this.rooms}
