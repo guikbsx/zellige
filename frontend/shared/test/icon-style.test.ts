@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Hass } from '../src/hass';
-import { iconBody, onIcons, resetIcons, setIcons } from '../src/icons';
+import { iconBody, iconBodyIn, onIcons, resetIcons, setIcons } from '../src/icons';
 import homeNames from '../icons/home-assistant.json';
 
 const names = homeNames as Record<string, string>;
@@ -156,5 +156,35 @@ describe('the two styles of icons', () => {
     setIcons('home_assistant', hass);
 
     expect(listener).not.toHaveBeenCalled();
+  });
+});
+
+describe("an icon in a style that is not the installation's", () => {
+  it('shows both styles at once, which is what the editor offers the choice with', async () => {
+    const { callWS, hass } = hassWith({ [BULB]: PATH });
+    setIcons('zellige', hass);
+
+    const mine = iconBodyIn('zellige', 'light-bulb');
+    const theirs = iconBodyIn('home_assistant', 'light-bulb');
+    expect(theirs).toBe(mine);
+    await settle();
+
+    expect(callWS).toHaveBeenCalledWith({ type: 'zellige/icons/get', names: [BULB] });
+    expect(iconBodyIn('home_assistant', 'light-bulb')).toBe(
+      `<path d="${PATH}" fill="currentColor" stroke="none"/>`,
+    );
+    expect(iconBodyIn('zellige', 'light-bulb')).toBe(mine);
+    expect(iconBody('light-bulb')).toBe(mine);
+  });
+
+  it('keeps the drawing of Zellige for an icon Home Assistant does not have', async () => {
+    const { hass } = hassWith({});
+    setIcons('zellige', hass);
+
+    const before = iconBodyIn('home_assistant', 'light-bulb');
+    await settle();
+
+    expect(iconBodyIn('home_assistant', 'light-bulb')).toBe(before);
+    expect(before).toBe(iconBodyIn('zellige', 'light-bulb'));
   });
 });
