@@ -2,7 +2,7 @@
 
 Zellige est une intégration personnalisée pour Home Assistant (domaine `zellige`). Elle affiche des tableaux de bord en carreaux, sur une grille fixe, pour les écrans muraux : des interrupteurs à écran et des tablettes Android. Elle se configure depuis son propre onglet dans Home Assistant et se distribue par HACS.
 
-Le socle est en place : l'intégration, son onglet encore vide, l'outillage et les contrôles. L'affichage mural est codé, histoire par histoire (`specs/002-wall-display/tasks.md`), en pull requests empilées ; il reste à l'essayer sur un vrai panneau. L'éditeur reste à coder. Le dépôt contient aussi ce qu'il faut savoir avant de le faire : les décisions de produit, les règles de Home Assistant avec leurs sources, le cadre d'architecture et les questions encore ouvertes.
+Le socle est en place : l'intégration, son onglet encore vide, l'outillage et les contrôles. L'affichage mural est codé, histoire par histoire (`specs/002-wall-display/tasks.md`), en pull requests empilées ; il reste à l'essayer sur un vrai panneau. L'éditeur est spécifié, planifié et découpé en seize lots (`specs/003-editor/`) ; il reste à le coder. Le dépôt contient aussi ce qu'il faut savoir avant de le faire : les décisions de produit, les règles de Home Assistant avec leurs sources, le cadre d'architecture et les questions encore ouvertes.
 
 ## Où est quoi
 
@@ -16,6 +16,7 @@ Le socle est en place : l'intégration, son onglet encore vide, l'outillage et l
 | `docs/home-assistant/sources.md` | D'où viennent les règles, à quel commit, et comment les tenir à jour. |
 | `docs/architecture/questions-ouvertes.md` | Ce qui n'est pas tranché, avec les options. |
 | `docs/publier-une-version.md` | Les étapes, dans l'ordre, pour publier une version. |
+| `specs/003-editor/` | L'éditeur : la spécification, ses maquettes, son plan, ses contrats et ses tâches, en seize lots d'une pull request chacun. Pas de code encore. |
 | `specs/002-wall-display/` | L'affichage mural : la spécification, son plan et ses tâches. |
 | `.specify/` et `.claude/skills/speckit-*` | Spec Kit : constitution, gabarits, commandes. |
 | `specs/001-foundation/` | La spécification du socle, première fonction, son plan et ses tâches. Les cases cochées disent ce qui est fait. |
@@ -82,10 +83,16 @@ Quatre statuts. **Sourcé** : une règle de Home Assistant l'impose. **Décidé*
 | Validation | hassfest et l'action HACS en intégration continue, sans contrôle ignoré. | Sourcé (C-16 à C-18) |
 | Affichage mural | Un panneau Zellige, ouvert sur le mur par l'application compagnon Android ou un navigateur kiosque. Ni page autonome servie par l'intégration, ni tableau de bord généré par une stratégie. Reste à regarder sur un vrai panneau ce qui s'affiche autour (barre latérale, marges). | Décidé le 2026-12-21, sous réserve de cet essai (B-26, B-27) |
 | Comptes et adresses | Deux adresses. L'éditeur est réservé aux administrateurs. L'affichage mural est ouvert à tous les comptes et absent de la barre latérale : une tablette au mur tourne avec un compte sans droits d'administrateur. | Décidé le 2026-12-21 (A-23, B-06) |
-| Navigateurs visés | Le panneau s'affiche jusqu'aux navigateurs embarqués de 2018 (Chrome 67), le plancher de la version ancienne de l'interface de Home Assistant. Le plan du socle règle la cible de compilation sur ce plancher. | Décidé le 2026-12-21, à revoir après l'essai sur un vrai panneau (B-03, B-34) |
+| Navigateurs visés | Le panneau s'affiche jusqu'aux navigateurs embarqués de 2018 (Chrome 67), le plancher de la version ancienne de l'interface de Home Assistant. Le plan du socle règle la cible de compilation sur ce plancher. L'éditeur, qui n'est ouvert que par des administrateurs, se compile pour Chrome 100, Safari 15.4 et Firefox 98 ; le code partagé reste écrit pour le mur. | Décidé le 2026-12-21, à revoir après l'essai sur un vrai panneau ; éditeur décidé le 2026-12-22 (B-03, B-34 ; `specs/003-editor/research.md`, R4) |
 | Version minimale de Home Assistant | La version stable du jour de la première release, jamais en dessous de 2026.11. | Décidé le 2026-12-21 (C-04) |
-| Module ou iframe | L'affichage mural se charge dans un iframe (`embed_iframe`) : il n'a besoin de rien de Home Assistant autour de lui et reste à l'abri des changements de son interface. Les appels vers la fenêtre parente tiennent dans un seul module, avec un repli. Pour l'éditeur, le choix se fait dans sa spécification. | Décidé le 2026-12-21, sous réserve de l'essai sur un vrai panneau (B-04, B-05, B-24) |
-| Bibliothèque de l'interface | Lit pour l'affichage mural, pour le poids. Pour l'éditeur, le choix se fait dans sa spécification. Dans tous les cas, un seul espace de travail npm avec un paquet partagé : types de `hass`, commandes, thème et couleur, table des domaines. | Décidé le 2026-12-21 (B-01, B-05, B-33) |
+| Module ou iframe | L'affichage mural se charge dans un iframe (`embed_iframe`) : il n'a besoin de rien de Home Assistant autour de lui et reste à l'abri des changements de son interface. Les appels vers la fenêtre parente tiennent dans un seul module, avec un repli. L'éditeur est le même panneau, lui aussi dans un iframe. | Décidé le 2026-12-21, sous réserve de l'essai sur un vrai panneau (B-04, B-05, B-24) |
+| Bibliothèque de l'interface | Lit pour l'affichage mural, pour le poids, et pour l'éditeur (décidé le 2026-12-22, `specs/003-editor/research.md`, R1). Dans tous les cas, un seul espace de travail npm avec un paquet partagé : types de `hass`, commandes, thème et couleur, table des domaines. | Décidé le 2026-12-21 (B-01, B-05, B-33) |
+| Composants dans l'éditeur | Aucun composant de Home Assistant : les sélecteurs d'appareil et d'icône sont des listes avec recherche écrites pour Zellige. La question 14 est tranchée. | Décidé le 2026-12-22, choix délégué (B-22, B-23 ; `specs/003-editor/research.md`, R1) |
+| Aperçu de l'éditeur | L'aperçu est le dessin du mur : `zellige-tile` et `zellige-page` vivent dans `frontend/shared/src/draw/`, avec un mode lecture seule qui ne commande jamais un appareil. | Décidé le 2026-12-22 (principe III ; R2) |
+| Poids de l'éditeur | Le même budget que le mur : 200 ko compressés dont 100 ko de code, avec une alerte à 90 ko. Un changement de budget passe par `specs/001-foundation/contracts/checks.md`, avec le mainteneur. | Décidé le 2026-12-22 (B-33 ; R3) |
+| Écrans, version 1.2 | `zellige.layout` passe en 1.2 par migration : un `rev` par écran, par page « Maison » commune et par réglages, que l'écriture compare (erreur `conflict`). La présence des panneaux et les suggestions retenues vont dans un second `Store`, `zellige.editor`, écrit en différé. Détail dans `specs/003-editor/data-model.md`. | Décidé le 2026-12-22, choix délégué (A-17 à A-20 ; R6, R7) |
+| Catalogue, proposition, suggestions | Calculés par le serveur depuis les registres de Home Assistant et son historique de 30 jours, avec un repli sans historique. L'éditeur ne lit ni `hass.entities`, ni `hass.devices`, ni `hass.areas`, et ne change jamais un écran de lui-même. | Décidé le 2026-12-22, choix délégué (A-31, A-34 ; R9 à R13) |
+| Présence d'un panneau | Le mur se signale par `zellige/panels/ping` (identifiant tiré au hasard, écran montré, heure), commande ouverte à tout compte ; rien d'autre n'est gardé. | Décidé le 2026-12-22, choix délégué (A-23 ; R14) |
 | Livraison du paquet construit | Le paquet construit n'est pas versionné dans git : il est livré dans l'archive de chaque release (`zip_release` et `filename` dans `hacs.json`), et l'intégration continue vérifie que l'archive le contient. Installer depuis la branche par défaut ne donne pas d'interface. | Décidé le 2026-12-21 (C-21 à C-23) |
 | Onglet du socle | Le socle ne crée que l'onglet de la barre latérale, réservé aux administrateurs. L'adresse de l'affichage mural arrive avec sa spécification. Le panneau vide se charge dans un iframe et s'écrit avec Lit, comme l'affichage mural. | Décidé le 2026-12-21 (A-23, B-04, B-06) |
 | Outils Python | `uv`, `pyproject.toml` et `prek`. Harnais de tests : `pytest-homeassistant`. | Décidé le 2026-12-21 (C-27, A-42) |
@@ -189,7 +196,8 @@ Ces points ne figurent dans aucune page officielle et viennent du code de Spook.
 - `window.parent.customPanel`, pour naviguer dans Home Assistant depuis un iframe ;
 - qu'un panneau enregistré sans titre reste hors de la barre latérale, comme le mur (lu dans le code de Home Assistant, et non chez Spook) ;
 - la disposition des icônes du paquet `hass_frontend` (`static/mdi/` : un index et des paquets « nom → tracé »), pour les icônes de Home Assistant du mur (`mdi.py`, R10) ;
-- `window.parent.location.reload()`, pour recharger le mur après une mise à jour (`parent.ts`, R26).
+- `window.parent.location.reload()`, pour recharger le mur après une mise à jour (`parent.ts`, R26) ;
+- l'historique de l'enregistreur (`homeassistant.components.recorder.history.get_significant_states`), pour les tailles que l'éditeur propose d'après l'usage des 30 derniers jours (`usage.py`, `specs/003-editor/research.md`, R11).
 
 L'enregistrement et le retrait du panneau, ses autres options et `hass.loadBackendTranslation` sont documentés depuis octobre 2026 (A-29, B-06, B-30).
 
@@ -227,7 +235,7 @@ Le produit prévoit trois fonctions : l'affichage mural, l'éditeur, les suggest
 3. l'éditeur ;
 4. les suggestions à la création d'un écran.
 
-Les questions ouvertes 1 à 7 sont tranchées depuis le 2026-12-21 : voir, dans le cadre technique, « Affichage mural », « Comptes et adresses », « Navigateurs visés », « Version minimale de Home Assistant », « Module ou iframe », « Bibliothèque de l'interface » et « Livraison du paquet construit ». Les questions 9 à 13 le sont avec la spécification de l'affichage mural : voir « Écrans », « Pièces, appareils, entités », « Données en direct », « Gestes » et « Clair ou sombre sur le mur ». Les questions 15 et 16 et les images de marque (question 17) le sont aussi : voir « Outils Python », « Contrôles en intégration continue », « Version du manifeste », « Robot de dépendances », « Catégorie de l'intégration » et « Images de marque ».
+Les questions ouvertes 1 à 7 sont tranchées depuis le 2026-12-21 : voir, dans le cadre technique, « Affichage mural », « Comptes et adresses », « Navigateurs visés », « Version minimale de Home Assistant », « Module ou iframe », « Bibliothèque de l'interface » et « Livraison du paquet construit ». Les questions 9 à 13 le sont avec la spécification de l'affichage mural : voir « Écrans », « Pièces, appareils, entités », « Données en direct », « Gestes » et « Clair ou sombre sur le mur ». La question 14 l'est avec le plan de l'éditeur : voir « Composants dans l'éditeur ». Les questions 15 et 16 et les images de marque (question 17) le sont aussi : voir « Outils Python », « Contrôles en intégration continue », « Version du manifeste », « Robot de dépendances », « Catégorie de l'intégration » et « Images de marque ».
 
 ## Home Assistant en amont
 

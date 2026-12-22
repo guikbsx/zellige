@@ -1,6 +1,6 @@
 # Décisions de produit
 
-État au 2026-12-21. Ce fichier rassemble ce qui a été arrêté avant la première ligne de code. Les spécifications en partent ; elles ne le redécident pas.
+État au 2026-12-22. Ce fichier rassemble ce qui a été arrêté avant la première ligne de code. Les spécifications en partent ; elles ne le redécident pas.
 
 Chaque point porte un statut :
 
@@ -59,7 +59,7 @@ Le détail par domaine d'entité, avec le sens sûr et le sens risqué, est dans
 | Point | Statut |
 |---|---|
 | Un écran s'ouvre sur sa pièce. Une page « Maison » complète les pages de pièce. | Décidé |
-| La page « Maison » est commune à tous les écrans, et chaque panneau y masque sa propre pièce. Une page propre à un écran, dessinée dans l'éditeur, se décidera avec lui. | Décidé le 2026-12-21 |
+| La page « Maison » est commune à tous les écrans, et chaque panneau y masque sa propre pièce. Une page propre à un écran se choisit dans l'éditeur, qui offre « Commune » ou « Propre à cet écran » (copie de la commune au départ). | Décidé le 2026-12-21 ; la page propre le 2026-12-22 (spécification de l'éditeur) |
 | Un panneau apprend son écran sur place : la première fois, on touche son nom dans une liste. Un appui long sur le nom de la pièce la rouvre. | Décidé le 2026-12-21 |
 
 ## Créer un écran
@@ -68,9 +68,9 @@ Le détail par domaine d'entité, avec le sens sûr et le sens risqué, est dans
 |---|---|
 | Un écran est généré depuis une pièce puis retouché, ou part de zéro. | Décidé |
 | Une fois généré, il est figé : il ne se réorganise pas tout seul. L'onglet propose des suggestions. | Décidé |
-| La génération passe par une proposition à valider. | Hypothèse |
-| Les tailles proposées suivent l'usage des 30 derniers jours. | Hypothèse |
-| Un déplacement se pose sur une place libre ou échange avec une cellule de même taille, sans réorganisation automatique. | Hypothèse |
+| La génération passe par une proposition à valider. | Décidé le 2026-12-22 |
+| Les tailles proposées suivent l'usage des 30 derniers jours. | Décidé le 2026-12-22 |
+| Un déplacement se pose sur une place libre ou échange avec une cellule de même taille, sans réorganisation automatique. | Décidé le 2026-12-22 |
 
 ## Thème et couleur
 
@@ -105,7 +105,7 @@ Le détail par domaine d'entité, avec le sens sûr et le sens risqué, est dans
 
 ## L'éditeur
 
-Tout ce qui suit vient du premier jet des maquettes. **Hypothèses.**
+Tout ce qui suit vient du premier jet des maquettes, validé avec la spécification de l'éditeur (`specs/003-editor/spec.md`). **Décidé le 2026-12-22.** La spécification dit en plus ce que chaque écran de l'éditeur fait ; le plan en tranche la technique.
 
 - Un habillage clair et neutre plutôt qu'une copie de l'interface de Home Assistant.
 - L'aperçu de l'écran en taille réelle, 480 × 480, au centre.
@@ -127,4 +127,5 @@ Les maquettes couvrent le mur (pièce, page « Maison », sous-écrans, veille, 
 - Mesurer la fluidité sur un vrai panneau avant de figer les animations (ressorts et ouverture d'un carreau) et la vidéo en direct.
 - Regarder sur un vrai panneau ce qui s'affiche autour d'un écran. Le choix est fait depuis le 2026-12-21 : un panneau Zellige, ouvert par l'application compagnon Android ou un navigateur kiosque (voir [AGENTS.md](../../AGENTS.md)). L'essai reste à faire.
 - Choisir les couleurs de la liste proposée.
-- Les hypothèses qui restent, sur la création des écrans et l'éditeur.
+- Confirmer l'écran comme appareil dans Home Assistant (histoire 11 de l'éditeur) : elle change la ligne « Entités propres » d'[AGENTS.md](../../AGENTS.md) et reste dans le dernier lot du plan de l'éditeur, qui ne commence qu'avec cet accord.
+- Relire les mots des libellés de l'éditeur, qui sont ceux des maquettes tant qu'on n'en choisit pas d'autres.

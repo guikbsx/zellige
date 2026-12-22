@@ -462,7 +462,7 @@ Chaque écran apparaît aussi comme un appareil dans Home Assistant, avec trois 
 ## Assumptions
 
 - **Le socle et le mur sont là.** L'onglet vide vient de [001-foundation](../001-foundation/spec.md) ; le mur, ses écrans d'exemple et ses commandes de lecture et d'écriture viennent de [002-wall-display](../002-wall-display/spec.md).
-- **Les hypothèses de l'éditeur dans `decisions.md` sont reprises.** Elles viennent du premier jet des maquettes, que le mainteneur a validées ; une fois cette spécification relue, la section « L'éditeur » de `decisions.md` passe en « Décidé » par une petite pull request de suivi.
+- **Les hypothèses de l'éditeur dans `decisions.md` sont reprises.** Elles viennent du premier jet des maquettes, que le mainteneur a validées ; la section « L'éditeur » de `decisions.md` est passée en « Décidé » le 2026-12-22, dans la pull request du plan.
 - **Le mot « appareil ».** Dans l'éditeur, un appareil est ce que le mur montre en un carreau : l'entité principale d'un appareil de Home Assistant, ou une entité ajoutée à la main.
 - **Pas de limite d'écrans.** L'éditeur n'en pose aucune ; la liste reste fluide jusqu'à au moins vingt écrans et n'est pas paginée.
 - **Les comptes ne sont pas l'affaire de l'éditeur.** Le mur est ouvert à tous les comptes ; l'éditeur n'en crée ni n'en change aucun.
