@@ -39,6 +39,7 @@ import { DEFAULT_COLOR, isDark, themeTokens } from '@zellige/shared/theme';
 import { LAYOUT_SUBSCRIBE, type LayoutEvent } from '@zellige/shared/websocket/layout-subscribe';
 import { ROOMS_SUBSCRIBE } from '@zellige/shared/websocket/rooms-subscribe';
 
+import { askedScreen } from './address';
 import { alertPill, alertView } from './alert';
 import { arrange, type Arrangement, lastPosition, PAGE } from './arrangement';
 import { Commands } from './commands';
@@ -119,6 +120,12 @@ export class ZelligeWall extends LitElement {
   /** How many pages are in sight, and how big: worked out before each drawing. */
   private shape: Arrangement = { across: 1, down: 1, scale: 1 };
 
+  /**
+   * The screen the address of the wall names (`/zellige_wall/<id>`), if it names one: this window
+   * shows it, and keeps nothing of it (contracts/wall.md, 3).
+   */
+  private asked: string | null = null;
+
   private language: string | undefined;
 
   private theme = '';
@@ -184,6 +191,11 @@ export class ZelligeWall extends LitElement {
     if (width > 0 && height > 0) this.room = { width, height };
   };
 
+  /** Opened on the address of a screen: a look at it, not a panel that was given it. */
+  get openedByAddress(): boolean {
+    return this.asked !== null;
+  }
+
   override connectedCallback() {
     super.connectedCallback();
     installFont(this.ownerDocument);
@@ -224,6 +236,7 @@ export class ZelligeWall extends LitElement {
   }
 
   protected override willUpdate(changed: PropertyValues) {
+    if (!this.hasUpdated || changed.has('route')) this.readAddress();
     if (changed.has('hass')) {
       // What was asked cannot be answered any more: the last real state shows.
       if (this.link.update(this.hass)) this.commands.clear();
@@ -251,6 +264,19 @@ export class ZelligeWall extends LitElement {
     // that ends after the screen has changed asks for a tile that is no longer there, and
     // would block every other full screen.
     if (this.open && !this.openTile()) this.open = undefined;
+  }
+
+  // The address asks for a screen, for this window only: what the panel kept is not read, and
+  // not written.
+  private readAddress() {
+    const asked = askedScreen(this.route);
+    if (asked === this.asked) return;
+    this.asked = asked;
+    // Another screen: its first page, and nothing of the last one stays open.
+    this.open = undefined;
+    this.visiting = undefined;
+    this.picking = false;
+    this.goTo(0, true);
   }
 
   protected override updated() {
@@ -291,7 +317,11 @@ export class ZelligeWall extends LitElement {
             third: null,
           })[0]?.value
         : undefined,
-      lights: rooms ? lightsWord(lightsOn(this.hass?.states, rooms, scope).length, this.text) : '',
+      // A screen that does not want the reminder says only the time, the date and the temperature.
+      lights:
+        rooms && own?.remind_lights !== false
+          ? lightsWord(lightsOn(this.hass?.states, rooms, scope).length, this.text)
+          : '',
       shield: !this.sleep.asleep,
       unshield: this.unshield,
     });
@@ -392,7 +422,7 @@ export class ZelligeWall extends LitElement {
             extras: {
               alert,
               back: this.backTo(own),
-              weather: weatherOf(this.hass, this.layout!.home.weather ?? this.rooms?.weather[0]),
+              weather: weatherOf(this.hass, page.weather ?? this.rooms?.weather[0]),
             },
           }
         : {
@@ -478,6 +508,14 @@ export class ZelligeWall extends LitElement {
 
   // No screen yet, none left, or another one to give: the list of the screens.
   private renderWaiting() {
+    // An address that names no screen: there is nothing to give to a window that keeps nothing.
+    if (this.asked !== null) {
+      return header(
+        this.text('wall_none_title'),
+        this.text('wall_none_hint'),
+        clockText(this.hass, this.now),
+      );
+    }
     const screens = this.layout?.screens ?? [];
     const none = screens.length === 0;
     return html`${header(
@@ -517,6 +555,7 @@ export class ZelligeWall extends LitElement {
 
   /** The list of screens, to give this panel another one. */
   private pick() {
+    if (this.asked !== null) return;
     this.open = undefined;
     this.picking = true;
   }
@@ -613,7 +652,7 @@ export class ZelligeWall extends LitElement {
 
   private screen(): Screen | undefined {
     const screens = this.layout?.screens ?? [];
-    const chosen = this.memory.read();
+    const chosen = this.asked ?? this.memory.read();
     // Not the first one when it is gone: the panel asks again (FR-026).
     return screens.find((screen) => screen.id === chosen);
   }

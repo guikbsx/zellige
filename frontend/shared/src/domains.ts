@@ -5,7 +5,11 @@ import type { Size } from './layout';
 
 export interface Domain {
   template: string;
+  /** How the editor finds it: with a device, by hand, or with a room. */
+  find: 'device' | 'hand' | 'area';
   sizes: Size[];
+  /** The size the editor proposes when it has no history to go by. */
+  proposed: Size;
 }
 
 export const DOMAINS = table as Record<string, Domain>;

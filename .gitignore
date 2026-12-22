@@ -10,6 +10,8 @@ __pycache__/
 .mypy_cache/
 .coverage
 htmlcov/
+# Written by the test harness of Home Assistant (the template helper copies its blueprints there)
+/tests/testing_config/
 
 # Node
 node_modules/

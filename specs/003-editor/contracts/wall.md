@@ -8,7 +8,7 @@ Cinq choses changent pour le mur (spécification 003, « Ce que le mur lit déj�
 
 ## 2. Rappeler les lumières allumées
 
-La veille ne dessine plus le point de couleur ni le nombre de lumières quand `remind_lights` vaut `false` (ED-5). Absent ou `true` : comme aujourd'hui. L'heure, elle, reste. Les lumières elles-mêmes ne changent rien à l'alerte ni à « Tout éteindre ».
+La veille ne dessine plus le point de couleur ni le nombre de lumières quand `remind_lights` vaut `false` (ED-5). Absent ou `true` : comme aujourd'hui. L'heure, elle, reste, avec la date et la température. (La veille de la spécification 002 n'a pas de point de couleur : ce qui disparaît est la phrase du nombre, « 2 lumières allumées » ou « Tout est éteint ».) Les lumières elles-mêmes ne changent rien à l'alerte ni à « Tout éteindre ».
 
 ## 3. S'ouvrir sur l'écran demandé : `/zellige_wall/<id>`
 
@@ -19,7 +19,9 @@ Home Assistant pose `route` sur l'élément du mur (B-02). Quand `route.path` es
 - il ne propose pas de liste d'écrans à toucher : c'est un aperçu, il n'y a rien à retenir ;
 - un `<id>` inconnu donne l'écran d'attente, comme un écran supprimé.
 
-Si l'essai dans le Home Assistant de développement montre que Home Assistant ne transmet pas les sous-chemins d'un panneau personnalisé, le repli est le même comportement lu dans la requête de l'adresse (`?screen=<id>`), par le module `parent.ts`, qui est le seul à toucher à la fenêtre parente (B-24). La tâche de vérification du lot 4 tranche.
+Si l'essai dans le Home Assistant de développement montre que Home Assistant ne transmet pas les sous-chemins d'un panneau personnalisé, le repli est le même comportement lu dans la requête de l'adresse (`?screen=<id>`), par le module `parent.ts`, qui est le seul à toucher à la fenêtre parente (B-24). La tâche de vérification du lot 4 (T054) tranche.
+
+**Le repli est déjà écrit** : le mur lit les deux, le chemin de `route` d'abord, puis `?screen=<id>` (`screenInAddress` de `parent.ts`, qui lit l'adresse de la page autour de l'iframe, et à défaut la sienne). Les deux ouvrent le mur de la même façon, sans rien écrire ni se signaler. L'essai ne change donc rien au mur : il dit laquelle des deux adresses l'éditeur écrit dans « Voir sur le panneau » (lot 7), et laquelle des deux lignes de [names.md](./names.md) reste. Une seule des deux est publiée ; l'autre se retire (un fichier, `frontend/wall/src/address.ts`, et sa ligne de test).
 
 ## 4. Se signaler
 

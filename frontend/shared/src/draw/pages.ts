@@ -1,5 +1,5 @@
 // The pages a panel can be turned through (FR-019, FR-020): those of the screen
-// it shows, then the page « Maison ».
+// it shows, then the page « Maison » (contracts/wall.md, 1).
 import type { Layout, Screen, Tile } from '../layout';
 
 export interface WallPage {
@@ -9,6 +9,8 @@ export interface WallPage {
   /** The room the page belongs to; on « Maison », the room of this panel. */
   screen: Screen;
   tiles: Tile[];
+  /** On « Maison » only: the weather of its header (`null`: the first the house has). */
+  weather?: string | null;
 }
 
 /** `own` is the screen of this panel; `shown`, the one in front of it. */
@@ -22,11 +24,13 @@ export function pagesOf(layout: Layout, own: Screen, shown: Screen): WallPage[] 
   // Another room that is visited has its own pages and no « Maison »: the button
   // that leads back is the way out.
   if (shown.id !== own.id) return pages;
+  // The screen has a « Maison » of its own, or shows the one all the others show.
+  const home = own.home ?? layout.home;
   // A panel hides its own room there, which the button above leads back to.
-  const tiles = layout.home.tiles.filter(
-    (tile) => !(tile.kind === 'screen' && tile.screen_id === own.id),
-  );
-  if (tiles.length > 0) pages.push({ key: 'home', kind: 'home', screen: own, tiles });
+  const tiles = home.tiles.filter((tile) => !(tile.kind === 'screen' && tile.screen_id === own.id));
+  if (tiles.length > 0) {
+    pages.push({ key: 'home', kind: 'home', screen: own, tiles, weather: home.weather });
+  }
   return pages;
 }
 
