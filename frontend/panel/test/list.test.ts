@@ -343,4 +343,33 @@ describe('the list of the screens', () => {
     expect(server.callService).not.toHaveBeenCalled();
     expect(server.callWS).not.toHaveBeenCalled();
   });
+
+  // The first real Home Assistant (T175) showed the pills of a card on three lines, the
+  // suggestions one pressed against the edge: the column beside the drawing was 112 px wide.
+  // happy-dom draws nothing, so the sizes are read back from the styles, and 201 px is what the
+  // longest line, « 9 suggestions en attente », measured in Chrome at 14 px.
+  describe('the room a card leaves for its pills', () => {
+    const css = ZelligeEdList.styles
+      .map((one) => (one as { cssText?: string }).cssText ?? '')
+      .join(' ')
+      .replace(/\s+/g, ' ');
+    const PILL = 201;
+    const px = (rule: RegExp): number => Number(rule.exec(css)?.[1]);
+
+    it('keeps a column of two hundred pixels beside the drawing, in the grid', () => {
+      const column = px(/grid-template-columns: repeat\(auto-fill, minmax\((\d+)px/);
+      const thumb = px(/\.thumb \{[^}]*?flex: 0 0 (\d+)px/);
+      const gap = px(/\.card \{[^}]*?gap: (\d+)px/);
+      const padding = px(/\.card \{[^}]*?padding: (\d+)px/);
+      const border = 2;
+      const margins = 2 * padding + 2 * border + gap;
+      const drawing = thumb + 2 * 6;
+
+      expect(column - margins - drawing).toBeGreaterThanOrEqual(PILL);
+    });
+
+    it('never lets a pill go past its column', () => {
+      expect(css).toMatch(/\.suggestions \{[^}]*?max-width: 100%/);
+    });
+  });
 });

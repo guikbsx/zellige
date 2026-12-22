@@ -78,6 +78,7 @@ export class ZelligeEdList extends LitElement {
       }
       .suggestions {
         align-self: flex-start;
+        max-width: 100%;
         margin: 0 0 12px;
       }
       p.suggestions {
@@ -86,7 +87,9 @@ export class ZelligeEdList extends LitElement {
       }
       .cards {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+        /* The column beside the drawing has to hold « 9 suggestions en attente » on one line
+           (201 px): the drawing, its padding, the gap and the card's own padding make 256 px. */
+        grid-template-columns: repeat(auto-fill, minmax(460px, 1fr));
         gap: 16px;
       }
       .card {
