@@ -186,7 +186,13 @@ export class ZelligeSheet extends LitElement {
     );
   }
 
-  protected override willUpdate() {
+  /** The keyboard was on the button that unfolds or folds, which is about to go. */
+  private moving = false;
+
+  protected override willUpdate(changed: PropertyValues) {
+    if (changed.has('unfolded')) {
+      this.moving = this.shadowRoot?.activeElement?.classList.contains('more') === true;
+    }
     const state = this.hass?.states?.[this.tile?.entity_id ?? ''];
     this.level = (state && percent(state)) || this.level;
     this.load(state);
@@ -219,6 +225,10 @@ export class ZelligeSheet extends LitElement {
   protected override updated(changed: PropertyValues) {
     // Closed, and drawn once more by something late: no interval to start for nobody.
     if (!this.isConnected) return;
+    if (this.moving) {
+      this.moving = false;
+      this.renderRoot.querySelector<HTMLElement>('.side .more')?.focus();
+    }
     // A page that changes size writes the styles again: the shape is put back where it is.
     if (changed.has('around')) this.paint();
     this.refresh(this.refreshEvery);

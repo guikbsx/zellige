@@ -385,6 +385,25 @@ describe('a full screen that says little (specs/005, FR-011 and FR-012)', () => 
     expect(wall.button('Colours').classList).toContain('current');
   });
 
+  it('hands the keyboard on to the button that takes the place of the one it used', async () => {
+    const wall = await opened();
+    const focused = () => inside(wall).activeElement?.textContent!.trim();
+    const activate = async (name: string) => {
+      wall.button(name).focus();
+      wall.button(name).click();
+      await wall.settle();
+    };
+
+    await activate('Colours');
+    expect(focused()).toBe('Back');
+    await activate('Back');
+    expect(focused()).toBe('Colours');
+
+    // A finger leaves no ring behind.
+    await wall.press('Colours');
+    expect(inside(wall).activeElement).toBeNull();
+  });
+
   it('keeps the levels of a light with whites only behind one button', async () => {
     const wall = await opened({
       ...COLOUR,
