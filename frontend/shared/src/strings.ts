@@ -56,6 +56,8 @@ export const TEXT_VALUES = {
   editor_create_noun_script_one: ['count'],
   editor_create_noun_script_many: ['count'],
   editor_settings_sleep_custom: ['seconds'],
+  editor_device_name: ['name'],
+  editor_device_hint: ['name'],
   editor_settings_copy_name: ['name'],
   editor_settings_copy_numbered: ['name', 'number'],
   editor_delete_title: ['name'],
