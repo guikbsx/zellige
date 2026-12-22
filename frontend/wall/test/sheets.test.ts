@@ -92,6 +92,8 @@ describe('the full screen of a light', () => {
     });
 
     expect(titles(shown)).toEqual(['White', 'Levels']);
+    // The levels repeat what the gauge does: they wait behind a button.
+    expect(shown.groups.map((group) => !!group.folded)).toEqual([false, true]);
     expect(labels(shown)).toEqual(['Warm', 'Neutral', 'Cool']);
     expect(selected(shown)).toEqual(['Warm']);
     expect(choice(shown, 'Cool').command).toMatchObject({
@@ -120,7 +122,8 @@ describe('the full screen of a light', () => {
       brightness: 255,
     });
 
-    expect(titles(shown)).toEqual(['White', 'Colour']);
+    expect(titles(shown)).toEqual(['White', 'Colours']);
+    expect(shown.groups.map((group) => !!group.folded)).toEqual([false, true]);
     expect(labels(shown, 1)).toEqual(['Red', 'Orange', 'Green', 'Cyan', 'Blue', 'Purple']);
     expect(selected(shown, 0)).toEqual([]);
     expect(selected(shown, 1)).toEqual(['Blue']);
@@ -130,7 +133,8 @@ describe('the full screen of a light', () => {
   it('offers colour and levels to a light without white', () => {
     const shown = controls('light.strip', 'off', lamp('rgb'));
 
-    expect(titles(shown)).toEqual(['Colour', 'Levels']);
+    expect(titles(shown)).toEqual(['Colours', 'Levels']);
+    expect(shown.groups.map((group) => !!group.folded)).toEqual([false, true]);
     expect(choice(shown, 'Red').command).toMatchObject({
       service: 'turn_on',
       data: { rgb_color: [255, 59, 48] },
@@ -186,6 +190,7 @@ describe('the full screen of the heating', () => {
     });
 
     expect(titles(shown)).toEqual(['Mode', 'Preset']);
+    expect(shown.groups.map((group) => !!group.folded)).toEqual([false, true]);
     expect(labels(shown)).toEqual(['word heat', 'word cool']);
     expect(selected(shown)).toEqual(['word cool']);
     expect(choice(shown, 'word heat').command).toMatchObject({

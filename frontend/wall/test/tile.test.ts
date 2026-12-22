@@ -210,7 +210,7 @@ describe('zellige-tile', () => {
     pointer(main, 'pointermove', 50, 94);
     await element.updateComplete;
 
-    expect(read('.figure')).toBe('77 %');
+    expect(read('.figure')).toBe('86 %');
     expect(callService).not.toHaveBeenCalled();
 
     pointer(main, 'pointerup', 50, 94);
@@ -218,9 +218,9 @@ describe('zellige-tile', () => {
     expect(callService).toHaveBeenCalledTimes(1);
     expect(callService.mock.calls[0]).toContainEqual({
       entity_id: 'light.desk',
-      brightness_pct: 77,
+      brightness_pct: 86,
     });
-    expect(read('.figure')).toBe('77 %');
+    expect(read('.figure')).toBe('86 %');
   });
 
   const LAMP_OFF = { ...DESK, state: 'off', attributes: { ...DESK.attributes, brightness: null } };
@@ -286,4 +286,282 @@ describe('zellige-tile', () => {
 
     expect(read('.name')).toBe('All lights off');
   });
+});
+
+describe('a lit, a switched off and an action tile (specs/005, FR-001, FR-002)', () => {
+  const drawn = async (devices: Parameters<typeof states>, shown: Tile) => {
+    const { root } = await mount(fakeHass(states(...devices)).hass, shown);
+    return {
+      tile: root.querySelector('.tile')!.classList,
+      circle: root.querySelector('.circle')!.classList,
+    };
+  };
+  const OFF = { ...DESK, state: 'off', attributes: { supported_color_modes: ['brightness'] } };
+
+  it.each<Size>(['small', 'medium'])('fills a lit %s tile with the colour', async (size) => {
+    const { tile: classes, circle } = await drawn([DESK], tile('light.desk', { size }));
+
+    expect(classes).toContain('lit');
+    expect(classes).not.toContain('off');
+    expect(circle).toContain('on');
+  });
+
+  it('leaves a large gauge neutral above its fill: the circle says it is on', async () => {
+    const { tile: classes, circle } = await drawn([DESK], tile('light.desk', { size: 'large' }));
+
+    expect(classes).not.toContain('lit');
+    expect(classes).not.toContain('off');
+    expect(circle).toContain('on');
+  });
+
+  it('fills a lit large tile that has no gauge', async () => {
+    const plug = entity('switch.fan', 'on');
+    const { tile: classes } = await drawn([plug], tile('switch.fan', { size: 'large' }));
+
+    expect(classes).toContain('lit');
+  });
+
+  it.each<Size>(['small', 'medium', 'large'])(
+    'dims the name of a %s light that is off, its circle an outline',
+    async (size) => {
+      const { tile: classes, circle } = await drawn([OFF], tile('light.desk', { size }));
+
+      expect(classes).toContain('off');
+      expect(classes).not.toContain('lit');
+      expect(circle).not.toContain('on');
+    },
+  );
+
+  it.each([
+    ['a scene', entity('scene.movie', 'unknown'), tile('scene.movie')],
+    ['a button', entity('button.bell', 'unknown'), tile('button.bell', { size: 'medium' })],
+  ])('keeps %s neutral, its name plain and its circle an outline', async (_what, state, shown) => {
+    const { tile: classes, circle } = await drawn([state], shown);
+
+    expect(classes).not.toContain('lit');
+    expect(classes).not.toContain('off');
+    expect(circle).not.toContain('on');
+    expect(circle).not.toContain('go');
+  });
+
+  it('keeps « All lights off » neutral, its name plain', async () => {
+    const { tile: classes, circle } = await drawn([], {
+      col: 0,
+      row: 0,
+      size: 'small',
+      kind: 'lights_off',
+    });
+
+    expect(classes).not.toContain('off');
+    expect(circle).not.toContain('on');
+    expect(circle).not.toContain('go');
+  });
+
+  it('keeps the name of a reading plain: it is not switched off', async () => {
+    const speed = entity('select.speed', 'calm');
+    const { tile: classes } = await drawn([speed], tile('select.speed', { size: 'medium' }));
+
+    expect(classes).not.toContain('off');
+  });
+
+  it('writes a lit tile in the ink of the colour, its circle inverted', () => {
+    const css = ZelligeTile.styles.cssText;
+    expect(css).toMatch(
+      /\.tile\.lit \{[^}]*background: var\(--accent\);[^}]*color: var\(--on-accent\);/,
+    );
+    expect(css).toMatch(
+      /\.tile\.lit \.circle\.on \{[^}]*background-color: var\(--on-accent\);[^}]*color: var\(--accent\);/,
+    );
+    expect(css).toMatch(/\.tile\.off \.name \{[^}]*color: var\(--sub\);/);
+  });
+});
+
+describe('the line of state (specs/005, FR-003)', () => {
+  const drawn = async (state: ReturnType<typeof entity>, size: Size = 'medium') => {
+    const { element, root, read } = await mount(
+      fakeHass(states(state)).hass,
+      tile(state.entity_id, { size }),
+    );
+    const quiet = root.querySelector('.tile')!.classList.contains('quiet');
+    return { element, root, read, quiet };
+  };
+
+  it.each([
+    ['light.desk', 'on'],
+    ['light.desk', 'off'],
+    ['switch.plug', 'on'],
+    ['fan.desk', 'off'],
+    ['humidifier.room', 'on'],
+    ['input_boolean.guest', 'off'],
+    ['remote.tv', 'on'],
+    ['media_player.tv', 'off'],
+    ['media_player.tv', 'on'],
+    ['automation.lights', 'on'],
+    ['automation.lights', 'off'],
+    ['siren.hall', 'off'],
+    ['climate.room', 'off'],
+    ['water_heater.tank', 'off'],
+    ['timer.eggs', 'idle'],
+    ['timer.eggs', 'active'],
+  ])('is not written when the colour says it: %s %s', async (id, state) => {
+    const { quiet, root } = await drawn(entity(id, state));
+
+    expect(quiet).toBe(true);
+    // Whoever cannot see the colour still hears the state.
+    expect(root.querySelector('.main')!.getAttribute('aria-label')).toContain(
+      root.querySelector('.word')!.textContent!,
+    );
+  });
+
+  it.each([
+    ['lock.door', 'locked'],
+    ['lock.door', 'jammed'],
+    ['cover.blind', 'open'],
+    ['cover.blind', 'closed'],
+    ['media_player.tv', 'playing'],
+    ['media_player.tv', 'paused'],
+    ['vacuum.robot', 'docked'],
+    ['timer.eggs', 'paused'],
+    ['climate.room', 'heat'],
+    ['siren.hall', 'on'],
+    ['select.mode', 'on'],
+    ['weather.home', 'sunny'],
+    ['alarm_control_panel.home', 'disarmed'],
+  ])('stays when it teaches something: %s %s', async (id, state) => {
+    // Small: no figure beside it to say the same.
+    expect((await drawn(entity(id, state), 'small')).quiet).toBe(false);
+  });
+
+  it('comes back while a command is on its way', async () => {
+    const { element, root, read, quiet } = await drawn(DESK);
+    expect(quiet).toBe(true);
+
+    root.querySelector<HTMLElement>('.main')!.click();
+    await element.updateComplete;
+
+    expect(read('.word')).toBe('Sending…');
+    expect(root.querySelector('.tile')!.classList).not.toContain('quiet');
+  });
+
+  it.each([
+    ['a mode', entity('select.mode', 'calm')],
+    ['a time of day', entity('time.wake', '07:30:00')],
+  ])('is not written twice beside the same words in large: %s', async (_what, state) => {
+    expect((await drawn(state)).quiet).toBe(true);
+    // A small tile has no figure: its line is all it has.
+    expect((await drawn(state, 'small')).quiet).toBe(false);
+  });
+
+  it('is hidden by the style of the tile', () => {
+    expect(ZelligeTile.styles.cssText).toMatch(/\.tile\.quiet \.word \{[^}]*display: none;/);
+  });
+});
+
+describe('the gauge of a large tile (specs/005, FR-005, FR-006)', () => {
+  const lamp = (brightness: number) => ({
+    ...DESK,
+    attributes: { ...DESK.attributes, brightness },
+  });
+  async function gauge(state: ReturnType<typeof entity>, inner?: number) {
+    const mounted = await mount(
+      fakeHass(states(state)).hass,
+      tile(state.entity_id, { size: 'large' }),
+    );
+    if (inner) {
+      mounted.element.inner = inner;
+      await mounted.element.updateComplete;
+    }
+    const height = () =>
+      Number.parseFloat(mounted.root.querySelector<HTMLElement>('.fill')!.style.height);
+    const handle = () =>
+      Number.parseFloat(mounted.root.querySelector<HTMLElement>('.handle')!.style.bottom);
+    return { ...mounted, height, handle };
+  }
+
+  it('stops under the line of the name when full: 66 px of the 216 stay above', async () => {
+    const { height, handle } = await gauge(lamp(255));
+
+    expect(height()).toBe(150);
+    expect(handle()).toBe(135);
+  });
+
+  it('keeps its grey band and its handle at the bottom when at zero', async () => {
+    const { root, height, handle } = await gauge({ ...DESK, state: 'off' });
+
+    expect(height()).toBe(30);
+    expect(handle()).toBe(15);
+    expect(root.querySelector('.fill')!.classList).not.toContain('lit');
+  });
+
+  it('stops under the name on a tile stretched by the gutters too', async () => {
+    expect((await gauge(lamp(255), 226)).height()).toBe(160);
+  });
+
+  it('keeps its stripes, still while the fill moves, and writes no word under its figure', async () => {
+    const { root } = await gauge(lamp(153));
+    const css = ZelligeTile.styles.cssText;
+
+    expect(root.querySelector('.fill > .hatch')).not.toBeNull();
+    expect(root.querySelector('.what')).toBeNull();
+    // Grey when unlit, in the colour when lit, of a fixed height anchored at the foot: the
+    // fill uncovers them without moving them.
+    expect(css).toMatch(
+      /\.hatch \{[^}]*bottom: 0;\s*height: var\(--inner, 216px\);\s*background: repeating-linear-gradient\(-55deg, var\(--hatch-a\)/,
+    );
+    expect(css).toMatch(/\.fill\.lit \.hatch \{[^}]*var\(--accent-stripe\) 7px 9px/);
+  });
+
+  it('writes the name once: the fill never comes over it', async () => {
+    const { root } = await gauge(lamp(255));
+
+    expect(root.querySelectorAll('.name')).toHaveLength(1);
+    expect(root.querySelector('.fill .name')).toBeNull();
+  });
+
+  it('keeps the handle under the finger, along the shortened course', async () => {
+    const { element, main, handle } = await gauge(lamp(51));
+    const from = handle();
+
+    pointer(main, 'pointerdown', 50, 200);
+    // 24 px of slop, then 60 px of climb on a tile of 218.
+    pointer(main, 'pointermove', 50, 116);
+    await element.updateComplete;
+
+    expect(handle() - from).toBeGreaterThanOrEqual(58);
+    expect(handle() - from).toBeLessThanOrEqual(61);
+  });
+
+  it.each([
+    ['garage', 'cover.garage', { device_class: 'garage', supported_features: 15 }, 'open_cover'],
+    ['gate', 'cover.gate', { device_class: 'gate', supported_features: 15 }, 'open_cover'],
+    ['valve', 'valve.garden', { supported_features: 15 }, 'open_valve'],
+  ])(
+    'opens a closed %s only once its handle is at the top of the course',
+    async (_what, id, attributes, service) => {
+      const closed = entity(id, 'closed', { ...attributes, current_position: 0 });
+      const { hass, callService } = fakeHass(states(closed));
+      const { element, root, main } = await mount(hass, tile(id, { size: 'large' }));
+      const handle = () =>
+        Number.parseFloat(root.querySelector<HTMLElement>('.handle')!.style.bottom);
+      const push = async (by: number, lift = true) => {
+        pointer(main, 'pointerdown', 50, 300);
+        pointer(main, 'pointermove', 50, 300 - by);
+        await element.updateComplete;
+        if (lift) pointer(main, 'pointerup', 50, 300 - by);
+      };
+
+      // Just short of the top: the handle has not reached it, and nothing is asked.
+      await push(140, false);
+      expect(handle()).toBeLessThan(135);
+      pointer(main, 'pointerup', 50, 160);
+      expect(callService).not.toHaveBeenCalled();
+
+      await push(146, false);
+      expect(handle()).toBe(135);
+      pointer(main, 'pointerup', 50, 154);
+
+      expect(callService).toHaveBeenCalledTimes(1);
+      expect(callService.mock.calls[0]).toContain(service);
+    },
+  );
 });

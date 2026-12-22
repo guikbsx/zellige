@@ -2,7 +2,7 @@
 // circle switches the device on and off, or plays and pauses when it has no
 // power of its own, and a large tile is a volume gauge.
 import type { Command } from '../commands';
-import { number, stateWord, type Template, type View } from './types';
+import { number, onOff, stateWord, type Template, type View } from './types';
 
 // MediaPlayerEntityFeature of Home Assistant.
 export const PAUSE = 1;
@@ -76,6 +76,7 @@ export const media: Template = ({ hass, entityId, state, text }) => {
   const running = playing(state.state);
   const view: View = {
     word: stateWord(hass, state),
+    quiet: onOff(state),
     active: !off && state.state !== 'idle' && state.state !== 'unknown',
     tap: 'sheet',
     sheet: true,

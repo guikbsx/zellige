@@ -159,32 +159,79 @@ describe('the measures of a room', () => {
       label: one.getAttribute('aria-label'),
     }));
 
-  it('shows them next to the name, written the way Home Assistant writes them for the account', async () => {
+  const humidity = (value: string) =>
+    entity('sensor.living_humidity', value, {
+      device_class: 'humidity',
+      friendly_name: 'Living humidity',
+    });
+  const co2 = (value: string) =>
+    entity('sensor.co2', value, { device_class: 'carbon_dioxide', friendly_name: 'CO₂' });
+  const THREE: Screen = { ...LIVING, header: { ...LIVING.header, third: 'sensor.co2' } };
+  const looks = (wall: Panel) =>
+    Array.from(wall.front().querySelectorAll('.measure')).map((one) => one.className);
+
+  it('shows the temperature next to the name, written the way Home Assistant writes it', async () => {
     const wall = await panel();
 
-    expect(measures(wall)).toEqual([
-      { text: '21,5°', label: 'Living temperature 21,5 °C' },
-      { text: '48 %', label: 'Living humidity 48 %' },
-    ]);
+    expect(measures(wall)).toEqual([{ text: '21,5°', label: 'Living temperature 21,5 °C' }]);
   });
 
-  it('keeps the order temperature, humidity, then the third one of your choice', async () => {
-    const wall = await panel({
-      screen: { ...LIVING, header: { ...LIVING.header, third: 'sensor.co2' } },
-      extra: [
-        entity('sensor.co2', '850', { device_class: 'carbon_dioxide', friendly_name: 'CO₂' }),
-      ],
-    });
+  it.each([
+    ['48', false],
+    ['35', false],
+    ['65', false],
+    ['34', true],
+    ['66', true],
+  ])('shows a humidity of %s % only out of the ordinary: %s', async (value, shown) => {
+    const wall = await panel();
 
-    expect(measures(wall).map((one) => one.text)).toEqual(['21,5°', '48 %', '850 ppm']);
+    await wall.change(humidity(value));
+
+    expect(measures(wall)).toHaveLength(shown ? 2 : 1);
+    if (shown) expect(looks(wall)[1]).toBe('measure warning');
+  });
+
+  it.each([
+    ['850', false],
+    ['1000', false],
+    ['1001', true],
+  ])('shows %s ppm of CO₂ only above 1000: %s', async (value, shown) => {
+    const wall = await panel({ screen: THREE, extra: [co2(value)] });
+
+    expect(measures(wall)).toHaveLength(shown ? 2 : 1);
+    if (shown) expect(looks(wall)[1]).toBe('measure warning');
+  });
+
+  it('keeps the order temperature, humidity, then the third one, without round pads', async () => {
+    const wall = await panel({ screen: THREE, extra: [co2('1200')] });
+    await wall.change(humidity('70'));
+
+    expect(measures(wall).map((one) => one.label!.split(' ')[0])).toEqual([
+      'Living',
+      'Living',
+      'CO₂',
+    ]);
+    expect(looks(wall)).toEqual(['measure temperature', 'measure warning', 'measure warning']);
+    expect(wall.front().querySelector('.pad')).toBeNull();
+    // The temperature stands alone; the others keep a drawing that says what they are.
+    const drawn = Array.from(wall.front().querySelectorAll('.measure')).map(
+      (one) => one.querySelector('svg') !== null,
+    );
+    expect(drawn).toEqual([false, true, true]);
+  });
+
+  it('shows a third measure of another kind as it always did', async () => {
+    const screen = { ...LIVING, header: { ...LIVING.header, third: 'sensor.watts' } };
+    const watts = entity('sensor.watts', '45', { device_class: 'power', friendly_name: 'Power' });
+    const wall = await panel({ screen, extra: [watts] });
+
+    expect(looks(wall)).toEqual(['measure temperature', 'measure plain']);
   });
 
   it('leaves out a measure that does not answer, without a word', async () => {
-    const wall = await panel();
+    const wall = await panel({ screen: THREE, extra: [co2('1200')] });
 
-    await wall.change(
-      entity('sensor.living_humidity', 'unavailable', { device_class: 'humidity' }),
-    );
+    await wall.change(co2('unavailable'));
 
     expect(measures(wall).map((one) => one.text)).toEqual(['21,5°']);
   });
@@ -225,14 +272,14 @@ describe('the measures of a room', () => {
 describe('what stands open in a room', () => {
   const badge = (wall: Panel) => wall.front().querySelector('.state .badge')?.textContent?.trim();
 
-  it('says what the lights do while everything is closed', async () => {
+  it('writes nothing under the name while everything is closed', async () => {
     const wall = await panel();
 
     expect(badge(wall)).toBeUndefined();
-    expect(wall.read('.state')).toBe('1 light on');
+    expect(wall.read('.state')).toBeUndefined();
   });
 
-  it('puts « 2 open » where it was, when two openings of the room are open', async () => {
+  it('writes « 2 open » under the name when two openings of the room are open', async () => {
     const wall = await panel();
 
     await wall.change(
@@ -259,13 +306,13 @@ describe('what stands open in a room', () => {
     expect(badge(wall)).toBeUndefined();
   });
 
-  it('says what the lights do again once the openings are shut', async () => {
+  it('says nothing again once the openings are shut', async () => {
     const wall = await panel();
     await wall.change(entity('binary_sensor.living_door', 'on'));
 
     await wall.change(entity('binary_sensor.living_door', 'off'));
 
-    expect(wall.read('.state')).toBe('1 light on');
+    expect(wall.read('.state')).toBeUndefined();
   });
 });
 

@@ -21,15 +21,20 @@ import { percent } from './templates/light';
 import { room } from './templates/room';
 import type { Figure, View } from './templates/types';
 
-// The inner height of a large tile, and what stays filled at zero to hold the
-// handle (FR-008).
+// The inner height of a large tile, what stays filled at zero to hold the handle
+// (FR-008), and what stays above a full gauge for its name (specs/005, FR-005).
 const HEIGHT = 216;
 const REST = 30;
+const HEAD = 66;
 
-// The fill travels above the part that stays filled: dragged, it keeps pace
-// with the finger.
-const climb = (from: number, by: number, height: number) =>
-  Math.min(1, Math.max(0, from + (by * height) / (height - REST)));
+/** How far the top of the fill travels on a tile of this height inside. */
+const course = (inner: number) => inner - HEAD - REST;
+
+// Dragged, the fill keeps pace with the finger along that course.
+const climb = (from: number, by: number, inner: number) =>
+  Math.min(1, Math.max(0, from + (by * inner) / course(inner)));
+
+const same = (one: string, other: string) => one.replace(/\s/g, '') === other.replace(/\s/g, '');
 
 export class ZelligeTile extends LitElement {
   readonly icons = new IconFollower(this);
@@ -44,6 +49,7 @@ export class ZelligeTile extends LitElement {
     target: { attribute: false },
     rooms: { attribute: false },
     scope: { attribute: false },
+    room: { attribute: false },
     readonly: { attribute: false },
     inner: { attribute: false },
     drag: { state: true },
@@ -73,6 +79,9 @@ export class ZelligeTile extends LitElement {
 
   /** Where the tile stands, for what « Tout éteindre » turns off. */
   declare scope?: Scope | undefined;
+
+  /** The name of the room of its page, which its devices need not repeat. */
+  declare room?: string | undefined;
 
   /**
    * Drawn and nothing more: no gesture is heard, no command is sent and no full screen is
@@ -197,6 +206,19 @@ export class ZelligeTile extends LitElement {
     const shown = this.shown();
     const { name, word, view } = shown;
     const large = this.tile.size === 'large';
+    const kind = this.tile.kind;
+    // On is what colours the circle; an action is never on.
+    const on = view.active && !view.go && kind !== 'lights_off';
+    const off = !on && !view.go && !view.reading && kind !== 'lights_off' && !shown.unavailable;
+    // A lit tile is filled with the colour. A large gauge stays neutral above its fill, which
+    // says how much.
+    const lit = on && !(large && view.gauge);
+    // A medium tile does not write twice what its figure says in large.
+    const echoed =
+      this.tile.size === 'medium' &&
+      !!view.figure &&
+      !!(view.active || view.reading) &&
+      same(word, `${view.figure.value}${view.figure.unit}`);
     const figure = view.gauge && this.drag !== undefined ? view.gauge.figure(this.drag) : undefined;
     const spoken = [
       name,
@@ -209,8 +231,12 @@ export class ZelligeTile extends LitElement {
       'tile',
       this.tile.size,
       shown.unavailable ? 'unavailable' : '',
+      lit ? 'lit' : '',
+      off ? 'off' : '',
+      view.chevron ? 'nav' : '',
       view.plain ? 'plain' : '',
       view.alert ? 'alert' : '',
+      view.quiet || echoed ? 'quiet' : '',
       this.pressed ? 'pressed' : '',
       this.poked ? 'poked' : '',
     ].join(' ');
@@ -238,13 +264,11 @@ export class ZelligeTile extends LitElement {
     const { name, word, view } = shown;
     const medium = this.tile!.size === 'medium';
     return html`<div class="face" aria-hidden="true">
-      <span class="left">
+      <span class="top">
         ${this.renderCircle(shown)}
-        <span class="label"
-          ><span class="name">${name}</span><span class="word">${word}</span></span
-        >
+        ${medium && (view.active || view.reading) && view.figure ? this.renderFigure(view.figure) : ''}
       </span>
-      ${medium && (view.active || view.reading) && view.figure ? this.renderFigure(view.figure) : ''}
+      <span class="label"><span class="name">${name}</span><span class="word">${word}</span></span>
       ${view.chevron ? this.renderChevron() : ''}
     </div>`;
   }
@@ -255,28 +279,29 @@ export class ZelligeTile extends LitElement {
     const value = this.gaugeValue(view);
     const lit = value > 0 && (view.active || this.drag !== undefined);
     const inner = this.inner ?? HEIGHT;
-    const height = gauge ? Math.round(REST + (inner - REST) * value) : 0;
+    const height = gauge ? Math.round(REST + course(inner) * value) : 0;
     const figure = dragged ?? view.figure ?? gauge?.figure(gauge.value);
-    const layer = () =>
-      html`<span class=${lit ? 'layer' : 'layer off'}>
+    const written = figure ? this.renderFigure(figure) : '';
+    const layer = lit ? 'layer' : 'layer off';
+    const chevron = view.chevron ? this.renderChevron() : '';
+    // The figure is drawn twice, on the tile and on the fill, each in the ink that reads
+    // there. The name is above the course of the fill: once is enough.
+    return html`<div class="face" aria-hidden="true">
+      <span class=${layer}>
         <span class="head">
           ${this.renderCircle(shown)}
           <span class="label"
             ><span class="name">${name}</span><span class="word">${word}</span></span
           >
         </span>
-        <span class="what">${gauge?.label}</span>
-        ${figure ? this.renderFigure(figure) : ''}
-      </span>`;
-    const chevron = view.chevron ? this.renderChevron() : '';
-    return html`<div class="face" aria-hidden="true">
-      ${layer()}
+        ${written}
+      </span>
       ${
         gauge
           ? html`<span class=${lit ? 'fill lit' : 'fill'} style="height:${height}px">
-                <span class="hatch"></span>${layer()}
+                <span class="hatch"></span><span class=${layer}>${written}</span>
               </span>
-              <span class="handle" style="bottom:${height - 13}px"></span>`
+              <span class="handle" style="bottom:${height - 15}px"></span>`
           : ''
       }
       ${chevron}
@@ -284,13 +309,9 @@ export class ZelligeTile extends LitElement {
   }
 
   private renderCircle({ icon, view }: Shown) {
-    // An action is drawn filled, a state in the accent.
-    const look =
-      this.tile!.kind === 'lights_off' || view.go
-        ? 'circle go'
-        : view.active
-          ? 'circle on'
-          : 'circle';
+    // An outline until the device is on: an action is never on.
+    const on = view.active && !view.go && this.tile!.kind !== 'lights_off';
+    const look = on ? 'circle on' : 'circle';
     return html`<span class=${look}
       ><svg viewBox="0 0 24 24">${unsafeSVG(iconBody(icon))}</svg></span
     >`;
@@ -339,6 +360,7 @@ export class ZelligeTile extends LitElement {
       commands: this.readonly ? NOTHING_ON_ITS_WAY : this.commands!,
       level: this.level,
       localize: this.localize,
+      room: this.room,
     });
   }
 

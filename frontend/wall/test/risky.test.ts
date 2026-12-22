@@ -288,6 +288,8 @@ describe('an opening', () => {
     await wall.hold(SHUTTER_AT);
 
     expect(wall.read('h1')).toBe('Shutter');
+    // The positions repeat the gauge: one tap further, and « Stop » stays where it is.
+    await wall.press('Positions');
     expect(wall.button('Half way')).toBeDefined();
     expect(wall.button('Stop')).toBeDefined();
   });

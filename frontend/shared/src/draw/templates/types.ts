@@ -45,6 +45,8 @@ export interface Action {
 
 export interface View {
   word: string;
+  /** The word only says what the colour says already: it is heard, not written. */
+  quiet?: boolean;
   /** The circle of the icon is filled with the colour. */
   active: boolean;
   /** The word is written in the warning colour. */
@@ -96,12 +98,20 @@ export interface Group {
   /** Dots with their name written under them. */
   named?: boolean;
   choices: Choice[];
+  /** Not what one comes for: it waits behind a button that carries its title. */
+  folded?: boolean;
+  /** The drawing of that button; dots of colour draw their own. */
+  icon?: string;
+  /** The title is written even alone: what it holds does not say what it does. */
+  titled?: boolean;
 }
 
 export interface Reading {
   title: string;
   value: string;
   note?: string;
+  /** The value says what it is by itself: the title is only read aloud. */
+  quiet?: boolean;
 }
 
 /** A gauge to push to the top: the way to a risky action (FR-011). */
@@ -139,6 +149,8 @@ export interface Rows {
   rows: Row[];
   /** Written when there is nothing to list. */
   empty: string;
+  /** The rows say what they are by themselves: the title is only read aloud. */
+  quiet?: boolean;
 }
 
 /** An image the device makes, shown whole; brought again every `refresh` ms. */
@@ -158,6 +170,8 @@ export interface Controls {
   help?: string[];
   push?: Push;
   keypad?: Keypad;
+  /** What stands beside the gauge fits in a column: the gauge takes the rest. */
+  narrow?: boolean;
 }
 
 /** Only what the device declares (FR-013). */
@@ -165,6 +179,9 @@ export type Sheet = (context: Context) => Controls;
 
 export const number = (value: unknown, otherwise: number) =>
   typeof value === 'number' ? value : otherwise;
+
+/** On and off are told by the colour of the tile. */
+export const onOff = (state: HassState) => state.state === 'on' || state.state === 'off';
 
 export const stateWord = (hass: Hass, state: HassState) =>
   hass.formatEntityState?.(state) ?? state.state;

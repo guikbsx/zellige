@@ -9,12 +9,13 @@ export const actionSheet: Sheet = ({ entityId, state, text }) => {
     return {
       groups: [],
       push: { label: text('wall_update'), icon: 'restart', command: run(entityId, state) },
-      help: [text('wall_help_update'), text('wall_help_updating')],
+      // How to push is written on the gauge: only what it brings about is added.
+      help: [text('wall_help_updating')],
     };
   }
   return {
     groups: [],
     push: { label: text('wall_restart'), icon: 'restart', command: run(entityId, state) },
-    help: [text('wall_help_restart'), text('wall_help_restarting')],
+    help: [text('wall_help_restarting')],
   };
 };

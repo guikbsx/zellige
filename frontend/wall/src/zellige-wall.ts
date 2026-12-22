@@ -12,7 +12,6 @@ import {
   fitHeader,
   header,
   homePhrase,
-  lightsPhrase,
   measuresOf,
   openBadge,
   weatherOf,
@@ -552,7 +551,7 @@ export class ZelligeWall extends LitElement {
           }
         : {
             name: page.screen.name,
-            phrase: lightsPhrase(this.hass?.states, this.rooms, page.screen.area_id, text),
+            phrase: '',
             time,
             hold,
             extras: {

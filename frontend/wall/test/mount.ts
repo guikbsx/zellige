@@ -30,9 +30,9 @@ export async function mountWall(devices: HassState[], tiles: Tile[], extra: Hass
   const feeds: Record<string, (event: unknown) => void> = {};
   const { hass, callService } = fakeHass(states(...devices), {
     language: 'en',
-    ...extra,
     formatEntityName: (state, name) =>
       name[0]!.type === 'area' ? 'Living room' : (state.attributes.friendly_name as string),
+    ...extra,
     connection: {
       subscribeMessage: async (callback, message) => {
         feeds[message.type] = callback as (event: unknown) => void;

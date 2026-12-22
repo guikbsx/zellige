@@ -31,7 +31,7 @@ export const clockSheet: Sheet = ({ hass, entityId, state, text }) => {
         setClock(entityId, hours, wrap(minutes + 5, 60)),
       ),
     ],
-    reading: { title: text('wall_time'), value: written(hass, hours, minutes) },
+    reading: { title: text('wall_time'), value: written(hass, hours, minutes), quiet: true },
   };
 };
 
