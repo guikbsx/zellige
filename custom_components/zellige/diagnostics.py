@@ -6,7 +6,7 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.loader import async_get_integration
 
-from . import ZelligeConfigEntry
+from . import ZelligeConfigEntry, memory
 from .const import DOMAIN
 from .storage import SCREENS, STORAGE_MINOR_VERSION, STORAGE_VERSION
 
@@ -14,9 +14,9 @@ from .storage import SCREENS, STORAGE_MINOR_VERSION, STORAGE_VERSION
 async def async_get_config_entry_diagnostics(
     hass: HomeAssistant, entry: ZelligeConfigEntry
 ) -> dict[str, Any]:
-    """Return versions, what is served and how many screens there are.
+    """Return versions, what is served, and how many screens and panels there are.
 
-    No name of a screen, a room or an entity: nothing here is personal (A-37).
+    No name of a screen, a panel, a room or an entity: nothing here is personal (A-37).
     """
     integration = await async_get_integration(hass, DOMAIN)
     # An entry that failed to set up serves nothing, and has no runtime data.
@@ -30,5 +30,9 @@ async def async_get_config_entry_diagnostics(
         "storage": {
             "version": f"{STORAGE_VERSION}.{STORAGE_MINOR_VERSION}",
             "screens": len(hass.data[SCREENS].layout["screens"]) if served else None,
+            "editor": {
+                "version": f"{memory.STORAGE_VERSION}.{memory.STORAGE_MINOR_VERSION}",
+                "panels": len(hass.data[memory.MEMORY].panels) if served else None,
+            },
         },
     }

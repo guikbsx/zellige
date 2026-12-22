@@ -66,16 +66,20 @@ describe('a to-do list', () => {
   });
 
   it('asks again when the count changes, and not before', async () => {
-    const callWS = vi.fn(async () => ({ items }));
+    const callWS = vi.fn<(message: { type: string }) => Promise<unknown>>(async () => ({ items }));
     const wall = await mountWall([SHOPPING], [tile('todo.shopping')], { callWS: callWS as never });
     await open(wall);
 
+    // The signal of the panel goes through the same door: only the list is counted.
+    const lists = () =>
+      callWS.mock.calls.filter((call) => call[0].type === 'todo/item/list').length;
+
     await wall.change(entity('light.other', 'on'));
-    expect(callWS).toHaveBeenCalledTimes(1);
+    expect(lists()).toBe(1);
 
     callWS.mockResolvedValue({ items: [items[0]!] });
     await wall.change({ ...SHOPPING, state: '1' });
-    expect(callWS).toHaveBeenCalledTimes(2);
+    expect(lists()).toBe(2);
     expect(rows(wall)).toEqual(['Bread']);
   });
 

@@ -6,7 +6,10 @@ import type { Layout, Rooms, Unreadable } from '@zellige/shared/layout';
 import { Subscription } from '@zellige/shared/subscription';
 import { CATALOG_SUBSCRIBE, type Catalog } from '@zellige/shared/websocket/catalog-subscribe';
 import { LAYOUT_SUBSCRIBE, type LayoutEvent } from '@zellige/shared/websocket/layout-subscribe';
+import { PANELS_SUBSCRIBE, type PanelsEvent } from '@zellige/shared/websocket/panels-subscribe';
 import { ROOMS_SUBSCRIBE } from '@zellige/shared/websocket/rooms-subscribe';
+
+import type { PanelsState } from '../panels/presence';
 
 export interface EditorState {
   layout: Layout | undefined;
@@ -14,6 +17,11 @@ export interface EditorState {
   unreadable: Unreadable | undefined;
   rooms: Rooms | undefined;
   catalog: Catalog | undefined;
+  /**
+   * The panels that say they are there. Optional, so that a view that builds a state by hand
+   * does not have to know of them; absent until the first event.
+   */
+  panels?: PanelsState | undefined;
   /** False from the moment Home Assistant says the connection is down. */
   connected: boolean;
 }
@@ -46,6 +54,11 @@ export class EditorStore {
     this.set('catalog', { catalog }),
   );
 
+  // Administrators only, and the editor is: the server refuses it to anyone else (A-23).
+  private readonly panelsFeed = new Subscription<PanelsEvent>(PANELS_SUBSCRIBE, (event) =>
+    this.set('panels', { panels: { ...event, received: Date.now() } }),
+  );
+
   /** `changed` is told what moved, after the state was replaced. */
   constructor(private readonly changed: (what: keyof EditorState) => void) {}
 
@@ -57,6 +70,7 @@ export class EditorStore {
     this.layoutFeed.update(hass);
     this.roomsFeed.update(hass);
     this.catalogFeed.update(hass);
+    this.panelsFeed.update(hass);
   }
 
   /** When the element leaves the page. */
@@ -65,6 +79,7 @@ export class EditorStore {
     this.layoutFeed.stop();
     this.roomsFeed.stop();
     this.catalogFeed.stop();
+    this.panelsFeed.stop();
   }
 
   private set(what: keyof EditorState, next: Partial<EditorState>) {

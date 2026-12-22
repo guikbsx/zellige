@@ -12,7 +12,7 @@ from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 import probatio
 
-from . import domains, panel, static_files, storage, websocket
+from . import domains, memory, panel, static_files, storage, websocket
 from .const import DEVELOPMENT_VERSION, DOMAIN, PANEL_ENTRY, WALL_ENTRY
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -37,6 +37,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:  # noqa:
     await static_files.async_register(hass)
     table = await hass.async_add_executor_job(domains.load)
     hass.data[storage.SCREENS] = storage.Screens(hass, table)
+    hass.data[memory.MEMORY] = memory.Memory(hass)
     websocket.async_register(hass)
     return True
 
@@ -52,6 +53,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZelligeConfigEntry) -> N
     screens = hass.data[storage.SCREENS]
     try:
         await screens.async_load()
+        await hass.data[memory.MEMORY].async_load()
     except UnsupportedStorageVersionError as err:
         _LOGGER.error("The saved screens cannot be read: %s", err)  # noqa: TRY400
         raise ConfigEntryError(
@@ -84,5 +86,10 @@ async def async_unload_entry(hass: HomeAssistant, entry: ZelligeConfigEntry) -> 
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ZelligeConfigEntry) -> None:  # noqa: ARG001
-    """Take the screens away with Zellige."""
-    await storage.async_remove(hass)
+    """Take the screens and the panels away, each file on its own (A-14)."""
+    for remove in (storage.async_remove, memory.async_remove):
+        try:
+            await remove(hass)
+        except Exception:
+            # One file that cannot be deleted must not keep the other.
+            _LOGGER.exception("A file of Zellige could not be removed")

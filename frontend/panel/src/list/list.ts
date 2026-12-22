@@ -1,7 +1,7 @@
 // The list of the screens (US3, FR-009 to FR-012; mockups ED-1, ED-11, ED-14): one card by
 // screen with the drawing of its first page, and the way to every other part of the editor.
-// The state of each panel, the suggestions and their filter come with the lots that bring those
-// (12 and 13): a line that would say nothing true is not drawn.
+// Each card says whether a panel shows its screen (FR-047). The suggestions and their filter
+// come with the lot that brings them (13): a line that would say nothing true is not drawn.
 import { css, html, LitElement, nothing } from 'lit';
 
 import { pagesOf } from '@zellige/shared/draw/pages';
@@ -9,6 +9,7 @@ import type { Hass, Localize } from '@zellige/shared/hass';
 import type { Layout, Mode, Screen } from '@zellige/shared/layout';
 import { sayer, type PlainKey } from '@zellige/shared/strings';
 
+import '../panels/line';
 import '../preview';
 import { go, type Route } from '../route';
 import type { EditorState } from '../store/store';
@@ -103,6 +104,9 @@ export class ZelligeEdList extends LitElement {
       .edit {
         align-self: flex-start;
         margin-top: auto;
+      }
+      zellige-ed-presence {
+        margin: 4px 0 12px;
       }
       .panels {
         display: flex;
@@ -250,6 +254,11 @@ export class ZelligeEdList extends LitElement {
         <h2 title=${screen.name}>${screen.name}</h2>
         <p class="meta">${this.text(MODE[screen.mode])}</p>
         <p class="meta">${this.pages(layout, screen)}</p>
+        <zellige-ed-presence
+          .localize=${this.localize}
+          .panels=${this.state?.panels}
+          .screenId=${screen.id}
+        ></zellige-ed-presence>
         <button
           class="btn edit"
           type="button"

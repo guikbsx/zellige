@@ -45,6 +45,7 @@ import { arrange, type Arrangement, lastPosition, PAGE } from './arrangement';
 import { Commands } from './commands';
 import { Link, lostCard } from './connection';
 import { ScreenMemory } from './memory';
+import { Presence } from './presence';
 import { swipe } from './pager';
 import type { Frame } from './sheets/sheet';
 import './sheets/sheet';
@@ -140,6 +141,8 @@ export class ZelligeWall extends LitElement {
 
   private readonly memory = new ScreenMemory();
 
+  private readonly presence = new Presence();
+
   /** Where the pages stand, in pages: 1.5 is half way from the second to the third. */
   private readonly slide = new Spring(0, () => this.requestUpdate());
 
@@ -207,6 +210,8 @@ export class ZelligeWall extends LitElement {
     this.page = 0;
     this.tick();
     this.follow();
+    // A first connection waits for the address to be read, in `willUpdate`.
+    if (this.hasUpdated) this.present();
     window.addEventListener('resize', this.measure);
     for (const type of TOUCHES) this.addEventListener(type, this.touched, true);
     this.sleep.start();
@@ -217,6 +222,7 @@ export class ZelligeWall extends LitElement {
   }
 
   override disconnectedCallback() {
+    this.presence.stop();
     this.layoutFeed.stop();
     this.roomsFeed.stop();
     this.commands.clear();
@@ -237,6 +243,7 @@ export class ZelligeWall extends LitElement {
 
   protected override willUpdate(changed: PropertyValues) {
     if (!this.hasUpdated || changed.has('route')) this.readAddress();
+    this.present();
     if (changed.has('hass')) {
       // What was asked cannot be answered any more: the last real state shows.
       if (this.link.update(this.hass)) this.commands.clear();
@@ -655,6 +662,11 @@ export class ZelligeWall extends LitElement {
     const chosen = this.asked ?? this.memory.read();
     // Not the first one when it is gone: the panel asks again (FR-026).
     return screens.find((screen) => screen.id === chosen);
+  }
+
+  // A window opened on the address of a screen is a look at it: it never says it is a panel.
+  private present() {
+    this.presence.update(this.hass, this.memory.read(), this.asked !== null);
   }
 
   private follow() {

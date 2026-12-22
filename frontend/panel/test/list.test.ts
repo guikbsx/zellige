@@ -10,7 +10,9 @@ import { homeAssistantLocalize } from '../../shared/test/localize';
 import { GO, type Route } from '../src/route';
 import type { EditorState } from '../src/store/store';
 import { hasHomePage, ZelligeEdList } from '../src/list/list';
-import { FakeZellige, layoutOf, NO_ROOMS, screenOf } from './fake-zellige';
+import type { WallPanel } from '@zellige/shared/websocket/panels-subscribe';
+import type { PanelsState } from '../src/panels/presence';
+import { FakeZellige, layoutOf, NO_ROOMS, panelOf, screenOf } from './fake-zellige';
 
 const server = new FakeZellige();
 
@@ -43,11 +45,34 @@ function withHome(...screens: Screen[]): Layout {
   return layout;
 }
 
-async function mount(layout: Layout | undefined, language: 'en' | 'fr' = 'en') {
+const NOW = '2026-12-22T09:40:12+00:00';
+const ONE = 'k3m9x2q7v1b8n4c6';
+const TWO = 'b7d2f9a4c1e8m5q3';
+
+const heard = (panels: WallPanel[]): PanelsState => ({
+  now: NOW,
+  panels,
+  received: Date.parse(NOW),
+});
+
+const seen = (id: string, number: number, seconds: number, extra: Partial<WallPanel> = {}) =>
+  panelOf(id, number, {
+    seen_at: new Date(Date.parse(NOW) - seconds * 1000).toISOString().replace('.000Z', '+00:00'),
+    ...extra,
+  });
+
+const presence = (card: Element) =>
+  card.querySelector('zellige-ed-presence')!.shadowRoot!.textContent!.replace(/\s+/g, ' ').trim();
+
+async function mount(
+  layout: Layout | undefined,
+  language: 'en' | 'fr' = 'en',
+  panels?: PanelsState,
+) {
   const list = document.createElement('zellige-ed-list') as ZelligeEdList;
   list.hass = server.hass({ language }) as Hass;
   list.localize = homeAssistantLocalize(language);
-  list.state = stateOf(layout);
+  list.state = { ...stateOf(layout), panels };
   document.body.append(list);
   await list.updateComplete;
   return list;
@@ -66,6 +91,8 @@ const wanted = (list: ZelligeEdList) => {
 };
 
 beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(Date.parse(NOW));
   vi.stubGlobal(
     'ResizeObserver',
     class {
@@ -77,6 +104,7 @@ beforeEach(() => {
 
 afterEach(() => {
   document.body.replaceChildren();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -210,15 +238,53 @@ describe('the list of the screens', () => {
     expect(routes).toEqual([{ view: 'create' }, { view: 'settings' }, { view: 'panels' }]);
   });
 
-  it('says nothing of the state of a panel or of suggestions, which no lot brings yet', async () => {
+  it('says nothing of suggestions, which no lot brings yet', async () => {
     const list = await mount(layoutOf(SALON, CUISINE));
 
     const words = root(list).textContent!.toLowerCase();
 
     expect(words).not.toContain('suggestion');
-    expect(words).not.toContain('online');
     expect(words).not.toContain('nothing to report');
     expect(root(list).querySelector('[role="tablist"], .filter')).toBeNull();
+  });
+
+  it('says nothing of the panels until the server has told of them', async () => {
+    const list = await mount(layoutOf(SALON, CUISINE));
+
+    const states = cards(list).map((card) => presence(card));
+
+    expect(states).toEqual(['', '']);
+  });
+
+  it('says on each card whether a panel shows the screen (FR-047)', async () => {
+    const list = await mount(
+      layoutOf(SALON, CUISINE, CHAMBRE),
+      'en',
+      heard([
+        seen(ONE, 1, 12, { screen_id: 'salon' }),
+        seen(TWO, 2, 3 * 3600, { screen_id: 'cuisine', name: 'Kitchen wall' }),
+        seen('c'.repeat(16), 3, 20, { screen_id: 'salon' }),
+      ]),
+    );
+
+    expect(cards(list).map((card) => presence(card))).toEqual([
+      'Online 2 panels online',
+      'Offline for 3 h Kitchen wall',
+      'No panel',
+    ]);
+  });
+
+  it('says it in French', async () => {
+    const list = await mount(
+      layoutOf(SALON, CUISINE),
+      'fr',
+      heard([seen(ONE, 1, 12, { screen_id: 'salon' })]),
+    );
+
+    expect(cards(list).map((card) => presence(card))).toEqual([
+      'En ligne Panneau 1 · vu il y a 12 s',
+      'Aucun panneau',
+    ]);
   });
 
   it('shows an empty state with its three steps when there is no screen', async () => {
