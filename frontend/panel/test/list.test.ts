@@ -171,7 +171,15 @@ describe('the list of the screens', () => {
       { col: 0, row: 0, size: 'small', kind: 'screen', screen_id: 'cuisine' },
     ];
 
+    const ownOnlyThatRoom = screenOf('salon', 'Salon', {
+      home: {
+        weather: null,
+        tiles: [{ col: 0, row: 0, size: 'small', kind: 'screen', screen_id: 'salon' }],
+      },
+    });
+
     expect(hasHomePage(layoutOf(own), own)).toBe(true);
+    expect(hasHomePage(withHome(ownOnlyThatRoom), ownOnlyThatRoom)).toBe(false);
     expect(hasHomePage(shared, ownEmpty)).toBe(false);
     expect(hasHomePage(shared, CUISINE)).toBe(true);
     expect(hasHomePage(onlyThatRoom, CUISINE)).toBe(false);

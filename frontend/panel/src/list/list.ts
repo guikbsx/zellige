@@ -4,6 +4,7 @@
 // (12 and 13): a line that would say nothing true is not drawn.
 import { css, html, LitElement, nothing } from 'lit';
 
+import { pagesOf } from '@zellige/shared/draw/pages';
 import type { Hass, Localize } from '@zellige/shared/hass';
 import type { Layout, Mode, Screen } from '@zellige/shared/layout';
 import { sayer, type PlainKey } from '@zellige/shared/strings';
@@ -20,13 +21,8 @@ const MODE: Record<Mode, PlainKey> = {
 };
 
 /** Whether a panel of this screen turns to a « Home » page: its own, or the shared one. */
-export function hasHomePage(layout: Layout, screen: Screen): boolean {
-  if (screen.home) return screen.home.tiles.length > 0;
-  // The shared page hides the room of the panel it is shown on.
-  return layout.home.tiles.some(
-    (tile) => !(tile.kind === 'screen' && tile.screen_id === screen.id),
-  );
-}
+export const hasHomePage = (layout: Layout, screen: Screen): boolean =>
+  pagesOf(layout, screen, screen).some((page) => page.kind === 'home');
 
 export class ZelligeEdList extends LitElement {
   static override properties = {
