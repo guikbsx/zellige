@@ -522,18 +522,19 @@ export const tileStyles = css`
     stroke-linecap: round;
     stroke-linejoin: round;
   }
+  /* --fit is the part of its size that fit.ts leaves to a figure with little room. */
   .figure {
     align-self: flex-end;
     flex: none;
     margin-left: 8px;
     white-space: nowrap;
-    font-size: 44px;
+    font-size: calc(44px * var(--fit, 1));
     font-weight: 600;
     line-height: 0.86;
-    letter-spacing: -2px;
+    letter-spacing: calc(-2px * var(--fit, 1));
   }
   .figure small {
-    font-size: 19px;
+    font-size: calc(19px * var(--fit, 1));
     font-weight: 500;
     letter-spacing: 0;
     color: var(--sub);
@@ -580,16 +581,27 @@ export const tileStyles = css`
     left: 14px;
     bottom: 16px;
     margin: 0;
-    font-size: 68px;
+    font-size: calc(68px * var(--fit, 1));
     line-height: 0.8;
-    letter-spacing: -3.5px;
+    letter-spacing: calc(-3.5px * var(--fit, 1));
   }
   .layer .figure small {
-    font-size: 25px;
+    font-size: calc(25px * var(--fit, 1));
     color: inherit;
   }
   .layer.off .figure {
     color: var(--off-num);
+  }
+  /* Too long even at the smallest size: two lines, then an ellipsis. */
+  .figure.wrapped,
+  .layer .figure.wrapped {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    white-space: normal;
+    text-align: right;
+    line-height: 1.05;
   }
   .fill {
     position: absolute;
