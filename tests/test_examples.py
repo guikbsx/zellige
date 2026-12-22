@@ -9,6 +9,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.typing import WebSocketGenerator
 
 from custom_components.zellige import domains, layout, storage
 from script.load_examples import (
@@ -16,13 +17,16 @@ from script.load_examples import (
     CONFIGURATIONS,
     CURRENT_MINOR,
     DISABLED,
+    FORMAT_SCREENS,
     HIDDEN,
     LARGE_ROOM_SIZE,
     SCREENS,
+    arguments,
     large_room_names,
     shared_config,
     stored_document,
     template_switch_steps,
+    with_formats,
     with_unreadable,
     without_screens,
     write_storage,
@@ -160,6 +164,84 @@ def test_the_file_is_written_where_zellige_keeps_it(
         _examples(), minor=1
     )
     assert "Restart Home Assistant" in capsys.readouterr().out
+
+
+def _formats() -> dict[str, Any]:
+    return json.loads(Path(FORMAT_SCREENS).read_text(encoding="utf-8"))
+
+
+def test_the_screens_of_the_other_formats_are_valid_and_full_of_their_rooms() -> None:
+    """One of each, every tile kept, and a room's screen shows only its devices."""
+    examples = _examples()
+
+    document = layout.validate(with_formats(examples, _formats()), domains.load())
+
+    added = document["screens"][len(examples["screens"]) :]
+    assert [screen["format"] for screen in added] == [
+        "portrait",
+        "landscape",
+        "adaptive",
+    ]
+    for screen in added[:2]:
+        grid = layout.GRIDS[screen["format"]]
+        tiles = screen["pages"][0]["tiles"]
+        taken = sum(
+            layout.SIZES[tile["size"]][0] * layout.SIZES[tile["size"]][1]
+            for tile in tiles
+        )
+        assert taken == grid.columns * grid.rows
+        room = next(name for name in AREAS if name.lower() == screen["area_id"].lower())
+        assert {tile["entity_id"] for tile in tiles if tile["kind"] == "entity"} <= set(
+            AREAS[room]
+        )
+    # Enough for several pages on a phone (specification, story 3).
+    assert len(added[2]["pages"][0]["tiles"]) == 20
+    # One screen has a colour of its own, to see it beside the others.
+    assert [screen["color"] for screen in added] == [None, "#4C8DFF", None]
+
+
+def test_the_home_page_leads_to_the_screens_of_the_other_formats() -> None:
+    """The ones of the examples stay, and the added rooms can be visited."""
+    examples = _examples()
+
+    document = layout.validate(with_formats(examples, _formats()), domains.load())
+
+    shown = [
+        tile["screen_id"]
+        for tile in document["home"]["tiles"]
+        if tile["kind"] == "screen"
+    ]
+    assert shown == ["salon", "chambre", "cuisine_portrait", "salon_paysage"]
+    assert examples == _examples()
+
+
+@pytest.mark.usefixtures("static_dir")
+async def test_the_server_takes_the_screens_of_every_format(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+) -> None:
+    """The very command `script/examples --formats` sends."""
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    client = await hass_ws_client(hass)
+
+    await client.send_json_auto_id(
+        {"type": "zellige/layout/save", "layout": with_formats(_examples(), _formats())}
+    )
+
+    assert (await client.receive_json())["success"]
+
+
+@pytest.mark.parametrize("other", ["--rich", "--legacy", "--no-screens"])
+def test_the_formats_are_added_to_the_few_examples_only(
+    other: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The rich house, the file of 1.1 and no screen at all take none."""
+    monkeypatch.setattr("sys.argv", ["load_examples", "--formats", other])
+
+    with pytest.raises(SystemExit):
+        arguments()
 
 
 def _screens_rooms() -> set[str]:

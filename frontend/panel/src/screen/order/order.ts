@@ -5,7 +5,7 @@
 // windows that ask), and their events stop here. Nothing here ever commands a device (FR-002).
 import { css, html, LitElement, nothing, unsafeCSS } from 'lit';
 
-import { ADAPTIVE_PLACES, placesOf, unplaced } from '@zellige/shared/formats';
+import { ADAPTIVE_PLACES, formatOf, placesOf, unplaced } from '@zellige/shared/formats';
 import type { Hass, Localize } from '@zellige/shared/hass';
 import type {
   HomePage,
@@ -1123,7 +1123,11 @@ export class ZelligeEdOrder extends LitElement {
       ${
         this.draft
           ? nothing
-          : html`<button class="btn wall" type="button" @click=${() => openWall(real.id)}>
+          : html`<button
+                class="btn wall"
+                type="button"
+                @click=${() => openWall(real.id, formatOf(real))}
+              >
                 ${this.text('editor_screen_view_wall')}
               </button>
               ${

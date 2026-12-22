@@ -307,6 +307,32 @@ describe('the name of a page, in a page that changes width', () => {
   };
   const HEAD = { name: 'Salon', phrase: '', time: '9:00' };
 
+  it('drops the name of the way back when the side still goes past the edge', () => {
+    // The side does not shrink: on a square page, three measures, the way back and the clock
+    // leave the screen, clock first.
+    const spills = (wide: number) => (element: HTMLElement) =>
+      element.localName === 'header' ? wide : 0;
+    const size = (property: 'scrollWidth' | 'clientWidth', wide: number) =>
+      vi.spyOn(HTMLElement.prototype, property, 'get').mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        return spills(wide)(this);
+      });
+    size('scrollWidth', 508);
+    size('clientWidth', 440);
+    const back = document.createElement('header');
+    back.innerHTML = '<h1>Salon</h1><button class="pill back">Chambre</button>';
+    const own = document.createElement('header');
+    own.innerHTML = '<h1>Salon</h1>';
+
+    fitHeader(back);
+    fitHeader(own);
+
+    expect(back.getAttribute('data-fit')).toBe('tight');
+    // Nothing more to give up without a way back.
+    expect(own.getAttribute('data-fit')).toBe('flat');
+  });
+
   it('is measured again when asked to, though the same words are written', () => {
     let room = 50;
     measured(

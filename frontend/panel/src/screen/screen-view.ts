@@ -608,7 +608,11 @@ export class ZelligeEdScreen extends LitElement {
         ${
           this.draft
             ? nothing
-            : html`<button class="btn wall" type="button" @click=${() => openWall(screen.id)}>
+            : html`<button
+                  class="btn wall"
+                  type="button"
+                  @click=${() => openWall(screen.id, formatOf(screen))}
+                >
                   ${this.text('editor_screen_view_wall')}
                 </button>
                 ${

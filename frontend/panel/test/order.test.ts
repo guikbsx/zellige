@@ -452,6 +452,9 @@ describe('adding, sizing, naming and removing', () => {
     await settle(panel);
     const suggest = inside<HTMLElement>(order(panel), 'zellige-ed-suggest').shadowRoot!;
 
+    // An adaptive page has no places: only its end.
+    expect(words(suggest)).toContain('In small, at the end of Salon 2.');
+
     await click(panel, inside(suggest, '.btn.primary'));
 
     expect(ids(written()[1]!)).toEqual(['light.desk', 'light.corner']);

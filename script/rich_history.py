@@ -609,7 +609,9 @@ def timeline(item: Item, days: list[Day], zone: ZoneInfo, now: float) -> list[Ro
         rows = [row for row in rows if row[0] < now - gone * DAY]
         rows.append((now - gone * DAY, "unavailable", {}))
     elif item.state is not None and rows[-1][1] != item.state[0]:
-        rows.append((now - 300, item.state[0], dict(item.state[1])))
+        # Five minutes ago, unless a change of the day came after that.
+        settled = max(now - 300, rows[-1][0] + 1)
+        rows.append((settled, item.state[0], dict(item.state[1])))
     return _named(rows, item)
 
 

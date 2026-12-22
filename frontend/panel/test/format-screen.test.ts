@@ -3,7 +3,7 @@
 // of its format for the keys, the drag, the adding and the sizes, the preview in its shape, and
 // the place held for the view of an adaptive screen.
 import './setup';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { GRIDS } from '@zellige/shared/formats';
 import type { Format, PlacedTile, Screen, Tile } from '@zellige/shared/layout';
@@ -116,6 +116,19 @@ describe('an open screen of another format', () => {
 
     const plain = await open(formatted('square'));
     expect(stage(plain).style.maxWidth).toBe('');
+  });
+
+  it('opens the wall in a window of the shape of the screen', async () => {
+    const windowOpen = vi.spyOn(window, 'open').mockReturnValue(null);
+    const panel = await open(formatted('landscape'));
+
+    await click(panel, inside(parts(panel).root, '.wall'));
+
+    expect(windowOpen).toHaveBeenCalledWith(
+      '/zellige_wall/salon',
+      'zellige-wall-landscape',
+      'popup,width=708,height=480',
+    );
   });
 
   it('lays the buttons on the cells of the page, whatever its shape', async () => {

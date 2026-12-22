@@ -160,9 +160,11 @@ export interface Extras {
 
 /**
  * The name gives way first: smaller, then the measures lose their round pad
- * (specification, story 7). Measured on the page, since only the browser knows how
- * wide a name is; redone only when what is written changes, or when `again` asks for it:
- * the page has taken another width, or the header was not laid out when it was measured.
+ * (specification, story 7). What then still goes past the edge, clock first, takes the
+ * name off the way back: its arrow stays. Measured on the page, since only the browser
+ * knows how wide a name is; redone only when what is written changes, or when `again` asks
+ * for it: the page has taken another width, or the header was not laid out when it was
+ * measured.
  */
 export function fitHeader(header: HTMLElement, again = false) {
   const written = header.textContent ?? '';
@@ -171,11 +173,15 @@ export function fitHeader(header: HTMLElement, again = false) {
   const name = header.querySelector<HTMLElement>('h1');
   if (!name) return;
   const cut = () => name.scrollWidth > name.clientWidth;
+  // The side does not shrink: what it cannot hold leaves by the right.
+  const spills = () => header.scrollWidth > header.clientWidth;
   header.removeAttribute('data-fit');
   for (const step of ['small', 'flat']) {
-    if (!cut()) return;
+    if (!cut() && !spills()) return;
     header.setAttribute('data-fit', step);
   }
+  if (header.querySelector('.back') && (cut() || spills()))
+    header.setAttribute('data-fit', 'tight');
 }
 
 export const header = (name: string, phrase: string, time: string, extras: Extras = {}) =>

@@ -24,6 +24,8 @@ ROOT = Path(__file__).resolve().parent.parent
 ADDRESS = os.environ.get("ZELLIGE_DEV_ADDRESS", "http://127.0.0.1:8123")
 CLIENT_ID = f"{ADDRESS}/"
 SCREENS = ROOT / "script" / "example_screens.json"
+# `--formats`: one screen of each other format (specs/004), added to those above.
+FORMAT_SCREENS = ROOT / "script" / "example_screens_formats.json"
 
 AREAS = {
     "Salon": [
@@ -625,6 +627,19 @@ def with_unreadable(screens: dict[str, Any]) -> dict[str, Any]:
     return document
 
 
+def with_formats(screens: dict[str, Any], formats: dict[str, Any]) -> dict[str, Any]:
+    """Return the examples with a screen of each other format, and the way to them."""
+    home = screens.get("home", {})
+    return {
+        **screens,
+        "screens": screens["screens"] + formats["screens"],
+        "home": {
+            **home,
+            "tiles": home.get("tiles", []) + formats["home"]["tiles"],
+        },
+    }
+
+
 def without_screens(screens: dict[str, Any]) -> dict[str, Any]:
     """Return the examples with no screen, so with no tile that shows one."""
     home = {**screens.get("home", {}), "tiles": []}
@@ -656,6 +671,11 @@ def arguments() -> argparse.Namespace:
         "instead of the few examples; script/history gives it a past",
     )
     parser.add_argument(
+        "--formats",
+        action="store_true",
+        help="add a portrait, a landscape and an adaptive screen to the few examples",
+    )
+    parser.add_argument(
         "--icons",
         choices=["zellige", "home_assistant"],
         help="the style of the icons of the installation",
@@ -678,7 +698,12 @@ def arguments() -> argparse.Namespace:
         help="write a screen with two tiles that cannot be read; restart Home "
         "Assistant to have it read",
     )
-    return parser.parse_args()
+    options = parser.parse_args()
+    # The rich house has screens of its own; version 1.1 knew no format; and there is
+    # nothing to add to no screen.
+    if options.formats and (options.rich or options.legacy or options.no_screens):
+        parser.error("--formats adds to the few example screens only")
+    return options
 
 
 def write_storage(screens: dict[str, Any], *, minor: int) -> None:
@@ -703,6 +728,10 @@ async def main() -> None:
         if options.rich
         else json.loads(SCREENS.read_text(encoding="utf-8"))
     )
+    if options.formats:
+        screens = with_formats(
+            screens, json.loads(FORMAT_SCREENS.read_text(encoding="utf-8"))
+        )
     if options.color:
         screens.setdefault("settings", {})["color"] = options.color
     if options.icons:

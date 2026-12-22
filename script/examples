@@ -5,7 +5,8 @@
 # floors, two hundred and thirty-seven entities of the thirty-three domains, five screens
 # (give it thirty days of past with script/history, once Home Assistant is stopped). `--color
 # '#3366FF'` and `--icons home_assistant` change the look of the installation. `--no-screens`
-# saves none, `--legacy` and `--unreadable` write the file of an old or damaged document,
+# saves none, `--formats` adds a portrait, a landscape and an adaptive screen to the few
+# examples, `--legacy` and `--unreadable` write the file of an old or damaged document,
 # which Home Assistant reads when it restarts. The environment variables ZELLIGE_DEV_ADDRESS
 # and ZELLIGE_DEV_CONFIG aim it at another Home Assistant, started by hand.
 set -euo pipefail

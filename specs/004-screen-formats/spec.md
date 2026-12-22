@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-22
 
-**Status**: Lot des fondations fait ; le mur et l'éditeur restent ([tasks.md](./tasks.md))
+**Status**: codé et vérifié dans le Home Assistant de développement ; restent l'essai sur une vraie tablette et la version 0.2.0 ([tasks.md](./tasks.md))
 
 **Input**: « Chaque écran doit pouvoir choisir un format, pour les tablettes Android et les autres appareils qui ne sont pas carrés. » Puis : « la couleur doit être au niveau du panneau et pas au niveau de l'app », et un format « adaptatif » pour s'en servir sur une tablette ou un ordinateur.
 
@@ -51,6 +51,7 @@ Posés en écrivant, à changer si le mainteneur préfère.
 | Couleur sur le mur | celle de l'écran montré, page « Maison » comprise ; la pièce qu'on visite prend la sienne |
 | Couleur dans l'éditeur | l'habillage garde celle de l'installation ; aperçu et vignettes montrent celle de chaque écran |
 | Pièce visitée d'un autre format | dessinée dans son propre format |
+| « Voir sur le panneau » | une fenêtre à la forme du format : 480 × 480, 480 × 822, 708 × 480, et 1024 × 768 en adaptatif |
 
 La couleur est attachée à l'**écran** (ce qu'on dessine), pas au panneau physique : deux panneaux qui montrent le même écran ont la même couleur.
 
@@ -117,6 +118,7 @@ La personne suit quelques réglages documentés, et la tablette ne montre plus q
 - Portrait vers paysage : ni l'un ni l'autre ne contient le second ; la règle 6 s'applique.
 - Rotation d'une tablette en adaptatif : la liste s'écoule de nouveau, dans le même ordre.
 - Aperçu de l'éditeur : au format de l'écran.
+- En-tête qui déborde encore (pièce visitée qui a trois mesures, téléphone) : après le nom en plus petit et les mesures sans pastille ronde, le bouton de retour ne montre plus que sa flèche. Le carré aussi : en 0.1.0, l'heure y sortait de l'écran.
 
 ## Revenir à 0.1.0
 
@@ -151,7 +153,7 @@ Aucun code n'est nécessaire. Le mode d'emploi va dans le README (lot D de [task
 
 ## À trancher
 
-- La constitution (principe II) impose une grille fixe de 4 × 3 : un amendement, dans sa propre pull request, est proposé dans [plan.md](./plan.md#constitution-check).
+- La constitution (principe II) imposait une grille fixe de 4 × 3 : elle est amendée, dans sa propre pull request ([plan.md](./plan.md#constitution-check)).
 - Les choix par défaut ci-dessus.
 - Un moyen de rouvrir la barre latérale depuis le mur, en plus du geste de l'application : depuis un iframe, ce serait un procédé non documenté (règle B-24). Rien n'est prévu.
 - « Voir sur le panneau » et le mur restent ouverts à tous les comptes : un écran adaptatif sur un ordinateur se regarde à l'adresse `/zellige_wall/<identifiant>`, comme les autres. Une autre porte d'entrée pour cet usage n'est pas prévue.

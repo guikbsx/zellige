@@ -59,6 +59,21 @@ describe('the preview of a screen', () => {
     }
   });
 
+  it.each([
+    ['portrait', '480px', '822px'],
+    ['landscape', '708px', '480px'],
+  ] as const)(
+    'gives a %s page its own size, which its header and dots follow',
+    async (format, width, height) => {
+      const screen = screenOf('salon', 'Salon', { format });
+      const preview = await mount({ layout: layoutOf(screen), screen });
+
+      const page = preview.shadowRoot!.querySelector<HTMLElement>('zellige-page')!;
+
+      expect([page.style.width, page.style.height]).toEqual([width, height]);
+    },
+  );
+
   it('draws the page it is asked for', async () => {
     const salon = screenOf('salon', 'Salon', {
       pages: [
