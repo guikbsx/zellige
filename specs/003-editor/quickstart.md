@@ -213,7 +213,7 @@ Elles se prennent à la fin de chaque lot qui les touche et s'écrivent ici, ave
 
 | Critère | Où | Limite |
 | --- | --- | --- |
-| Poids de l'éditeur : script, polices, total | lots 1, 5, 7, 14 | 200 ko, dont 100 ko de code ; alerte à 90 ko |
+| Poids de l'éditeur : script, polices, total | lots 1, 5, 7, 14 | 260 ko, dont 160 ko de code ; alerte à 144 ko (le mur : 200 ko, 100 ko, 90 ko) |
 | Poids du mur après l'extraction du dessin | lot 1 | pas plus de 0,5 ko de plus qu'avant |
 | SC-002 : proposition d'une pièce de douze appareils | lot 6 | 3 s |
 | SC-003 : enregistrement et suivi du mur | lot 7 | 1 s et 2 s |

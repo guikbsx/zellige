@@ -467,7 +467,7 @@ Les conflits de fond sont rares. Quelques fichiers reçoivent une ligne de plusi
 | --- | --- | --- |
 | Liste des huit couleurs | celle du lot 10, provisoire | lot 10 |
 | Histoire 11 : on la fait, et que disent les entités | oui, comme dans R21, en dernier lot | lot 16 |
-| Budget de poids de l'éditeur | le même que le mur ; s'il ne tient pas, demander | lot 1, alerte à 90 ko |
+| Budget de poids de l'éditeur | 160 ko de code, 260 ko en tout (relevé le 2026-12-22 avec le mainteneur) ; s'il ne tient pas, demander | lot 1, alerte à 144 ko |
 | Cible de l'éditeur | Chrome 100, Safari 15.4, Firefox 98 | lot 1 |
 | Mots des libellés | ceux des maquettes | lot 15 |
 

@@ -45,13 +45,13 @@ Un carreau gagne un mode **lecture seule** : sans lui, il écoute les gestes et 
 
 ## R3. Le budget de poids de l'éditeur
 
-**Décision.** Le même que le mur, par surface : 200 ko compressés au total, dont 100 ko de code (`frontend/scripts/check-size.mjs`, inchangé). Le lot 1 mesure le dessin et le squelette de l'éditeur dans un fichier de budget lisible ; chaque lot qui ajoute du poids dit ce qu'il a pris. **Alerte à 90 ko de code** : le lot concerné s'arrête et le mainteneur décide.
+**Décision.** D'abord le même que le mur, par surface : 200 ko compressés au total, dont 100 ko de code. **Relevé le 2026-12-22, avec l'accord du mainteneur, pour l'éditeur seul : 260 ko au total, dont 160 ko de code, alerte à 144 ko (neuf dixièmes de la limite) ; le mur garde 200 ko dont 100 ko, alerte à 90 ko** (`frontend/scripts/check-size.mjs`, limites par surface). Raison : le script de l'éditeur pesait 82,6 ko après le lot 7, dont près de la moitié est le dessin du mur, et quatre lots restaient à écrire avec 17 ko de marge ; le budget du mur protège des panneaux lents que l'éditeur n'a pas à subir. Le lot 1 mesure le dessin et le squelette de l'éditeur dans un fichier de budget lisible ; chaque lot qui ajoute du poids dit ce qu'il a pris. **Alerte à 90 ko de code** : le lot concerné s'arrête et le mainteneur décide.
 
 **Raisons.** Le dessin vaut 38,7 ko ; l'interface de l'éditeur (liste, assistant, grille, sélecteurs, réglages, panneaux, suggestions) est estimée à 40 à 55 ko : 80 à 95 ko de code, 150 ko avec les polices du mur (Onest : 33,8 ko latin, 28,4 ko latin étendu) pour 200. C'est serré mais tenable, et c'est une vraie contrainte : l'éditeur s'ouvre aussi sur un téléphone. Le principe IV dit que le budget est fixé par la spécification du socle ; le relever demande de modifier [checks.md](../001-foundation/contracts/checks.md), donc l'accord du mainteneur : le plan ne le suppose pas.
 
 **Ce que ça change pour la personne.** Rien tant que ça tient. Si ça ne tient pas, la première réponse est de retirer du code (une dépendance interne, un doublon de style), la seconde de demander.
 
-**Écarté.** Un budget plus large d'office : il retirerait la raison de chercher. Charger l'éditeur en morceaux : interdit dans un panneau (B-09), et inutile pour un seul écran.
+**Écarté.** Un budget plus large d'office, avant d'avoir mesuré : il retirait la raison de chercher ; il n'a été relevé qu'à 82,6 ko mesurés, avec l'accord du mainteneur. Charger l'éditeur en morceaux : interdit dans un panneau (B-09), et inutile pour un seul écran.
 
 ## R4. Cibles de navigateur : le mur à 2018, l'éditeur plus récent
 
