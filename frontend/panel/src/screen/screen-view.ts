@@ -382,8 +382,15 @@ export class ZelligeEdScreen extends LitElement {
           this.draft
             ? nothing
             : html`<button class="btn wall" type="button" @click=${() => openWall(screen.id)}>
-                ${this.text('editor_screen_view_wall')}
-              </button>`
+                  ${this.text('editor_screen_view_wall')}
+                </button>
+                <button
+                  class="btn"
+                  type="button"
+                  @click=${() => go(this, { view: 'screen-settings', id: screen.id })}
+                >
+                  ${this.text('editor_settings_open')}
+                </button>`
         }
       </header>
       <div class="zones">
