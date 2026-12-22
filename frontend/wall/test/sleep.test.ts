@@ -13,7 +13,7 @@ import type { ZelligeTile } from '@zellige/shared/draw/tile';
 import { ZelligeWall } from '../src/zellige-wall';
 import { entity, fakeHass, pointer, states, tile } from './fake';
 
-vi.mock('@zellige/shared/parent', () => ({ reloadPage: vi.fn() }));
+vi.mock('@zellige/shared/parent', () => ({ reloadPage: vi.fn(), screenInAddress: () => null }));
 
 beforeEach(() => {
   vi.useFakeTimers();

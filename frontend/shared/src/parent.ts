@@ -11,3 +11,18 @@ export function reloadPage(): void {
     window.location.reload();
   }
 }
+
+/**
+ * The screen the address of the page names in its query, `/zellige_wall?screen=<id>`: the way
+ * back if Home Assistant gives the panel no sub-path (contracts/wall.md, 3). `null` when it names none.
+ */
+export function screenInAddress(): string | null {
+  let search: string;
+  try {
+    search = window.parent.location.search;
+  } catch {
+    // Another origin, or no parent at all: the address of the wall itself.
+    search = window.location.search;
+  }
+  return new URLSearchParams(search).get('screen') || null;
+}
