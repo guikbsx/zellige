@@ -349,25 +349,25 @@ describe('what the editor follows (FR-008, B-19)', () => {
 });
 
 describe('the routes', () => {
-  it.each([
-    ['New screen', { view: 'create' }],
-    ['See the addresses', { view: 'panels' }],
-  ])('opens a view for « %s », which says it is not there yet, with a way back', async (label) => {
-    const { panel } = await opened();
+  it.each([['See the addresses', { view: 'panels' }]])(
+    'opens a view for « %s », which says it is not there yet, with a way back',
+    async (label) => {
+      const { panel } = await opened();
 
-    press(view(panel).shadowRoot!, label);
-    await settle(panel);
+      press(view(panel).shadowRoot!, label);
+      await settle(panel);
 
-    expect(view(panel).localName).toBe('zellige-ed-soon');
-    expect(view(panel).shadowRoot!.textContent).toContain(
-      'This part of the editor is not available yet.',
-    );
+      expect(view(panel).localName).toBe('zellige-ed-soon');
+      expect(view(panel).shadowRoot!.textContent).toContain(
+        'This part of the editor is not available yet.',
+      );
 
-    press(view(panel).shadowRoot!, 'Back');
-    await settle(panel);
+      press(view(panel).shadowRoot!, 'Back');
+      await settle(panel);
 
-    expect(view(panel).localName).toBe('zellige-ed-list');
-  });
+      expect(view(panel).localName).toBe('zellige-ed-list');
+    },
+  );
 
   it('opens a screen, keeps it open while it is shown, and lets go of it on the way back', async () => {
     const { panel } = await opened();
