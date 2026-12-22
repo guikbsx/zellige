@@ -13,7 +13,7 @@ import type { ZelligeTile } from '@zellige/shared/draw/tile';
 import { ZelligeWall } from '../src/zellige-wall';
 import { entity, fakeHass, pointer, states, tile } from './fake';
 
-vi.mock('@zellige/shared/parent', () => ({ reloadPage: vi.fn() }));
+vi.mock('@zellige/shared/parent', () => ({ reloadPage: vi.fn(), screenInAddress: () => null }));
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -373,6 +373,70 @@ describe('the dark screen', () => {
     await view.settle();
 
     expect(view.dark()).toBeNull();
+  });
+});
+
+describe('the lights left on, on the dark screen (« Rappeler les lumières allumées »)', () => {
+  const asleep = async (screen: Screen) => {
+    const view = await panel({ screen });
+    await seconds(60);
+    await view.settle();
+    return view.dark()!;
+  };
+  const line = (dark: Element) => dark.querySelector('.sleep-line')!.textContent;
+
+  it('says the lights when the screen says so', async () => {
+    const dark = await asleep(SCREEN({ remind_lights: true }));
+
+    expect(line(dark)).toBe('21.5° · 2 lights on');
+  });
+
+  it('says them when the screen says nothing, as a document of version 1.1 does', async () => {
+    const dark = await asleep(SCREEN());
+
+    expect(line(dark)).toBe('21.5° · 2 lights on');
+  });
+
+  it('leaves them out when the screen asks it, and keeps the time, the date and the temperature', async () => {
+    const dark = await asleep(SCREEN({ remind_lights: false }));
+
+    expect(line(dark)).toBe('21.5°');
+    expect(dark.querySelector('.sleep-time')!.textContent).toMatch(/\d:\d\d/);
+    expect(dark.querySelector('.sleep-date')!.textContent).toBe('Monday, January 4');
+    expect(dark.getAttribute('aria-label')).toMatch(/Monday, January 4, 21.5°$/);
+  });
+
+  it('does not say that everything is off either', async () => {
+    const view = await panel({ screen: SCREEN({ remind_lights: false }) });
+    await view.change(
+      entity('light.ceiling', 'off', { supported_color_modes: ['onoff'] }),
+      entity('light.lamp', 'off', { supported_color_modes: ['onoff'] }),
+    );
+    await seconds(60);
+    await view.settle();
+
+    expect(line(view.dark()!)).toBe('21.5°');
+    expect(view.dark()!.textContent).not.toContain('off');
+  });
+
+  it('leaves the line empty when there is no temperature to say either', async () => {
+    const dark = await asleep(
+      SCREEN({
+        remind_lights: false,
+        header: { temperature: null, humidity: null, third: null },
+      }),
+    );
+
+    expect(line(dark)).toBe('');
+  });
+
+  it('follows the screen when the setting changes while the panel is awake', async () => {
+    const view = await panel({ screen: SCREEN({ remind_lights: true }) });
+    await view.send('abc', [SCREEN({ remind_lights: false })]);
+    await seconds(60);
+    await view.settle();
+
+    expect(line(view.dark()!)).toBe('21.5°');
   });
 });
 

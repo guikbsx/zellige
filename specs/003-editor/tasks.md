@@ -156,15 +156,15 @@ Les conflits de fond sont rares. Quelques fichiers reçoivent une ligne de plusi
 
 **Visible à la fin** : dans le Home Assistant d'essai, l'écran d'exemple à page « Maison » propre la montre ; une adresse `/zellige_wall/<id>` ouvre cet écran.
 
-- [ ] T047 [P] [US4] Tester `pagesOf` dans `frontend/shared/test/draw/pages.test.ts` : `home` propre, repli sur la page commune, météo propre, pièce de l'écran masquée sur l'une et l'autre, carreau d'un écran supprimé écarté
-- [ ] T048 [US4] Brancher `pagesOf` sur `screen.home ?? layout.home` dans `frontend/shared/src/draw/pages.ts` (contracts/wall.md, 1)
-- [ ] T049 [P] [US5] Tester dans `frontend/wall/test/sleep.test.ts` : `remind_lights` à faux → ni point de couleur ni nombre ; absent ou vrai → comme avant (contracts/wall.md, 2)
-- [ ] T050 [US5] Respecter `remind_lights` dans `frontend/wall/src/sleep.ts`
-- [ ] T051 [P] [US1] Tester dans `frontend/wall/test/route.test.ts` : `route.path` d'un écran qui existe l'ouvre ; `localStorage` n'est pas écrit ; pas de liste d'écrans à toucher ; `<id>` inconnu → écran d'attente ; sans `route`, comme avant
-- [ ] T052 [US1] Lire `route.path` dans `frontend/wall/src/zellige-wall.ts` (B-02) et passer le mur en « ouvert par adresse » (contracts/wall.md, 3)
-- [ ] T053 [P] Tester qu'un document 1.1 de référence (`tests/data/layout_1_1.json` converti) donne le même dessin qu'avant sur tous les écrans d'exemple : test d'instantané du mur dans `frontend/wall/test/legacy-layout.test.ts` (research.md, R16)
-- [ ] T054 Dans le Home Assistant d'essai, **vérifier que Home Assistant transmet `/zellige_wall/<id>` en `route.path`** et que `window.open` depuis l'iframe vise la bonne origine ; sinon, passer au repli `?screen=<id>` lu par `shared/src/parent.ts` et mettre à jour [contracts/wall.md](./contracts/wall.md) et [contracts/names.md](./contracts/names.md) (research.md, R15)
-- [ ] T055 Regarder (quickstart.md, lot 4) : page « Maison » propre, rappel coupé, adresse d'un écran, adresse inconnue, mur sans `route`
+- [X] T047 [P] [US4] Tester `pagesOf` dans `frontend/shared/test/draw/pages.test.ts` : `home` propre, repli sur la page commune, météo propre, pièce de l'écran masquée sur l'une et l'autre, carreau d'un écran supprimé écarté — **écart sur le dernier cas** : le test dit que le carreau d'un écran absent du document **reste** (le mur le dessine « Pièce introuvable », comme avant), voir R30
+- [X] T048 [US4] Brancher `pagesOf` sur `screen.home ?? layout.home` dans `frontend/shared/src/draw/pages.ts` (contracts/wall.md, 1)
+- [X] T049 [P] [US5] Tester dans `frontend/wall/test/sleep.test.ts` : `remind_lights` à faux → ni point de couleur ni nombre ; absent ou vrai → comme avant (contracts/wall.md, 2)
+- [X] T050 [US5] Respecter `remind_lights` dans `frontend/wall/src/sleep.ts`
+- [X] T051 [P] [US1] Tester dans `frontend/wall/test/route.test.ts` : `route.path` d'un écran qui existe l'ouvre ; `localStorage` n'est pas écrit ; pas de liste d'écrans à toucher ; `<id>` inconnu → écran d'attente ; sans `route`, comme avant
+- [X] T052 [US1] Lire `route.path` dans `frontend/wall/src/zellige-wall.ts` (B-02) et passer le mur en « ouvert par adresse » (contracts/wall.md, 3)
+- [X] T053 [P] Tester qu'un document 1.1 de référence (`tests/data/layout_1_1.json` converti) donne le même dessin qu'avant sur tous les écrans d'exemple : test d'instantané du mur dans `frontend/wall/test/legacy-layout.test.ts` (research.md, R16)
+- [ ] T054 Dans le Home Assistant d'essai, **vérifier que Home Assistant transmet `/zellige_wall/<id>` en `route.path`** et que `window.open` depuis l'iframe vise la bonne origine ; sinon, passer au repli `?screen=<id>` lu par `shared/src/parent.ts` et mettre à jour [contracts/wall.md](./contracts/wall.md) et [contracts/names.md](./contracts/names.md) (research.md, R15) — **laissée ouverte** (elle demande le Home Assistant d'essai partagé) ; le repli `?screen=<id>` est déjà écrit et testé, le mur lit les deux adresses : il ne reste qu'à regarder laquelle marche (R30, et le guide du lot 4 de [quickstart.md](./quickstart.md))
+- [ ] T055 Regarder (quickstart.md, lot 4) : page « Maison » propre, rappel coupé, adresse d'un écran, adresse inconnue, mur sans `route` — **laissée ouverte** (même raison) ; ce qui a pu être vu dans un navigateur sur le mur construit, sans Home Assistant, est dit en R30
 
 ---
 
