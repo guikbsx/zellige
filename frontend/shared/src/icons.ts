@@ -109,9 +109,12 @@ async function fetchWanted() {
   }
 }
 
-/** What goes inside the `<svg>` of an icon. */
-export function iconBody(name: string): string {
-  if (style === 'home_assistant') {
+/**
+ * What goes inside the `<svg>` of an icon, in the style asked for: the editor shows both side
+ * by side, whatever the installation chose.
+ */
+export function iconBodyIn(which: IconStyle, name: string): string {
+  if (which === 'home_assistant') {
     const home = HOME[name];
     const path = home ? drawn.get(home) : undefined;
     if (path) return `<path d="${path}" fill="currentColor" stroke="none"/>`;
@@ -120,3 +123,6 @@ export function iconBody(name: string): string {
   }
   return drawing(name);
 }
+
+/** What goes inside the `<svg>` of an icon, in the style of the installation. */
+export const iconBody = (name: string): string => iconBodyIn(style, name);

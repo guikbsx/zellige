@@ -350,26 +350,6 @@ describe('what the editor follows (FR-008, B-19)', () => {
 });
 
 describe('the routes', () => {
-  it.each([
-    ['New screen', { view: 'create' }],
-    ['Settings', { view: 'settings' }],
-  ])('opens a view for « %s », which says it is not there yet, with a way back', async (label) => {
-    const { panel } = await opened();
-
-    press(view(panel).shadowRoot!, label);
-    await settle(panel);
-
-    expect(view(panel).localName).toBe('zellige-ed-soon');
-    expect(view(panel).shadowRoot!.textContent).toContain(
-      'This part of the editor is not available yet.',
-    );
-
-    press(view(panel).shadowRoot!, 'Back');
-    await settle(panel);
-
-    expect(view(panel).localName).toBe('zellige-ed-list');
-  });
-
   it('opens the guide of the panels for « See the addresses », and comes back with « Later »', async () => {
     const { panel } = await opened();
 
@@ -545,7 +525,7 @@ describe('what is said of a screen while it is open', () => {
 });
 
 describe('what the editor never does', () => {
-  it('commands no device and writes nothing, whatever is pressed in the shell and the list', async () => {
+  it('commands no device and writes nothing, whatever is pressed in the shell, the list and the settings', async () => {
     const { server, panel } = await opened();
 
     for (const one of Array.from(view(panel).shadowRoot!.querySelectorAll('button'))) {
@@ -557,6 +537,9 @@ describe('what the editor never does', () => {
     }
 
     expect(server.callService).not.toHaveBeenCalled();
-    expect(server.callWS).not.toHaveBeenCalled();
+    // The settings of the installation read the drawings of Home Assistant's icons, to show
+    // them: that is the one question, and it changes nothing.
+    const asked = new Set(server.callWS.mock.calls.map(([message]) => message.type));
+    expect([...asked].filter((type) => type !== 'zellige/icons/get')).toEqual([]);
   });
 });

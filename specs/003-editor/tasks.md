@@ -206,14 +206,14 @@ Les conflits de fond sont rares. Quelques fichiers reçoivent une ligne de plusi
 
 **Visible à la fin** : le bouton « Nouvel écran » et la proposition.
 
-- [ ] T071 [P] [US1] Tester `frontend/panel/test/create.test.ts` : les deux départs, les pièces sans écran avec leur nombre d'appareils, celles qui ont le leur nommées, les trois modes (« automatique » par défaut), ce qui sera placé (« 2 lumières, 1 prise, 1 chauffage »), « Depuis une pièce » grisé sans pièce, pièce à « 0 appareil » non générable, toutes les pièces déjà prises (FR-013 ; maquette ED-2 ; edge cases)
-- [ ] T072 [US1] Écrire `frontend/panel/src/create/` : la fenêtre « Nouvel écran » et le choix de la pièce, du mode
-- [ ] T073 [P] [US1] Tester la proposition : pages en aperçu telles que le mur les montrerait, manière dont les tailles sont choisies (avec ou sans historique), une raison par carreau, « 12 appareils, 2 pages », la limite de cinq pages dite, `unplaced` dit (FR-016, FR-018, FR-019 ; maquette ED-8)
-- [ ] T074 [US1] Écrire `frontend/panel/src/create/proposal.ts` : la vue de la proposition, ses choix « Annuler » et « Valider » (`screens/create`) ; rien n'est envoyé avant « Valider ». Le troisième choix de FR-016, « Retoucher d'abord », est ajouté par le lot 7, qui sait éditer un brouillon (FR-016)
-- [ ] T075 [P] [US1] Écrire les phrases de raison : un texte par code de [data-model.md](./data-model.md), en français et en anglais (`editor_reason_*`) ; aucun texte ne vient du serveur (FR-057)
-- [ ] T076 [P] [US1] Tester qu'aucun écran n'est écrit, et qu'aucun panneau ne voit la proposition, avant « Valider » (FR-016, SC-004)
-- [ ] T077 Mesurer l'affichage de la proposition d'une pièce de douze appareils (SC-002) et le poids de l'éditeur
-- [ ] T078 Regarder (quickstart.md, lot 6) : toutes les lignes, avec et sans enregistreur, `--large-room`
+- [X] T071 [P] [US1] Tester `frontend/panel/test/create.test.ts` : les deux départs, les pièces sans écran avec leur nombre d'appareils, celles qui ont le leur nommées, les trois modes (« automatique » par défaut), ce qui sera placé (« 2 lumières, 1 prise, 1 chauffage »), « Depuis une pièce » grisé sans pièce, pièce à « 0 appareil » non générable, toutes les pièces déjà prises (FR-013 ; maquette ED-2 ; edge cases)
+- [X] T072 [US1] Écrire `frontend/panel/src/create/` : la fenêtre « Nouvel écran » et le choix de la pièce, du mode
+- [X] T073 [P] [US1] Tester la proposition : pages en aperçu telles que le mur les montrerait, manière dont les tailles sont choisies (avec ou sans historique), une raison par carreau, « 12 appareils, 2 pages », la limite de cinq pages dite, `unplaced` dit (FR-016, FR-018, FR-019 ; maquette ED-8)
+- [X] T074 [US1] Écrire `frontend/panel/src/create/proposal.ts` : la vue de la proposition, ses choix « Annuler » et « Valider » (`screens/create`) ; rien n'est envoyé avant « Valider ». Le troisième choix de FR-016, « Retoucher d'abord », est ajouté par le lot 7, qui sait éditer un brouillon (FR-016)
+- [X] T075 [P] [US1] Écrire les phrases de raison : un texte par code de [data-model.md](./data-model.md), en français et en anglais (`editor_reason_*`) ; aucun texte ne vient du serveur (FR-057)
+- [X] T076 [P] [US1] Tester qu'aucun écran n'est écrit, et qu'aucun panneau ne voit la proposition, avant « Valider » (FR-016, SC-004)
+- [X] T077 Mesurer l'affichage de la proposition d'une pièce de douze appareils (SC-002) et le poids de l'éditeur — côté page seulement (de 17 à 99 ms dans Chrome, faux serveur) ; le serveur a été mesuré au lot 3 ; le bout en bout sur un vrai Home Assistant reste à faire (R40)
+- [ ] T078 Regarder (quickstart.md, lot 6) : toutes les lignes, avec et sans enregistreur, `--large-room` — **laissée ouverte** (elle demande le Home Assistant d'essai partagé pour le vrai `--large-room`, l'absence réelle d'enregistreur et le mur qui voit l'écran créé) ; ce qui a été vu sans Home Assistant (l'éditeur construit, chargé dans une page d'essai avec un faux `hass`) est dit dans R40
 
 ---
 
@@ -315,11 +315,11 @@ Les conflits de fond sont rares. Quelques fichiers reçoivent une ligne de plusi
 
 **Visible à la fin** : la page « Réglages de l'installation », ouverte depuis la liste.
 
-- [ ] T126 (mainteneur) Choisir la liste d'environ huit couleurs. **Valeur par défaut du plan** (à confirmer) : `#FFE14D` (le jaune de départ, en premier), `#FFB020`, `#FF7A59`, `#F2557A`, `#9B6BFF`, `#4C8DFF`, `#2BB5A0`, `#6CC04A`
-- [ ] T127 [P] [US6] Tester `frontend/panel/test/installation.test.ts` : la liste (le jaune d'abord) et le choix libre `#RRGGBB`, l'aperçu d'un écran d'exemple clair et sombre, le texte posé dessus noir ou blanc à 4,5 pour 1 au moins, l'avertissement pour une couleur très claire ou très foncée qui reste permise, « revenir à l'origine », le style « Zellige » ou « Home Assistant » avec un exemple, le repli d'une icône sans équivalent (FR-043 à FR-045)
-- [ ] T128 [US6] Écrire `frontend/panel/src/installation/` : la page, avec la phrase qui dit que ces deux choix valent pour tous les écrans ; l'aperçu est un `zellige-page` en lecture seule avec la couleur choisie, avant enregistrement ; enregistrement par `settings/save`
-- [ ] T129 [P] [US6] Écrire la liste de couleurs dans `frontend/shared/src/theme/palette.ts` (valeurs seulement ; les noms vont aux textes) et les textes `editor_installation_*`
-- [ ] T130 Vérifier que tous les murs ouverts suivent sans rechargement (FR-045) ; mesurer le poids ; regarder (quickstart.md, lot 10)
+- [ ] T126 (mainteneur) Choisir la liste d'environ huit couleurs. **Valeur par défaut du plan** (à confirmer) : `#FFE14D` (le jaune de départ, en premier), `#FFB020`, `#FF7A59`, `#F2557A`, `#9B6BFF`, `#4C8DFF`, `#2BB5A0`, `#6CC04A`. Le lot 10 a pris cette valeur dans `frontend/shared/src/theme/palette.ts` en attendant : la tâche reste ouverte jusqu'au choix du mainteneur (R60)
+- [X] T127 [P] [US6] Tester `frontend/panel/test/installation.test.ts` : la liste (le jaune d'abord) et le choix libre `#RRGGBB`, l'aperçu d'un écran d'exemple clair et sombre, le texte posé dessus noir ou blanc à 4,5 pour 1 au moins, l'avertissement pour une couleur très claire ou très foncée qui reste permise, « revenir à l'origine », le style « Zellige » ou « Home Assistant » avec un exemple, le repli d'une icône sans équivalent (FR-043 à FR-045)
+- [X] T128 [US6] Écrire `frontend/panel/src/installation/` : la page, avec la phrase qui dit que ces deux choix valent pour tous les écrans ; l'aperçu est un `zellige-page` en lecture seule avec la couleur choisie, avant enregistrement ; enregistrement par `settings/save`
+- [X] T129 [P] [US6] Écrire la liste de couleurs dans `frontend/shared/src/theme/palette.ts` (valeurs seulement ; les noms vont aux textes) et les textes `editor_installation_*`
+- [X] T130 Vérifier que tous les murs ouverts suivent sans rechargement (FR-045) ; mesurer le poids ; regarder (quickstart.md, lot 10)
 - [ ] T131 (panneau) Regarder la lisibilité du texte sur chaque couleur de la liste, sur un vrai panneau
 
 ---
