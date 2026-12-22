@@ -4,14 +4,24 @@ import json
 from pathlib import Path
 from typing import Any
 
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 import pytest
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.zellige import domains, layout, storage
 from script.load_examples import (
     AREAS,
+    CONFIGURATIONS,
+    DISABLED,
+    HIDDEN,
+    LARGE_ROOM_SIZE,
     SCREENS,
+    large_room_names,
     shared_config,
     stored_document,
+    template_switch_steps,
     with_unreadable,
     without_screens,
     write_storage,
@@ -141,3 +151,96 @@ def test_the_file_is_written_where_zellige_keeps_it(
         _examples(), minor=1
     )
     assert "Restart Home Assistant" in capsys.readouterr().out
+
+
+def _screens_rooms() -> set[str]:
+    return {screen["name"] for screen in _examples()["screens"]}
+
+
+def test_some_rooms_have_a_screen_and_some_do_not() -> None:
+    """The editor offers to make the screen of the ones that have none."""
+    without = set(AREAS) - _screens_rooms()
+
+    assert _screens_rooms() == {"Salon", "Chambre"}
+    assert without == {"Cuisine", "Cave"}
+
+
+def test_a_device_is_in_one_room_only() -> None:
+    """The room of an entity is its device's: two rooms would fight over it."""
+    placed = [entity_id for entity_ids in AREAS.values() for entity_id in entity_ids]
+
+    assert len(placed) == len(set(placed))
+
+
+def test_the_kitchen_has_twelve_devices_of_the_first_level() -> None:
+    """The kitchen proposes twelve devices: each has a tile of its own."""
+    table = domains.load()
+
+    devices = [
+        entity_id
+        for entity_id in AREAS["Cuisine"]
+        if table.get(entity_id.partition(".")[0], {}).get("find") == "device"
+    ]
+
+    assert len(devices) == 12
+
+
+def test_the_cellar_has_nothing_the_editor_would_propose() -> None:
+    """Only what is hidden, what is disabled, and a scene that cannot make a screen."""
+    table = domains.load()
+    offered = [
+        entity_id
+        for entity_id in AREAS["Cave"]
+        if table.get(entity_id.partition(".")[0], {}).get("find") == "device"
+        and entity_id not in (*HIDDEN, *DISABLED)
+    ]
+
+    assert offered == []
+    assert set(HIDDEN) | set(DISABLED) <= set(AREAS["Cave"])
+    assert not set(HIDDEN) & set(DISABLED)
+
+
+def test_scenes_and_scripts_are_with_and_without_a_room() -> None:
+    """Level two when they have no room: they are added by hand."""
+    in_a_room = {entity_id for entity_ids in AREAS.values() for entity_id in entity_ids}
+    made = {f"{kind}.{key}" for kind, items in CONFIGURATIONS.items() for key in items}
+
+    assert {"scene.cinema", "scene.dinner", "scene.morning"} <= in_a_room
+    assert {"scene.night", "script.tidy"} <= made - in_a_room
+
+
+def test_the_large_room_has_more_switches_than_five_pages_hold() -> None:
+    """Seventy, each with a name of its own: five pages of twelve make sixty."""
+    names = large_room_names()
+
+    assert len(names) == LARGE_ROOM_SIZE == 70
+    assert len(set(names)) == 70
+    assert LARGE_ROOM_SIZE > 5 * layout.COLUMNS * layout.ROWS
+
+
+async def test_the_template_helper_takes_the_answers_of_the_script(
+    hass: HomeAssistant,
+) -> None:
+    """The steps the script sends make a switch, alone or on a device (FR-060)."""
+    owner = MockConfigEntry(domain="test")
+    owner.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=owner.entry_id, identifiers={("test", "bed")}, name="Bed Light"
+    )
+    for name, device_id in (("Night mode", device.id), ("Plug 01", None)):
+        flow = await hass.config_entries.flow.async_init(
+            "template", context={"source": "user"}
+        )
+        for answer in template_switch_steps(name, device_id):
+            flow = await hass.config_entries.flow.async_configure(
+                flow["flow_id"], answer
+            )
+        assert flow["type"] == "create_entry"
+    await hass.async_block_till_done()
+
+    entities = {
+        entry.original_name: entry for entry in er.async_get(hass).entities.values()
+    }
+    assert entities["Night mode"].device_id == device.id
+    assert entities["Plug 01"].device_id is None
+    assert {entry.domain for entry in entities.values()} == {"switch"}

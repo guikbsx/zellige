@@ -66,7 +66,44 @@ AREAS = {
         "input_button.ring",
         "input_number.target",
     ],
+    # The rooms below have no screen: the editor offers to make theirs. The kitchen
+    # has twelve devices that each have one of the demo's own, so that its proposal
+    # fills two pages, and the sensors that fill the header of a screen.
+    "Cuisine": [
+        "cover.hall_window",
+        "cover.living_room_window",
+        "cover.pergola_roof",
+        "cover.bedroom_curtains",
+        "cover.front_gate",
+        "cover.office_blind",
+        "climate.ecobee",
+        "valve.orchard",
+        "valve.back_garden",
+        "valve.trees",
+        "vacuum.demo_vacuum_1_first_floor",
+        "vacuum.demo_vacuum_2_second_floor",
+        "scene.dinner",
+        "sensor.outside_temperature",
+        "sensor.outside_humidity",
+        "sensor.carbon_dioxide",
+    ],
+    # A room with nothing to propose: a scene, a vacuum hidden and one disabled.
+    "Cave": [
+        "vacuum.demo_vacuum_3_third_floor",
+        "vacuum.demo_vacuum_4_fourth_floor",
+        "scene.morning",
+    ],
 }
+# Level two and three of the editor's catalog: a device that is hidden is added by
+# hand, one that is disabled is never offered.
+HIDDEN = ("vacuum.demo_vacuum_3_third_floor",)
+DISABLED = ("vacuum.demo_vacuum_4_fourth_floor",)
+# A second entity for the demo device that has a bed light: the light stays the main
+# one, this switch is added by hand.
+SECOND_ENTITY = {"device": "Bed Light", "name": "Night mode"}
+# `--large-room`: a room too full for five pages, of switches that need no device.
+LARGE_ROOM = "Atelier"
+LARGE_ROOM_SIZE = 70
 
 # What the demo does not make: helpers, made through the WebSocket API, and the
 # kinds that are only written down in files, made through the configuration API.
@@ -103,13 +140,36 @@ CONFIGURATIONS = {
                     "data": {"message": "Goodnight."},
                 }
             ],
-        }
+        },
+        "tidy": {
+            "alias": "Tidy up",
+            "sequence": [
+                {
+                    "action": "persistent_notification.create",
+                    "data": {"message": "Tidy up."},
+                }
+            ],
+        },
     },
+    # Scenes of a room (cinema, dinner, morning), and a scene and a script that
+    # belong to none: the editor never finds them by itself.
     "scene": {
         "cinema": {
             "name": "Cinema",
             "entities": {"light.ceiling_lights": {"state": "off"}},
-        }
+        },
+        "dinner": {
+            "name": "Dinner",
+            "entities": {"light.ceiling_lights": {"state": "on"}},
+        },
+        "morning": {
+            "name": "Morning",
+            "entities": {"light.bed_light": {"state": "on"}},
+        },
+        "night": {
+            "name": "Night",
+            "entities": {"light.bed_light": {"state": "off"}},
+        },
     },
 }
 
@@ -177,6 +237,13 @@ def write_accounts(accounts: dict[str, tuple[str, str]]) -> None:
 async def post(http: aiohttp.ClientSession, path: str, **kwargs: Any) -> Any:
     """Post to Home Assistant and return what it answers."""
     async with http.post(f"{ADDRESS}{path}", **kwargs) as response:
+        response.raise_for_status()
+        return await response.json()
+
+
+async def get(http: aiohttp.ClientSession, path: str, **kwargs: Any) -> Any:
+    """Get from Home Assistant and return what it answers."""
+    async with http.get(f"{ADDRESS}{path}", **kwargs) as response:
         response.raise_for_status()
         return await response.json()
 
@@ -379,6 +446,111 @@ async def place_in_areas(api: Api) -> None:
     await map_vacuum(api, areas["Salon"])
 
 
+async def hide_and_disable(api: Api) -> None:
+    """Hide and disable the entities that show what the editor never offers."""
+    for entity_id in HIDDEN:
+        await api.call(
+            "config/entity_registry/update", entity_id=entity_id, hidden_by="user"
+        )
+    for entity_id in DISABLED:
+        await api.call(
+            "config/entity_registry/update", entity_id=entity_id, disabled_by="user"
+        )
+
+
+def template_switch_steps(
+    name: str, device_id: str | None = None
+) -> list[dict[str, Any]]:
+    """Return the answers that make a switch of the template helper, one per step.
+
+    The helper opens on a menu of the kinds it makes, then asks for the switch.
+    With `device_id` the switch is a second entity of that device.
+    """
+    form: dict[str, Any] = {"name": name}
+    if device_id:
+        form["device_id"] = device_id
+    return [{"next_step_id": "switch"}, form]
+
+
+async def add_template_switch(
+    http: aiohttp.ClientSession,
+    access: str,
+    name: str,
+    device_id: str | None = None,
+) -> None:
+    """Make a switch that has no device of its own, through the helper's flow."""
+    headers = {"Authorization": f"Bearer {access}"}
+    flow = await post(
+        http,
+        "/api/config/config_entries/flow",
+        headers=headers,
+        json={"handler": "template"},
+    )
+    for answer in template_switch_steps(name, device_id):
+        flow = await post(
+            http,
+            f"/api/config/config_entries/flow/{flow['flow_id']}",
+            headers=headers,
+            json=answer,
+        )
+    if flow["type"] != "create_entry":
+        msg = f"The template helper did not make {name}: {flow['type']}."
+        raise RuntimeError(msg)
+
+
+async def known_switches(http: aiohttp.ClientSession, access: str) -> set[str]:
+    """Return the names of the template helpers made already."""
+    entries = await get(
+        http,
+        "/api/config/config_entries/entry",
+        headers={"Authorization": f"Bearer {access}"},
+        params={"domain": "template"},
+    )
+    return {entry["title"] for entry in entries}
+
+
+async def make_second_entity(
+    http: aiohttp.ClientSession, access: str, api: Api
+) -> None:
+    """Add a switch to the device of the bed light, unless a run did already."""
+    if SECOND_ENTITY["name"] in await known_switches(http, access):
+        return
+    devices = await api.call("config/device_registry/list")
+    device = next(
+        (item for item in devices if item["name"] == SECOND_ENTITY["device"]), None
+    )
+    if device is not None:
+        await add_template_switch(http, access, SECOND_ENTITY["name"], device["id"])
+
+
+def large_room_names() -> list[str]:
+    """Return the names of the switches of the large room."""
+    return [f"Plug {number:02}" for number in range(1, LARGE_ROOM_SIZE + 1)]
+
+
+async def make_large_room(http: aiohttp.ClientSession, access: str, api: Api) -> None:
+    """Make the room of seventy switches: five pages hold sixty of them."""
+    names = large_room_names()
+    known = await known_switches(http, access)
+    for name in names:
+        if name not in known:
+            await add_template_switch(http, access, name)
+    areas = {
+        area["name"]: area["area_id"]
+        for area in await api.call("config/area_registry/list")
+    }
+    if LARGE_ROOM not in areas:
+        created = await api.call("config/area_registry/create", name=LARGE_ROOM)
+        areas[LARGE_ROOM] = created["area_id"]
+    for entry in await api.call("config/entity_registry/list"):
+        if entry["platform"] == "template" and entry["original_name"] in names:
+            await api.call(
+                "config/entity_registry/update",
+                entity_id=entry["entity_id"],
+                area_id=areas[LARGE_ROOM],
+            )
+
+
 async def map_vacuum(api: Api, area_id: str) -> None:
     """Tell the demo vacuum which of its segments is the living room."""
     await api.call(
@@ -458,6 +630,11 @@ def arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--color", help="the colour of the installation, as #RRGGBB")
     parser.add_argument(
+        "--large-room",
+        action="store_true",
+        help=f"make a room of {LARGE_ROOM_SIZE} switches, more than five pages hold",
+    )
+    parser.add_argument(
         "--icons",
         choices=["zellige", "home_assistant"],
         help="the style of the icons of the installation",
@@ -520,6 +697,10 @@ async def main() -> None:
             await add_wall_account(api, accounts)
             await make_helpers(api)
             await place_in_areas(api)
+            await hide_and_disable(api)
+            await make_second_entity(http, access, api)
+            if options.large_room:
+                await make_large_room(http, access, api)
             await stock_shopping_list(api)
             if options.legacy or options.unreadable:
                 write_storage(
