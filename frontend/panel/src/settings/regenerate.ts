@@ -4,6 +4,7 @@
 // the header and the « Home » page stay as they are. The write is the saver's, as any gesture.
 import { css, html, LitElement, nothing } from 'lit';
 
+import { formatOf } from '@zellige/shared/formats';
 import type { Hass, Localize } from '@zellige/shared/hass';
 import type { Page, Screen, Tile } from '@zellige/shared/layout';
 import { sayer, type PlainKey } from '@zellige/shared/strings';
@@ -237,7 +238,7 @@ export class ZelligeEdRegenerate extends LitElement {
     if (!hass || !screen?.area_id) return;
     this.stage = 'loading';
     const request = (this.requests += 1);
-    getProposal(hass, screen.area_id).then(
+    getProposal(hass, screen.area_id, formatOf(screen)).then(
       (proposal) => {
         if (request !== this.requests) return;
         this.proposal = proposal;

@@ -294,7 +294,7 @@ describe('the window', () => {
     await choose(window, 'mode', 'light');
     button(window, 'Generate the screen').click();
 
-    expect(generated).toEqual([{ areaId: 'salon', mode: 'light' }]);
+    expect(generated).toEqual([{ areaId: 'salon', mode: 'light', format: 'square' }]);
   });
 
   it('asks for auto when the mode was not touched', async () => {
@@ -303,7 +303,7 @@ describe('the window', () => {
 
     button(window, 'Generate the screen').click();
 
-    expect(generated).toEqual([{ areaId: 'bureau', mode: 'auto' }]);
+    expect(generated).toEqual([{ areaId: 'bureau', mode: 'auto', format: 'square' }]);
   });
 
   it('closes by « Cancel », by the cross, by Escape and by a touch on the backdrop', async () => {

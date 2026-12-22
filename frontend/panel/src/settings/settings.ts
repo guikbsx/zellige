@@ -1,5 +1,5 @@
 // The settings of a screen (story 5, FR-040 to FR-042, FR-047; mockup ED-5): its name and room,
-// its mode, its sleep, the measures of its header, the panels that show it, its device in Home
+// its format and colour (specs/004-screen-formats), its mode, its sleep, the measures of its header, the panels that show it, its device in Home
 // Assistant (FR-053), and the three things
 // that touch the whole screen: duplicate, regenerate from the room, delete. Like every page of
 // the editor it writes by gestures, with the saver, and has no button that saves. The theme is
@@ -7,27 +7,34 @@
 import { css, html, LitElement, nothing, unsafeCSS } from 'lit';
 import { live } from 'lit/directives/live.js';
 
+import { formatOf } from '@zellige/shared/formats';
 import type { Hass, Localize } from '@zellige/shared/hass';
-import type { Mode, Screen } from '@zellige/shared/layout';
+import type { Format, Mode, Screen, Tile } from '@zellige/shared/layout';
 import { fold } from '@zellige/shared/search';
 import { sayer, type PlainKey } from '@zellige/shared/strings';
+import { DEFAULT_COLOR } from '@zellige/shared/theme';
 import type { Catalog } from '@zellige/shared/websocket/catalog-subscribe';
 import { createScreen } from '@zellige/shared/websocket/screens-create';
 import { deleteScreen } from '@zellige/shared/websocket/screens-delete';
 
+import { formatChoices, formatStyles } from '../format';
 import { iconStyles, iconSvg } from '../icon';
 import { textLanguage } from '../language';
 import '../panels/line';
+import '../preview';
 import { go } from '../route';
 import type { Saver, Target } from '../saving';
 import { errorKey } from '../errors';
 import type { EditorState } from '../store/store';
 import { editorStyles } from '../styles';
 import './ask';
+import { ColorChoice, colorStyles } from './color-choice';
+import { convertScreen } from './convert';
 import { deletionLines } from './delete';
 import { devicePath, INTEGRATION_PATH } from './device';
 import { asNew, copyName, MAX_NAME } from './duplicate';
 import { TOUCH_QUERY } from '../phone/layout';
+import { labelOf } from '../screen/devices';
 import './regenerate';
 
 const MODES: Array<[Mode, PlainKey]> = [
@@ -53,7 +60,7 @@ const MEASURES: Array<[Slot, PlainKey]> = [
 ];
 
 /** What the window that is open asks. */
-type Asking = 'delete' | 'regenerate' | undefined;
+type Asking = 'delete' | 'regenerate' | 'format' | undefined;
 
 export class ZelligeEdScreenSettings extends LitElement {
   static override properties = {
@@ -74,6 +81,8 @@ export class ZelligeEdScreenSettings extends LitElement {
   static override styles = [
     editorStyles,
     iconStyles,
+    formatStyles,
+    colorStyles,
     css`
       :host {
         display: block;
@@ -169,6 +178,17 @@ export class ZelligeEdScreenSettings extends LitElement {
         margin: 0;
         color: var(--ed-danger);
         font-size: 14px;
+      }
+      .formats {
+        margin-bottom: 12px;
+      }
+      /* The page of the screen as it is now: its format and its colour, seen as they change. */
+      .shown {
+        width: min(240px, 100%);
+        margin: 0 auto;
+      }
+      .shown.tall {
+        width: min(180px, 100%);
       }
       /* Each choice is a native radio, laid over its face: the keys and the groups are the
          browser's own. */
@@ -328,12 +348,23 @@ export class ZelligeEdScreenSettings extends LitElement {
 
   declare private failure: PlainKey | undefined;
 
+  /** The format waiting for the yes of the person: cells would leave. */
+  private wanted: Format | undefined;
+
   private readonly text = sayer(() => this.localize);
+
+  private readonly choice = new ColorChoice(this, this.text, (color) => {
+    this.write((copy) => ({ ...copy, color }));
+  });
 
   constructor() {
     super();
     this.running = false;
     this.busy = false;
+  }
+
+  protected override willUpdate(changed: Map<PropertyKey, unknown>) {
+    if (changed.has('screenId')) this.choice.reset();
   }
 
   private get target(): Target {
@@ -380,7 +411,10 @@ export class ZelligeEdScreenSettings extends LitElement {
       </header>
       <fieldset ?disabled=${!open}>
         <div class="columns">
-          <div>${this.renderName(screen)}${this.renderLook(screen)}${this.renderSleep(screen)}</div>
+          <div>
+            ${this.renderName(screen)}${this.renderFormat(screen)}${this.renderLook(screen)}
+            ${this.renderColor(screen)}${this.renderSleep(screen)}
+          </div>
           <div>
             ${this.renderHeader(screen)}${this.renderPanels(screen)}${this.renderDevice(screen)}${this.renderActions(
               screen,
@@ -430,6 +464,73 @@ export class ZelligeEdScreenSettings extends LitElement {
         <p class="hint">${this.text('editor_settings_room_hint')}</p>
       </div>
     </section>`;
+  }
+
+  private renderFormat(screen: Screen) {
+    const format = formatOf(screen);
+    const layout = this.state?.layout;
+    return html`<section class="card format-card">
+      <h2>${this.text('editor_format_label')}</h2>
+      <p class="hint">${this.text('editor_format_change_hint')}</p>
+      ${formatChoices(this.text, 'format', format, (to) => this.pickFormat(screen, to))}
+      ${
+        layout
+          ? html`<div class=${format === 'portrait' ? 'shown tall' : 'shown'}>
+              <zellige-ed-preview
+                .hass=${this.hass}
+                .localize=${this.localize}
+                .rooms=${this.state?.rooms}
+                .layout=${layout}
+                .screen=${screen}
+              ></zellige-ed-preview>
+            </div>`
+          : nothing
+      }
+    </section>`;
+  }
+
+  private renderColor(screen: Screen) {
+    const inherited = this.state?.layout?.settings.color || DEFAULT_COLOR;
+    return html`<section class="card color-card">
+      <h2>${this.text('editor_color_title')}</h2>
+      <p class="hint">${this.text('editor_color_hint')}</p>
+      ${this.choice.render(screen.color ?? null, inherited)}
+    </section>`;
+  }
+
+  // What would leave is told before, and nothing is written without a yes (FR-008).
+  private pickFormat(screen: Screen, to: Format) {
+    if (to === formatOf(screen)) return;
+    const { left, leftHome } = convertScreen(screen, to);
+    if (left.length + leftHome.length === 0) {
+      this.changeFormat(to);
+      return;
+    }
+    this.wanted = to;
+    this.asking = 'format';
+  }
+
+  private changeFormat(to: Format) {
+    if (!this.write((copy) => convertScreen(copy, to).screen)) this.requestUpdate();
+  }
+
+  private readonly confirmFormat = () => {
+    const to = this.wanted;
+    this.leave();
+    if (to) this.changeFormat(to);
+  };
+
+  private leftNames({ left, leftHome }: { left: Tile[]; leftHome: Tile[] }): string {
+    const names = {
+      hass: this.hass,
+      catalog: this.state?.catalog,
+      screens: this.state?.layout?.screens ?? [],
+      say: (key: PlainKey) => this.text(key),
+    };
+    return this.listed([
+      ...left.map((tile) => labelOf(tile, names)),
+      ...leftHome.map((tile) => `${labelOf(tile, names)} (${this.text('wall_home')})`),
+    ]);
   }
 
   private renderLook(screen: Screen) {
@@ -602,6 +703,20 @@ export class ZelligeEdScreenSettings extends LitElement {
 
   // The questions are windows over the page, which stays as it is behind them.
   private renderAsk(screen: Screen) {
+    if (this.asking === 'format' && this.wanted) {
+      return html`<zellige-ed-ask
+        .localize=${this.localize}
+        .heading=${this.text('editor_format_left_title')}
+        .lines=${[
+          this.text('editor_format_left'),
+          this.leftNames(convertScreen(screen, this.wanted)),
+          this.text('editor_format_left_back'),
+        ]}
+        .yes=${this.text('editor_format_left_yes')}
+        @zellige-ed-ask-yes=${this.confirmFormat}
+        @zellige-ed-ask-no=${this.leave}
+      ></zellige-ed-ask>`;
+    }
     if (this.asking === 'delete' && this.state) {
       return html`<zellige-ed-ask
         .localize=${this.localize}
@@ -749,6 +864,7 @@ export class ZelligeEdScreenSettings extends LitElement {
   private readonly leave = () => {
     if (this.busy) return;
     this.asking = undefined;
+    this.wanted = undefined;
     this.failure = undefined;
   };
 

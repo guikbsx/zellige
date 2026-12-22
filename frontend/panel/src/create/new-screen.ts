@@ -1,13 +1,14 @@
 // The window « New screen » (US1, FR-013; mockup ED-2): where to start from, which room, which
-// mode, and what will be placed. It asks for a proposal and creates nothing. The theme is not
-// asked: Zellige has one.
+// format, which mode, and what will be placed. It asks for a proposal and creates nothing. The
+// theme is not asked: Zellige has one.
 import { css, html, LitElement, nothing, unsafeCSS, type TemplateResult } from 'lit';
 
 import type { Hass, Localize } from '@zellige/shared/hass';
-import type { Layout, Mode } from '@zellige/shared/layout';
+import type { Format, Layout, Mode } from '@zellige/shared/layout';
 import { sayer, type PlainKey } from '@zellige/shared/strings';
 import type { Catalog } from '@zellige/shared/websocket/catalog-subscribe';
 
+import { formatChoices, formatStyles } from '../format';
 import { textLanguage } from '../language';
 import { editorStyles } from '../styles';
 import { EMPTY, nameTaken, type Empty } from './empty';
@@ -18,6 +19,7 @@ import { TOUCH_QUERY } from '../phone/layout';
 export interface Generate {
   areaId: string;
   mode: Mode;
+  format: Format;
 }
 
 export const GENERATE = 'zellige-ed-new-generate';
@@ -70,6 +72,7 @@ export class ZelligeEdNewScreen extends LitElement {
     start: { state: true },
     area: { state: true },
     mode: { state: true },
+    format: { state: true },
     called: { state: true },
     where: { state: true },
   };
@@ -77,6 +80,7 @@ export class ZelligeEdNewScreen extends LitElement {
   static override styles = [
     editorStyles,
     windowStyles,
+    formatStyles,
     css`
       :host {
         display: contents;
@@ -313,11 +317,15 @@ export class ZelligeEdNewScreen extends LitElement {
 
   declare private mode: Mode;
 
+  /** The square is offered: it is the panel made for Zellige. */
+  declare private format: Format;
+
   private readonly text = sayer(() => this.localize);
 
   constructor() {
     super();
     this.mode = 'auto';
+    this.format = 'square';
     this.called = '';
     this.where = '';
   }
@@ -356,7 +364,7 @@ export class ZelligeEdNewScreen extends LitElement {
         </header>
         ${this.renderStarts(choices, start)}
         ${start === 'empty' ? this.renderEmpty() : this.renderRooms(choices, room)}
-        ${this.renderModes()} ${this.renderFooter(room, start)}
+        ${this.renderFormats()} ${this.renderModes()} ${this.renderFooter(room, start)}
       </div>
     </dialog>`;
   }
@@ -487,6 +495,13 @@ export class ZelligeEdNewScreen extends LitElement {
       }`;
   }
 
+  private renderFormats() {
+    return html`<fieldset class="format-group">
+      <legend>${this.text('editor_format_label')}</legend>
+      ${formatChoices(this.text, 'format', this.format, (format) => (this.format = format))}
+    </fieldset>`;
+  }
+
   private renderModes() {
     return html`<fieldset class="modes">
       <legend>${this.text('editor_create_mode_label')}</legend>
@@ -587,8 +602,9 @@ export class ZelligeEdNewScreen extends LitElement {
 
   private generate(room: Room | undefined) {
     if (!room || room.devices === 0 || !this.connected) return;
+    const { mode, format } = this;
     this.dispatchEvent(
-      new CustomEvent<Generate>(GENERATE, { detail: { areaId: room.id, mode: this.mode } }),
+      new CustomEvent<Generate>(GENERATE, { detail: { areaId: room.id, mode, format } }),
     );
   }
 
@@ -596,7 +612,7 @@ export class ZelligeEdNewScreen extends LitElement {
     if (!name || !this.connected || this.busy) return;
     this.dispatchEvent(
       new CustomEvent<Empty>(EMPTY, {
-        detail: { name, areaId: this.where || null, mode: this.mode },
+        detail: { name, areaId: this.where || null, mode: this.mode, format: this.format },
       }),
     );
   }

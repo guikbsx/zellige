@@ -5,6 +5,7 @@
 import type { Screen, Size, Tile } from '@zellige/shared/layout';
 import type { Say, TextKey } from '@zellige/shared/strings';
 
+import { gridOf } from '../format';
 import { moveTile, moveToPage, type Spot } from '../place';
 import { setTiles, tilesOf } from './edits';
 
@@ -32,7 +33,7 @@ export function outcomeOf(screen: Screen, moving: Moving): Outcome {
   const { page, index, anchor, to } = moving;
   const tiles = tilesOf(screen, page);
   if (to !== page) {
-    const move = moveToPage(tiles, index, tilesOf(screen, to));
+    const move = moveToPage(gridOf(screen), tiles, index, tilesOf(screen, to));
     if (move.kind === 'refused') return { kind: 'refused', reason: 'full' };
     return {
       kind: 'page',
@@ -40,7 +41,7 @@ export function outcomeOf(screen: Screen, moving: Moving): Outcome {
       screen: setTiles(setTiles(screen, page, move.from), to, move.to),
     };
   }
-  const move = moveTile(tiles, index, anchor);
+  const move = moveTile(gridOf(screen), tiles, index, anchor);
   switch (move.kind) {
     case 'same':
       return { kind: 'same' };

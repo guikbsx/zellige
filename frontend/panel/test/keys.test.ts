@@ -3,6 +3,7 @@
 // « Move to… », the arrows, Enter, Escape, each step said in a live region, every command
 // with a name, and touch targets of 44 px.
 import './setup';
+import { GRIDS } from '@zellige/shared/formats';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { keyAction, neighbour, stepFrom } from '../src/keys';
@@ -31,6 +32,8 @@ import {
   words,
 } from './screen-fixtures';
 
+const SQUARE = GRIDS.square;
+
 describe('the keys that move a tile', () => {
   const press = (key: string, extra: Partial<KeyboardEventInit> = {}) =>
     keyAction({ key, altKey: false, ctrlKey: false, metaKey: false, ...extra });
@@ -55,12 +58,12 @@ describe('the keys that move a tile', () => {
   });
 
   it('take one cell at a time, and stop at the edge of the grid', () => {
-    expect(stepFrom({ col: 1, row: 1 }, 'small', 'right')).toEqual({ col: 2, row: 1 });
-    expect(stepFrom({ col: 0, row: 0 }, 'small', 'left')).toEqual({ col: 0, row: 0 });
-    expect(stepFrom({ col: 3, row: 2 }, 'small', 'down')).toEqual({ col: 3, row: 2 });
+    expect(stepFrom(SQUARE, { col: 1, row: 1 }, 'small', 'right')).toEqual({ col: 2, row: 1 });
+    expect(stepFrom(SQUARE, { col: 0, row: 0 }, 'small', 'left')).toEqual({ col: 0, row: 0 });
+    expect(stepFrom(SQUARE, { col: 3, row: 2 }, 'small', 'down')).toEqual({ col: 3, row: 2 });
     // A medium tile stands on two cells: its corner stops one cell sooner.
-    expect(stepFrom({ col: 2, row: 0 }, 'medium', 'right')).toEqual({ col: 2, row: 0 });
-    expect(stepFrom({ col: 0, row: 1 }, 'large', 'down')).toEqual({ col: 0, row: 1 });
+    expect(stepFrom(SQUARE, { col: 2, row: 0 }, 'medium', 'right')).toEqual({ col: 2, row: 0 });
+    expect(stepFrom(SQUARE, { col: 0, row: 1 }, 'large', 'down')).toEqual({ col: 0, row: 1 });
   });
 
   it('lead from one tile to the next in that direction, and nowhere past the last', () => {

@@ -6,6 +6,7 @@ import { css, html, LitElement, nothing } from 'lit';
 
 import { nameOf } from '@zellige/shared/draw/shown';
 import type { Hass, Localize } from '@zellige/shared/hass';
+import type { Format } from '@zellige/shared/layout';
 import { sayer } from '@zellige/shared/strings';
 
 import { editorStyles } from '../../styles';
@@ -29,6 +30,9 @@ export class ZelligeEdHomePage extends LitElement {
     weathers: { attribute: false },
     /** How the shared page is being written, and whether it was changed elsewhere. */
     status: { attribute: false },
+    /** The format of the screen, and whether its shared page still follows the square one. */
+    format: { attribute: false },
+    follows: { attribute: false },
     asking: { state: true },
   };
 
@@ -138,6 +142,10 @@ export class ZelligeEdHomePage extends LitElement {
 
   declare status?: SaveStatus | undefined;
 
+  declare format?: Format;
+
+  declare follows?: boolean;
+
   declare private asking: boolean;
 
   private readonly text = sayer(() => this.localize);
@@ -168,6 +176,13 @@ export class ZelligeEdHomePage extends LitElement {
       </div>
       <p>${hint}</p>
       ${
+        common && (this.format ?? 'square') !== 'square'
+          ? html`<p class="per-format">
+              ${this.text(this.follows ? 'editor_format_home_follows' : 'editor_format_home_apart')}
+            </p>`
+          : nothing
+      }
+      ${
         common
           ? html`<span class="label">${this.text('editor_home_shown_on')}</span>
               <ul class="chips">
@@ -175,14 +190,17 @@ export class ZelligeEdHomePage extends LitElement {
               </ul>`
           : nothing
       }
-      <p>
-        ${this.text(
-          (this.others ?? 0) === 1 ? 'editor_home_others_one' : 'editor_home_others_many',
-          {
-            count: this.others ?? 0,
-          },
-        )}
-      </p>
+      ${
+        // A count of all screens says nothing about the page of one format: the chips do.
+        common && (this.format ?? 'square') !== 'square'
+          ? nothing
+          : html`<p>
+              ${this.text(
+                (this.others ?? 0) === 1 ? 'editor_home_others_one' : 'editor_home_others_many',
+                { count: this.others ?? 0 },
+              )}
+            </p>`
+      }
       ${this.renderWeather()}
       <p>${this.text('editor_home_note')}</p>
       ${

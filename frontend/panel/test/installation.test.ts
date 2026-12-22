@@ -161,7 +161,7 @@ describe('opening the settings of the installation', () => {
 
     expect(root(page).querySelector('h1')!.textContent).toBe('Installation settings');
     expect(words(root(page).querySelector('.scope')!)).toBe(
-      'These two choices apply to every screen and every wall panel.',
+      'The colour applies to the screens that have none of their own; the icon style, to every screen and wall panel.',
     );
 
     press(root(page), 'Back');
@@ -190,7 +190,7 @@ describe('opening the settings of the installation', () => {
 
     expect(root(page).querySelector('h1')!.textContent).toBe("Réglages de l'installation");
     expect(words(root(page).querySelector('.scope')!)).toBe(
-      'Ces deux choix valent pour tous les écrans et tous les panneaux muraux.',
+      'La couleur vaut pour les écrans qui n’ont pas la leur ; le style d’icônes, pour tous les écrans et tous les panneaux muraux.',
     );
   });
 });

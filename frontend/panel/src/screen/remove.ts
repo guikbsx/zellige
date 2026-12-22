@@ -7,6 +7,7 @@ import type { Localize } from '@zellige/shared/hass';
 import type { PlacedTile, Screen, Tile } from '@zellige/shared/layout';
 import { sayer } from '@zellige/shared/strings';
 
+import { gridOf } from '../format';
 import { firstFree, isFree } from '../place';
 import { editorStyles } from '../styles';
 import { appendTile, placedEntities, removeTile as dropTile, tilesOf } from './edits';
@@ -32,10 +33,11 @@ export function restore(screen: Screen, page: number, removed: Tile): Screen | u
     appendTile(screen, target, { ...removed, ...spot });
   const own = tilesOf(screen, page);
   const placed = removed as PlacedTile;
-  if (isFree(own, placed, placed.size)) return at(page, placed);
+  const grid = gridOf(screen);
+  if (isFree(grid, own, placed, placed.size)) return at(page, placed);
   const order = [page, ...screen.pages.map((_, other) => other).filter((other) => other !== page)];
   for (const target of order) {
-    const spot = firstFree(tilesOf(screen, target), removed.size);
+    const spot = firstFree(grid, tilesOf(screen, target), removed.size);
     if (spot) return at(target, spot);
   }
   return undefined;

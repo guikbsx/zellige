@@ -48,14 +48,14 @@ Histoires 2, 3, 5 et 6 (côté mur). Prêts : `geometryOf(format, room)`, `pageS
 
 Histoires 1, 4, 5 et 6. Prêts : `FORMATS`, `GRIDS`, `formatOf`, `convertTiles`, `homeTilesOf`, `getProposal(hass, areaId, format)`, `saveHome(hass, rev, home, format)`, `geometryOf`, `pageStyle`, `colorOf`.
 
-- [ ] T020 [US1] Choisir le format à la création, depuis une pièce ou vide ; la proposition le reçoit (`create/`, `store/draft.ts`)
-- [ ] T021 [US1] La grille de l'éditeur suit le format : placement, clavier, glissé, ajout, page pleine, déplacement (`place.ts`, `keys.ts`, `screen/grid.ts`, `screen/add.ts`, `screen/move-panel.ts`)
-- [ ] T022 [US1] L'aperçu au format de l'écran, à sa couleur (`preview.ts`, `screen/preview.ts`, téléphone compris)
-- [ ] T023 [US4] Changer le format dans les réglages : `convertTiles` sur chaque page et la page « Maison » propre, nommer ce qui sort, confirmer, écrire en une fois ; ce qui part se retrouve dans « Pas encore placés » (`settings/`)
-- [ ] T024 [US5] La page « Maison » du format de l'écran : montrer `homeTilesOf`, écrire avec le format, garder « Commune » et « Propre à cet écran » (`screen/home/`, `saving.ts`, `screen/screen-view.ts`)
-- [ ] T025 [US1] Régénérer au format de l'écran ; la suppression compte aussi les autres pages « Maison » (`settings/regenerate.ts`, `settings/delete.ts`)
-- [ ] T026 [US6] La couleur dans les réglages d'un écran (« Celle de l'installation » ou la sienne), les vignettes de la liste ; la couleur de l'installation devient « par défaut » dans ses textes (`settings/`, `list/`, `installation/`)
-- [ ] T027 Textes `editor_format_*` et `editor_color_*` en anglais et en français ; ce qui dit « douze places » suit le format
+- [X] T020 [US1] Choisir le format à la création, depuis une pièce ou vide ; la proposition le reçoit (`create/`, `store/draft.ts`)
+- [X] T021 [US1] La grille de l'éditeur suit le format : placement, clavier, glissé, ajout, page pleine, déplacement (`place.ts`, `keys.ts`, `screen/grid.ts`, `screen/add.ts`, `screen/move-panel.ts`)
+- [X] T022 [US1] L'aperçu au format de l'écran, à sa couleur (`preview.ts`, `screen/preview.ts`, téléphone compris)
+- [X] T023 [US4] Changer le format dans les réglages : `convertTiles` sur chaque page et la page « Maison » propre, nommer ce qui sort, confirmer, écrire en une fois ; ce qui part se retrouve dans « Pas encore placés » (`settings/`)
+- [X] T024 [US5] La page « Maison » du format de l'écran : montrer `homeTilesOf`, écrire avec le format, garder « Commune » et « Propre à cet écran » (`screen/home/`, `saving.ts`, `screen/screen-view.ts`)
+- [X] T025 [US1] Régénérer au format de l'écran ; la suppression compte aussi les autres pages « Maison » (`settings/regenerate.ts`, `settings/delete.ts`)
+- [X] T026 [US6] La couleur dans les réglages d'un écran (« Celle de l'installation » ou la sienne), les vignettes de la liste ; la couleur de l'installation devient « par défaut » dans ses textes (`settings/`, `list/`, `installation/`)
+- [X] T027 Textes `editor_format_*` et `editor_color_*` en anglais et en français ; ce qui dit « douze places » suit le format
 
 ## Lot A : l'éditeur, écran adaptatif
 

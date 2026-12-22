@@ -1,9 +1,8 @@
-// The settings of the installation (story 6, FR-043 to FR-045): the colour of Citron and the
-// style of the icons, for every screen and every panel. No mockup exists for it; the page is
+// The settings of the installation (story 6, FR-043 to FR-045): the colour of Citron, for the
+// screens that have none of their own, and the style of the icons, for every screen and panel. No mockup exists for it; the page is
 // drawn like the settings of a screen (ED-5): cards, choices with an example, a preview. It
 // writes with the saver, by gestures, as every page of the editor does: no button saves.
-import { css, html, LitElement, nothing } from 'lit';
-import { live } from 'lit/directives/live.js';
+import { css, html, LitElement } from 'lit';
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 
 import { IconFollower } from '@zellige/shared/draw/icon-follower';
@@ -12,31 +11,16 @@ import { iconBodyIn, type IconStyle } from '@zellige/shared/icons';
 import type { Layout, Mode, Screen, Settings } from '@zellige/shared/layout';
 import { sayer, type PlainKey } from '@zellige/shared/strings';
 import { DEFAULT_COLOR } from '@zellige/shared/theme';
-import { accentOf, parseColor } from '@zellige/shared/theme/accent';
-import { PALETTE } from '@zellige/shared/theme/palette';
 
 import '../preview';
 import { go } from '../route';
 import type { Saver, Target } from '../saving';
+import { ColorChoice, colorStyles } from '../settings/color-choice';
 import type { EditorState } from '../store/store';
 import { editorStyles } from '../styles';
-import { hardToTell } from './blend';
 import { exampleHass, exampleScreen } from './example';
 
 const TARGET: Target = { kind: 'settings' };
-
-// The names of the colours of the list, by id. Written out in full: the test of the texts
-// reads the keys in the sources.
-const NAME: Record<string, PlainKey> = {
-  yellow: 'editor_install_color_yellow',
-  amber: 'editor_install_color_amber',
-  coral: 'editor_install_color_coral',
-  rose: 'editor_install_color_rose',
-  violet: 'editor_install_color_violet',
-  blue: 'editor_install_color_blue',
-  teal: 'editor_install_color_teal',
-  green: 'editor_install_color_green',
-};
 
 /** The icons each style is shown with: a light, a shutter, a lock, a plug, a gauge, a screen. */
 const EXAMPLES = ['light-bulb', 'cover-shutter', 'lock', 'plug', 'temperature', 'media-tv'];
@@ -60,12 +44,6 @@ const CHOICES: Choice[] = [
   },
 ];
 
-/** `#RRGGBB`, with or without its sign, in any case, as the document keeps it: or nothing. */
-function colorOf(typed: string): string | undefined {
-  const bare = typed.trim().replace(/^#/, '');
-  return parseColor(`#${bare}`) ? `#${bare.toUpperCase()}` : undefined;
-}
-
 export class ZelligeEdInstallation extends LitElement {
   readonly icons = new IconFollower(this);
 
@@ -75,13 +53,11 @@ export class ZelligeEdInstallation extends LitElement {
     state: { attribute: false },
     saver: { attribute: false },
     revision: { attribute: false },
-    other: { state: true },
-    typed: { state: true },
-    invalid: { state: true },
   };
 
   static override styles = [
     editorStyles,
+    colorStyles,
     css`
       :host {
         display: block;
@@ -140,23 +116,7 @@ export class ZelligeEdInstallation extends LitElement {
         font-size: 14px;
         line-height: 1.5;
       }
-      .swatches {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 12px 8px;
-      }
-      .swatch {
-        position: relative;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 6px;
-        width: 76px;
-        font-size: 12px;
-        text-align: center;
-      }
-      /* The radio is what is touched and what the keyboard reaches: the dot is its face. */
-      .swatch input,
+      /* The radio is what is touched and what the keyboard reaches: the card is its face. */
       .choice input {
         position: absolute;
         inset: 0;
@@ -166,87 +126,9 @@ export class ZelligeEdInstallation extends LitElement {
         opacity: 0;
         cursor: pointer;
       }
-      .dot {
-        display: grid;
-        width: 44px;
-        height: 44px;
-        place-items: center;
-        border-radius: 50%;
-        background: var(--swatch);
-        box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18);
-        color: var(--on);
-      }
-      .dot.any {
-        background: conic-gradient(#ff5f6d, #ffc371, #f9f871, #6cc04a, #4c8dff, #9b6bff, #ff5f6d);
-      }
-      .dot svg {
-        width: 22px;
-        height: 22px;
-        opacity: 0;
-      }
-      .swatch input:checked + .dot {
-        outline: 2px solid var(--ed-text);
-        outline-offset: 3px;
-      }
-      .swatch input:checked + .dot svg {
-        opacity: 1;
-      }
-      .swatch input:focus-visible + .dot,
       .choice input:focus-visible ~ .title {
         outline: 2px solid var(--ed-text);
         outline-offset: 3px;
-      }
-      .free {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 8px 12px;
-        margin-top: 16px;
-      }
-      .free label {
-        font-size: 14px;
-        font-weight: 600;
-      }
-      .code {
-        width: 112px;
-        min-height: 44px;
-        padding: 0 12px;
-        border: 1px solid var(--ed-line);
-        border-radius: 10px;
-        background: var(--ed-bg);
-        color: var(--ed-text);
-        font: inherit;
-        font-variant-numeric: tabular-nums;
-        text-transform: uppercase;
-      }
-      input[type='color'] {
-        width: 48px;
-        height: 44px;
-        padding: 2px;
-        border: 1px solid var(--ed-line);
-        border-radius: 10px;
-        background: var(--ed-bg);
-        cursor: pointer;
-      }
-      .code:focus-visible,
-      input[type='color']:focus-visible {
-        outline: 2px solid var(--ed-text);
-        outline-offset: 2px;
-      }
-      .invalid {
-        flex: 1 1 100%;
-        margin: 0;
-        color: var(--ed-danger);
-        font-size: 14px;
-      }
-      .warning {
-        margin: 16px 0 0;
-        padding: 10px 14px;
-        border-radius: 12px;
-        background: var(--ed-notice-bg);
-        color: var(--ed-notice-text);
-        font-size: 14px;
-        line-height: 1.4;
       }
       .previews {
         display: grid;
@@ -345,24 +227,15 @@ export class ZelligeEdInstallation extends LitElement {
   /** Moves with each change of what is being written: the page draws what the saver holds. */
   declare revision?: number;
 
-  /** « Other colour » was chosen: undefined until it was, or the colour left the list. */
-  declare private other: boolean | undefined;
-
-  /** What is written in the code, while it is not a whole colour. */
-  declare private typed: string | undefined;
-
-  declare private invalid: boolean;
-
   private readonly text = sayer(() => this.localize);
+
+  private readonly choice = new ColorChoice(this, this.text, (color) => {
+    if (color) this.setColor(color);
+  });
 
   private shown: { localize: Localize | undefined; light: Screen; dark: Screen } | undefined;
 
   private own: { format: unknown; locale: unknown; hass: Hass } | undefined;
-
-  constructor() {
-    super();
-    this.invalid = false;
-  }
 
   protected override render() {
     const settings = this.saver?.current<Settings>(TARGET);
@@ -370,7 +243,6 @@ export class ZelligeEdInstallation extends LitElement {
     const color = settings.color.toUpperCase();
     const state = this.saver!.status(TARGET).state;
     const open = this.state?.connected !== false && state !== 'conflict';
-    const other = this.other ?? !PALETTE.some((swatch) => swatch.color === color);
     const original = color === DEFAULT_COLOR && settings.icons === 'zellige';
     return html`
       <header>
@@ -387,9 +259,9 @@ export class ZelligeEdInstallation extends LitElement {
         </button>
         <h1>${this.text('editor_install_title')}</h1>
       </header>
-      <p class="scope">${this.text('editor_install_scope')}</p>
+      <p class="scope">${this.text('editor_color_scope')}</p>
       <fieldset ?disabled=${!open}>
-        ${this.renderColor(settings, color, other)}${this.renderIcons(settings)}
+        ${this.renderColor(settings, color)}${this.renderIcons(settings)}
         <div class="reset">
           <button class="btn" type="button" ?disabled=${original} @click=${() => this.reset()}>
             ${this.text('editor_install_reset')}
@@ -400,82 +272,17 @@ export class ZelligeEdInstallation extends LitElement {
     `;
   }
 
-  private renderColor(settings: Settings, color: string, other: boolean) {
+  private renderColor(settings: Settings, color: string) {
     const layout = this.preview(settings);
     return html`<section class="card colors">
-      <h2>${this.text('editor_install_color_title')}</h2>
-      <p class="hint">${this.text('editor_install_color_hint')}</p>
-      <div class="swatches" role="radiogroup" aria-label=${this.text('editor_install_color_group')}>
-        ${PALETTE.map(
-          (swatch) =>
-            html`<label class="swatch" style=${this.paint(swatch.color)}>
-              <input
-                type="radio"
-                name="color"
-                .value=${swatch.color}
-                .checked=${!other && swatch.color === color}
-                @change=${() => this.pick(swatch.color)}
-              />
-              <span class="dot">${this.check()}</span>
-              <span>${NAME[swatch.id] ? this.text(NAME[swatch.id]!) : swatch.color}</span>
-            </label>`,
-        )}
-        <label class="swatch" style="--on:#111210">
-          <input
-            type="radio"
-            name="color"
-            value="other"
-            .checked=${other}
-            @change=${() => this.pickOther()}
-          />
-          <span class="dot any">${this.check()}</span>
-          <span>${this.text('editor_install_color_other')}</span>
-        </label>
-      </div>
-      ${other ? this.renderFree(color) : nothing}${this.renderWarnings(color)}
+      <h2>${this.text('editor_color_default_title')}</h2>
+      <p class="hint">${this.text('editor_color_default_hint')}</p>
+      ${this.choice.render(color)}
       <div class="previews" aria-label=${this.text('editor_install_preview_title')}>
         ${this.renderPreview(layout, 'light')}${this.renderPreview(layout, 'dark')}
       </div>
       <p class="hint preview-hint">${this.text('editor_install_preview_hint')}</p>
     </section>`;
-  }
-
-  private renderFree(color: string) {
-    return html`<div class="free">
-      <label for="code">${this.text('editor_install_color_code')}</label>
-      <input
-        id="code"
-        class="code"
-        type="text"
-        maxlength="9"
-        spellcheck="false"
-        autocomplete="off"
-        .value=${live(this.typed ?? color)}
-        @input=${this.onCode}
-        @change=${this.onCodeDone}
-      />
-      <input
-        type="color"
-        aria-label=${this.text('editor_install_color_pick')}
-        .value=${live(color.toLowerCase())}
-        @input=${this.onPicker}
-      />
-      ${
-        this.invalid
-          ? html`<p class="invalid" role="alert">${this.text('editor_install_color_invalid')}</p>`
-          : nothing
-      }
-    </div>`;
-  }
-
-  private renderWarnings(color: string) {
-    return html`${(['light', 'dark'] as const).map((mode) =>
-      hardToTell(color, mode === 'dark')
-        ? html`<p class="warning" role="status" data-mode=${mode}>
-            ${this.text(mode === 'dark' ? 'editor_install_warn_dark' : 'editor_install_warn_light')}
-          </p>`
-        : nothing,
-    )}`;
   }
 
   private renderPreview(layout: Layout, mode: 'light' | 'dark') {
@@ -524,22 +331,6 @@ export class ZelligeEdInstallation extends LitElement {
     </section>`;
   }
 
-  private check() {
-    return html`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor">
-      <path
-        stroke-width="2.4"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        d="M5 12.5l4.5 4.5L19 7.5"
-      />
-    </svg>`;
-  }
-
-  /** The colour of a dot, and the ink that reads on it. */
-  private paint(color: string) {
-    return `--swatch:${color};--on:${accentOf(color).ink}`;
-  }
-
   /** The layout the preview draws: the colour and the icons as they are before they are saved. */
   private preview(settings: Settings): Layout {
     return { screens: [], home: { weather: null, tiles: [] }, settings };
@@ -576,18 +367,6 @@ export class ZelligeEdInstallation extends LitElement {
     this.saver?.edit<Settings>(TARGET, change);
   }
 
-  private pick(color: string) {
-    this.other = false;
-    this.typed = undefined;
-    this.invalid = false;
-    this.setColor(color);
-  }
-
-  private pickOther() {
-    this.other = true;
-    this.updateComplete.then(() => this.renderRoot.querySelector<HTMLElement>('.code')?.focus());
-  }
-
   private setColor(color: string) {
     this.write((copy) => (copy.color === color ? copy : { ...copy, color }));
   }
@@ -597,38 +376,9 @@ export class ZelligeEdInstallation extends LitElement {
   }
 
   private reset() {
-    this.other = undefined;
-    this.typed = undefined;
-    this.invalid = false;
+    this.choice.reset();
     this.write((copy) => ({ ...copy, color: DEFAULT_COLOR, icons: 'zellige' }));
   }
-
-  // A colour is written as soon as it is whole: a half-typed code is not a colour, and writes
-  // nothing. It is only said to be wrong when the person leaves it.
-  private readonly onCode = (event: Event) => {
-    const typed = (event.target as HTMLInputElement).value;
-    const color = colorOf(typed);
-    this.invalid = false;
-    if (color) {
-      this.typed = undefined;
-      this.setColor(color);
-    } else {
-      this.typed = typed;
-    }
-  };
-
-  private readonly onCodeDone = (event: Event) => {
-    const typed = (event.target as HTMLInputElement).value;
-    this.invalid = !colorOf(typed);
-  };
-
-  private readonly onPicker = (event: Event) => {
-    const color = colorOf((event.target as HTMLInputElement).value);
-    if (!color) return;
-    this.typed = undefined;
-    this.invalid = false;
-    this.setColor(color);
-  };
 }
 
 if (!customElements.get('zellige-ed-installation')) {

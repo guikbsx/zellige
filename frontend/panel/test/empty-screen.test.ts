@@ -102,7 +102,7 @@ afterEach(() => {
 
 describe('the screen that is written', () => {
   it('is one empty page, with the name as written, no room and the mode chosen', () => {
-    expect(emptyScreen({ name: 'Garage', areaId: null, mode: 'dark' })).toEqual({
+    expect(emptyScreen({ name: 'Garage', areaId: null, mode: 'dark', format: 'square' })).toEqual({
       ...blankDraft().screen,
       name: 'Garage',
       mode: 'dark',
@@ -110,7 +110,12 @@ describe('the screen that is written', () => {
   });
 
   it('keeps the room, and lets go of the spaces around the name', () => {
-    const screen = emptyScreen({ name: '  Garage  ', areaId: 'salon', mode: 'auto' });
+    const screen = emptyScreen({
+      name: '  Garage  ',
+      areaId: 'salon',
+      mode: 'auto',
+      format: 'square',
+    });
 
     expect(screen).toMatchObject({ name: 'Garage', area_id: 'salon', mode: 'auto' });
     expect(screen.pages).toEqual([{ tiles: [] }]);
@@ -199,7 +204,9 @@ describe('the window, on « Empty screen »', () => {
 
     button(window, 'Create the screen')!.click();
 
-    expect(asked).toEqual([{ name: 'Garage', areaId: 'salon', mode: 'dark' satisfies Mode }]);
+    expect(asked).toEqual([
+      { name: 'Garage', areaId: 'salon', mode: 'dark' satisfies Mode, format: 'square' },
+    ]);
   });
 
   it('writes the screen without a room when no room is chosen, in automatic mode', async () => {
@@ -209,7 +216,7 @@ describe('the window, on « Empty screen »', () => {
 
     button(window, 'Create the screen')!.click();
 
-    expect(asked).toEqual([{ name: 'Garage', areaId: null, mode: 'auto' }]);
+    expect(asked).toEqual([{ name: 'Garage', areaId: null, mode: 'auto', format: 'square' }]);
   });
 
   it('asks for nothing when « Create » is touched without a name', async () => {
