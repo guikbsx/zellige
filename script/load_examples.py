@@ -8,6 +8,7 @@ accounts already, write theirs there first.
 
 import argparse
 import asyncio
+import copy
 import json
 from pathlib import Path
 import secrets
@@ -124,6 +125,9 @@ def shared_config(root: Path = ROOT) -> Path:
 
 
 ACCOUNTS = shared_config() / "test-accounts.txt"
+STORAGE = shared_config() / ".storage" / "zellige.layout"
+# The minor version of the file that Zellige writes now.
+CURRENT_MINOR = 2
 
 
 class Api:
@@ -385,6 +389,70 @@ async def map_vacuum(api: Api, area_id: str) -> None:
     )
 
 
+def stored_document(screens: dict[str, Any], minor: int) -> dict[str, Any]:
+    """Return the file Zellige keeps the screens in, as version 1.`minor` writes it.
+
+    Written here and not by the integration: the old versions are files the
+    integration does not write any more, and Home Assistant has to find them on disk.
+    Version 1.2 adds `rev` and `remind_lights`, and the own "Home" page of a screen.
+    """
+    current = minor >= CURRENT_MINOR
+    home = {"weather": None, "tiles": [], **screens.get("home", {})}
+    settings = {"color": "#FFE14D", "icons": "zellige", **screens.get("settings", {})}
+    if current:
+        home["rev"] = settings["rev"] = 1
+    document = {
+        "screens": [
+            _complete(screen, current=current) for screen in screens["screens"]
+        ],
+        "home": home,
+        "settings": settings,
+    }
+    return {
+        "version": 1,
+        "minor_version": minor,
+        "key": "zellige.layout",
+        "data": document,
+    }
+
+
+def _complete(screen: dict[str, Any], *, current: bool) -> dict[str, Any]:
+    """Write what a screen leaves out with its defaults, as the integration does."""
+    header = {"temperature": None, "humidity": None, "third": None}
+    complete = {
+        "area_id": None,
+        "mode": "auto",
+        "sleep_after": 60,
+        **screen,
+        "header": {**header, **screen.get("header", {})},
+    }
+    return (
+        {"rev": 1, "remind_lights": True, "home": None, **complete}
+        if current
+        else complete
+    )
+
+
+def with_unreadable(screens: dict[str, Any]) -> dict[str, Any]:
+    """Return the examples with two tiles on the first screen that cannot be read.
+
+    Two sizes that their domains do not come in: the screen is shown without them.
+    """
+    document = copy.deepcopy(screens)
+    broken = [
+        {"col": 0, "row": 0, "size": "large", "kind": "entity", "entity_id": entity}
+        for entity in ("lock.front_door", "siren.siren")
+    ]
+    document["screens"][0]["pages"][0]["tiles"] += broken
+    return document
+
+
+def without_screens(screens: dict[str, Any]) -> dict[str, Any]:
+    """Return the examples with no screen, so with no tile that shows one."""
+    home = {**screens.get("home", {}), "tiles": []}
+    return {**screens, "screens": [], "home": home}
+
+
 def arguments() -> argparse.Namespace:
     """Read what the installation looks like, if it is not the default."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -394,7 +462,38 @@ def arguments() -> argparse.Namespace:
         choices=["zellige", "home_assistant"],
         help="the style of the icons of the installation",
     )
+    state = parser.add_mutually_exclusive_group()
+    state.add_argument(
+        "--no-screens",
+        action="store_true",
+        help="save no screen: the state of an installation that has just begun",
+    )
+    state.add_argument(
+        "--legacy",
+        action="store_true",
+        help="write the screens as version 1.1 of Zellige kept them, to try the "
+        "migration; restart Home Assistant to have it read",
+    )
+    state.add_argument(
+        "--unreadable",
+        action="store_true",
+        help="write a screen with two tiles that cannot be read; restart Home "
+        "Assistant to have it read",
+    )
     return parser.parse_args()
+
+
+def write_storage(screens: dict[str, Any], *, minor: int) -> None:
+    """Put the file of an older or damaged document where Zellige keeps its own.
+
+    Home Assistant reads it when it starts: the running Zellige keeps the screens it
+    has, and a save made before the restart writes them over this file.
+    """
+    stored = stored_document(screens, minor)
+    STORAGE.parent.mkdir(exist_ok=True)
+    text = json.dumps(stored, indent=2, ensure_ascii=False)
+    STORAGE.write_text(text + "\n", encoding="utf-8")
+    print(f"Written: {STORAGE}. Restart Home Assistant (script/develop) to read it.")
 
 
 async def main() -> None:
@@ -422,7 +521,16 @@ async def main() -> None:
             await make_helpers(api)
             await place_in_areas(api)
             await stock_shopping_list(api)
-            await api.call("zellige/layout/save", layout=screens)
+            if options.legacy or options.unreadable:
+                write_storage(
+                    with_unreadable(screens) if options.unreadable else screens,
+                    minor=1 if options.legacy else CURRENT_MINOR,
+                )
+            else:
+                await api.call(
+                    "zellige/layout/save",
+                    layout=without_screens(screens) if options.no_screens else screens,
+                )
     print(f"Done. The wall: {ADDRESS}/zellige_wall. The accounts: {ACCOUNTS}")
 
 

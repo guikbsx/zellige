@@ -1,5 +1,8 @@
 // The document of the screens, as custom_components/zellige/layout.py checks it
-// (specs/002-wall-display/data-model.md).
+// (specs/002-wall-display/data-model.md, and specs/003-editor/data-model.md for the
+// fields of version 1.2). The server always sends the fields of 1.2; they are optional
+// here because a document of 1.1 reads the same without them, which is how the wall
+// reads it.
 export type Size = 'small' | 'medium' | 'large';
 
 export type Mode = 'light' | 'dark' | 'auto';
@@ -19,20 +22,47 @@ export interface Page {
   tiles: Tile[];
 }
 
+/** A "Home" page: the shared one, or the own page of a screen. */
+export interface HomePage {
+  weather: string | null;
+  tiles: Tile[];
+}
+
 export interface Screen {
   id: string;
+  /** The version of the screen, moved by the server only: it rises with each write. */
+  rev?: number;
   name: string;
   area_id: string | null;
   mode: Mode;
   sleep_after: number | null;
+  /** Whether the sleeping screen shows the lights that are on. `true` when absent. */
+  remind_lights?: boolean;
   header: { temperature: string | null; humidity: string | null; third: string | null };
   pages: Page[];
+  /** The own "Home" page of the screen; `null` when it shows the shared one. */
+  home?: HomePage | null;
+}
+
+/** A screen to create: the server gives its `id` and its `rev`. */
+export type NewScreen = Omit<Screen, 'id' | 'rev'>;
+
+export interface Settings {
+  rev?: number;
+  color: string;
+  icons: 'zellige' | 'home_assistant';
 }
 
 export interface Layout {
   screens: Screen[];
-  home: { weather: string | null; tiles: Tile[] };
-  settings: { color: string; icons: 'zellige' | 'home_assistant' };
+  home: HomePage & { rev?: number };
+  settings: Settings;
+}
+
+/** The tiles left out when reading, by screen and for the shared "Home" page. */
+export interface Unreadable {
+  screens: Record<string, number>;
+  home: number;
 }
 
 /** What `zellige/rooms/subscribe` sends: the rooms, never stored. */

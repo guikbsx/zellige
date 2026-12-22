@@ -28,7 +28,12 @@ def subscribe(
     @callback
     def send() -> None:
         connection.send_event(
-            msg["id"], {"layout": screens.layout, "wall": screens.wall}
+            msg["id"],
+            {
+                "layout": screens.layout,
+                "wall": screens.wall,
+                "unreadable": screens.unreadable,
+            },
         )
 
     connection.subscriptions[msg["id"]] = screens.async_listen(send)
