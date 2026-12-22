@@ -119,10 +119,13 @@ export abstract class ZelligeEdPickList extends LitElement {
         overflow-y: auto;
         list-style: none;
       }
+      /* A name keeps room to be read: when the badge and the button do not fit beside it, they
+         go to the next line, never a word in pieces. */
       li {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
-        gap: 8px;
+        gap: 4px 8px;
         padding: 4px 4px 4px 8px;
         border-radius: 10px;
       }
@@ -131,15 +134,13 @@ export abstract class ZelligeEdPickList extends LitElement {
       }
       .text {
         display: flex;
-        flex: 1;
+        flex: 1 1 9rem;
         flex-direction: column;
         min-width: 0;
       }
       .name,
       .sub {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        overflow-wrap: break-word;
       }
       .name {
         font-size: 14px;
@@ -151,6 +152,7 @@ export abstract class ZelligeEdPickList extends LitElement {
       }
       .placed {
         flex: none;
+        margin-left: auto;
         padding: 2px 8px;
         border-radius: 8px;
         background: var(--ed-line);

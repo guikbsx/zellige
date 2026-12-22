@@ -41,6 +41,8 @@ export class ZelligeEdMove extends LitElement {
     pages: { attribute: false },
     /** The key the move was started with: the hint of the keys is shown for it. */
     keyboard: { attribute: false },
+    /** Only what is said: a drag by a finger has no use for the buttons, and no room for them. */
+    compact: { attribute: false },
   };
 
   static override styles = [
@@ -149,13 +151,17 @@ export class ZelligeEdMove extends LitElement {
 
   declare keyboard?: boolean;
 
+  declare compact?: boolean;
+
   private readonly text = sayer(() => this.localize);
 
   protected override render() {
-    return html`<h2>${this.heading ?? ''}</h2>
+    const sentence = html`<h2>${this.heading ?? ''}</h2>
       <p class="now ${this.refused ? 'refused' : ''}" role="status" aria-live="polite">
         ${this.now ?? ''}
-      </p>
+      </p>`;
+    if (this.compact) return sentence;
+    return html`${sentence}
       <div class="pad" role="group" aria-label=${this.text('editor_drag_pad')}>
         ${DIRECTIONS.map(
           ({ direction, key, glyph }) =>

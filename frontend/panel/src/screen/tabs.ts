@@ -2,13 +2,15 @@
 // choose one, add one (five at most), take one off (asking first when it has tiles, never the
 // last), change their order by dragging a tab or with Shift and the arrows, and the tab
 // « Maison » after them. It changes nothing itself: each gesture goes up as an event.
-import { css, html, LitElement, nothing } from 'lit';
+import { css, html, LitElement, nothing, unsafeCSS } from 'lit';
 
 import type { Localize } from '@zellige/shared/hass';
 import { sayer } from '@zellige/shared/strings';
 
 import { DragGesture, type DragHandlers } from '../drag';
+import { iconSvg } from '../icon';
 import { MAX_PAGES } from '../place';
+import { TOUCH_QUERY } from '../phone/layout';
 import { editorStyles } from '../styles';
 import './pages/confirm';
 
@@ -71,6 +73,28 @@ export class ZelligeEdTabs extends LitElement {
       }
       .delete {
         color: var(--ed-danger);
+      }
+      .shift {
+        display: none;
+        gap: 6px;
+      }
+      .shift svg {
+        width: 18px;
+        height: 18px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.6;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .flip {
+        display: inline-flex;
+        transform: scaleX(-1);
+      }
+      @media ${unsafeCSS(TOUCH_QUERY)} {
+        .shift {
+          display: inline-flex;
+        }
       }
       .why {
         flex-basis: 100%;
@@ -212,6 +236,7 @@ export class ZelligeEdTabs extends LitElement {
                 ${this.text('editor_pages_delete')}
               </button>`
         }
+        ${last || this.homeActive ? nothing : this.renderShift()}
         ${reason ? html`<p class="why">${this.text(reason)}</p>` : nothing}
       </div>
       ${
@@ -264,6 +289,37 @@ export class ZelligeEdTabs extends LitElement {
   };
 
   // Shift and an arrow move the page of the tab that has the focus (FR-056: nothing is only dragged).
+  // The way for a finger, which has no Shift key, to change the order of the pages: two buttons
+  // that move the page in front. A computer has the keys, and does not see them.
+  private renderShift() {
+    const at = this.page ?? 0;
+    const total = this.labels?.length ?? 0;
+    const shift = (to: number) => () => {
+      this.refocus = undefined;
+      this.fire('zellige-ed-page-move', { from: at, to });
+    };
+    return html`<span class="shift">
+      <button
+        type="button"
+        aria-label=${this.text('editor_pages_left')}
+        title=${this.text('editor_pages_left')}
+        ?disabled=${at <= 0}
+        @click=${shift(at - 1)}
+      >
+        ${iconSvg('ui-back')}
+      </button>
+      <button
+        type="button"
+        aria-label=${this.text('editor_pages_right')}
+        title=${this.text('editor_pages_right')}
+        ?disabled=${at >= total - 1}
+        @click=${shift(at + 1)}
+      >
+        <span class="flip">${iconSvg('ui-back')}</span>
+      </button>
+    </span>`;
+  }
+
   private readonly onKey = (event: KeyboardEvent) => {
     const way = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
     const tab = (event.target as Element).closest<HTMLElement>('button[data-page]');

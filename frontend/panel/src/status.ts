@@ -56,7 +56,7 @@ export class ZelligeEdStatus extends LitElement {
         color: var(--ed-muted);
       }
       .retry {
-        min-height: 32px;
+        min-height: 44px;
         padding: 0 12px;
         border: 1px solid currentColor;
         border-radius: 8px;

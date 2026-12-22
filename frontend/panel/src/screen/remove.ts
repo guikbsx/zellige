@@ -52,7 +52,7 @@ export class ZelligeEdUndo extends LitElement {
       :host {
         position: fixed;
         left: 50%;
-        bottom: 24px;
+        bottom: calc(24px + var(--ed-bar-h, 0px));
         z-index: 5;
         display: flex;
         align-items: center;
