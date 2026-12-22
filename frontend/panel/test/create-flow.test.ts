@@ -76,7 +76,7 @@ const names = (panel: ZelligePanel) => {
       ? [shown]
       : Array.from(shown.shadowRoot!.querySelectorAll('zellige-ed-list'));
   return lists.flatMap((list) =>
-    Array.from(list.shadowRoot!.querySelectorAll('.card h2'), (title) => title.textContent),
+    Array.from(list.shadowRoot!.querySelectorAll('.card h2'), (title) => title.textContent!.trim()),
   );
 };
 

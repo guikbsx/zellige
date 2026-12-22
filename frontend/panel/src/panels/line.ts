@@ -1,6 +1,6 @@
 // The state of the panels of a screen, in the words of the mockups (ED-1, ED-5; FR-047): a pill
 // « Online », « Offline for 2 h » or « No panel », and under it the name of the panel and when it
-// was heard. The list shows it on each card; the settings of a screen show the same element.
+// was heard. In a line of the list or of the settings it is compact: a dot and the words.
 import { css, html, LitElement, nothing } from 'lit';
 
 import type { Localize } from '@zellige/shared/hass';
@@ -8,7 +8,14 @@ import { sayer } from '@zellige/shared/strings';
 import type { WallPanel } from '@zellige/shared/websocket/panels-subscribe';
 
 import { editorStyles } from '../styles';
-import { ageOf, agoText, nameOfPanel, presenceOf, type PanelsState } from './presence';
+import {
+  ageOf,
+  agoText,
+  nameOfPanel,
+  type Presence,
+  presenceOf,
+  type PanelsState,
+} from './presence';
 
 // The seconds on the line do not need to move faster than the panel signals.
 const REFRESH = 5000;
@@ -19,6 +26,7 @@ export class ZelligeEdPresence extends LitElement {
     panels: { attribute: false },
     screenId: { attribute: false },
     panelId: { attribute: false },
+    compact: { attribute: false },
   };
 
   static override styles = [
@@ -41,6 +49,25 @@ export class ZelligeEdPresence extends LitElement {
         border-color: currentColor;
         color: var(--ed-saved);
       }
+      .short {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--ed-muted);
+        font-size: 14px;
+      }
+      .dot {
+        flex: none;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+      }
+      .online .dot {
+        background: var(--ed-saved);
+      }
+      .offline .dot {
+        background: var(--ed-notice-text);
+      }
       .detail {
         margin: 4px 0 0;
         color: var(--ed-muted);
@@ -59,6 +86,8 @@ export class ZelligeEdPresence extends LitElement {
 
   /** Or this one panel. */
   declare panelId?: string;
+
+  declare compact?: boolean;
 
   private timer: ReturnType<typeof setInterval> | undefined;
 
@@ -81,6 +110,7 @@ export class ZelligeEdPresence extends LitElement {
     const present = presenceOf(state, (panel) =>
       this.panelId !== undefined ? panel.id === this.panelId : panel.screen_id === this.screenId,
     );
+    if (this.compact) return this.renderShort(present);
     if (present.kind === 'none')
       return html`<span class="pill">${this.text('editor_panels_none')}</span>`;
     if (present.kind === 'online') {
@@ -91,6 +121,19 @@ export class ZelligeEdPresence extends LitElement {
         >${this.text('editor_panels_offline_since', { ago: agoText(present.since, this.text) })}</span
       >
       <p class="detail">${this.names(present.panels)}</p>`;
+  }
+
+  private renderShort(present: Presence) {
+    if (present.kind === 'none') {
+      return html`<span class="short">${this.text('editor_panels_none')}</span>`;
+    }
+    const words =
+      present.kind === 'online'
+        ? this.text('editor_panels_online')
+        : this.text('editor_panels_offline_since', { ago: agoText(present.since, this.text) });
+    return html`<span class="short ${present.kind}">
+      <span class="dot" aria-hidden="true"></span>${words}
+    </span>`;
   }
 
   private online(state: PanelsState, online: WallPanel[]) {

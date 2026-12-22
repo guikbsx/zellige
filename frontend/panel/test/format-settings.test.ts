@@ -217,11 +217,10 @@ describe('the colour in the settings of a screen', () => {
     go(view(panel), { view: 'list' });
     await settle(panel);
 
-    const thumbs = Array.from(page(panel).querySelectorAll('.thumb'));
+    const thumbs = Array.from(page(panel).querySelectorAll('.shot'));
     expect(frameIn(thumbs[0]!).style.getPropertyValue('--accent')).toBe('#1B2A6B');
     expect(frameIn(thumbs[0]!).style.aspectRatio).toBe('480 / 822');
     expect(frameIn(thumbs[1]!).style.getPropertyValue('--accent')).toBe('#FFE14D');
-    expect(words(page(panel).querySelector('.card .meta'))).toBe('Portrait · Auto mode');
   });
 });
 

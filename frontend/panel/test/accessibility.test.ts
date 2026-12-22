@@ -372,6 +372,8 @@ describe('touch zones of 44 px', () => {
     // The drawings of the three sizes, inside the choice that is touched.
     '.art',
     '.box',
+    // The number of suggestions on a drawing, which the card under it is touched for.
+    '.badge',
   ];
 
   /** The text of the blocks `@media ${unsafeCSS(TOUCH_QUERY)} { … }` of a file. */

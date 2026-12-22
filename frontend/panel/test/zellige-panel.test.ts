@@ -60,6 +60,10 @@ function press(root: ParentNode, label: string) {
   found.click();
 }
 
+/** Touches a card of the list, which opens its screen. */
+const openCard = (panel: ZelligePanel, at = 0) =>
+  view(panel).shadowRoot!.querySelectorAll<HTMLButtonElement>('.card .open')[at]!.click();
+
 // happy-dom lays nothing out: stand in for the observer and the measures.
 function fakeSizes() {
   const observed: { resize: () => void; connected: boolean }[] = [];
@@ -361,7 +365,7 @@ describe('the routes', () => {
 
     expect(view(panel).localName).toBe('zellige-ed-list');
 
-    press(view(panel).shadowRoot!, 'See the addresses');
+    press(view(panel).shadowRoot!, 'Connect a panel');
     await settle(panel);
     Object.assign(panel, { route: { prefix: '/zellige', path: '' } });
     await settle(panel);
@@ -369,10 +373,10 @@ describe('the routes', () => {
     expect(view(panel).localName).toBe('zellige-ed-panels');
   });
 
-  it('opens the guide of the panels for « See the addresses », and comes back with « Later »', async () => {
+  it('opens the guide of the panels for « Connect a panel », and comes back with « Later »', async () => {
     const { panel } = await opened();
 
-    press(view(panel).shadowRoot!, 'See the addresses');
+    press(view(panel).shadowRoot!, 'Connect a panel');
     await settle(panel);
 
     expect(view(panel).localName).toBe('zellige-ed-panels');
@@ -387,7 +391,7 @@ describe('the routes', () => {
   it('opens a screen, keeps it open while it is shown, and lets go of it on the way back', async () => {
     const { panel } = await opened();
 
-    press(view(panel).shadowRoot!, 'Edit');
+    openCard(panel);
     await settle(panel);
 
     expect(saverOf(panel).edit<Screen>({ kind: 'screen', id: 'salon' }, (screen) => screen)).toBe(
@@ -423,7 +427,7 @@ describe('the routes', () => {
 describe('what is said of a screen while it is open', () => {
   async function inSalon(layout = layoutOf(SALON, CUISINE)) {
     const t = await opened(layout);
-    press(view(t.panel).shadowRoot!, 'Edit');
+    openCard(t.panel);
     await settle(t.panel);
     return t;
   }
@@ -507,7 +511,7 @@ describe('what is said of a screen while it is open', () => {
     await settle(panel);
     expect(banners(panel)).toEqual([]);
 
-    press(view(panel).shadowRoot!, 'Edit');
+    openCard(panel);
     await settle(panel);
 
     expect(banners(panel)).toEqual([
@@ -525,10 +529,7 @@ describe('what is said of a screen while it is open', () => {
 
     press(view(panel).shadowRoot!, 'Back');
     await settle(panel);
-    const edits = Array.from(view(panel).shadowRoot!.querySelectorAll('button')).filter(
-      (one) => one.textContent!.trim() === 'Edit',
-    );
-    edits[1]!.click();
+    openCard(panel, 1);
     await settle(panel);
 
     expect(banners(panel)).toEqual([
