@@ -207,11 +207,7 @@ export const header = (
   extras: Extras = {},
   room = false,
 ) => {
-  const line = extras.badge
-    ? html`<span class="badge">${extras.badge}</span>`
-    : room
-      ? ''
-      : phrase;
+  const line = extras.badge ? html`<span class="badge">${extras.badge}</span>` : room ? '' : phrase;
   return html`<header class=${room ? 'room' : nothing}>
     <div class="title">
       <h1>${name}</h1>

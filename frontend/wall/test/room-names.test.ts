@@ -69,11 +69,7 @@ describe('the names on the page of a room', () => {
   it('leave the room out, but for a chosen name and a device of another room', async () => {
     const wall = await mount();
 
-    expect(await wall.names()).toEqual([
-      'Ceiling',
-      'Living room desk',
-      'Lamp by the living room',
-    ]);
+    expect(await wall.names()).toEqual(['Ceiling', 'Living room desk', 'Lamp by the living room']);
     expect((await wall.part(0, '.main')).getAttribute('aria-label')).toBe('Ceiling, word on, 60 %');
   });
 

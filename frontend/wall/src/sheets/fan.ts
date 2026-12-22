@@ -69,6 +69,8 @@ export const fanSheet: Sheet = ({ hass, entityId, state, text }) => {
     groups.push({
       title: text('wall_mode'),
       style: 'list',
+      icon: 'sliders',
+      folded: groups.length > 0,
       choices: presets.map((preset) => ({
         // Written as Home Assistant writes it, in the language of the account (B-31).
         label:

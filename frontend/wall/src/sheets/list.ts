@@ -53,6 +53,7 @@ export const todoSheet: Sheet = ({ entityId, state, text, data }) => {
     });
   const list: Rows = {
     title: text('wall_todo_items'),
+    quiet: true,
     rows,
     empty: empty(data, text, text('wall_todo_empty')),
   };
@@ -129,6 +130,7 @@ export const weatherSheet: Sheet = ({ hass, state, text, data }) => {
     groups: [],
     rows: {
       title: text('wall_forecast'),
+      quiet: true,
       rows,
       empty: empty(data, text, text('wall_forecast_empty')),
     },

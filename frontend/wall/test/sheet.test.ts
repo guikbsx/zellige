@@ -6,6 +6,7 @@ import type { Tile } from '@zellige/shared/layout';
 
 import { entity, pointer, tile } from './fake';
 import { layout, mountWall } from './mount';
+import { ZelligeSheet } from '../src/sheets/sheet';
 
 const CEILING = entity('light.ceiling', 'on', {
   friendly_name: 'Ceiling',
@@ -46,15 +47,29 @@ afterEach(() => {
 });
 
 describe('the full screen', () => {
-  it('opens on a long press, with the name, the room and the state', async () => {
+  // The line under the name: what it says, and whether it is written or only heard.
+  const line = (wall: Awaited<ReturnType<typeof mount>>) => {
+    const found = wall.sheet()!.shadowRoot!.querySelector('.state')!;
+    return [found.textContent!.trim(), found.classList.contains('quiet') ? 'heard' : 'written'];
+  };
+
+  it('opens on a long press, with the name alone: on and off are only heard', async () => {
     const wall = await mount();
 
     await wall.hold(0);
 
     expect(wall.read('h1')).toBe('Ceiling');
-    expect(wall.read('.state')).toBe('Living room · word on');
+    expect(line(wall)).toEqual(['word on', 'heard']);
     expect(wall.button('Close')).toBeDefined();
     expect(wall.callService).not.toHaveBeenCalled();
+  });
+
+  it('writes a state that teaches something', async () => {
+    const wall = await mount();
+
+    await wall.hold(2);
+
+    expect(line(wall)).toEqual(['word heat', 'written']);
   });
 
   it('opens on a tap of the heating', async () => {
@@ -122,7 +137,7 @@ describe('the full screen', () => {
 
     await wall.change({ ...CEILING, state: 'off', attributes: { ...CEILING.attributes } });
 
-    expect(wall.read('.state')).toBe('Living room · word off');
+    expect(line(wall)).toEqual(['word off', 'heard']);
   });
 
   it('keeps no control for a device that stops answering', async () => {
@@ -131,7 +146,7 @@ describe('the full screen', () => {
 
     await wall.change(entity('light.ceiling', 'unavailable', { friendly_name: 'Ceiling' }));
 
-    expect(wall.read('.state')).toBe('Living room · Unreachable');
+    expect(line(wall)).toEqual(['Unreachable', 'written']);
     expect(wall.sheet()!.shadowRoot!.querySelectorAll('button')).toHaveLength(1);
   });
 
@@ -304,5 +319,115 @@ describe('the full screen', () => {
     await wall.settle();
 
     expect(wall.sheet()).toBeNull();
+  });
+});
+
+describe('a full screen that says little (specs/005, FR-011 and FR-012)', () => {
+  const COLOUR = entity('light.ceiling', 'on', {
+    friendly_name: 'Ceiling',
+    supported_color_modes: ['color_temp', 'hs'],
+    color_mode: 'color_temp',
+    color_temp_kelvin: 2700,
+    brightness: 181,
+  });
+  const inside = (wall: Awaited<ReturnType<typeof mount>>) => wall.sheet()!.shadowRoot!;
+  const labels = (wall: Awaited<ReturnType<typeof mount>>) =>
+    Array.from(inside(wall).querySelectorAll('.side button')).map(
+      (one) => one.getAttribute('aria-label') ?? one.textContent!.replace(/\s+/g, ' ').trim(),
+    );
+
+  async function opened(state = COLOUR) {
+    const wall = await mountWall([state], [tile('light.ceiling', { size: 'large' })]);
+    await wall.hold(0);
+    return wall;
+  }
+
+  it('draws a large gauge with its figure, and no word, stripe or card around it', async () => {
+    const wall = await opened();
+
+    expect(inside(wall).querySelector('.gauge')!.classList).toContain('wide');
+    expect(inside(wall).querySelector('.hatch')).toBeNull();
+    expect(inside(wall).querySelector('.legend')).toBeNull();
+    expect(inside(wall).querySelector('.over')).toBeNull();
+    expect(wall.read('.gauge .figure')).toBe('71 %');
+    expect(wall.slide().getAttribute('aria-label')).toBe('Brightness');
+  });
+
+  it('puts the whites in a column, and the colours behind one button', async () => {
+    const wall = await opened();
+
+    expect(labels(wall)).toEqual(['Warm', 'Neutral', 'Cool', 'Colours']);
+
+    await wall.press('Colours');
+
+    expect(labels(wall)).toEqual(['Red', 'Orange', 'Green', 'Cyan', 'Blue', 'Purple', 'Back']);
+    await wall.press('Blue');
+    const { calls } = wall.callService.mock;
+    expect(calls[calls.length - 1]).toContainEqual({
+      entity_id: 'light.ceiling',
+      rgb_color: [59, 91, 255],
+    });
+
+    await wall.press('Back');
+    expect(labels(wall)).toEqual(['Warm', 'Neutral', 'Cool', 'Colours']);
+  });
+
+  it('says that the colours button leads somewhere, and marks a colour in use', async () => {
+    const wall = await opened();
+    expect(wall.button('Colours').getAttribute('aria-expanded')).toBe('false');
+    expect(wall.button('Colours').classList).not.toContain('current');
+
+    await wall.change({
+      ...COLOUR,
+      attributes: { ...COLOUR.attributes, color_mode: 'hs', hs_color: [228, 80] },
+    });
+
+    expect(wall.button('Colours').classList).toContain('current');
+  });
+
+  it('keeps the levels of a light with whites only behind one button', async () => {
+    const wall = await opened({
+      ...COLOUR,
+      attributes: { ...COLOUR.attributes, supported_color_modes: ['color_temp'] },
+    });
+
+    expect(labels(wall)).toEqual(['Warm', 'Neutral', 'Cool', 'Levels']);
+    await wall.press('Levels');
+    expect(labels(wall)).toEqual(['Full', 'Dim', 'Night light', 'Back']);
+  });
+
+  it('shows the levels of a light that only dims straight away', async () => {
+    const wall = await opened({
+      ...COLOUR,
+      attributes: { ...COLOUR.attributes, supported_color_modes: ['brightness'] },
+    });
+
+    expect(labels(wall)).toEqual(['Full', 'Dim', 'Night light']);
+  });
+
+  it('keeps the handle under the finger, up the whole card', async () => {
+    const wall = await opened({
+      ...COLOUR,
+      attributes: { ...COLOUR.attributes, brightness: 26 },
+    });
+    const slide = wall.slide();
+    const handle = () =>
+      Number.parseFloat(inside(wall).querySelector<HTMLElement>('.handle')!.style.bottom);
+    const from = handle();
+
+    pointer(slide, 'pointerdown', 100, 360);
+    pointer(slide, 'pointermove', 100, 236);
+    await wall.settle();
+
+    // 24 px of slop, then 100 px of climb on a card of 386.
+    expect(Math.abs(handle() - from - 100)).toBeLessThanOrEqual(2);
+  });
+
+  it('stacks the two steps at the foot of the gauge, the raise above the lower', async () => {
+    const css = ZelligeSheet.styles.cssText;
+    const bottom = (selector: string) =>
+      Number(new RegExp(`\\${selector} \\{\\s*bottom: (\\d+)px;`).exec(css)?.[1]);
+
+    expect(bottom('.raise')).toBeGreaterThan(bottom('.lower'));
   });
 });

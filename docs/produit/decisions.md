@@ -96,7 +96,7 @@ Le détail par domaine d'entité, avec le sens sûr et le sens risqué, est dans
 |---|---|
 | Un seul thème : Citron, en clair et en sombre. Le second thème des maquettes, Lin, est abandonné. | Décidé le 2026-12-21 |
 | La couleur de Citron se change dans les paramètres : dans une liste de choix, ou en prenant la couleur de son choix. Le jaune reste celle par défaut. | Décidé le 2026-12-21 |
-| Le texte posé sur la couleur passe en noir ou en blanc selon sa clarté, et les rayures comme les halos en sont dérivés : une couleur libre reste lisible. | Proposé, non contesté |
+| Le texte posé sur la couleur passe en noir ou en blanc selon sa clarté : une couleur libre reste lisible. Le mur a un fond uni, sans rayures ni halos ([spécification 005](../../specs/005-simplified-screens/spec.md)). | Proposé, non contesté |
 | Citron reste un module de code à part, et sa couleur passe par des jetons nommés, jamais écrite en dur dans un carreau. Il n'y a pas de choix de thème en v1 ; un autre thème pourra s'ajouter plus tard. | Proposé, non contesté |
 | La couleur se choisit par écran : une pièce peut avoir la sienne. La couleur de l'installation, dans les réglages, est celle des écrans qui n'en ont pas. | Décidé le 2026-12-22 (remplace « la couleur vaut pour toute l'installation », du 2026-12-21) |
 | Le mur prend la couleur de l'écran qu'il montre, page « Maison » comprise, et celle d'une autre pièce quand on la visite. L'habillage de l'éditeur garde celle de l'installation ; ses aperçus montrent celle de chaque écran. | Proposé, non contesté |

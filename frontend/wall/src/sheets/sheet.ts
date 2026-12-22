@@ -90,6 +90,7 @@ export class ZelligeSheet extends LitElement {
     rooms: { attribute: false },
     scope: { attribute: false },
     drag: { state: true },
+    unfolded: { state: true },
   };
 
   static override styles = sheetStyles;
@@ -113,6 +114,9 @@ export class ZelligeSheet extends LitElement {
   declare scope?: Scope | undefined;
 
   declare private drag: number | undefined;
+
+  /** The title of the folded group that is shown in the place of the others. */
+  declare private unfolded: string | undefined;
 
   private level: number | undefined;
 
@@ -254,9 +258,8 @@ export class ZelligeSheet extends LitElement {
     const power = typeof view.circle === 'object';
     // With nothing but a switch, the switch takes the page.
     const bare = !ways && power;
-    // Its room is known even of a device that no longer answers.
-    const state = this.hass?.states?.[this.tile.entity_id];
-    const room = state && this.hass!.formatEntityName?.(state, [{ type: 'area' }]);
+    // Grown out of a filled tile, the shape starts in its colour.
+    const filled = view.active && !view.go && !(this.tile.size === 'large' && gauge);
     const { around } = this;
     // The shape takes the whole page, so that it can start in a tile that stands around the
     // full screen; its content stays in the square of the full screen.
@@ -267,7 +270,12 @@ export class ZelligeSheet extends LitElement {
       ? `left:${around.x}px;top:${around.y}px;right:auto;bottom:auto;width:${PAGE}px;height:${PAGE}px`
       : nothing;
     return html`${around ? html`<div class="veil" style=${stage}></div>` : nothing}
-      <div class="sheet" role="dialog" aria-label=${name} style=${stage}>
+      <div
+        class=${filled ? 'sheet filled' : 'sheet'}
+        role="dialog"
+        aria-label=${name}
+        style=${stage}
+      >
         <div class="backdrop" style=${square}></div>
         <div class="content" style=${square}>
           <header>
@@ -281,9 +289,13 @@ export class ZelligeSheet extends LitElement {
             </button>
             <div class="titles">
               <h1>${name}</h1>
-              <span class="state">${[room, shown.word].filter(Boolean).join(' · ')}</span>
+              ${
+                shown.word
+                  ? html`<span class=${view.quiet ? 'state quiet' : 'state'}>${shown.word}</span>`
+                  : nothing
+              }
             </div>
-            ${power && !bare && !view.action ? this.renderPower(shown, 'round') : nothing}
+            ${power && !bare && !view.action ? this.renderPower(shown, 'round big') : nothing}
           </header>
           <div class="body">
             ${
@@ -291,9 +303,9 @@ export class ZelligeSheet extends LitElement {
                 ? this.renderKeypad(controls)
                 : html`${
                     controls.push
-                      ? this.renderPush(controls.push)
+                      ? this.renderPush(controls.push, !side)
                       : gauge
-                        ? this.renderGauge(shown, gauge)
+                        ? this.renderGauge(shown, gauge, !side || controls.narrow === true)
                         : controls.picture
                           ? this.renderPicture(controls.picture)
                           : nothing
@@ -314,12 +326,15 @@ export class ZelligeSheet extends LitElement {
       aria-pressed=${view.action ? nothing : String(view.active)}
       ${touch(() => ({ tap: () => this.send(this.shown().view.circle) }))}
     >
-      ${icon(view.action?.icon ?? 'power')}${look === 'round' ? nothing : html`<span>${action}</span>`}
+      ${icon(view.action?.icon ?? 'power')}${
+        look === 'card power' ? html`<span>${action}</span>` : nothing
+      }
     </button>`;
   }
 
-  private renderPush({ label, icon: symbol, command }: Push) {
+  private renderPush({ label, icon: symbol, command }: Push, wide: boolean) {
     return html`<zellige-push
+      class=${wide ? 'wide' : ''}
       label=${label}
       symbol=${symbol}
       over=${this.text('wall_until_here')}
@@ -351,7 +366,7 @@ export class ZelligeSheet extends LitElement {
     >`;
   }
 
-  private renderGauge({ view }: Shown, gauge: Gauge) {
+  private renderGauge({ view }: Shown, gauge: Gauge, wide: boolean) {
     const value = this.gaugeValue(gauge);
     const lit = value > 0 && (view.active || this.drag !== undefined);
     const height = Math.round(REST + (HEIGHT - REST) * value);
@@ -361,25 +376,19 @@ export class ZelligeSheet extends LitElement {
         : gauge.figure(this.drag);
     const face = () =>
       html`<span class=${lit ? 'layer' : 'layer off'}>
-        <span class="legend"
-          ><span class="over">${gauge.label}</span
-          ><span class="note">${this.text('wall_drag')}</span></span
-        >
         <span class="steps"
-          ><span class="round">${icon('ui-minus')}</span
-          ><span class="round">${icon('ui-plus')}</span></span
+          ><span class="round">${icon('ui-plus')}</span
+          ><span class="round">${icon('ui-minus')}</span></span
         >
         <span class="figure"
           >${figure.value}${figure.unit ? html`<small> ${figure.unit}</small>` : ''}</span
         >
       </span>`;
-    return html`<div class="gauge">
+    return html`<div class=${wide ? 'gauge wide' : 'gauge'}>
       <div class="face" aria-hidden="true">
         ${face()}
-        <span class=${lit ? 'fill lit' : 'fill'} style="height:${height}px">
-          <span class="hatch"></span>${face()}
-        </span>
-        <span class="handle" style="bottom:${height - 15}px"></span>
+        <span class=${lit ? 'fill lit' : 'fill'} style="height:${height}px">${face()}</span>
+        <span class="handle" style="bottom:${height - 18}px"></span>
       </div>
       <div
         class="slide"
@@ -395,15 +404,15 @@ export class ZelligeSheet extends LitElement {
       ></div>
       <button
         type="button"
-        class="step lower"
-        aria-label=${this.text('wall_lower')}
-        ${touch(() => ({ tap: () => this.step(-1) }))}
-      ></button>
-      <button
-        type="button"
         class="step raise"
         aria-label=${this.text('wall_raise')}
         ${touch(() => ({ tap: () => this.step(1) }))}
+      ></button>
+      <button
+        type="button"
+        class="step lower"
+        aria-label=${this.text('wall_lower')}
+        ${touch(() => ({ tap: () => this.step(-1) }))}
       ></button>
     </div>`;
   }
@@ -412,9 +421,9 @@ export class ZelligeSheet extends LitElement {
     return html`<div class="picture"><img src=${url} alt=${label} /></div>`;
   }
 
-  private renderRows({ title, rows, empty }: Rows) {
-    return html`<div class="card grow">
-      <span class="over">${title}</span>
+  private renderRows({ title, rows, empty, quiet }: Rows) {
+    return html`<div class="card grow" role="group" aria-label=${title}>
+      ${quiet ? nothing : html`<span class="over">${title}</span>`}
       <div class="rows">
         ${
           rows.length
@@ -443,42 +452,102 @@ export class ZelligeSheet extends LitElement {
     </div>`;
   }
 
-  private renderSide({ groups, reading, help, rows }: Controls) {
-    const dots = groups.filter((group) => group.style === 'swatches');
-    const moves = groups.filter((group) => group.style === 'moves');
-    const lists = groups.filter((group) => group.style === 'list');
-    return html`<div class="side">
-      ${reading ? this.renderReading(reading) : nothing} ${help ? this.renderHelp(help) : nothing}
-      ${rows ? this.renderRows(rows) : nothing} ${moves.map((group) => this.renderMoves(group))}
-      ${dots.map((group) => this.renderDots(group))}
+  // What is folded takes the place of the rest once asked for, with the way back
+  // (specs/005, FR-012). The round buttons stay beside it: « Stop » must not be a tap away.
+  private renderSide({ groups, reading, help, rows, narrow }: Controls) {
+    const opened = groups.find((group) => group.folded && group.title === this.unfolded);
+    const shown = groups.filter((group) =>
+      opened ? group === opened || group.style === 'moves' : !group.folded,
+    );
+    const dots = shown.filter((group) => group.style === 'swatches');
+    const moves = shown.filter((group) => group.style === 'moves');
+    const lists = shown.filter((group) => group.style === 'list');
+    return html`<div class=${narrow ? 'side narrow' : 'side'}>
       ${
-        lists.length
-          ? html`<div class="card grow">
-              <div class="list">
-                ${lists.map(
-                  (group) =>
-                    html`<span class="over">${group.title}</span>${group.choices.map(
-                        (choice) =>
-                          html`<button
-                            type="button"
-                            class=${choice.selected ? 'pill on' : 'pill'}
-                            aria-pressed=${String(choice.selected)}
-                            ${this.choose(choice)}
-                          >
-                            ${choice.label}
-                          </button>`,
-                      )}`,
-                )}
-              </div>
-            </div>`
-          : nothing
+        opened
+          ? nothing
+          : html`${reading ? this.renderReading(reading) : nothing}
+            ${help ? this.renderHelp(help) : nothing} ${rows ? this.renderRows(rows) : nothing}`
+      }
+      ${moves.map((group) => this.renderMoves(group, moves.length > 1 || !!group.titled))}
+      ${dots.map((group) => this.renderDots(group))}
+      ${lists.length ? this.renderLists(lists) : nothing}
+      ${
+        opened
+          ? this.renderBack(!!narrow)
+          : groups.filter((group) => group.folded).map((group) => this.renderMore(group, !!narrow))
       }
     </div>`;
   }
 
-  private renderMoves({ title, choices }: Group) {
-    return html`<div class="card">
-      <span class="over">${title}</span>
+  private renderLists(lists: Group[]) {
+    return html`<div
+      class="card grow"
+      role="group"
+      aria-label=${lists.map((group) => group.title).join(', ')}
+    >
+      <div class="list">
+        ${lists.map(
+          (group) =>
+            html`${
+              lists.length > 1 || group.titled
+                ? html`<span class="over">${group.title}</span>`
+                : nothing
+            }${group.choices.map(
+              (choice) =>
+                html`<button
+                  type="button"
+                  class=${choice.selected ? 'pill on' : 'pill'}
+                  aria-pressed=${String(choice.selected)}
+                  ${this.choose(choice)}
+                >
+                  ${choice.label}
+                </button>`,
+            )}`,
+        )}
+      </div>
+    </div>`;
+  }
+
+  // The button to what is folded. It keeps telling what is in force there.
+  private renderMore({ title, style, icon: symbol, choices }: Group, narrow: boolean) {
+    const current = choices.find((choice) => choice.selected);
+    // Red, green, blue and purple, as far as there are dots of colour.
+    const dots = style === 'swatches' ? [0, 2, 4, 5].map((at) => choices[at]?.swatch) : [];
+    return html`<button
+      type="button"
+      class=${`${narrow ? 'more' : 'more wide'}${current ? ' current' : ''}`}
+      aria-expanded="false"
+      ${touch(() => ({ tap: () => (this.unfolded = title) }))}
+    >
+      <span class="knob"
+        >${
+          dots.length
+            ? html`<span class="four"
+                >${dots.map((colour) => html`<span style="background:${colour}"></span>`)}</span
+              >`
+            : icon(symbol ?? 'ui-more')
+        }</span
+      ><span class="what">${title}</span
+      >${!narrow && current ? html`<span class="now">${current.label}</span>` : nothing}
+    </button>`;
+  }
+
+  private renderBack(narrow: boolean) {
+    const label = this.text('wall_back');
+    return html`<button
+      type="button"
+      class=${narrow ? 'more' : 'more wide'}
+      aria-label=${label}
+      ${touch(() => ({ tap: () => (this.unfolded = undefined) }))}
+    >
+      <span class="knob">${icon('ui-back')}</span><span class="what">${label}</span>
+    </button>`;
+  }
+
+  private renderMoves({ title, choices }: Group, titled: boolean) {
+    return html`<div class="card" role="group" aria-label=${title}>
+      ${titled ? html`<span class="over">${title}</span>` : nothing}
       <div class="moves">
         ${choices.map(
           (choice) =>
@@ -496,13 +565,12 @@ export class ZelligeSheet extends LitElement {
   }
 
   private renderHelp(help: string[]) {
-    return html`<div class="card grow help">${help.map((line) => html`<p>${line}</p>`)}</div>`;
+    return html`<div class="card help">${help.map((line) => html`<p>${line}</p>`)}</div>`;
   }
 
   private renderDots({ title, named, choices }: Group) {
-    return html`<div class="card">
-      <span class="over">${title}</span>
-      <div class="dots">
+    return html`<div class="card" role="group" aria-label=${title}>
+      <div class=${named ? 'dots named' : 'dots'}>
         ${choices.map(
           (choice) =>
             html`<button
@@ -520,9 +588,9 @@ export class ZelligeSheet extends LitElement {
     </div>`;
   }
 
-  private renderReading({ title, value, note }: Reading) {
-    return html`<div class="card reading">
-      <span class="over">${title}</span>
+  private renderReading({ title, value, note, quiet }: Reading) {
+    return html`<div class="card reading" role="group" aria-label=${title}>
+      ${quiet ? nothing : html`<span class="over">${title}</span>`}
       <span class="big">${value}</span>
       ${note ? html`<span class="note">${note}</span>` : nothing}
     </div>`;

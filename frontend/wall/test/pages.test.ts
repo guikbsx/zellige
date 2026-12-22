@@ -453,7 +453,9 @@ describe('the page « Maison »', () => {
     // « Everything is off » is what a neutral tile says already; it is still heard.
     expect(classes()).not.toContain('lit');
     expect(classes()).toContain('quiet');
-    expect(room().querySelector('.main')!.getAttribute('aria-label')).toContain('Everything is off');
+    expect(room().querySelector('.main')!.getAttribute('aria-label')).toContain(
+      'Everything is off',
+    );
   });
 
   it('says that a room is not found when its screen was deleted', async () => {
