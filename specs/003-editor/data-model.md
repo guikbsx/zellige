@@ -95,7 +95,9 @@ Un mur resté sur l'ancienne version (un panneau ne se recharge qu'en veille) li
 | `screen_id` | texte ou `null` | l'écran que le panneau montre au dernier signal ; `null` quand il est sur son écran d'attente. |
 | `seen_at` | date | le dernier signal. Un panneau est « en ligne » s'il a moins de 120 s (FR-047). |
 
-Au plus 50 panneaux. Un panneau muet depuis 90 jours est oublié au chargement. Un signal est écrit en différé (`async_delay_save`, 60 s) : redémarrer Home Assistant fait perdre au plus une minute de présence, et un panneau se signale de nouveau tout de suite.
+Le fichier `zellige.editor` porte aussi `next_number`, le numéro du prochain panneau : il ne redescend jamais, même quand le dernier panneau est oublié (R70). `seen_at` est une date ISO à la seconde, avec son fuseau.
+
+Au plus 50 panneaux, sans compter ceux qui sont muets depuis 90 jours. Un panneau muet depuis 90 jours est oublié au chargement et quand une place manque. Un signal est écrit en différé (`async_delay_save`, 60 s depuis le premier changement, sans être repoussé par les suivants) : redémarrer Home Assistant fait perdre au plus une minute de présence, et un panneau se signale de nouveau tout de suite.
 
 ### Suggestion retenue
 

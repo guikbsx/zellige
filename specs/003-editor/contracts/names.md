@@ -15,6 +15,10 @@ Ils s'ajoutent à ceux du [socle](../../001-foundation/contracts/names.md) et de
 | Commandes qui restent | `zellige/layout/subscribe`, `zellige/layout/save`, `zellige/rooms/subscribe`, `zellige/icons/get` |
 | Clés de stockage | `zellige.layout`, version 1.2 (était 1.1) ; `zellige.editor`, version 1.1 (nouvelle) |
 | Clés sur le panneau | `zellige.wall.screen` (inchangée) ; `zellige.wall.panel` (identifiant tiré au hasard) |
+| Lot 12 : éléments internes | `zellige-ed-panels` (la page « Brancher un panneau »), `zellige-ed-presence` (l'état des panneaux d'un écran ou d'un panneau : « En ligne », « Hors ligne depuis … », « Aucun panneau ») |
+| Lot 12 : le fichier des panneaux | `zellige.editor`, version 1.1 : `panels` (liste de `{ id, number, name, screen_id, seen_at }`), `next_number` (le numéro du prochain panneau, jamais réutilisé) et `suggestions` (lot 13) |
+| Lot 12 : ce que le serveur rend pour les panneaux | `now` et `panels` (événement de `panels/subscribe`) ; dans les diagnostics, `storage.editor` : `{ version, panels }` |
+| Lot 12 : textes | `editor_panels_*` (la page, l'état d'un panneau et son âge) ; `editor_list_panels_*` (la section de la liste) |
 | Clés de la table des domaines | `template`, `sizes` (inchangées) ; `find` (`device`, `hand`, `area`) et `proposed` (une taille) |
 | Champs nouveaux du document | `rev` (écran, `home`, `settings`), `remind_lights` et `home` (écran) |
 | Champs des commandes d'écriture | `base_rev` (le `rev` lu, dans chaque écriture), `screen`, `home`, `settings` (l'objet écrit), `screen_id` (`screens/delete`) |

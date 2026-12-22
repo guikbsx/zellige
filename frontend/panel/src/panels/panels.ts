@@ -120,6 +120,10 @@ export class ZelligeEdPanels extends LitElement {
         width: 100%;
         margin: 8px 0;
       }
+      .btn:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
       a {
         color: var(--ed-text);
         font-size: 14px;
