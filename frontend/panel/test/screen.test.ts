@@ -5,175 +5,38 @@
 import './setup';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { Hass } from '@zellige/shared/hass';
-import type { Screen, Tile } from '@zellige/shared/layout';
-import type { Catalog, CatalogEntity } from '@zellige/shared/websocket/catalog-subscribe';
+import type { Catalog } from '@zellige/shared/websocket/catalog-subscribe';
 
-import { go } from '../src/route';
 import type { ZelligeEdStage } from '../src/screen/preview';
-import { ZelligePanel } from '../src/zellige-panel';
-import { FakeZellige, layoutOf, NO_ROOMS, screenOf, STATES } from './fake-zellige';
+import type { ZelligePanel } from '../src/zellige-panel';
+import {
+  CATALOG,
+  cleanScreenTests,
+  click,
+  entity,
+  hass,
+  hit,
+  inside,
+  lastWrite,
+  names,
+  open,
+  parts,
+  resetScreenTests,
+  rows,
+  salon,
+  server,
+  settle,
+  state,
+  status,
+  STATES_NAMED,
+  tile,
+  type,
+  view,
+  words,
+} from './screen-fixtures';
 
-const DAY = 24 * 60 * 60 * 1000;
-
-const entity = (
-  entity_id: string,
-  name: string,
-  area_id: string | null,
-  added: number | null = null,
-): CatalogEntity => ({
-  entity_id,
-  name,
-  area_id,
-  device_id: null,
-  device_name: null,
-  level: 1,
-  why: null,
-  added: added === null ? null : new Date(Date.now() - added * DAY).toISOString(),
-});
-
-const state = (id: string, friendly: string, on = 'on') => ({
-  entity_id: id,
-  state: on,
-  attributes: { friendly_name: friendly },
-});
-
-const STATES_NAMED = {
-  ...STATES,
-  'light.desk': state('light.desk', 'Desk lamp'),
-  'switch.plug': state('switch.plug', 'Plug', 'off'),
-  'light.corner': state('light.corner', 'Éclairage d’angle'),
-  'cover.shutter': state('cover.shutter', 'Shutter', 'closed'),
-  'light.kitchen': state('light.kitchen', 'Kitchen light'),
-};
-
-const CATALOG: Catalog = {
-  areas: [
-    { id: 'living', name: 'Living room' },
-    { id: 'kitchen', name: 'Kitchen' },
-  ],
-  entities: [
-    entity('light.desk', 'Desk lamp', 'living', 90),
-    entity('switch.plug', 'Plug', 'living', 90),
-    entity('light.corner', 'Éclairage d’angle', 'living', 3),
-    entity('cover.shutter', 'Shutter', 'living', 90),
-    entity('light.kitchen', 'Kitchen light', 'kitchen', 90),
-  ],
-  sensors: [],
-};
-
-const tile = (id: string, col: number, row: number, size: Tile['size'], extra = {}): Tile => ({
-  col,
-  row,
-  size,
-  kind: 'entity',
-  entity_id: id,
-  ...extra,
-});
-
-const salon = (pages?: Tile[][]): Screen =>
-  screenOf('salon', 'Salon', {
-    area_id: 'living',
-    pages: (
-      pages ?? [
-        [tile('light.desk', 0, 0, 'small'), tile('switch.plug', 1, 0, 'medium')],
-        [tile('cover.shutter', 0, 0, 'small')],
-      ]
-    ).map((tiles) => ({ tiles })),
-  });
-
-const server = new FakeZellige();
-
-async function settle(panel: ZelligePanel) {
-  for (let turn = 0; turn < 5; turn += 1) {
-    await new Promise((resolve) => setTimeout(resolve));
-    await panel.updateComplete;
-  }
-}
-
-const hass = (extra: Partial<Hass> = {}) => server.hass({ states: STATES_NAMED, ...extra });
-
-async function open(screen: Screen = salon(), catalog: Catalog = CATALOG) {
-  server.layout = layoutOf(screen, screenOf('cuisine', 'Cuisine'));
-  server.catalog = catalog;
-  const panel = document.createElement('zellige-panel') as ZelligePanel;
-  panel.hass = hass();
-  document.body.append(panel);
-  await settle(panel);
-  go(view(panel), { view: 'screen', id: screen.id });
-  await settle(panel);
-  return panel;
-}
-
-const view = (panel: ZelligePanel) => panel.shadowRoot!.querySelector('main')!.firstElementChild!;
-const words = (node: ParentNode) => node.textContent!.replace(/\s+/g, ' ').trim();
-const inside = <T extends Element>(node: Element | ShadowRoot, selector: string) =>
-  node.querySelector<T>(selector)!;
-
-const parts = (panel: ZelligePanel) => {
-  const screen = view(panel);
-  const root = screen.shadowRoot!;
-  return {
-    screen,
-    root,
-    devices: inside(root, 'zellige-ed-devices').shadowRoot!,
-    stage: inside<HTMLElement>(root, 'zellige-ed-stage'),
-    tile: inside<HTMLElement>(root, 'zellige-ed-tile').shadowRoot!,
-    picker: () =>
-      inside<HTMLElement>(
-        inside<HTMLElement>(root, 'zellige-ed-tile').shadowRoot!,
-        'zellige-ed-size',
-      )?.shadowRoot ?? null,
-  };
-};
-
-const rows = (panel: ZelligePanel, section: string) =>
-  Array.from(
-    parts(panel)
-      .devices.querySelector(`section[aria-label="${section}"]`)!
-      .querySelectorAll<HTMLElement>('li'),
-  );
-const names = (rowsOf: HTMLElement[]) =>
-  rowsOf.map((row) => row.querySelector('.name')!.textContent!.trim());
-
-const lastWrite = () => server.writes.at(-1)!.screen as Screen;
-const status = (panel: ZelligePanel) =>
-  words(inside(panel.shadowRoot!, 'zellige-ed-status').shadowRoot!);
-
-async function type(panel: ZelligePanel, input: HTMLInputElement, value: string, event = 'input') {
-  input.value = value;
-  input.dispatchEvent(new Event(event));
-  await settle(panel);
-}
-
-async function click(panel: ZelligePanel, element: Element | null) {
-  (element as HTMLElement).click();
-  await settle(panel);
-}
-
-const hit = (panel: ZelligePanel, at: number) =>
-  parts(panel).stage.shadowRoot!.querySelectorAll<HTMLButtonElement>('.layer button')[at]!;
-
-beforeEach(() => {
-  server.writes.length = 0;
-  server.callService.mockClear();
-  server.connected = true;
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    },
-  );
-});
-
-afterEach(() => {
-  document.body.replaceChildren();
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-  vi.useRealTimers();
-  server.rooms = NO_ROOMS;
-});
+beforeEach(resetScreenTests);
+afterEach(cleanScreenTests);
 
 describe('an open screen', () => {
   it('has three zones: the devices, the preview, the settings of a tile', async () => {
@@ -186,7 +49,22 @@ describe('an open screen', () => {
       expect(inside(root, zone)).not.toBeNull();
     }
     expect(words(root)).toContain('Preview at actual size, 480 × 480 px');
-    expect(words(root)).toContain('Click a tile to adjust it.');
+    expect(words(root)).toContain('Drag a tile to move it, click it to adjust it.');
+  });
+
+  it('opens the wall on this screen in a window of the size of a panel, and writes nothing', async () => {
+    const windowOpen = vi.spyOn(window, 'open').mockReturnValue(null);
+    const panel = await open();
+
+    await click(panel, inside(parts(panel).root, '.wall'));
+
+    expect(windowOpen).toHaveBeenCalledWith(
+      '/zellige_wall/salon',
+      'zellige-wall',
+      'popup,width=480,height=480',
+    );
+    expect(server.writes).toEqual([]);
+    expect(server.callService).not.toHaveBeenCalled();
   });
 
   it('comes back to the list', async () => {

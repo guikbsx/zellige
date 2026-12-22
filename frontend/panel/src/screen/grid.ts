@@ -10,7 +10,7 @@ export const LEFT = 17;
 export const TOP = 97;
 export const CELL = 104;
 export const GAP = 10;
-const STEP = CELL + GAP;
+export const STEP = CELL + GAP;
 
 export interface Box {
   left: number;
@@ -49,4 +49,16 @@ export function cellAt(x: number, y: number, size: Size = 'small'): Spot {
     col: Math.min(Math.max(col, 0), COLUMNS - cols),
     row: Math.min(Math.max(row, 0), ROWS - rows),
   };
+}
+
+/** The top-left corner of a place, in pixels of the page of 480. */
+export const cornerOf = (spot: Spot): { x: number; y: number } => ({
+  x: LEFT + spot.col * STEP,
+  y: TOP + spot.row * STEP,
+});
+
+/** The size of a tile, in pixels of the page of 480. */
+export function extentOf(size: Size): { width: number; height: number } {
+  const { cols, rows } = spanOf(size);
+  return { width: cols * CELL + (cols - 1) * GAP, height: rows * CELL + (rows - 1) * GAP };
 }

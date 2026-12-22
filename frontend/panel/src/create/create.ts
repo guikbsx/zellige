@@ -18,8 +18,9 @@ import { editorStyles } from '../styles';
 import { type Generate, windowStyles } from './new-screen';
 import './new-screen';
 import './proposal';
+import '../screen/screen-view';
 
-type Stage = 'choose' | 'loading' | 'failed' | 'proposal';
+type Stage = 'choose' | 'loading' | 'failed' | 'proposal' | 'touch-up';
 
 /** The answers that mean asking again will not change anything. */
 const FINAL = new Set(['not_found', 'empty_area']);
@@ -187,6 +188,8 @@ export class ZelligeEdCreate extends LitElement {
         </div>`;
       case 'proposal':
         return this.renderProposal();
+      case 'touch-up':
+        return this.renderTouchUp();
     }
   }
 
@@ -206,9 +209,35 @@ export class ZelligeEdCreate extends LitElement {
         .failure=${this.failure}
         @zellige-ed-proposal-validate=${this.validate}
         @zellige-ed-proposal-cancel=${this.cancelProposal}
+        @zellige-ed-proposal-touch-up=${this.touchUp}
       ></zellige-ed-proposal>
       ${this.leaving ? this.renderLeaving() : nothing}`;
   }
+
+  // The editor of the screen works on the draft held here and gives it back after each gesture.
+  private renderTouchUp() {
+    if (!this.draft) return nothing;
+    return html`<zellige-ed-screen
+      .hass=${this.hass}
+      .localize=${this.localize}
+      .state=${this.state}
+      .draft=${this.draft}
+      @zellige-ed-draft=${this.onDraft}
+      @zellige-ed-draft-back=${this.backToProposal}
+    ></zellige-ed-screen>`;
+  }
+
+  private readonly touchUp = () => {
+    if (this.draft && !this.busy) this.stage = 'touch-up';
+  };
+
+  private readonly onDraft = (event: Event) => {
+    this.draft = (event as CustomEvent<Draft>).detail;
+  };
+
+  private readonly backToProposal = () => {
+    this.stage = 'proposal';
+  };
 
   private renderLeaving() {
     return html`<dialog

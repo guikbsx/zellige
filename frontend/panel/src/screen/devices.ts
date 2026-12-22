@@ -218,7 +218,7 @@ export class ZelligeEdDevices extends LitElement {
       .search input {
         flex: 1;
         min-width: 0;
-        min-height: 40px;
+        min-height: 44px;
         border: 0;
         background: none;
         color: inherit;
@@ -340,7 +340,7 @@ export class ZelligeEdDevices extends LitElement {
       .more,
       .others {
         align-self: flex-start;
-        min-height: 40px;
+        min-height: 44px;
         padding: 0 12px;
         border: 1px solid var(--ed-line);
         border-radius: 10px;

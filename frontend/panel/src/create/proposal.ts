@@ -330,13 +330,19 @@ export class ZelligeEdProposal extends LitElement {
       </div>`;
   }
 
-  /**
-   * Where « Touch up first » goes: the editor of the grid (tasks.md, lot 7) puts its button
-   * here, between « Cancel » and « Validate », and takes the draft held by the page of the
-   * creation (`create.ts`) to the editor of the screen. Until then there is nothing.
-   */
+  /** « Touch up first »: the draft goes to the editor of the screen, and comes back (lot 7). */
   protected renderTouchUp(): TemplateResult | typeof nothing {
-    return nothing;
+    return html`<button
+      class="btn"
+      type="button"
+      ?disabled=${this.busy}
+      @click=${() =>
+        this.dispatchEvent(
+          new CustomEvent('zellige-ed-proposal-touch-up', { bubbles: true, composed: true }),
+        )}
+    >
+      ${this.text('editor_screen_touch_up')}
+    </button>`;
   }
 
   private renderSummary({ summary }: Proposal) {

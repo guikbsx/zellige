@@ -450,13 +450,22 @@ describe('the choices', () => {
     expect((button(view, 'Validate') as HTMLButtonElement).disabled).toBe(false);
   });
 
-  it('leaves a place for « Touch up first », which the editor of the grid brings', async () => {
+  it('offers « Touch up first » between « Cancel » and « Validate »', async () => {
     const view = await mount();
 
-    // The editor of the grid (lot 7) puts its button between the two; until then, none.
     expect(Array.from(root(view).querySelectorAll('.choices button'), (one) => words(one))).toEqual(
-      ['Cancel', 'Validate'],
+      ['Cancel', 'Touch up first', 'Validate'],
     );
+  });
+
+  it('asks the page of the creation to open the editor on the draft, and sends nothing', async () => {
+    const view = await mount();
+    const asked = vi.fn();
+    view.addEventListener('zellige-ed-proposal-touch-up', asked);
+
+    (button(view, 'Touch up first') as HTMLButtonElement).click();
+
+    expect(asked).toHaveBeenCalledOnce();
   });
 });
 

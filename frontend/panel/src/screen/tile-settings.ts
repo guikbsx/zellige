@@ -75,7 +75,7 @@ export class ZelligeEdTile extends LitElement {
         color: var(--ed-muted);
       }
       .field input {
-        min-height: 40px;
+        min-height: 44px;
         padding: 0 12px;
         border: 1px solid var(--ed-line);
         border-radius: 10px;
@@ -192,6 +192,9 @@ export class ZelligeEdTile extends LitElement {
           </button>
         </div>
       </div>
+      <button class="btn move" type="button" @click=${() => this.ask('zellige-ed-move-start')}>
+        ${this.text('editor_drag_start')}
+      </button>
       <button class="btn remove" type="button" @click=${() => this.ask('zellige-ed-remove')}>
         ${this.text('editor_tile_remove')}
       </button>`;

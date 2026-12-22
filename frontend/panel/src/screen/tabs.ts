@@ -13,6 +13,8 @@ export class ZelligeEdTabs extends LitElement {
     /** What each page is called. */
     labels: { attribute: false },
     page: { attribute: false },
+    /** The page that a tile being dragged is over. */
+    hot: { attribute: false },
   };
 
   static override styles = [
@@ -27,7 +29,7 @@ export class ZelligeEdTabs extends LitElement {
         gap: 6px;
       }
       button {
-        min-height: 40px;
+        min-height: 44px;
         padding: 0 16px;
         border: 1px solid var(--ed-line);
         border-radius: 10px;
@@ -35,6 +37,10 @@ export class ZelligeEdTabs extends LitElement {
         font-size: 14px;
         font-weight: 600;
         cursor: pointer;
+      }
+      button.hot {
+        outline: 3px solid var(--ed-accent-edge);
+        outline-offset: 2px;
       }
       button[aria-selected='true'] {
         border-color: var(--ed-accent-edge);
@@ -50,6 +56,8 @@ export class ZelligeEdTabs extends LitElement {
 
   declare page?: number;
 
+  declare hot?: number | undefined;
+
   private readonly text = sayer(() => this.localize);
 
   protected override render() {
@@ -62,6 +70,7 @@ export class ZelligeEdTabs extends LitElement {
             type="button"
             role="tab"
             data-page=${at}
+            class=${at === this.hot ? 'hot' : ''}
             aria-selected=${at === this.page ? 'true' : 'false'}
             @click=${() => this.choose(at)}
           >
@@ -69,6 +78,17 @@ export class ZelligeEdTabs extends LitElement {
           </button>`,
       )}
     </div>`;
+  }
+
+  /** The page whose tab is under a point of the window (for a tile that is dragged onto it). */
+  pageAt(x: number, y: number): number | undefined {
+    for (const button of this.renderRoot.querySelectorAll<HTMLElement>('button[data-page]')) {
+      const box = button.getBoundingClientRect();
+      if (x >= box.left && x <= box.right && y >= box.top && y <= box.bottom) {
+        return Number(button.dataset['page']);
+      }
+    }
+    return undefined;
   }
 
   private choose(page: number) {

@@ -25,6 +25,12 @@ export const editorStyles = css`
     font-weight: 600;
     cursor: pointer;
   }
+  /* A finger needs 44 px (FR-056). */
+  @media (pointer: coarse) {
+    .btn {
+      min-height: 44px;
+    }
+  }
   .btn.primary {
     border-color: var(--ed-accent-edge);
     background: var(--ed-accent);

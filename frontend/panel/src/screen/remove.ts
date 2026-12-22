@@ -66,7 +66,7 @@ export class ZelligeEdUndo extends LitElement {
         transform: translateX(-50%);
       }
       button {
-        min-height: 36px;
+        min-height: 44px;
         padding: 0 14px;
         border: 1px solid currentColor;
         border-radius: 8px;
