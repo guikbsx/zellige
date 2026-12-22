@@ -66,6 +66,7 @@ export class ZelligeEdPanels extends LitElement {
       }
       .steps {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         gap: 12px;
         margin: 20px 0;
         padding: 0;
@@ -107,7 +108,7 @@ export class ZelligeEdPanels extends LitElement {
       select {
         flex: 1 1 auto;
         min-width: 0;
-        min-height: 40px;
+        min-height: 44px;
         padding: 0 12px;
         border: 1px solid var(--ed-line);
         border-radius: 10px;
@@ -161,6 +162,7 @@ export class ZelligeEdPanels extends LitElement {
       }
       .known ul {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         gap: 12px;
         margin: 12px 0 0;
         padding: 0;

@@ -243,6 +243,7 @@ export class ZelligeEdDevices extends LitElement {
         display: flex;
         align-items: center;
         gap: 8px;
+        min-height: 44px;
         padding: 0;
         border: 0;
         background: none;
@@ -296,17 +297,13 @@ export class ZelligeEdDevices extends LitElement {
       }
       .name {
         display: block;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        overflow-wrap: anywhere;
         font-weight: 600;
         font-size: 14px;
       }
       .sub {
         display: block;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        overflow-wrap: anywhere;
         color: var(--ed-muted);
         font-size: 12px;
       }

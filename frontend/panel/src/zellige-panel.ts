@@ -1,4 +1,4 @@
-import { css, html, LitElement, nothing, type PropertyValues } from 'lit';
+import { css, html, LitElement, nothing, unsafeCSS, type PropertyValues } from 'lit';
 
 import { installFont } from '@zellige/shared/draw/font';
 import type { Hass, Localize, PanelInfo } from '@zellige/shared/hass';
@@ -9,6 +9,8 @@ import { haDarkMode } from '@zellige/shared/theme/ha-mode';
 
 import { browserName } from './browser';
 import { textLanguage } from './language';
+import { BAR_HEIGHT } from './phone/bar';
+import { PHONE_WIDTH, TOUCH_QUERY } from './phone/layout';
 import { GO, targetOf, type Route } from './route';
 import { Saver, type Target } from './saving';
 import { RETRY } from './status';
@@ -103,6 +105,25 @@ export class ZelligePanel extends LitElement {
       /* What the page held when the connection went stays in sight, but is not for touching. */
       main.offline {
         opacity: 0.55;
+      }
+      /* A phone: the bar of an open screen rests on the foot of the page, which leaves room for
+         it; the margins are narrower so that the preview has the width of the screen. */
+      @media (max-width: ${unsafeCSS(PHONE_WIDTH)}px) {
+        .root {
+          padding-bottom: calc(${BAR_HEIGHT}px + 24px + env(safe-area-inset-bottom));
+        }
+      }
+      @media (max-width: 640px) {
+        .root {
+          padding-top: 8px;
+          padding-right: 12px;
+          padding-left: 12px;
+        }
+      }
+      @media ${unsafeCSS(TOUCH_QUERY)} {
+        .banner button {
+          min-height: 44px;
+        }
       }
       footer {
         margin-top: 32px;

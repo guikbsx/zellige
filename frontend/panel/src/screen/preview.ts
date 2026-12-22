@@ -63,6 +63,9 @@ export class ZelligeEdStage extends LitElement {
         background: transparent;
         cursor: pointer;
         touch-action: manipulation;
+        /* The sheet and the bar of a phone cover the foot of the window: a tile that is brought
+           into view stays above them. */
+        scroll-margin-bottom: calc(var(--ed-sheet-h, 0px) + var(--ed-bar-h, 0px) + 16px);
       }
       .hit:hover {
         background: rgba(128, 128, 128, 0.14);
@@ -181,6 +184,14 @@ export class ZelligeEdStage extends LitElement {
   async focusTile(index: number) {
     await this.updateComplete;
     this.renderRoot.querySelector<HTMLElement>(`button.hit[data-index="${index}"]`)?.focus();
+  }
+
+  /** Brings a tile of the page into view, above what covers the foot of the window. */
+  async reveal(index: number) {
+    await this.updateComplete;
+    this.renderRoot
+      .querySelector<HTMLElement>(`button.hit[data-index="${index}"]`)
+      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
   private get tiles(): Tile[] {

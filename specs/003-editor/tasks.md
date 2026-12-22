@@ -403,13 +403,13 @@ Les conflits de fond sont rares. Quelques fichiers reçoivent une ligne de plusi
 
 **Visible à la fin** : l'éditeur sur téléphone.
 
-- [ ] T162 [P] [US10] Tester `frontend/panel/test/phone.test.ts` : cartes empilées, barre du bas (« Page », « Appareils » et son nombre, « Suggestions » et son nombre, « Réglages »), feuille du carreau (nom, taille avec sa phrase, « Retirer »), appui long qui déplace avec les mêmes règles, nom et icône dans la feuille, le compte des suggestions sur la barre, bascule à la disposition du téléphone quand les trois colonnes ne tiennent plus ; les histoires 1, 2 et 4 à 360 px, au doigt, sans défilement horizontal (FR-052, FR-054 ; SC-010 ; maquettes ED-14, ED-15)
-- [ ] T163 [US10] Écrire `frontend/panel/src/phone/` et les styles adaptatifs des vues
-- [ ] T164 [P] [US10] Tester le contraste de lecture de 4,5 pour 1 sur toutes les paires de jetons en clair et en sombre, et le thème sombre de Home Assistant ; l'interrupteur de l'aperçu continue de dire le mode de l'écran (FR-055 ; maquette ED-13)
-- [ ] T165 [P] [US10] Tester sous `prefers-reduced-motion` : rien ne s'anime ; chaque commande a un nom et un état lisibles ; chaque glissé a son alternative ; aucune zone de toucher de moins de 44 px sur téléphone (FR-056, B-35)
-- [ ] T166 [P] [US10] Tester les 33 domaines dans la liste, l'aperçu et le sélecteur de taille en français et en anglais, en clair et en sombre : aucun texte tronqué, aucune clé brute, aucun message technique (SC-011, SC-012 ; research.md, R24)
-- [ ] T167 Mesurer le poids de l'éditeur : le script reste sous 100 ko ; sinon s'arrêter et demander (research.md, R3)
-- [ ] T168 Regarder à 390, 360 et 800 px (quickstart.md, lot 14)
+- [X] T162 [P] [US10] Tester `frontend/panel/test/phone.test.ts` : cartes empilées, barre du bas (« Page », « Appareils » et son nombre, « Suggestions » et son nombre, « Réglages »), feuille du carreau (nom, taille avec sa phrase, « Retirer »), appui long qui déplace avec les mêmes règles, nom et icône dans la feuille, le compte des suggestions sur la barre, bascule à la disposition du téléphone quand les trois colonnes ne tiennent plus ; les histoires 1, 2 et 4 à 360 px, au doigt, sans défilement horizontal (FR-052, FR-054 ; SC-010 ; maquettes ED-14, ED-15)
+- [X] T163 [US10] Écrire `frontend/panel/src/phone/` et les styles adaptatifs des vues
+- [X] T164 [P] [US10] Tester le contraste de lecture de 4,5 pour 1 sur toutes les paires de jetons en clair et en sombre, et le thème sombre de Home Assistant ; l'interrupteur de l'aperçu continue de dire le mode de l'écran (FR-055 ; maquette ED-13)
+- [X] T165 [P] [US10] Tester sous `prefers-reduced-motion` : rien ne s'anime ; chaque commande a un nom et un état lisibles ; chaque glissé a son alternative ; aucune zone de toucher de moins de 44 px sur téléphone (FR-056, B-35)
+- [X] T166 [P] [US10] Tester les 33 domaines dans la liste, l'aperçu et le sélecteur de taille en français et en anglais, en clair et en sombre : aucun texte tronqué, aucune clé brute, aucun message technique (SC-011, SC-012 ; research.md, R24)
+- [X] T167 Mesurer le poids de l'éditeur : le script reste sous 160 ko, avec l'alerte à 144 ko (le texte d'origine disait « sous 100 ko » : la limite a été relevée avec le mainteneur, R3) ; sinon s'arrêter et demander. Mesuré : 98 427 → 102 416 octets (+3 989), R120
+- [X] T168 Regarder à 390, 360 et 800 px (quickstart.md, lot 14)
 - [ ] T169 (panneau) Essayer sur un vrai téléphone : le glissé au doigt, le poids, la lisibilité ; noter les écarts
 
 ---

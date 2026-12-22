@@ -153,7 +153,9 @@ export class ZelligeEdPreview extends LitElement {
       count > 1
         ? { count, index: at, label: this.text('wall_page_of', { page: at + 1, total: count }) }
         : undefined;
-    return html`<div class="frame" aria-hidden="true" style=${styleOf(tokens)}>
+    // Inert as well as hidden: the drawing holds buttons of the wall, which the keys must not
+    // reach from here.
+    return html`<div class="frame" inert aria-hidden="true" style=${styleOf(tokens)}>
       <div class="page" style="transform:scale(${this.scale})">
         <zellige-page
           .hass=${this.hass}

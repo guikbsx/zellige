@@ -1,7 +1,9 @@
 // What every view of the editor shares: the font, the buttons and the focus ring. The colours
 // are the `--ed-*` tokens that the shell sets (tokens.ts), which reach the views through the
 // tree.
-import { css } from 'lit';
+import { css, unsafeCSS } from 'lit';
+
+import { TOUCH_QUERY } from './phone/layout';
 
 export const editorStyles = css`
   :host {
@@ -26,7 +28,7 @@ export const editorStyles = css`
     cursor: pointer;
   }
   /* A finger needs 44 px (FR-056). */
-  @media (pointer: coarse) {
+  @media ${unsafeCSS(TOUCH_QUERY)} {
     .btn {
       min-height: 44px;
     }

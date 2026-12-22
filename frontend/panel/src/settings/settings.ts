@@ -3,7 +3,7 @@
 // that touch the whole screen: duplicate, regenerate from the room, delete. Like every page of
 // the editor it writes by gestures, with the saver, and has no button that saves. The theme is
 // not asked: Zellige has one.
-import { css, html, LitElement, nothing } from 'lit';
+import { css, html, LitElement, nothing, unsafeCSS } from 'lit';
 import { live } from 'lit/directives/live.js';
 
 import type { Hass, Localize } from '@zellige/shared/hass';
@@ -25,6 +25,7 @@ import { editorStyles } from '../styles';
 import './ask';
 import { deletionLines } from './delete';
 import { asNew, copyName, MAX_NAME } from './duplicate';
+import { TOUCH_QUERY } from '../phone/layout';
 import './regenerate';
 
 const MODES: Array<[Mode, PlainKey]> = [
@@ -217,6 +218,21 @@ export class ZelligeEdScreenSettings extends LitElement {
         height: 20px;
         margin: 0;
         accent-color: var(--ed-accent-edge);
+      }
+      @media ${unsafeCSS(TOUCH_QUERY)} {
+        input[type='text'],
+        select {
+          min-height: 44px;
+        }
+        .face {
+          min-height: 44px;
+          box-sizing: border-box;
+          display: flex;
+          align-items: center;
+        }
+        .remind {
+          min-height: 44px;
+        }
       }
       zellige-ed-presence {
         margin-bottom: 12px;

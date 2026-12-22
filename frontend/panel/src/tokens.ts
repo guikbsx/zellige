@@ -10,7 +10,7 @@ export function editorTokens(dark: boolean, color: string): Record<string, strin
     '--ed-bg': wall['--paper']!,
     '--ed-surface': wall['--tile']!,
     // Under a preview: a little off the paper, so the page drawn on it stands out.
-    '--ed-well': dark ? '#0a0b09' : '#e6e7e1',
+    '--ed-well': dark ? '#0a0b09' : '#e9eae4',
     '--ed-text': wall['--ink']!,
     '--ed-muted': wall['--sub']!,
     '--ed-line': wall['--line']!,
