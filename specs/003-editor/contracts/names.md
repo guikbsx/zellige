@@ -51,6 +51,7 @@ Ils s'ajoutent à ceux du [socle](../../001-foundation/contracts/names.md) et de
 | Lot 14 : événements internes | `zellige-ed-bar` (`detail` : `{ section }`, qui vaut `page`, `devices`, `suggestions` ou `settings`) et `zellige-ed-sheet-close` (la feuille se ferme). Ils ne sortent pas de la vue d'un écran. |
 | Lot 14 : largeur de bascule | `PHONE_WIDTH` = 1000 px (Par défaut, R120) : au plus cette largeur de fenêtre, la disposition du téléphone ; au-delà, les trois colonnes. La même valeur est dans le script (`matchMedia`) et dans les feuilles de style. |
 | Lot 14 : textes | `editor_phone_*` (la barre, ses noms avec le nombre, la feuille, l'aide du doigt) ; `editor_pages_left` et `editor_pages_right` (déplacer la page, pour qui ne peut pas glisser un onglet) |
+| Lot 15 : textes | `editor_suggest_banner_new_*`, `editor_suggest_banner_unreachable_*` et `editor_suggest_banner_gone_*` (`_one` et `_many`, avec `{count}` : ce dont le compte de la bannière est fait, ED-3) ; `editor_drag_rules_note` (ED-6) ; `editor_home_hidden_hint` (avec `{name}`, ED-9). La propriété `screenName` de `zellige-ed-home-page` (le nom de l'écran ouvert) est le seul autre nom : le lot 15 n'ajoute ni commande, ni événement, ni élément |
 | États d'écriture | `saving`, `saved`, `failed`, `conflict`, `offline` |
 
 ## Ce qui n'est pas figé

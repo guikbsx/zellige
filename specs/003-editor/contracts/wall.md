@@ -4,7 +4,7 @@ Cinq choses changent pour le mur (spécification 003, « Ce que le mur lit déj�
 
 ## 1. Une page « Maison » propre à un écran
 
-`pagesOf(layout, own, shown)` choisit la page « Maison » de l'écran : `own.home` quand il n'est pas `null`, sinon `layout.home`. Il en va de même pour la météo de son en-tête. Le carreau de pièce de l'écran affiché reste masqué, qu'il soit sur la page commune ou sur la page propre. Rien d'autre ne change : le nombre d'écrans de l'en-tête (« N autres écrans »), le retour vers la pièce du panneau et l'heure se calculent comme aujourd'hui.
+`pagesOf(layout, own, shown)` choisit la page « Maison » de l'écran : `own.home` quand il n'est pas `null`, sinon `layout.home`. Il en va de même pour la météo de son en-tête. Le carreau de pièce de l'écran affiché reste masqué, qu'il soit sur la page commune ou sur la page propre. Rien d'autre ne change : l'en-tête de la page « Maison » reste celui que le mur dessine (qui est à la maison, ce qui est ouvert, la météo, le retour vers la pièce du panneau et l'heure ; il ne dit pas combien d'autres écrans existent, `research.md`, R80 et R130).
 
 ## 2. Rappeler les lumières allumées
 

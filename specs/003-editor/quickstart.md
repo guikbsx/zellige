@@ -209,16 +209,29 @@ script/check
 
 ## Mesures
 
-Elles se prennent à la fin de chaque lot qui les touche et s'écrivent ici, avec leur date, au lot 15. Aucune n'est prise avant le lot qui les rend possibles.
+Prises au lot 15, le 2026-12-22, sur un ordinateur de développement (puce Apple, Chrome récent). Ce sont des **ordres de grandeur** : le volet du navigateur d'essai est caché pendant qu'on mesure, ce qui suspend l'animation et ralentit les minuteries, et le serveur est faux (ou, pour la proposition, le vrai code dans le harnais de tests). Ils disent « loin de la limite » ou « près de la limite » ; ils ne remplacent ni un vrai panneau ni un vrai téléphone.
 
-| Critère | Où | Limite |
-| --- | --- | --- |
-| Poids de l'éditeur : script, polices, total | lots 1, 5, 7, 14 | 260 ko, dont 160 ko de code ; alerte à 144 ko (le mur : 200 ko, 100 ko, 90 ko) |
-| Poids du mur après l'extraction du dessin | lot 1 | pas plus de 0,5 ko de plus qu'avant |
-| SC-002 : proposition d'une pièce de douze appareils | lot 6 | 3 s |
-| SC-003 : enregistrement et suivi du mur | lot 7 | 1 s et 2 s |
-| SC-013 : ouverture avec vingt écrans et cinq cents appareils | lot 15 | 3 s |
-| SC-012 : requêtes vers Internet à l'ouverture et à l'usage | lot 15 | aucune |
+| Critère | Limite | Résultat | Mesuré avec |
+| --- | --- | --- | --- |
+| Poids de l'éditeur : script (gzip, niveau 9) | 160 000 octets, alerte à 144 000 | **102 708 octets** (64 %) | `script/check frontend`, `npm run size` |
+| Poids de l'éditeur : total (script, deux polices, licence) | 260 000 octets | **166 902 octets** (64 %) | idem |
+| Poids du mur : script | 100 000 octets, alerte à 90 000 | **62 330 octets** (62 %), inchangé par ce lot | idem |
+| Poids du mur : total | 200 000 octets | **126 524 octets** (63 %) | idem |
+| Poids du mur après l'extraction du dessin | pas plus de 0,5 ko de plus (lot 1) | **non tenu** : +1,4 ko au lot 1 (`research.md`, R26), dit alors ; le mur a 62,3 ko aujourd'hui pour 60,1 ko avant l'éditeur | `research.md`, R26 |
+| SC-002 : proposition d'une pièce de douze appareils, côté serveur | 3 s | **20 ms** (une pièce de douze appareils et une trentaine de jours d'historique léger, 270 lignes par appareil) ; **45 ms** avec 2 000 lignes par appareil ; **540 ms** en médiane (835 ms au premier appel) avec 20 000 lignes par appareil, soit 240 000 lignes, un historique de lumière qui change vingt-huit fois par heure | `zellige/proposal/get` par WebSocket, dans le harnais de tests (base de données du dépôt), six appels de suite ; reprend le banc du lot 3 (`research.md`, R27 : de 15 ms à 370 ms) |
+| SC-002 : proposition d'une pièce de douze appareils, côté page | 3 s | **de 5 à 18 ms** du clic sur « Générer l'écran » aux deux pages dessinées (sept essais) ; le lot 6 avait mesuré de 17 à 99 ms (douze appareils) et de 92 à 135 ms (soixante-dix) | l'éditeur construit dans Chrome, faux serveur sans délai |
+| SC-002, de bout en bout | 3 s | **le serveur et la page se somment : moins d'une seconde dans tous les cas mesurés**, mais la somme n'a pas été prise sur un vrai Home Assistant | calcul, pas une mesure |
+| SC-013 : ouverture de la liste avec 20 écrans et 500 appareils | 3 s | **de 145 à 209 ms** de la navigation à la liste dessinée, vingt cartes et leurs 240 carreaux (sept essais, chargement du script et des textes compris) | l'éditeur construit dans Chrome, faux serveur sans délai |
+| SC-013 : ouverture d'un écran, avec ses vingt appareils et ses zones | 3 s | **de 5 à 26 ms** (cinq écrans) ; la fenêtre « Appareils d'autres pièces » sur 500 appareils s'ouvre en 6 ms (lignes par tranches de 50) | idem |
+| SC-012 : requêtes vers Internet à l'ouverture et à l'usage | aucune | **aucune** : le navigateur n'a demandé que le script, les deux fichiers de textes et la police, tous servis par la page ; `check:built` vérifie de plus qu'aucun fichier construit ne contient d'adresse `http(s)://` | liste des requêtes du navigateur ; `npm run check:built` |
+| SC-012 : aucun texte brut ni message technique à l'écran | aucun | **tenu** pour toutes les vues, dans les deux langues : `every-view-text.test.ts` (liste avec et sans écran, création, écran et page « Maison », réglages de l'écran, installation, panneaux, suggestions, perte de connexion) et `domains-text.test.ts` (les 33 gabarits) ; les erreurs du serveur passent par une table de phrases (`errors.ts`) | vitest |
+
+### Ce qui n'est pas mesuré
+
+- **SC-003** (l'enregistrement et le suivi du mur, 1 s et 2 s) : il faut un vrai Home Assistant avec l'éditeur dans un navigateur et un mur dans l'autre. Reste **ouvert** (T175). Au lot 7, la part de l'éditeur seule a été mesurée avec un faux serveur : l'écriture part de 3 à 7 ms après le lâcher (R50).
+- Le poids de l'éditeur et sa fluidité sur un vrai téléphone, et le temps d'ouverture sur la ligne réelle d'un Home Assistant : seul un vrai appareil le dit (voir plus bas).
+- La taille réelle d'un message WebSocket pour vingt écrans et cinq cents appareils : le faux serveur ne passe pas par un vrai WebSocket.
+- Le temps de `zellige/proposal/get` sur la base de données d'une vraie maison (des années d'historique, une base MariaDB ou PostgreSQL) : le banc du lot 3 et celui-ci tournent sur SQLite avec un historique fabriqué.
 
 ## Ce que seule la personne ou un vrai panneau peut vérifier
 
