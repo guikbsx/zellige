@@ -16,6 +16,7 @@ Chaque règle renvoie à la ligne de sa source, au commit noté dans [sources.md
 
 - **Règle.** Exposer des setters pour `hass`, `narrow`, `route` (`prefix` et `path`, pour des pages à l'intérieur du panneau) et `panel` (configuration dans `panel.config`, à côté d'une clé `_panel_custom` ajoutée par Home Assistant). Les quatre sont documentées.
 - **Pourquoi.** Home Assistant passe ses données en posant des propriétés sur l'élément, pas par des attributs ni des événements.
+- **Piège.** Ces quatre noms sont à Home Assistant, même quand l'élément n'en lit qu'une partie : ne jamais en réutiliser un pour son propre état. Zellige avait appelé `route` l'endroit où se trouve l'éditeur ; Home Assistant l'a écrasé par `{ prefix, path }` et le panneau restait blanc, ce que ni les tests (qui ne posent pas `route`) ni un faux `hass` ne montraient. Le test de `zellige-panel.test.ts` pose maintenant `route` et `narrow` comme le fait Home Assistant. (Constat du 2026-12-22, dans un vrai Home Assistant de développement.)
 - **Sources.** [doc développeurs · frontend/custom-ui/panel.md, l. 81][b2] · [doc développeurs · frontend/custom-ui/panel.md, l. 88][b3] · [doc développeurs · frontend/custom-ui/panel.md, l. 87][b4]
 
 ### B-03 Classes JavaScript standard, jamais d'éléments transpilés en ES5
