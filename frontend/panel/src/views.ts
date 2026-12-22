@@ -6,6 +6,8 @@ import { html, type TemplateResult } from 'lit';
 
 import type { Hass, Localize } from '@zellige/shared/hass';
 
+import './create/create';
+import './installation/installation';
 import './list/list';
 import type { Route } from './route';
 import type { Saver } from './saving';
@@ -36,7 +38,12 @@ const VIEWS: Views = {
       .state=${props.state}
     ></zellige-ed-list>`,
 
-  create: soon,
+  create: (props) =>
+    html`<zellige-ed-create
+      .hass=${props.hass}
+      .localize=${props.localize}
+      .state=${props.state}
+    ></zellige-ed-create>`,
 
   screen: (props, route) =>
     html`<zellige-ed-screen
@@ -48,7 +55,14 @@ const VIEWS: Views = {
       .screenId=${route.view === 'screen' ? route.id : ''}
     ></zellige-ed-screen>`,
 
-  settings: soon,
+  settings: (props) =>
+    html`<zellige-ed-installation
+      .hass=${props.hass}
+      .localize=${props.localize}
+      .state=${props.state}
+      .saver=${props.saver}
+      .revision=${props.revision}
+    ></zellige-ed-installation>`,
 
   panels: soon,
 

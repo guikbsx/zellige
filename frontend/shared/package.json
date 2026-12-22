@@ -17,6 +17,7 @@
     "./theme": "./src/theme/citron.ts",
     "./theme/accent": "./src/theme/accent.ts",
     "./theme/ha-mode": "./src/theme/ha-mode.ts",
+    "./theme/palette": "./src/theme/palette.ts",
     "./websocket/accounts-summary": "./src/websocket/accounts-summary.ts",
     "./websocket/catalog-subscribe": "./src/websocket/catalog-subscribe.ts",
     "./websocket/home-save": "./src/websocket/home-save.ts",
