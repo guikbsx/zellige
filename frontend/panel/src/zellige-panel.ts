@@ -265,10 +265,14 @@ export class ZelligePanel extends LitElement {
 
   private renderConflict(target: Target) {
     if (this.saver.status(target).state !== 'conflict') return nothing;
+    // The common words say « this screen »: the settings of the installation have their own.
+    const settings = target.kind === 'settings';
     return html`<div class="banner" role="alert">
       <p>
-        <strong>${this.text('editor_common_conflict')}</strong>
-        ${this.text('editor_common_conflict_hint')}
+        <strong>
+          ${this.text(settings ? 'editor_install_conflict' : 'editor_common_conflict')}
+        </strong>
+        ${this.text(settings ? 'editor_install_conflict_hint' : 'editor_common_conflict_hint')}
       </p>
       <button type="button" @click=${() => this.reload(target)}>
         ${this.text('editor_common_reload')}
