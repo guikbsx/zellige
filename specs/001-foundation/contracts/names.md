@@ -11,7 +11,7 @@ Ces noms ne changent plus une fois la première version publiée (FR-021, consti
 | Fichier d'entrée du panneau | `/api/zellige/static/panel/zellige-panel.js` | une page déjà ouverte (B-08) |
 | Archive de chaque version | `zellige.zip` | HACS, par `filename` dans `hacs.json` (C-21) |
 
-L'archive n'est pas produite par le socle : son nom est écrit dans `hacs.json`, et sa fabrication vient avec la première publication.
+Le socle n'a pas produit l'archive : son nom est écrit dans `hacs.json`. `script/archive` la fabrique et la vérifie, appelé par `release.yml` à chaque release et par le contrôle `archive` de `ci.yml` à chaque pull request. Les étapes de publication sont dans [docs/publier-une-version.md](../../../docs/publier-une-version.md).
 
 ## Ce que l'adresse `/zellige` engage
 
