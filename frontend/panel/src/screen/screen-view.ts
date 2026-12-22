@@ -538,6 +538,8 @@ export class ZelligeEdScreen extends LitElement {
   // The shared page is written through a copy of its own, kept while it is the one in front.
   private syncShared() {
     const { saver } = this;
+    // An adaptive screen has its own view, which holds the shared page itself (order/order.ts).
+    if (saver?.current<Screen>(this.target)?.format === 'adaptive') return;
     if (this.home && !saver?.current<Screen>(this.target)?.home) saver?.open(SHARED);
     else saver?.close(SHARED);
   }

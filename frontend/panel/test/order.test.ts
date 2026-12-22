@@ -549,6 +549,33 @@ describe('the page « Home » of an adaptive screen', () => {
     expect(server.writes.filter((write) => write.type === 'zellige/screens/save')).toEqual([]);
   });
 
+  it('keeps a change in sight while the server has not answered, and the next one too', async () => {
+    const panel = await openHome();
+    const accept = server.callWS.getMockImplementation()!;
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.callWS.mockImplementation(async (message: Record<string, unknown>) => {
+      if (message.type === 'zellige/home/save') await gate;
+      return accept(message);
+    });
+
+    await click(panel, arrow(panel, 'Move Salon up'));
+    expect(names(panel)).toEqual(['Salon', 'Cuisine']);
+    await click(panel, arrow(panel, 'Move Salon down'));
+    expect(names(panel)).toEqual(['Cuisine', 'Salon']);
+    release();
+    await settle(panel);
+
+    const sent = server.writes.filter((write) => write.type === 'zellige/home/save');
+    expect(sent).toHaveLength(2);
+    expect(server.layout.home.formats!.adaptive!.tiles.map((tile) => tile.screen_id)).toEqual([
+      'cuisine',
+      'salon',
+    ]);
+  });
+
   it('adds a room at its end, without a place', async () => {
     const layout = house();
     layout.home.tiles = [];
