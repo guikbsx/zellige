@@ -3,8 +3,20 @@
 // offers only the gauge to push (FR-011); once open, the position is free.
 import { domainOf } from '@zellige/shared/domains';
 
-import { directions, drawing, guarded, placed, position } from '../templates/cover';
-import { type Choice, type Controls, type Group, type Sheet, stateWord } from '../templates/types';
+import {
+  directions,
+  drawing,
+  guarded,
+  placed,
+  position,
+} from '@zellige/shared/draw/templates/cover';
+import {
+  type Choice,
+  type Controls,
+  type Group,
+  type Sheet,
+  stateWord,
+} from '@zellige/shared/draw/templates/types';
 
 // Where the position buttons lead, in percent.
 const HALF = 50;

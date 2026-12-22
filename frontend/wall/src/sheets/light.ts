@@ -4,8 +4,8 @@ import type { HassState } from '@zellige/shared/hass';
 import type { PlainKey } from '@zellige/shared/strings';
 
 import type { Command } from '../commands';
-import { brightnessOf, dimmable, intensity, percent } from '../templates/light';
-import { type Context, type Group, number, type Sheet } from '../templates/types';
+import { brightnessOf, dimmable, intensity, percent } from '@zellige/shared/draw/templates/light';
+import { type Context, type Group, number, type Sheet } from '@zellige/shared/draw/templates/types';
 
 const COLOUR_MODES = ['hs', 'xy', 'rgb', 'rgbw', 'rgbww'];
 

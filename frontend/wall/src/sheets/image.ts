@@ -2,8 +2,8 @@
 // still every few seconds; the live stream is no business of a wall (FR-013).
 import { domainOf } from '@zellige/shared/domains';
 
-import { pictureUrl, REFRESH } from '../templates/image';
-import type { Sheet } from '../templates/types';
+import { pictureUrl, REFRESH } from '@zellige/shared/draw/templates/image';
+import type { Sheet } from '@zellige/shared/draw/templates/types';
 
 export const imageSheet: Sheet = ({ entityId, state, text }) => {
   const url = pictureUrl(state);

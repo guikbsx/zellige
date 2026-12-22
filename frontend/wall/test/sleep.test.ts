@@ -7,13 +7,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Hass, HassState } from '@zellige/shared/hass';
 import type { Layout, Rooms, Screen } from '@zellige/shared/layout';
 
-import { reloadPage } from '../src/parent';
+import { reloadPage } from '@zellige/shared/parent';
 import { delayOf, MAX_DELAY, SHIELD_TAIL, Sleep } from '../src/sleep';
-import type { ZelligeTile } from '../src/tile';
+import type { ZelligeTile } from '@zellige/shared/draw/tile';
 import { ZelligeWall } from '../src/zellige-wall';
 import { entity, fakeHass, pointer, states, tile } from './fake';
 
-vi.mock('../src/parent', () => ({ reloadPage: vi.fn() }));
+vi.mock('@zellige/shared/parent', () => ({ reloadPage: vi.fn() }));
 
 beforeEach(() => {
   vi.useFakeTimers();

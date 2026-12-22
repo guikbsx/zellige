@@ -1,7 +1,7 @@
 // The full screen of a button that restarts a device or updates it: the gauge to
 // push (FR-011). The other buttons have no full screen.
-import { needsPush, run } from '../templates/action';
-import type { Sheet } from '../templates/types';
+import { needsPush, run } from '@zellige/shared/draw/templates/action';
+import type { Sheet } from '@zellige/shared/draw/templates/types';
 
 export const actionSheet: Sheet = ({ entityId, state, text }) => {
   if (!needsPush(state)) return { groups: [] };

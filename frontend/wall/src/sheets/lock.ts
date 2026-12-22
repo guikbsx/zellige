@@ -1,7 +1,7 @@
 // The full screens of the lock and the siren: the gauge to push for the risky
 // way (FR-011). The safe way is the button of the tile.
-import { lockCommand, sirenOn } from '../templates/lock';
-import { type Controls, number, type Sheet, stateWord } from '../templates/types';
+import { lockCommand, sirenOn } from '@zellige/shared/draw/templates/lock';
+import { type Controls, number, type Sheet, stateWord } from '@zellige/shared/draw/templates/types';
 
 // SirenEntityFeature of Home Assistant.
 const TURN_ON = 1;

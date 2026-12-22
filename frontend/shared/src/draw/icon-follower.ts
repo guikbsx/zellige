@@ -2,7 +2,7 @@
 // when the installation changes its style (FR-034).
 import type { ReactiveController, ReactiveControllerHost } from 'lit';
 
-import { onIcons } from '@zellige/shared/icons';
+import { onIcons } from '../icons';
 
 export class IconFollower implements ReactiveController {
   private stop: (() => void) | undefined;

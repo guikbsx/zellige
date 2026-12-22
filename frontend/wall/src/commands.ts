@@ -1,38 +1,20 @@
 // The actions of the wall on the devices (B-15; research.md, R6). What was asked
 // is shown at once, until Home Assistant confirms it or five seconds pass.
+import type { Command, Pending, Sender, Status } from '@zellige/shared/draw/commands';
 import type { Hass, HassState } from '@zellige/shared/hass';
 
-export interface Command {
-  entityId: string;
-  domain: string;
-  service: string;
-  data?: Record<string, unknown>;
-  /** What to show while the answer is on its way. */
-  expected: { state?: string; attributes?: Record<string, unknown> };
-  done: (state: HassState) => boolean;
-  /**
-   * A command on several entities has no state of its own to look at: this says
-   * whether they are all as asked. `entityId` is then only its key.
-   */
-  confirm?: (hass: Hass) => boolean;
-}
-
-export type Status = 'sending' | 'no_reply' | 'failed';
-
-export interface Pending {
-  command: Command;
-  status: Status;
-  /** The state when it was sent: only a newer one can confirm it. */
-  from: HassState | undefined;
-}
+export type { Command, Pending, Status };
 
 const ANSWER_WITHIN = 5000;
 const SAY_FOR = 3000;
 
-export class Commands {
+export class Commands implements Sender {
   private readonly waiting = new Map<string, Pending>();
 
   private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
+
+  /** Goes up with every change, for what draws the commands to ask again. */
+  revision = 0;
 
   constructor(private readonly changed: () => void) {}
 
@@ -49,7 +31,7 @@ export class Commands {
     const sent: Pending = { command, status: 'sending', from: current };
     const there = command.confirm ? command.confirm(hass) : !!current && command.done(current);
     // Already there, with nothing else on its way: no change will come.
-    if (there && !this.waiting.has(entityId)) this.changed();
+    if (there && !this.waiting.has(entityId)) this.notify();
     else this.set(sent, ANSWER_WITHIN, () => this.say(sent, 'no_reply'));
     hass
       .callService(domain, service, { entity_id: entityId, ...data, ...secret }, undefined, false)
@@ -94,6 +76,11 @@ export class Commands {
     for (const entityId of Array.from(this.waiting.keys())) this.forget(entityId);
   }
 
+  private notify() {
+    this.revision += 1;
+    this.changed();
+  }
+
   private say(pending: Pending, status: Status) {
     const { entityId } = pending.command;
     this.set({ ...pending, status }, SAY_FOR, () => this.forget(entityId));
@@ -104,12 +91,12 @@ export class Commands {
     clearTimeout(this.timers.get(entityId));
     this.waiting.set(entityId, pending);
     this.timers.set(entityId, setTimeout(then, after));
-    this.changed();
+    this.notify();
   }
 
   private forget(entityId: string) {
     clearTimeout(this.timers.get(entityId));
     this.timers.delete(entityId);
-    if (this.waiting.delete(entityId)) this.changed();
+    if (this.waiting.delete(entityId)) this.notify();
   }
 }

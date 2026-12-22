@@ -11,8 +11,8 @@ import {
   VACUUM_RETURN_HOME,
   VACUUM_START,
   VACUUM_STOP,
-} from '../templates/robot';
-import { type Choice, type Group, number, type Sheet } from '../templates/types';
+} from '@zellige/shared/draw/templates/robot';
+import { type Choice, type Group, number, type Sheet } from '@zellige/shared/draw/templates/types';
 
 export const vacuumSheet: Sheet = ({ hass, entityId, state, text, area, cleans }) => {
   const supported = number(state.attributes.supported_features, 0);

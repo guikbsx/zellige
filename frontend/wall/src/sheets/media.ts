@@ -13,8 +13,8 @@ import {
   SELECT_SOURCE,
   STOP,
   VOLUME_MUTE,
-} from '../templates/media';
-import type { Choice, Group, Reading, Sheet } from '../templates/types';
+} from '@zellige/shared/draw/templates/media';
+import type { Choice, Group, Reading, Sheet } from '@zellige/shared/draw/templates/types';
 
 export const mediaSheet: Sheet = ({ entityId, state, text }) => {
   const supported = features(state.attributes);

@@ -1,7 +1,7 @@
 // A template says what a tile of its domain shows and does, without drawing
 // anything (research.md, R8): every domain and state can be tested at once.
-import type { Hass, HassState } from '@zellige/shared/hass';
-import type { Say } from '@zellige/shared/strings';
+import type { Hass, HassState } from '../../hass';
+import type { Say } from '../../strings';
 
 import type { Command } from '../commands';
 

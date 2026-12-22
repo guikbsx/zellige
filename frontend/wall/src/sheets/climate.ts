@@ -1,8 +1,14 @@
 // The full screen of the heating: the modes and presets the device declares,
 // and what its room measures. Its gauge and its switch are those of its tile.
 import type { Command } from '../commands';
-import { temperature } from '../templates/climate';
-import { type Choice, type Group, number, type Reading, type Sheet } from '../templates/types';
+import { temperature } from '@zellige/shared/draw/templates/climate';
+import {
+  type Choice,
+  type Group,
+  number,
+  type Reading,
+  type Sheet,
+} from '@zellige/shared/draw/templates/types';
 
 // ClimateEntityFeature of Home Assistant.
 const PRESET_MODE = 16;

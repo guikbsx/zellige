@@ -1,8 +1,8 @@
 // The tile of a room, on the page « Maison » (FR-020): what is lit there and
 // how warm it is. A touch shows the screen of that room.
-import type { Hass, HassState } from '@zellige/shared/hass';
-import type { Rooms, Screen, Tile } from '@zellige/shared/layout';
-import type { Say } from '@zellige/shared/strings';
+import type { Hass, HassState } from '../../hass';
+import type { Rooms, Screen, Tile } from '../../layout';
+import type { Say } from '../../strings';
 
 import { lightsOn } from '../rooms';
 import type { Shown } from '../shown';

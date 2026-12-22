@@ -5,15 +5,15 @@ import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 
 import type { Hass, HassState, Localize } from '@zellige/shared/hass';
 import { iconBody } from '@zellige/shared/icons';
-import { IconFollower } from '../icon-follower';
+import { IconFollower } from '@zellige/shared/draw/icon-follower';
 import type { Rooms, Tile } from '@zellige/shared/layout';
 import { sayer } from '@zellige/shared/strings';
 
 import type { Command, Commands, Pending } from '../commands';
-import { Spring } from '../motion';
-import type { Scope } from '../rooms';
-import { type Shown, shownDevice } from '../shown';
-import { percent } from '../templates/light';
+import { Spring } from '@zellige/shared/draw/motion';
+import type { Scope } from '@zellige/shared/draw/rooms';
+import { type Shown, shownDevice } from '@zellige/shared/draw/shown';
+import { percent } from '@zellige/shared/draw/templates/light';
 import type {
   Choice,
   Controls,
@@ -23,7 +23,7 @@ import type {
   Push,
   Reading,
   Rows,
-} from '../templates/types';
+} from '@zellige/shared/draw/templates/types';
 import { touch } from '../touch';
 import { sheetFor } from '.';
 import type { ZelligeKeypad } from './keypad';

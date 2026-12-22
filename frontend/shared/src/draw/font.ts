@@ -1,8 +1,8 @@
 // Onest, shipped with the wall (FR-037): the two cut-down variable files that
 // Google Fonts serves, under the SIL Open Font License (fonts/OFL.txt, R11).
 /// <reference types="vite/client" />
-import latinExtUrl from '../fonts/onest-latin-ext.woff2?url';
-import latinUrl from '../fonts/onest-latin.woff2?url';
+import latinExtUrl from '../../fonts/onest-latin-ext.woff2?url';
+import latinUrl from '../../fonts/onest-latin.woff2?url';
 
 const LATIN =
   'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, ' +
