@@ -101,7 +101,7 @@ Quatre statuts. **Sourcé** : une règle de Home Assistant l'impose. **Décidé*
 | Version du manifeste | `0.0.0` dans le dépôt, réécrite depuis le tag au moment de la release. | Décidé le 2026-12-21 (C-06, C-11) |
 | Robot de dépendances | Dependabot, en propositions groupées chaque semaine. Il ne touche jamais à la version de `homeassistant`. Depuis le 2026-12-21, il écarte aussi TypeScript 7 et au-delà, tant que `typescript-eslint` ne les accepte pas. | Décidé le 2026-12-21 (C-04) |
 | Catégorie de l'intégration | `integration_type: service` et `iot_class: calculated`. Pas de clé `categories` : aucun rayon ne correspond, et la validation HACS n'en fait qu'un avertissement. À revoir si un rayon adapté apparaît. | Décidé le 2026-12-21 (A-03, A-04, C-07) |
-| Images de marque | Une image provisoire d'abord, un carreau simple aux couleurs de Citron, pour que les contrôles passent. L'image définitive se dessine avec le mainteneur avant la première version publiée. | Décidé le 2026-12-21 (C-12, C-13) |
+| Images de marque | La mosaïque : sur un carré sombre, un grand carreau jaune avec son rond et, autour, des petits carreaux jaunes et crème. Le logo ajoute « Zellige » en Onest. Source de l'icône : `docs/produit/marque.svg`. | Décidé le 2026-12-22 (C-12, C-13) |
 
 ### L'arborescence
 
