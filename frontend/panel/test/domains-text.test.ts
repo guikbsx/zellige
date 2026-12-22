@@ -17,6 +17,7 @@ import { homeAssistantLocalize } from '../../shared/test/localize';
 import { go } from '../src/route';
 import type { ZelligePanel } from '../src/zellige-panel';
 import { layoutOf, screenOf } from './fake-zellige';
+import { BROKEN, said } from './said';
 import {
   cleanScreenTests,
   click,
@@ -61,29 +62,6 @@ const tilesOf = (names: string[]): Tile[] =>
     entity_id: entityOf(domain),
   }));
 const PAGES = [0, 12, 24].map((from) => tilesOf(DOMAIN_NAMES.slice(from, from + 12)));
-
-// What is never to be read on a page: a key, a hole, an error of the translations.
-const BROKEN =
-  /\b(?:editor|wall)_[a-z0-9_]+\b|\{\w+\}|Translation Error|undefined|\bnull\b|\[object|NaN/;
-
-const said = (node: ParentNode): string => {
-  const own = (node as Element).localName === undefined ? '' : '';
-  const parts: string[] = [own];
-  const walk = (scope: ParentNode) => {
-    for (const child of Array.from(scope.childNodes)) {
-      if (child.nodeType === Node.TEXT_NODE) parts.push(child.textContent ?? '');
-      else if (child.nodeType === Node.ELEMENT_NODE) {
-        const element = child as Element;
-        if (element.localName === 'style' || element.localName === 'script') continue;
-        parts.push(element.getAttribute('aria-label') ?? '');
-        if (element.shadowRoot) walk(element.shadowRoot);
-        walk(element);
-      }
-    }
-  };
-  walk(node);
-  return parts.join(' ').replace(/\s+/g, ' ').trim();
-};
 
 async function mounted(language: 'en' | 'fr', mode: 'light' | 'dark') {
   const screen: Screen = screenOf('tous', 'Tous', {

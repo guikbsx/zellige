@@ -2,7 +2,7 @@
 
 Zellige est une intégration personnalisée pour Home Assistant (domaine `zellige`). Elle affiche des tableaux de bord en carreaux, sur une grille fixe, pour les écrans muraux : des interrupteurs à écran et des tablettes Android. Elle se configure depuis son propre onglet dans Home Assistant et se distribue par HACS.
 
-Le socle est en place : l'intégration, son onglet encore vide, l'outillage et les contrôles. L'affichage mural est codé, histoire par histoire (`specs/002-wall-display/tasks.md`), en pull requests empilées ; il reste à l'essayer sur un vrai panneau. L'éditeur est spécifié, planifié et découpé en seize lots (`specs/003-editor/`) ; il reste à le coder. Le dépôt contient aussi ce qu'il faut savoir avant de le faire : les décisions de produit, les règles de Home Assistant avec leurs sources, le cadre d'architecture et les questions encore ouvertes.
+Le socle est en place : l'intégration, son onglet, l'outillage et les contrôles. L'affichage mural est codé, histoire par histoire (`specs/002-wall-display/tasks.md`), en pull requests empilées ; il reste à l'essayer sur un vrai panneau. L'éditeur est codé (`specs/003-editor/`, lots 1 à 15) : il reste à l'essayer dans un vrai Home Assistant et sur un vrai téléphone (lot 15, T175 à T179), et le lot 16, l'écran comme appareil, attend l'accord du mainteneur. Le dépôt contient aussi ce qu'il faut savoir avant de le faire : les décisions de produit, les règles de Home Assistant avec leurs sources, le cadre d'architecture et les questions encore ouvertes.
 
 ## Où est quoi
 
@@ -16,17 +16,17 @@ Le socle est en place : l'intégration, son onglet encore vide, l'outillage et l
 | `docs/home-assistant/sources.md` | D'où viennent les règles, à quel commit, et comment les tenir à jour. |
 | `docs/architecture/questions-ouvertes.md` | Ce qui n'est pas tranché, avec les options. |
 | `docs/publier-une-version.md` | Les étapes, dans l'ordre, pour publier une version. |
-| `specs/003-editor/` | L'éditeur : la spécification, ses maquettes, son plan, ses contrats et ses tâches, en seize lots d'une pull request chacun. Pas de code encore. |
+| `specs/003-editor/` | L'éditeur : la spécification, ses maquettes et leur couverture, son plan, `research.md` (chaque précision et chaque écart, R1 à R130), ses contrats (`contracts/`, dont `names.md` pour les noms), `quickstart.md` (quoi regarder, les mesures) et ses tâches, en seize lots. Lots 1 à 14 faits, le 15 en cours, le 16 en attente. |
 | `specs/002-wall-display/` | L'affichage mural : la spécification, son plan et ses tâches. |
 | `.specify/` et `.claude/skills/speckit-*` | Spec Kit : constitution, gabarits, commandes. |
 | `specs/001-foundation/` | La spécification du socle, première fonction, son plan et ses tâches. Les cases cochées disent ce qui est fait. |
 | `custom_components/zellige/` | L'intégration, ses textes et ses images de marque. `static/` reçoit l'interface construite, hors git. |
-| `frontend/` | Les sources de l'interface : `shared/`, ce que les surfaces partagent, `panel/`, l'onglet, et `wall/`, le mur. |
+| `frontend/` | Les sources de l'interface : `shared/`, ce que les surfaces partagent, `panel/`, l'onglet (l'éditeur), et `wall/`, le mur. |
 | `tests/` | Les tests Python. Ceux de l'interface sont à côté de son code. |
 | `.github/` | Les six contrôles et Dependabot. |
 | `.pre-commit-config.yaml` | Les contrôles rapides avant un commit, lancés par `prek`. |
 | `.claude/skills/veille-home-assistant/` | La veille : remettre les règles à jour. |
-| `script/` | Installer, construire, essayer, remplir d'exemples, vérifier, et la veille. Voir « Commandes ». |
+| `script/` | Installer, construire, essayer, remplir d'exemples (`script/examples`), fabriquer l'archive d'une release, vérifier, et la veille. Voir « Commandes ». |
 
 ## Avant d'écrire du code
 
@@ -117,6 +117,11 @@ custom_components/zellige/
   domains.py           sa lecture
   layout.py            le schéma des écrans
   storage.py           le Store des écrans et ceux qui le suivent
+  edit.py              l'écriture d'un objet à la fois, contre sa révision
+  memory.py            ce que l'éditeur retient à part : les panneaux et les marques des suggestions
+  catalog.py, usage.py, sizing.py, proposal.py, suggestions.py
+                       ce que l'éditeur propose : le catalogue, l'usage sur 30 jours, les tailles, l'écran
+                       d'une pièce, les suggestions
   rooms.py             ce que le mur montre des pièces
   mdi.py               les icônes de Home Assistant, lues dans son paquet (non documenté)
   websocket/           une commande par fichier, zellige/<zone>/<verbe>
@@ -133,7 +138,9 @@ frontend/
   shared/src/draw/     le dessin que le mur et l'éditeur partagent : zellige-tile (avec son mode lecture
                        seule), zellige-page, gabarits (templates/), pages, gestes, ressorts, police
   shared/fonts/        la police Onest et sa licence
-  panel/               l'onglet (l'éditeur) et ses tests
+  panel/src/           l'onglet, qui est l'éditeur : list/, create/, screen/ (dont home/ et pages/),
+                       settings/, installation/, panels/, suggestions/, pickers/, phone/, store/
+  panel/test/          ses tests
   wall/src/            le mur : sous-écrans (sheets/), commandes en attente, alertes, veille, disposition
   wall/test/           ses tests
   scripts/             compression, budget de poids, contrôle des fichiers construits, filtre des textes
@@ -219,7 +226,9 @@ L'enregistrement et le retrait du panneau, ses autres options et `hass.loadBacke
 | `script/setup` | Installe les paquets Python (`uv.lock`) et npm (`frontend/package-lock.json`). Demande uv et Node 24. |
 | `script/build` | Construit l'interface dans `custom_components/zellige/static/`, avec ses copies compressées. Avec `script/develop` lancé, recharger ensuite la page suffit à voir un changement de code ; un texte changé dans `translations/` demande de redémarrer. |
 | `script/develop` | Lance un Home Assistant d'essai sur `http://127.0.0.1:8123`. Au premier lancement, Home Assistant télécharge les paquets de ses composants et fait créer un compte : des identifiants inventés suffisent. Toutes les copies de travail du dépôt partagent le même : il écrit dans le `config/` de la copie principale, hors git, et montre le Zellige de la copie d'où il est lancé. Pour changer de copie, l'arrêter puis le relancer depuis l'autre. Supprimer ce dossier repart de zéro. |
-| `script/examples` | Avec `script/develop` lancé : deux pièces et deux écrans d'exemple, avec les deux comptes d'essai de `config/test-accounts.txt` (copie principale), créés s'il n'y en a pas. |
+| `script/examples` | Avec `script/develop` lancé : des pièces (deux avec écran, deux sans), des appareils de chaque niveau et deux écrans d'exemple, avec les deux comptes d'essai de `config/test-accounts.txt` (copie principale), créés s'il n'y en a pas. Options : `--rich` (à la place, une maison inventée de quatorze pièces et deux cent trente-sept entités, voir [quickstart.md](specs/003-editor/quickstart.md)), `--large-room` (une pièce de soixante-dix interrupteurs), `--no-screens`, `--legacy` et `--unreadable` (le fichier d'un ancien ou d'un document abîmé, lu au redémarrage), `--color` et `--icons`. |
+| `script/history` | **Home Assistant arrêté** : donne trente jours de passé simulé à la maison de `script/examples --rich`, dans l'enregistreur. |
+| `script/archive [étiquette]` | Construit l'interface et fabrique `zellige.zip` comme une release le fera, puis en vérifie le contenu. Sans rien publier. |
 | `script/check` | Tous les contrôles, ou seulement ceux nommés (`ruff`, `tests`, `frontend`, `workflows`, `hassfest`). `hassfest` demande Docker ; `hacs` ne tourne que sur GitHub. |
 | `uv run prek install` | Facultatif, une fois : les contrôles rapides tournent ensuite avant chaque commit. |
 | `python3 script/watch_home_assistant.py` | Ce qui a changé dans les sources de Home Assistant depuis la dernière lecture. |
@@ -230,12 +239,11 @@ L'enregistrement et le retrait du panneau, ses autres options et `hass.loadBacke
 
 Chaque fonction passe par une spécification, un plan puis des tâches, dans `specs/`. La constitution fixe ce qu'aucun plan ne peut enfreindre.
 
-Le produit prévoit trois fonctions : l'affichage mural, l'éditeur, les suggestions. L'ordre ci-dessous et le socle qui les précède sont une proposition :
+Le produit prévoit trois fonctions : l'affichage mural, l'éditeur, les suggestions. L'ordre ci-dessous et le socle qui les précède sont une proposition ; la troisième est entrée dans la spécification de l'éditeur (histoire 9) :
 
-1. le socle : squelette de l'intégration, flux de configuration, panneau vide, outillage, intégration continue (hassfest, action HACS, Ruff, tests) ;
-2. l'affichage mural ;
-3. l'éditeur ;
-4. les suggestions à la création d'un écran.
+1. le socle : squelette de l'intégration, flux de configuration, panneau vide, outillage, intégration continue (hassfest, action HACS, Ruff, tests) : fait ;
+2. l'affichage mural : codé, à essayer sur un vrai panneau ;
+3. l'éditeur, suggestions comprises : codé, à essayer dans un vrai Home Assistant et sur un vrai téléphone ; l'écran comme appareil (lot 16) attend l'accord du mainteneur.
 
 Les questions ouvertes 1 à 7 sont tranchées depuis le 2026-12-21 : voir, dans le cadre technique, « Affichage mural », « Comptes et adresses », « Navigateurs visés », « Version minimale de Home Assistant », « Module ou iframe », « Bibliothèque de l'interface » et « Livraison du paquet construit ». Les questions 9 à 13 le sont avec la spécification de l'affichage mural : voir « Écrans », « Pièces, appareils, entités », « Données en direct », « Gestes » et « Clair ou sombre sur le mur ». La question 14 l'est avec le plan de l'éditeur : voir « Composants dans l'éditeur ». Les questions 15 et 16 et les images de marque (question 17) le sont aussi : voir « Outils Python », « Contrôles en intégration continue », « Version du manifeste », « Robot de dépendances », « Catégorie de l'intégration » et « Images de marque ».
 

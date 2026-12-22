@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-22
 
-**Status**: Draft
+**Status**: Implemented (lots 1 à 15 du plan), sauf l'histoire 11, l'écran comme appareil (lot 16, qui attend l'accord du mainteneur), et les essais que seule la personne peut faire : un vrai Home Assistant, un vrai panneau, un vrai téléphone (T175 à T179)
 
 **Input**: User description: "L'éditeur de Zellige : créer et modifier les écrans que le mur affiche. L'onglet « Zellige » de la barre latérale de Home Assistant, réservé aux administrateurs : liste des écrans, création depuis une pièce ou depuis le vide, retouche sur la grille 4 × 3, pages et page « Maison », suggestions, réglages, branchement d'un panneau. À partir de docs/produit/decisions.md, de docs/produit/domaines.md, de la spécification de l'affichage mural et des quinze maquettes de l'éditeur."
 
@@ -161,7 +161,7 @@ Un écran a de une à cinq pages. L'administrateur en ajoute, en retire, les ord
 7. **Given** une pièce qui n'a pas d'écran, **When** on regarde la liste, **Then** elle est signalée « Sans écran » avec un raccourci « Créer son écran », et ne peut pas être posée sur la page (le mur ne sait ouvrir que des écrans qui existent). (Par défaut.)
 8. **Given** les réglages de la page « Maison », **When** « Commune » est choisi, **Then** une phrase dit que ce qu'on change ici change aussi la page « Maison » des autres écrans, avec la liste « Affichée sur » ; **When** « Propre à cet écran » est choisi, **Then** la page de cet écran se détache : elle part d'une copie de la page commune, et ses changements ne touchent plus qu'elle.
 9. **Given** une page propre, **When** l'administrateur repasse à « Commune », **Then** une confirmation dit que la page propre sera perdue. (Par défaut.)
-10. **Given** l'en-tête de la page « Maison », **When** on le lit, **Then** il montre « N autres écrans », le bouton de retour vers la pièce du panneau et l'heure ; la météo qu'il montre se choisit dans les réglages de la page, parmi celles de l'installation, la première étant prise à défaut (spécification 002).
+10. **Given** l'en-tête de la page « Maison », **When** on le lit, **Then** il montre ce que le mur dessine (spécification 002) : qui est à la maison, ce qui est ouvert, la météo, le bouton de retour vers la pièce du panneau et l'heure ; la météo qu'il montre se choisit dans les réglages de la page, parmi celles de l'installation, la première étant prise à défaut. Le nombre d'autres écrans qui montrent la même page (« 2 autres écrans ») est dit dans les réglages de la page, avec la liste « Affichée sur » (FR-039). *(Corrigé au lot 15 : ce scénario disait que l'en-tête montrait « N autres écrans », ce que le mur n'a jamais dessiné ; voir `research.md`, R130.)*
 11. **Given** un carreau « Tout éteindre » sur la page « Maison », **When** on le sélectionne, **Then** les réglages disent qu'il éteint toutes les lumières de la maison ; sur la page d'une pièce, qu'il éteint celles de la pièce.
 12. **Given** la page « Maison » pleine, **When** l'administrateur y ajoute un carreau, **Then** l'ajout est refusé avec une phrase qui dit de retirer ou de réduire un carreau ; il n'y a pas d'autre page à proposer. (Par défaut)
 

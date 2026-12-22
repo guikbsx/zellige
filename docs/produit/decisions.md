@@ -112,6 +112,14 @@ Tout ce qui suit vient du premier jet des maquettes, validé avec la spécificat
 - La taille d'une cellule se choisit dans le panneau de droite.
 - L'éditeur s'utilise aussi dans une petite fenêtre et au téléphone, et suit le thème sombre de Home Assistant.
 
+Ce que la construction de l'éditeur a fixé, **décidé le 2026-12-22** (détail dans `specs/003-editor/research.md`) :
+
+- Le poids de l'éditeur est limité à 160 ko pour le script et 260 ko en tout, avec une alerte à 144 ko ; le mur garde 100 ko et 200 ko (R3). L'éditeur n'est ouvert que par un administrateur, sur un ordinateur ou un téléphone, pas sur un panneau lent.
+- La liste de couleurs proposée a huit pastilles provisoires, le jaune de départ d'abord (`#FFE14D`, `#FFB020`, `#FF7A59`, `#F2557A`, `#9B6BFF`, `#4C8DFF`, `#2BB5A0`, `#6CC04A`), plus « Autre couleur » à saisir ; le choix de la liste reste ouvert (R60).
+- Il n'y a qu'une adresse pour tous les panneaux, `/zellige_wall` : le panneau retient l'écran qu'on lui a choisi. L'adresse d'un écran précis, `/zellige_wall/<identifiant>` (ou `?screen=<identifiant>`), ouvre cet écran sans rien enregistrer et sans être un panneau de plus : c'est ce que montre « Voir sur le panneau ». Reste à vérifier dans un vrai Home Assistant que le sous-chemin arrive bien au panneau, sinon le repli par `?screen=` suffit (R15, tâche T054).
+- La page « Maison » dessinée dans l'aperçu est celle que dessine le mur : qui est à la maison, ce qui est ouvert, la météo, l'heure. Le nombre d'autres écrans est dit dans les réglages de la page (R130).
+- Les suggestions sont calculées par le serveur et ne changent jamais un écran toutes seules (R13).
+
 ## Découpage prévu
 
 Trois fonctionnalités, à spécifier une par une : l'affichage mural, l'éditeur, les suggestions. Citron arrive avec l'affichage mural, le choix de sa couleur et du style d'icônes avec l'éditeur. **Proposé, non contesté.**
@@ -126,6 +134,6 @@ Les maquettes couvrent le mur (pièce, page « Maison », sous-écrans, veille, 
 
 - Mesurer la fluidité sur un vrai panneau avant de figer les animations (ressorts et ouverture d'un carreau) et la vidéo en direct.
 - Regarder sur un vrai panneau ce qui s'affiche autour d'un écran. Le choix est fait depuis le 2026-12-21 : un panneau Zellige, ouvert par l'application compagnon Android ou un navigateur kiosque (voir [AGENTS.md](../../AGENTS.md)). L'essai reste à faire.
-- Choisir les couleurs de la liste proposée.
+- Choisir les couleurs de la liste proposée (les huit pastilles actuelles sont provisoires).
 - Confirmer l'écran comme appareil dans Home Assistant (histoire 11 de l'éditeur) : elle change la ligne « Entités propres » d'[AGENTS.md](../../AGENTS.md) et reste dans le dernier lot du plan de l'éditeur, qui ne commence qu'avec cet accord.
 - Relire les mots des libellés de l'éditeur, qui sont ceux des maquettes tant qu'on n'en choisit pas d'autres.
