@@ -315,11 +315,11 @@ Les conflits de fond sont rares. Quelques fichiers reçoivent une ligne de plusi
 
 **Visible à la fin** : la page « Réglages de l'installation », ouverte depuis la liste.
 
-- [ ] T126 (mainteneur) Choisir la liste d'environ huit couleurs. **Valeur par défaut du plan** (à confirmer) : `#FFE14D` (le jaune de départ, en premier), `#FFB020`, `#FF7A59`, `#F2557A`, `#9B6BFF`, `#4C8DFF`, `#2BB5A0`, `#6CC04A`
-- [ ] T127 [P] [US6] Tester `frontend/panel/test/installation.test.ts` : la liste (le jaune d'abord) et le choix libre `#RRGGBB`, l'aperçu d'un écran d'exemple clair et sombre, le texte posé dessus noir ou blanc à 4,5 pour 1 au moins, l'avertissement pour une couleur très claire ou très foncée qui reste permise, « revenir à l'origine », le style « Zellige » ou « Home Assistant » avec un exemple, le repli d'une icône sans équivalent (FR-043 à FR-045)
-- [ ] T128 [US6] Écrire `frontend/panel/src/installation/` : la page, avec la phrase qui dit que ces deux choix valent pour tous les écrans ; l'aperçu est un `zellige-page` en lecture seule avec la couleur choisie, avant enregistrement ; enregistrement par `settings/save`
-- [ ] T129 [P] [US6] Écrire la liste de couleurs dans `frontend/shared/src/theme/palette.ts` (valeurs seulement ; les noms vont aux textes) et les textes `editor_installation_*`
-- [ ] T130 Vérifier que tous les murs ouverts suivent sans rechargement (FR-045) ; mesurer le poids ; regarder (quickstart.md, lot 10)
+- [ ] T126 (mainteneur) Choisir la liste d'environ huit couleurs. **Valeur par défaut du plan** (à confirmer) : `#FFE14D` (le jaune de départ, en premier), `#FFB020`, `#FF7A59`, `#F2557A`, `#9B6BFF`, `#4C8DFF`, `#2BB5A0`, `#6CC04A`. Le lot 10 a pris cette valeur dans `frontend/shared/src/theme/palette.ts` en attendant : la tâche reste ouverte jusqu'au choix du mainteneur (R60)
+- [X] T127 [P] [US6] Tester `frontend/panel/test/installation.test.ts` : la liste (le jaune d'abord) et le choix libre `#RRGGBB`, l'aperçu d'un écran d'exemple clair et sombre, le texte posé dessus noir ou blanc à 4,5 pour 1 au moins, l'avertissement pour une couleur très claire ou très foncée qui reste permise, « revenir à l'origine », le style « Zellige » ou « Home Assistant » avec un exemple, le repli d'une icône sans équivalent (FR-043 à FR-045)
+- [X] T128 [US6] Écrire `frontend/panel/src/installation/` : la page, avec la phrase qui dit que ces deux choix valent pour tous les écrans ; l'aperçu est un `zellige-page` en lecture seule avec la couleur choisie, avant enregistrement ; enregistrement par `settings/save`
+- [X] T129 [P] [US6] Écrire la liste de couleurs dans `frontend/shared/src/theme/palette.ts` (valeurs seulement ; les noms vont aux textes) et les textes `editor_installation_*`
+- [X] T130 Vérifier que tous les murs ouverts suivent sans rechargement (FR-045) ; mesurer le poids ; regarder (quickstart.md, lot 10)
 - [ ] T131 (panneau) Regarder la lisibilité du texte sur chaque couleur de la liste, sur un vrai panneau
 
 ---
