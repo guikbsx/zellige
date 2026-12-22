@@ -270,15 +270,15 @@ Les conflits de fond sont rares. Quelques fichiers reçoivent une ligne de plusi
 
 **Visible à la fin** : les onglets de pages, l'onglet « Maison » avec ses deux modes.
 
-- [ ] T107 [P] [US4] Tester `frontend/panel/test/pages.test.ts` : « + Page » jusqu'à cinq puis grisé avec la raison, suppression avec confirmation donnant le nombre de carreaux, ses appareils retournent dans « Pas encore placés », la dernière page ne se supprime pas, l'ordre par glisser d'onglet et au clavier (FR-036)
-- [ ] T108 [US4] Écrire `frontend/panel/src/screen/pages/` : onglets, ajout, suppression, ordre
-- [ ] T109 [P] [US4] Tester la page « Maison » : « Pièces et scènes » (« Sur cette page », « Masquée sur cet écran », « Pas encore placées »), pièces petites ou moyennes seulement, la mention « Une cellule de pièce ouvre la page de cette pièce », une pièce sans écran « Sans écran » non posable avec « Créer son écran », la page pleine refusée avec sa phrase, la météo choisie (FR-037, FR-038 ; maquette ED-9)
-- [ ] T110 [US4] Écrire `frontend/panel/src/screen/home/` : la liste, la page, la météo, par `screens/save` quand elle est propre et `home/save` quand elle est commune
-- [ ] T111 [P] [US4] Tester « Commune » et « Propre à cet écran » : la phrase et la liste « Affichée sur » ; le passage à « propre » copie la commune ; le retour demande une confirmation et perd la page propre ; l'en-tête dit « N autres écrans » (FR-039)
-- [ ] T112 [US4] Brancher les choix commune/propre, la confirmation et l'en-tête de la page « Maison »
-- [ ] T113 [P] [US4] Dire dans les réglages d'un carreau « Tout éteindre » ce qu'il éteint : toute la maison sur la page « Maison », la pièce ailleurs (FR-035)
-- [ ] T114 Mesurer le poids ; mettre à jour `contracts/names.md`
-- [ ] T115 Regarder (quickstart.md, lot 8)
+- [X] T107 [P] [US4] Tester `frontend/panel/test/pages.test.ts` : « + Page » jusqu'à cinq puis grisé avec la raison, suppression avec confirmation donnant le nombre de carreaux, ses appareils retournent dans « Pas encore placés », la dernière page ne se supprime pas, l'ordre par glisser d'onglet et au clavier (FR-036)
+- [X] T108 [US4] Écrire `frontend/panel/src/screen/pages/` : onglets, ajout, suppression, ordre
+- [X] T109 [P] [US4] Tester la page « Maison » : « Pièces et scènes » (« Sur cette page », « Masquée sur cet écran », « Pas encore placées »), pièces petites ou moyennes seulement, la mention « Une cellule de pièce ouvre la page de cette pièce », une pièce sans écran « Sans écran » non posable avec « Créer son écran », la page pleine refusée avec sa phrase, la météo choisie (FR-037, FR-038 ; maquette ED-9)
+- [X] T110 [US4] Écrire `frontend/panel/src/screen/home/` : la liste, la page, la météo, par `screens/save` quand elle est propre et `home/save` quand elle est commune
+- [X] T111 [P] [US4] Tester « Commune » et « Propre à cet écran » : la phrase et la liste « Affichée sur » ; le passage à « propre » copie la commune ; le retour demande une confirmation et perd la page propre ; l'en-tête dit « N autres écrans » (FR-039)
+- [X] T112 [US4] Brancher les choix commune/propre, la confirmation et l'en-tête de la page « Maison »
+- [X] T113 [P] [US4] Dire dans les réglages d'un carreau « Tout éteindre » ce qu'il éteint : toute la maison sur la page « Maison », la pièce ailleurs (FR-035)
+- [X] T114 Mesurer le poids ; mettre à jour `contracts/names.md`
+- [ ] T115 Regarder (quickstart.md, lot 8) — **laissée ouverte** (elle demande le Home Assistant d'essai partagé, qu'on ne touche pas) ; ce qui a pu être vu dans un navigateur sur l'éditeur construit, sans Home Assistant, est dit en R80
 
 ---
 
