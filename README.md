@@ -2,7 +2,7 @@
 
 Des tableaux de bord en carreaux pour les écrans muraux Home Assistant.
 
-> **Version 0.1.** La première version installable. L'éditeur et le mur ont été essayés dans un Home Assistant de développement, pas encore sur un vrai panneau mural.
+> **Version 0.2.** Trois formats d'écran et un format adaptatif, et une couleur par écran. L'éditeur et le mur ont été essayés dans un Home Assistant de développement, pas encore sur un vrai panneau mural.
 
 Zellige est une intégration personnalisée pour [Home Assistant](https://www.home-assistant.io/). Elle remplace les cartes libres par une grille fixe de carreaux, pensée pour les écrans tactiles posés au mur. Chaque carreau a une taille, et sa taille décide de ce qu'on peut y faire : un appui, un état, une jauge.
 
