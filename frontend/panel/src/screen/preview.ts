@@ -16,7 +16,7 @@ import { keyAction, neighbour } from '../keys';
 import '../preview';
 import { editorStyles } from '../styles';
 import { tilesOf } from './edits';
-import { boxOf, CELL, cellAt, cornerOf, extentOf, styleOfBox } from './grid';
+import { boxOf, CELL, cellAt, cornerOf, cornersOf, extentOf, styleOfBox } from './grid';
 import type { Target } from './moves';
 
 export class ZelligeEdStage extends LitElement {
@@ -62,7 +62,6 @@ export class ZelligeEdStage extends LitElement {
         margin: 0;
         padding: 0;
         border: 0;
-        border-radius: 5%;
         background: transparent;
         cursor: pointer;
         touch-action: manipulation;
@@ -89,7 +88,6 @@ export class ZelligeEdStage extends LitElement {
       .ghost {
         position: absolute;
         box-sizing: border-box;
-        border-radius: 5%;
         pointer-events: none;
       }
       .target {
@@ -296,7 +294,7 @@ export class ZelligeEdStage extends LitElement {
               class="hit ${lifted?.page === page && lifted.index === at ? 'lifted' : ''}"
               type="button"
               data-index=${at}
-              style=${styleOfBox(boxOf(box, tile, tile.size))}
+              style="${styleOfBox(boxOf(box, tile, tile.size))};${cornersOf(box, tile.size)}"
               aria-label=${this.text('editor_screen_select', { name: this.names?.[at] ?? '' })}
               aria-pressed=${this.selected === at ? 'true' : 'false'}
               aria-keyshortcuts="M"
@@ -307,7 +305,7 @@ export class ZelligeEdStage extends LitElement {
           target && target.page === page
             ? html`<div
                 class="target ${target.ok ? '' : 'refused'} ${target.dashed ? 'dashed' : ''}"
-                style=${styleOfBox(boxOf(box, target.spot, target.size))}
+                style="${styleOfBox(boxOf(box, target.spot, target.size))};${cornersOf(box, target.size)}"
               ></div>`
             : nothing
         }
@@ -315,7 +313,7 @@ export class ZelligeEdStage extends LitElement {
           ghost
             ? html`<div
                 class="ghost"
-                style=${ghostStyle(box, ghost.left, ghost.top, extentOf(box, ghost.size))}
+                style="${ghostStyle(box, ghost.left, ghost.top, extentOf(box, ghost.size))};${cornersOf(box, ghost.size)}"
               ></div>`
             : nothing
         }

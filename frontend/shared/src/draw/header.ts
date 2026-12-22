@@ -9,20 +9,9 @@ import type { Rooms, Screen } from '../layout';
 import type { Say } from '../strings';
 
 import { clockText } from './clock';
-import { lightsOn, openCount, openingsOpen } from './rooms';
+import { openCount, openingsOpen } from './rooms';
 import { nameOf } from './shown';
-import { degrees, lightsWord } from './templates/room';
-
-/** The editor still asks for it: the page of a room does not write it any more (FR-007). */
-export function lightsPhrase(
-  states: States | undefined,
-  rooms: Rooms | undefined,
-  areaId: string | null,
-  text: Say,
-): string {
-  if (!rooms || !areaId) return '';
-  return lightsWord(lightsOn(states, rooms, { kind: 'room', area: areaId }).length, text);
-}
+import { degrees } from './templates/room';
 
 export { clockText };
 

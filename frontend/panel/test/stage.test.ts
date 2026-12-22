@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { geometryOf } from '@zellige/shared/draw/geometry';
 import type { PlacedTile, Screen } from '@zellige/shared/layout';
 
-import { boxOf, styleOfBox } from '../src/screen/grid';
+import { boxOf, cornersOf, styleOfBox } from '../src/screen/grid';
 import { ZelligeEdStage } from '../src/screen/preview';
 import { FakeZellige, layoutOf, NO_ROOMS, screenOf } from './fake-zellige';
 
@@ -93,8 +93,20 @@ describe('the preview of an open screen', () => {
 
     TILES.forEach((tile, at) => {
       const box = boxOf(geometryOf('square'), tile, tile.size);
-      expect(hits(stage)[at]!.getAttribute('style')).toBe(styleOfBox(box));
+      expect(hits(stage)[at]!.getAttribute('style')).toBe(
+        `${styleOfBox(box)};${cornersOf(geometryOf('square'), tile.size)}`,
+      );
     });
+  });
+
+  it('rounds each button as the wall rounds its tile, 22 px on the page', () => {
+    // A small tile is 104 px, a medium one 218 px wide: the same corner in pixels.
+    expect(cornersOf(geometryOf('square'), 'small')).toBe(
+      `border-radius:${(22 / 104) * 100}% / ${(22 / 104) * 100}%`,
+    );
+    expect(cornersOf(geometryOf('square'), 'medium')).toBe(
+      `border-radius:${(22 / 218) * 100}% / ${(22 / 104) * 100}%`,
+    );
   });
 
   it('draws the page it is asked for', async () => {
