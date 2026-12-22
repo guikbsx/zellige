@@ -69,6 +69,25 @@ ignore = [
 # A script for the development instance: it speaks to HTTP answers of any shape.
 "script/load_examples.py" = ["ANN401", "INP001", "T201"]
 
+# The rich house is data and the code that makes it, for the same instance. Its
+# entities take any option a form takes (ANN401), and two functions map a domain to
+# what it needs, one case each (C901, PLR0911, PLR0912). The history is simulated:
+# the random numbers only vary what is invented, and the seeds are fixed (S311).
+"script/rich_house.py" = ["ANN401", "C901", "INP001", "PLR0911", "PLR0912"]
+"script/load_rich.py" = ["ANN401", "C901", "INP001", "PLR0913", "PLR0917", "PLR2004"]
+"script/rich_history.py" = [
+    "ANN401",
+    "C901",
+    "INP001",
+    "PLR0911",
+    "PLR0912",
+    "PLR0913",
+    "PLR0917",
+    "PLR2004",
+    "S311",
+    "T201",
+]
+
 [tool.ruff.lint.isort]
 force-sort-within-sections = true
 known-first-party = ["custom_components.zellige"]

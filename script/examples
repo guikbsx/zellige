@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
 # Fill the Home Assistant of script/develop, which must be running, with rooms (two with
 # screens, two without), devices of every level and two test accounts. `--large-room` adds
-# a room of seventy switches. `--color '#3366FF'` and `--icons home_assistant` change the
-# look of the installation. `--no-screens` saves none, `--legacy` and `--unreadable` write
-# the file of an old or damaged document, which Home Assistant reads when it restarts.
+# a room of seventy switches. `--rich` makes a whole house instead: fourteen rooms on two
+# floors, two hundred and thirty-seven entities of the thirty-three domains, five screens
+# (give it thirty days of past with script/history, once Home Assistant is stopped). `--color
+# '#3366FF'` and `--icons home_assistant` change the look of the installation. `--no-screens`
+# saves none, `--legacy` and `--unreadable` write the file of an old or damaged document,
+# which Home Assistant reads when it restarts. The environment variables ZELLIGE_DEV_ADDRESS
+# and ZELLIGE_DEV_CONFIG aim it at another Home Assistant, started by hand.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-exec uv run --locked python script/load_examples.py "$@"
+exec uv run --locked python -m script.load_examples "$@"
