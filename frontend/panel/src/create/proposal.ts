@@ -84,6 +84,7 @@ export class ZelligeEdProposal extends LitElement {
     areaName: { attribute: false },
     busy: { type: Boolean },
     failure: { attribute: false },
+    plain: { attribute: false },
     all: { state: true },
   };
 
@@ -262,6 +263,9 @@ export class ZelligeEdProposal extends LitElement {
   /** The text of what went wrong with the creation, when something did. */
   declare failure?: PlainKey | undefined;
 
+  /** No « Touch up first »: the draft is not one the editor of the screen can take (lot 9). */
+  declare plain?: boolean;
+
   declare private all: boolean;
 
   private readonly text = sayer(() => this.localize);
@@ -332,6 +336,7 @@ export class ZelligeEdProposal extends LitElement {
 
   /** « Touch up first »: the draft goes to the editor of the screen, and comes back (lot 7). */
   protected renderTouchUp(): TemplateResult | typeof nothing {
+    if (this.plain) return nothing;
     return html`<button
       class="btn"
       type="button"

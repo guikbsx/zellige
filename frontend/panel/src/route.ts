@@ -7,6 +7,7 @@ export type Route =
   | { view: 'list' }
   | { view: 'create' }
   | { view: 'screen'; id: string }
+  | { view: 'screen-settings'; id: string }
   | { view: 'settings' }
   | { view: 'panels' }
   | { view: 'suggestions'; id: string };
@@ -20,7 +21,7 @@ export function go(from: Element, route: Route) {
 
 /** What a route writes, if it writes anything: the page keeps that object open while it is shown. */
 export function targetOf(route: Route): Target | undefined {
-  if (route.view === 'screen' || route.view === 'suggestions') {
+  if (route.view === 'screen' || route.view === 'screen-settings' || route.view === 'suggestions') {
     return { kind: 'screen', id: route.id };
   }
   return route.view === 'settings' ? { kind: 'settings' } : undefined;
