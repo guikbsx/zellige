@@ -30,10 +30,16 @@ describe('the sources of the editor', () => {
   });
 
   it('never draw the tiles of a page for anything but a preview that listens to nothing', () => {
-    // The only place that draws a page of a screen is the preview, and it draws it read-only.
+    // The only places that draw a page of a screen are the previews, and they draw it read-only:
+    // the one of a page, and the one of an adaptive screen at a width.
     const pages = sources.filter((path) => /<zellige-page/.test(readFileSync(path, 'utf8')));
 
-    expect(pages.map((path) => path.slice(SOURCES.length))).toEqual(['preview.ts']);
-    expect(readFileSync(join(SOURCES, 'preview.ts'), 'utf8')).toContain('.readonly=${true}');
+    expect(pages.map((path) => path.slice(SOURCES.length)).sort()).toEqual([
+      'preview.ts',
+      'screen/order/preview.ts',
+    ]);
+    for (const path of pages) {
+      expect(readFileSync(path, 'utf8')).toContain('.readonly=${true}');
+    }
   });
 });

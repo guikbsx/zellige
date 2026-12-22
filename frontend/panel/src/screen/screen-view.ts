@@ -58,6 +58,7 @@ import './preview';
 import { removeAt, restore } from './remove';
 import './remove';
 import './move-panel';
+import { orderView } from './order/order';
 import {
   landing,
   outcomeOf,
@@ -539,6 +540,8 @@ export class ZelligeEdScreen extends LitElement {
   protected override render() {
     const screen = this.screen;
     if (!screen) return html`<p>${this.text('editor_common_loading')}</p>`;
+    // An adaptive screen is ordered, not placed: it has its own view (specs/004-screen-formats).
+    if (screen.format === 'adaptive') return orderView(this);
     const names = this.names(screen);
     // The tabs are those of the screen, the views below them those of the page in front.
     const real = (this.home && this.saver?.current<Screen>(this.target)) || screen;
