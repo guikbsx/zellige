@@ -130,6 +130,36 @@ async def test_a_broken_tile_is_left_out(
 
 
 @pytest.mark.parametrize(
+    "delays",
+    [
+        pytest.param((100_000, 86_400), id="above the cap"),
+        pytest.param((86_400, 86_400), id="at the cap"),
+        pytest.param((120, 120), id="below the cap"),
+        pytest.param((None, None), id="never"),
+    ],
+)
+@pytest.mark.usefixtures("static_dir")
+async def test_a_delay_above_the_cap_is_brought_down_when_read(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+    hass_storage: dict[str, Any],
+    delays: tuple[int | None, int | None],
+) -> None:
+    """A file written before the cap still loads, and the file is left as it was."""
+    stored, expected = delays
+    document = _stored([TILE])
+    document["data"]["screens"][0]["sleep_after"] = stored
+    hass_storage[KEY] = document
+
+    assert await _setup(hass, config_entry)
+    layout = await _read(hass_ws_client, hass)
+
+    assert layout["screens"][0]["sleep_after"] == expected
+    assert hass_storage[KEY]["data"]["screens"][0]["sleep_after"] == stored
+
+
+@pytest.mark.parametrize(
     "data",
     [
         pytest.param({"screens": "none"}, id="screens not a list"),

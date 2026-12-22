@@ -88,6 +88,22 @@ describe('a tile', () => {
     expect(listening()).toBe(before);
   });
 
+  it('is not left pressed when it is moved while a finger is down', async () => {
+    const { element, main } = await mountTile();
+    const classes = () => element.shadowRoot!.querySelector('.tile')!.className;
+
+    pointer(main, 'pointerdown');
+    await element.updateComplete;
+    expect(classes()).toContain('pressed');
+
+    element.remove();
+    document.body.append(element);
+    await element.updateComplete;
+
+    expect(classes()).not.toContain('pressed');
+    expect(classes()).not.toContain('poked');
+  });
+
   it('listens again when it comes back to the page, and does not listen twice', async () => {
     const before = listening();
     const { element, callService, main } = await mountTile();
@@ -121,6 +137,31 @@ describe('the wall', () => {
       await wall.settle();
       expect(wall.sheet()).toBeNull();
     }
+
+    expect(listening()).toBe(before);
+  });
+
+  it('does not listen again when a late answer reaches a full screen that has closed', async () => {
+    const SHOPPING = entity('todo.shopping', '2', {
+      friendly_name: 'Shopping',
+      supported_features: 4,
+    });
+    let answer!: (value: { items: unknown[] }) => void;
+    const callWS = vi.fn(() => new Promise<{ items: unknown[] }>((resolve) => (answer = resolve)));
+    const wall = await mountWall([SHOPPING], [tile('todo.shopping')], { callWS: callWS as never });
+    const before = listening();
+
+    await wall.hold(0);
+    expect(wall.sheet()).not.toBeNull();
+    await wall.press('Close');
+    await vi.advanceTimersByTimeAsync(2000);
+    await wall.settle();
+    expect(wall.sheet()).toBeNull();
+    expect(listening()).toBe(before);
+
+    answer({ items: [{ uid: 'a', summary: 'Bread', status: 'needs_action' }] });
+    await vi.advanceTimersByTimeAsync(0);
+    await wall.settle();
 
     expect(listening()).toBe(before);
   });

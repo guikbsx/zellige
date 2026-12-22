@@ -175,7 +175,8 @@ export class ZelligeSheet extends LitElement {
     this.loadedFor = state;
     const mine = ++this.loading;
     const arrived = (data: unknown) => {
-      if (mine !== this.loading) return;
+      // An answer that comes after the full screen has closed has nobody to draw for.
+      if (mine !== this.loading || !this.isConnected) return;
       this.data = data;
       this.requestUpdate();
     };
@@ -190,6 +191,8 @@ export class ZelligeSheet extends LitElement {
   }
 
   protected override updated() {
+    // Closed, and drawn once more by something late: no interval to start for nobody.
+    if (!this.isConnected) return;
     this.refresh(this.refreshEvery);
     this.tick(this.ticking);
   }
