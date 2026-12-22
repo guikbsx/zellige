@@ -128,13 +128,15 @@ custom_components/zellige/
   static/              le paquet construit, hors git
 frontend/
   shared/icons/        les icônes au trait, leur correspondance, et celle vers les icônes de Home Assistant
-  shared/src/          types de hass, textes, commandes, thème et couleur, icônes, table des domaines
-  panel/               l'onglet et ses tests
-  wall/src/            le mur : carreaux, gabarits (templates/), sous-écrans (sheets/), pages, gestes,
-                       ressorts, commandes en attente, alertes, veille, disposition, police
-  wall/fonts/          la police Onest et sa licence
+  shared/src/          types de hass, textes, commandes, thème et couleur, icônes, table des domaines,
+                       parent.ts (la fenêtre qui entoure l'iframe)
+  shared/src/draw/     le dessin que le mur et l'éditeur partagent : zellige-tile (avec son mode lecture
+                       seule), zellige-page, gabarits (templates/), pages, gestes, ressorts, police
+  shared/fonts/        la police Onest et sa licence
+  panel/               l'onglet (l'éditeur) et ses tests
+  wall/src/            le mur : sous-écrans (sheets/), commandes en attente, alertes, veille, disposition
   wall/test/           ses tests
-  scripts/             compression et budget de poids
+  scripts/             compression, budget de poids, contrôle des fichiers construits, filtre des textes
 tests/                 un fichier de test par module
 specs/                 une spécification Spec Kit par fonction
 ```

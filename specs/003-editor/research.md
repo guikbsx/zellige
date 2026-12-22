@@ -242,6 +242,35 @@ Ajouter à `ping` les champs facultatifs `page` et `asleep` ne change aucun nom 
 
 **Décision.** Chaque commande a un nom lisible par un lecteur d'écran, chaque état (sélectionné, grisé, enregistré) une propriété ARIA, chaque glissé une alternative (R17). `lang` de l'iframe suit celle de `hass` (B-32). Les nombres, les unités et les noms d'appareils sont ceux que `hass` formate (B-31, FR-057). Le contraste est de 4,5 pour 1 au moins ; un test calcule la paire de chaque jeton clair et sombre. Un test des 33 domaines fait entrer chaque domaine dans la liste, l'aperçu et le sélecteur de taille, en anglais et en français, et vérifie qu'aucune clé de texte n'apparaît brute (SC-011, SC-012).
 
+## R25. Ce que le lot 1 a changé au plan (2026-12-22)
+
+Le déplacement du dessin (R2) a été fait comme prévu, avec ces écarts. Chacun a sa raison ; aucun ne change ce que le mur montre ou fait.
+
+| Écart | Pourquoi |
+| --- | --- |
+| `zellige-page` dessine dans l'arbre de son hôte, pas dans un arbre à lui (`createRenderRoot` rend l'élément lui-même). Son hôte adopte `pageStyles` (`shared/src/draw/styles.ts`), le mur dans `wallStyles`, l'onglet dans ses propres styles. | Les 685 tests du mur et ses sélecteurs lisent l'en-tête, la grille et les points sous `.page` : un arbre à part les aurait tous cassés. Contrepartie : les styles de la page touchent les balises `header` et `h1` de l'hôte. L'onglet nomme donc les siennes autrement (`.top`). |
+| `touch.ts` et `waiting.ts` restent au mur ; `clock.ts`, `font.ts` et `wall/fonts/` partent (devenus `shared/fonts/`). | Ni le carreau ni la page n'importent `touch.ts` ni `waiting.ts` (seuls les sous-écrans et le mur les utilisent). À l'inverse, l'en-tête, les gabarits et le calcul des chiffres lisent `clock.ts` et la police. |
+| Les types de `commands.ts` vont dans `shared/src/draw/commands.ts` avec deux interfaces : `Waiting` (ce qu'un carreau lit des commandes en attente) et `Sender` (ajoute `send` et `revision`). Le carreau en lecture seule ne reçoit jamais `send`. | C'est la forme de R2 : « pas d'accès à `Commands.send` ». Le carreau en lecture seule dessine l'état de l'appareil, jamais ce qu'une commande attend. |
+| `Commands.revision` : un compteur qui monte à chaque changement. La page le reçoit en propriété. | L'objet `Commands` ne change jamais : sans ce compteur, la page ne redemanderait pas ce qui attend, et le mot « Envoi… » ne se verrait pas. |
+| `zellige-open` et `zellige-visit` du carreau remontent (`bubbles`) à travers la page, sans qu'elle les renvoie. Le mur lit le carreau dans `event.target`. | Un seul chemin pour l'événement, moins de code dans le script du mur. |
+| Le filtre de textes (R5) est un greffon Vite branché dans chaque `vite.config.ts` (`surfaceTexts`), pas dans `shared/src/strings.ts`, qui ne change pas. L'éditeur garde `editor_`, tous les `wall_` (les mots des carreaux) et les six clés de l'onglet vide ; le mur garde `wall_` seul et perd donc les six clés de l'onglet. | Le filtre agit au moment de la construction, sur `en.json` ; `strings.ts` ne sait pas quelle surface il sert. |
+| `tsconfig.json` ne couvre plus que `shared` et `wall` (cible ES2019, comme Chrome 67) ; `panel/tsconfig.json` couvre l'éditeur en ES2022 ; `npm run typecheck` lance les deux. | R4 : l'éditeur peut employer ce que Chrome 67 n'a pas, le mur et ce qu'il partage non. |
+| `shared/test/setup.ts`, `wall/test/setup.ts` et `panel/test/setup.ts` appellent la même fonction (`shared/test/chrome67.ts`) avec le motif des fichiers tenus à Chrome 67 : le mur et `shared` pour les deux premiers, `shared` seul pour l'éditeur. | T012. |
+| Les imports des tests du mur ont été corrigés (les modules ont changé d'adresse), et `old-browsers.test.ts` lit `tileStyles` dans `shared` et `wallStyles` dans le mur. Aucune assertion n'a changé. | « Sans y toucher » ne pouvait pas tenir pour les lignes `import`. |
+
+**Poids mesuré** (gzip, niveau 9, comme le sert Home Assistant) :
+
+| | Avant | Après |
+| --- | --- | --- |
+| Script du mur | 60 069 octets | 61 507 octets (+1 438 octets) |
+| Script de l'éditeur | 9 371 octets | 41 189 octets (avec le dessin) |
+| Total du mur (script, polices, licence) | 124 263 octets | 125 701 octets |
+| Total de l'éditeur (script, polices, licence) | 9 371 octets (le script seul) | 105 383 octets (les deux polices et la licence en plus) |
+
+Le script du mur grossit de 1,4 ko, au lieu des 0,5 ko attendus : l'élément `zellige-page` (2,1 ko avant compression), le mode lecture seule du carreau (0,25 ko) et le compteur de commandes (0,1 ko) pèsent plus que ce que le mur perd en leur cédant la place, et l'ordre des modules dans le fichier change ce que la compression retrouve d'un morceau à l'autre. Le budget (200 ko en tout, 100 ko de scripts, avertissement à 90 ko) est tenu de loin ; la cible de 0,5 ko ne l'est pas, et le dire ici vaut mieux que la tenir en retirant du comportement.
+
+**Le script de l'éditeur** pèse 41,2 ko avec l'aperçu provisoire : sous les 70 ko de R3. La mesure de R2 (38,7 ko pour le seul dessin) tient : le reste est l'onglet, les abonnements et la police.
+
 [naming]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/entities/naming.md
 [registry]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/entities/registry.md
 [number]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/entities/number.md
