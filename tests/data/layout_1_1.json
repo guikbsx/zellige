@@ -1,0 +1,170 @@
+{
+  "version": 1,
+  "minor_version": 1,
+  "key": "zellige.layout",
+  "data": {
+    "screens": [
+      {
+        "id": "salon",
+        "name": "Salon",
+        "area_id": "salon",
+        "mode": "dark",
+        "sleep_after": null,
+        "header": {
+          "temperature": "sensor.outside_temperature",
+          "humidity": "sensor.outside_humidity",
+          "third": null
+        },
+        "pages": [
+          {
+            "tiles": [
+              {
+                "col": 0,
+                "row": 0,
+                "size": "large",
+                "kind": "entity",
+                "entity_id": "light.ceiling_lights",
+                "name": "Plafonnier"
+              },
+              {
+                "col": 2,
+                "row": 0,
+                "size": "medium",
+                "kind": "entity",
+                "entity_id": "climate.heatpump",
+                "name": "Radiateur",
+                "icon": "radiator"
+              },
+              {
+                "col": 2,
+                "row": 1,
+                "size": "small",
+                "kind": "entity",
+                "entity_id": "switch.decorative_lights"
+              },
+              {
+                "col": 3,
+                "row": 1,
+                "size": "small",
+                "kind": "lights_off"
+              },
+              {
+                "col": 0,
+                "row": 2,
+                "size": "medium",
+                "kind": "entity",
+                "entity_id": "media_player.living_room"
+              }
+            ]
+          },
+          {
+            "tiles": [
+              {
+                "col": 0,
+                "row": 0,
+                "size": "medium",
+                "kind": "entity",
+                "entity_id": "cover.kitchen_window",
+                "name": "Volet"
+              },
+              {
+                "col": 2,
+                "row": 0,
+                "size": "small",
+                "kind": "entity",
+                "entity_id": "lock.front_door"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "chambre",
+        "name": "Chambre",
+        "area_id": "chambre",
+        "mode": "auto",
+        "sleep_after": 120,
+        "header": {
+          "temperature": "sensor.outside_temperature",
+          "humidity": null,
+          "third": null
+        },
+        "pages": [
+          {
+            "tiles": [
+              {
+                "col": 0,
+                "row": 0,
+                "size": "large",
+                "kind": "entity",
+                "entity_id": "climate.hvac"
+              },
+              {
+                "col": 2,
+                "row": 0,
+                "size": "small",
+                "kind": "entity",
+                "entity_id": "light.office_rgbw_lights",
+                "name": "Chevet"
+              },
+              {
+                "col": 3,
+                "row": 0,
+                "size": "small",
+                "kind": "entity",
+                "entity_id": "switch.ac"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "atelier",
+        "name": "Atelier",
+        "pages": [
+          {
+            "tiles": []
+          }
+        ],
+        "area_id": null,
+        "mode": "auto",
+        "sleep_after": 60,
+        "header": {
+          "temperature": null,
+          "humidity": null,
+          "third": null
+        }
+      }
+    ],
+    "home": {
+      "weather": "weather.demo_weather_south",
+      "tiles": [
+        {
+          "col": 0,
+          "row": 0,
+          "size": "medium",
+          "kind": "screen",
+          "screen_id": "salon",
+          "icon": "room-living"
+        },
+        {
+          "col": 2,
+          "row": 0,
+          "size": "medium",
+          "kind": "screen",
+          "screen_id": "chambre"
+        },
+        {
+          "col": 3,
+          "row": 2,
+          "size": "small",
+          "kind": "lights_off"
+        }
+      ]
+    },
+    "settings": {
+      "color": "#4DB6FF",
+      "icons": "home_assistant"
+    }
+  }
+}
