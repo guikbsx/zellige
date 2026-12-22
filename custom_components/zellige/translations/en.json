@@ -224,7 +224,7 @@
       "message": "The saved Zellige screens cannot be read. Restore a backup, or remove Zellige and add it again to start without screens."
     },
     "storage_too_new": {
-      "message": "The saved Zellige screens were written by a newer version of Zellige. Update Zellige, or restore a backup."
+      "message": "The saved Zellige screens or panels were written by a newer version of Zellige. Update Zellige, or restore a backup."
     }
   }
 }

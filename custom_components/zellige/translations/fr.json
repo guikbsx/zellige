@@ -224,7 +224,7 @@
       "message": "Les écrans Zellige enregistrés sont illisibles. Restaurez une sauvegarde, ou supprimez Zellige puis ajoutez-le à nouveau pour repartir sans écran."
     },
     "storage_too_new": {
-      "message": "Les écrans Zellige enregistrés ont été écrits par une version plus récente de Zellige. Mettez Zellige à jour, ou restaurez une sauvegarde."
+      "message": "Les écrans ou panneaux Zellige enregistrés ont été écrits par une version plus récente de Zellige. Mettez Zellige à jour, ou restaurez une sauvegarde."
     }
   }
 }
