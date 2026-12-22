@@ -6,6 +6,7 @@ from homeassistant.components.frontend import DATA_PANELS
 from homeassistant.core import HomeAssistant
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.typing import WebSocketGenerator
 
 from .conftest import ENTRY_SCRIPT, WALL_SCRIPT
 
@@ -83,3 +84,30 @@ async def test_unloading_removes_both_panels(
 
     assert "zellige" not in hass.data[DATA_PANELS]
     assert "zellige_wall" not in hass.data[DATA_PANELS]
+
+
+@pytest.mark.usefixtures("static_dir")
+async def test_only_an_administrator_is_given_the_editor(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+    hass_read_only_access_token: str,
+) -> None:
+    """The tab is for administrators; the wall is open to every account (FR-001)."""
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    administrator = await hass_ws_client(hass)
+    reader = await hass_ws_client(hass, hass_read_only_access_token)
+
+    await administrator.send_json_auto_id({"type": "get_panels"})
+    given_to_administrator = (await administrator.receive_json())["result"]
+    await reader.send_json_auto_id({"type": "get_panels"})
+    given_to_reader = (await reader.receive_json())["result"]
+
+    assert "zellige" in given_to_administrator
+    assert "zellige_wall" in given_to_administrator
+    # Home Assistant does not list a tab reserved to administrators for anyone else:
+    # the account has no entry in its sidebar and the address leads nowhere.
+    assert "zellige" not in given_to_reader
+    assert "zellige_wall" in given_to_reader

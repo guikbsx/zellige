@@ -12,6 +12,15 @@ export type TextKey = keyof typeof english;
  * text without them does not compile. A test keeps this list equal to the files.
  */
 export const TEXT_VALUES = {
+  editor_common_unreadable_one: ['count'],
+  editor_common_unreadable_many: ['count'],
+  editor_list_count_one: ['count'],
+  editor_list_count_many: ['count'],
+  editor_list_edit_named: ['name'],
+  editor_list_pages_one: ['count'],
+  editor_list_pages_many: ['count'],
+  editor_list_pages_home_one: ['count'],
+  editor_list_pages_home_many: ['count'],
   wall_connection_last: ['time'],
   wall_page_of: ['page', 'total'],
   wall_back_to: ['name'],

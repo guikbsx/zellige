@@ -1,0 +1,50 @@
+// The route table of the editor. One paragraph by route, so that the lot that fills a route
+// changes its own paragraph and nothing else (plan.md, « Ce que peut avancer en même temps »):
+// it imports its element and takes `soon` out of its route. Every route that is not filled in
+// yet shows a plain sentence and the way back.
+import { html, type TemplateResult } from 'lit';
+
+import type { Hass, Localize } from '@zellige/shared/hass';
+
+import './list/list';
+import type { Route } from './route';
+import type { Saver } from './saving';
+import './soon';
+import type { EditorState } from './store/store';
+
+/** What every view is given by the page; each takes what it reads. */
+export interface ViewProps {
+  hass: Hass | undefined;
+  localize: Localize | undefined;
+  state: EditorState;
+  saver: Saver;
+  /** Moves each time the saver changes, so that a view that reads it is drawn again. */
+  revision: number;
+}
+
+const soon = (props: ViewProps) =>
+  html`<zellige-ed-soon .localize=${props.localize}></zellige-ed-soon>`;
+
+type Views = { [View in Route['view']]: (props: ViewProps, route: Route) => TemplateResult };
+
+const VIEWS: Views = {
+  list: (props) =>
+    html`<zellige-ed-list
+      .hass=${props.hass}
+      .localize=${props.localize}
+      .state=${props.state}
+    ></zellige-ed-list>`,
+
+  create: soon,
+
+  screen: soon,
+
+  settings: soon,
+
+  panels: soon,
+
+  suggestions: soon,
+};
+
+export const viewOf = (route: Route, props: ViewProps): TemplateResult =>
+  VIEWS[route.view](props, route);

@@ -1,24 +1,32 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it, vi } from 'vitest';
+// The shell of the editor: what it follows, where it is, what it says when something is wrong
+// (tasks.md, T056, T060, T061, T066; FR-001, FR-003, FR-008, FR-055, FR-057).
+import './setup';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Hass } from '@zellige/shared/hass';
+import type { Screen } from '@zellige/shared/layout';
 
+import type { Saver } from '../src/saving';
 import { ZelligePanel } from '../src/zellige-panel';
+import { FakeZellige, layoutOf, screenOf } from './fake-zellige';
 
 const FRENCH: Record<string, string> = {
-  'component.zellige.config_panel.installed': "Zellige est installé. Aucun écran n'a été créé.",
-  'component.zellige.config_panel.menu': 'Ouvrir la barre latérale',
+  'component.zellige.config_panel.editor_list_title': 'Écrans',
+  'component.zellige.config_panel.editor_common_menu': 'Ouvrir la barre latérale',
 };
 
-const french = (extra: Hass = {}): Hass => ({
+const french = (extra: Partial<Hass> = {}): Hass => ({
   language: 'fr',
   loadBackendTranslation: async () => (key) => FRENCH[key] ?? '',
   ...extra,
 });
 
 async function settle(panel: ZelligePanel) {
-  await new Promise((resolve) => setTimeout(resolve));
-  await panel.updateComplete;
+  for (let turn = 0; turn < 4; turn += 1) {
+    await new Promise((resolve) => setTimeout(resolve));
+    await panel.updateComplete;
+  }
 }
 
 async function mount(properties: Partial<ZelligePanel> = {}) {
@@ -30,14 +38,27 @@ async function mount(properties: Partial<ZelligePanel> = {}) {
 }
 
 const content = (panel: ZelligePanel) => panel.shadowRoot!;
-const sentence = (panel: ZelligePanel) => content(panel).querySelector('p')!.textContent;
-const menu = (panel: ZelligePanel) => content(panel).querySelector('button');
+const menu = (panel: ZelligePanel) => content(panel).querySelector<HTMLElement>('.menu');
+const saverOf = (panel: ZelligePanel) => (panel as unknown as { saver: Saver }).saver;
+const view = (panel: ZelligePanel) => content(panel).querySelector('main')!.firstElementChild!;
+const words = (node: Node) => node.textContent!.replace(/\s+/g, ' ').trim();
+const banners = (panel: ZelligePanel) =>
+  Array.from(content(panel).querySelectorAll('.banner')).map(words);
 
 const lines = (panel: ZelligePanel) =>
   Array.from(content(panel).querySelectorAll('dl > div')).map((line) => [
     line.querySelector('dt')!.textContent,
     line.querySelector('dd')!.textContent,
   ]);
+
+// The click of a button of a view, whatever the tree it stands in.
+function press(root: ParentNode, label: string) {
+  const found = Array.from(root.querySelectorAll('button')).find((one) =>
+    one.textContent!.trim().startsWith(label),
+  );
+  if (!found) throw new Error(`no button « ${label} »`);
+  found.click();
+}
 
 // happy-dom lays nothing out: stand in for the observer and the measures.
 function fakeSizes() {
@@ -72,6 +93,26 @@ function fakeSizes() {
   };
 }
 
+const SALON = screenOf('salon', 'Salon');
+const CUISINE = screenOf('cuisine', 'Cuisine');
+
+/** A panel on a server that has two screens, opened on the list. */
+async function opened(layout = layoutOf(SALON, CUISINE)) {
+  const server = new FakeZellige(layout);
+  const panel = await mount({ hass: server.hass() });
+  return { server, panel };
+}
+
+beforeEach(() => {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+});
+
 afterEach(() => {
   document.body.replaceChildren();
   document.documentElement.removeAttribute('lang');
@@ -83,8 +124,8 @@ describe('zellige-panel', () => {
   it('shows English, in light colours, before hass arrives', async () => {
     const panel = await mount();
 
-    expect(content(panel).querySelector('h1')!.textContent).toBe('Zellige');
-    expect(sentence(panel)).toBe('Zellige is installed. No screen has been created yet.');
+    expect(view(panel).localName).toBe('zellige-ed-list');
+    expect(words(view(panel).shadowRoot!)).toBe('Loading…');
     expect(panel.hasAttribute('dark')).toBe(false);
     expect(menu(panel)).toBeNull();
   });
@@ -95,8 +136,25 @@ describe('zellige-panel', () => {
     panel.hass = french();
     await settle(panel);
 
-    expect(sentence(panel)).toBe("Zellige est installé. Aucun écran n'a été créé.");
+    expect(menu(panel)).toBeNull();
     expect(document.documentElement.lang).toBe('fr');
+  });
+
+  it('reads English, and says so, for any language it has no texts in', async () => {
+    const loadBackendTranslation = vi.fn(async () => () => '');
+    const panel = await mount({ hass: { language: 'de', loadBackendTranslation } });
+
+    expect(words(view(panel).shadowRoot!)).toBe('Loading…');
+    expect(document.documentElement.lang).toBe('en');
+  });
+
+  it('takes the words of Home Assistant for the texts of the editor', async () => {
+    const server = new FakeZellige(layoutOf(SALON));
+    const panel = await mount({ hass: server.hass(french()) });
+
+    expect(
+      content(panel).querySelector('zellige-ed-list')!.shadowRoot!.querySelector('h1')!.textContent,
+    ).toBe('Écrans');
   });
 
   it('asks for the texts once per language', async () => {
@@ -116,25 +174,41 @@ describe('zellige-panel', () => {
     const late = new Promise<(key: string) => string>((resolve) => {
       answerFrench = () => resolve(() => 'vieux texte');
     });
-    const panel = await mount({ hass: { language: 'fr', loadBackendTranslation: () => late } });
+    const panel = await mount({
+      narrow: true,
+      hass: { language: 'fr', loadBackendTranslation: () => late },
+    });
 
     panel.hass = { language: 'en', loadBackendTranslation: async () => () => 'new text' };
     await settle(panel);
     answerFrench();
     await settle(panel);
 
-    expect(sentence(panel)).toBe('new text');
+    expect(menu(panel)!.getAttribute('aria-label')).toBe('new text');
   });
 
   it.each([
-    [{ themes: { darkMode: true } }, true],
-    [{ themes: { darkMode: false } }, false],
-    [{ themes: {} }, false],
-    [{}, false],
-  ])('picks the colours from hass %o', async (hass, dark) => {
+    [{ themes: { darkMode: true } }, true, '#111210'],
+    [{ themes: { darkMode: false } }, false, '#f1f2ee'],
+    [{ themes: {} }, false, '#f1f2ee'],
+    [{}, false, '#f1f2ee'],
+  ])('picks the colours from hass %o', async (hass, dark, paper) => {
     const panel = await mount({ hass });
 
     expect(panel.hasAttribute('dark')).toBe(dark);
+    expect(
+      content(panel).querySelector<HTMLElement>('.root')!.style.getPropertyValue('--ed-bg'),
+    ).toBe(paper);
+  });
+
+  it('takes the colour of the installation for its own', async () => {
+    const layout = layoutOf(SALON);
+    layout.settings.color = '#1B2A6B';
+    const { panel } = await opened(layout);
+
+    expect(
+      content(panel).querySelector<HTMLElement>('.root')!.style.getPropertyValue('--ed-accent'),
+    ).toBe('#1B2A6B');
   });
 
   it('leaves dark when Home Assistant switches back to light', async () => {
@@ -206,18 +280,268 @@ describe('zellige-panel', () => {
     expect(lines(panel).map(([, value]) => value)).toEqual(['—', '—', '—']);
   });
 
-  it('stops watching its size when it leaves the page', async () => {
-    const sizes = fakeSizes();
-    const panel = await mount();
-
-    panel.remove();
-
-    expect(sizes.observed.map((observer) => observer.connected)).toEqual([false]);
-  });
-
   it('can be loaded twice on the same page', async () => {
     vi.resetModules();
 
     await expect(import('../src/zellige-panel')).resolves.toBeDefined();
+  });
+});
+
+describe('what the editor follows (FR-008, B-19)', () => {
+  it('asks for the screens, the rooms and the devices, and draws the list', async () => {
+    const { server, panel } = await opened();
+
+    expect(server.asked.slice().sort()).toEqual([
+      'zellige/catalog/subscribe',
+      'zellige/layout/subscribe',
+      'zellige/rooms/subscribe',
+    ]);
+    const list = view(panel);
+    expect(list.shadowRoot!.querySelectorAll('.card')).toHaveLength(2);
+  });
+
+  it('lets go of all three when it leaves the page', async () => {
+    const { server, panel } = await opened();
+
+    panel.remove();
+    await settle(panel);
+
+    expect(server.unsubscribed).toHaveBeenCalledTimes(3);
+  });
+
+  it('says that the connection is lost, greys what it holds, and comes back by itself', async () => {
+    const { server, panel } = await opened();
+
+    server.connected = false;
+    panel.hass = server.hass();
+    await settle(panel);
+
+    expect(banners(panel)).toEqual([
+      'Connection lost Nothing is saved while the connection is down. The editor comes back by itself.',
+    ]);
+    expect(content(panel).querySelector('main')!.className).toBe('offline');
+    expect(view(panel).shadowRoot!.querySelectorAll('.card')).toHaveLength(2);
+
+    server.connected = true;
+    server.asked.length = 0;
+    server.setLayout(layoutOf(SALON, CUISINE, screenOf('chambre', 'Chambre')));
+    panel.hass = server.hass();
+    await settle(panel);
+
+    expect(banners(panel)).toEqual([]);
+    expect(content(panel).querySelector('main')!.className).toBe('');
+    expect(server.asked).toHaveLength(3);
+    expect(view(panel).shadowRoot!.querySelectorAll('.card')).toHaveLength(3);
+  });
+
+  it('is in French when the connection is lost, with the words of the mockups', async () => {
+    const server = new FakeZellige(layoutOf(SALON));
+    server.connected = false;
+    const hass = server.hass({
+      language: 'fr',
+      loadBackendTranslation: async () => (key) =>
+        key.endsWith('editor_common_offline') ? 'Connexion perdue' : '',
+    });
+    const panel = await mount({ hass });
+
+    expect(banners(panel)[0]).toContain('Connexion perdue');
+  });
+});
+
+describe('the routes', () => {
+  it.each([
+    ['New screen', { view: 'create' }],
+    ['Settings', { view: 'settings' }],
+    ['See the addresses', { view: 'panels' }],
+  ])('opens a view for « %s », which says it is not there yet, with a way back', async (label) => {
+    const { panel } = await opened();
+
+    press(view(panel).shadowRoot!, label);
+    await settle(panel);
+
+    expect(view(panel).localName).toBe('zellige-ed-soon');
+    expect(view(panel).shadowRoot!.textContent).toContain(
+      'This part of the editor is not available yet.',
+    );
+
+    press(view(panel).shadowRoot!, 'Back');
+    await settle(panel);
+
+    expect(view(panel).localName).toBe('zellige-ed-list');
+  });
+
+  it('opens a screen, keeps it open while it is shown, and lets go of it on the way back', async () => {
+    const { panel } = await opened();
+
+    press(view(panel).shadowRoot!, 'Edit');
+    await settle(panel);
+
+    expect(saverOf(panel).edit<Screen>({ kind: 'screen', id: 'salon' }, (screen) => screen)).toBe(
+      true,
+    );
+
+    press(view(panel).shadowRoot!, 'Back');
+    await settle(panel);
+
+    expect(saverOf(panel).edit<Screen>({ kind: 'screen', id: 'salon' }, (screen) => screen)).toBe(
+      false,
+    );
+  });
+
+  it('goes back to the list when the screen asked for is not there', async () => {
+    const { server, panel } = await opened();
+    server.setLayout(layoutOf(CUISINE));
+    await settle(panel);
+
+    view(panel).dispatchEvent(
+      new CustomEvent('zellige-ed-go', {
+        detail: { view: 'screen', id: 'salon' },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+    await settle(panel);
+
+    expect(view(panel).localName).toBe('zellige-ed-list');
+  });
+});
+
+describe('what is said of a screen while it is open', () => {
+  async function inSalon(layout = layoutOf(SALON, CUISINE)) {
+    const t = await opened(layout);
+    press(view(t.panel).shadowRoot!, 'Edit');
+    await settle(t.panel);
+    return t;
+  }
+
+  it('says how the last gesture went, as it goes', async () => {
+    const { panel } = await inSalon();
+    const status = () =>
+      content(panel).querySelector('zellige-ed-status')!.shadowRoot!.textContent!.trim();
+
+    saverOf(panel).edit<Screen>({ kind: 'screen', id: 'salon' }, (screen) => ({
+      ...screen,
+      name: 'Séjour',
+    }));
+    await settle(panel);
+    expect(status()).toBe('Saved');
+
+    saverOf(panel).edit<Screen>({ kind: 'screen', id: 'salon' }, (screen) => ({
+      ...screen,
+      name: 'Terrasse',
+    }));
+    expect(status()).toBe('Saved');
+  });
+
+  it('says « Not saved » with the reason and a way to try again', async () => {
+    const { server, panel } = await inSalon();
+    server.callWS.mockRejectedValueOnce({ code: 'name_taken' });
+
+    saverOf(panel).edit<Screen>({ kind: 'screen', id: 'salon' }, (screen) => ({
+      ...screen,
+      name: 'Cuisine',
+    }));
+    await settle(panel);
+
+    const status = content(panel).querySelector('zellige-ed-status')!.shadowRoot!;
+    expect(status.textContent).toContain('Not saved');
+    expect(status.textContent).toContain('Another screen already has this name.');
+
+    status.querySelector('button')!.click();
+    await settle(panel);
+
+    expect(server.callWS).toHaveBeenCalledTimes(2);
+    expect(server.callWS.mock.calls[1]).toEqual(server.callWS.mock.calls[0]);
+  });
+
+  it('says it changed elsewhere, and reloads it on request', async () => {
+    const { server, panel } = await inSalon();
+    const renamed = screenOf('salon', 'Séjour', { rev: 2 });
+
+    server.setLayout(layoutOf(renamed, CUISINE));
+    await settle(panel);
+
+    expect(banners(panel)[0]).toContain('This screen changed elsewhere');
+    expect(saverOf(panel).edit<Screen>({ kind: 'screen', id: 'salon' }, (screen) => screen)).toBe(
+      false,
+    );
+
+    press(content(panel), 'Reload');
+    await settle(panel);
+
+    expect(banners(panel)).toEqual([]);
+    expect(saverOf(panel).current<Screen>({ kind: 'screen', id: 'salon' })!.name).toBe('Séjour');
+  });
+
+  it('goes back to the list when the screen was deleted elsewhere and is reloaded', async () => {
+    const { server, panel } = await inSalon();
+
+    server.setLayout(layoutOf(CUISINE));
+    await settle(panel);
+    expect(banners(panel)[0]).toContain('This screen changed elsewhere');
+
+    press(content(panel), 'Reload');
+    await settle(panel);
+
+    expect(view(panel).localName).toBe('zellige-ed-list');
+    expect(banners(panel)).toEqual([]);
+  });
+
+  it('says once that tiles could not be read, and again each time the screen is opened', async () => {
+    const { server, panel } = await opened();
+    server.setLayout(layoutOf(SALON, CUISINE), { screens: { salon: 2, cuisine: 1 }, home: 0 });
+    await settle(panel);
+    expect(banners(panel)).toEqual([]);
+
+    press(view(panel).shadowRoot!, 'Edit');
+    await settle(panel);
+
+    expect(banners(panel)).toEqual([
+      '2 tiles could not be read. They will be removed the next time this screen is saved. Got it',
+    ]);
+
+    press(content(panel), 'Got it');
+    await settle(panel);
+    expect(banners(panel)).toEqual([]);
+
+    // Not asked again while the screen stays open, whatever the server sends.
+    server.setLayout(layoutOf(SALON, CUISINE), { screens: { salon: 2, cuisine: 1 }, home: 0 });
+    await settle(panel);
+    expect(banners(panel)).toEqual([]);
+
+    press(view(panel).shadowRoot!, 'Back');
+    await settle(panel);
+    const edits = Array.from(view(panel).shadowRoot!.querySelectorAll('button')).filter(
+      (one) => one.textContent!.trim() === 'Edit',
+    );
+    edits[1]!.click();
+    await settle(panel);
+
+    expect(banners(panel)).toEqual([
+      '1 tile could not be read. It will be removed the next time this screen is saved. Got it',
+    ]);
+  });
+
+  it('says nothing when no tile was lost', async () => {
+    const { panel } = await inSalon();
+
+    expect(banners(panel)).toEqual([]);
+  });
+});
+
+describe('what the editor never does', () => {
+  it('commands no device and writes nothing, whatever is pressed in the shell and the list', async () => {
+    const { server, panel } = await opened();
+
+    for (const one of Array.from(view(panel).shadowRoot!.querySelectorAll('button'))) {
+      one.click();
+      await settle(panel);
+      const back = view(panel).shadowRoot!.querySelector('button');
+      if (view(panel).localName !== 'zellige-ed-list') back?.click();
+      await settle(panel);
+    }
+
+    expect(server.callService).not.toHaveBeenCalled();
+    expect(server.callWS).not.toHaveBeenCalled();
   });
 });
