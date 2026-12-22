@@ -4,12 +4,12 @@ Spécification : [spec.md](./spec.md). Les tests s'écrivent avant le code. Deux
 
 ## Mur
 
-- [ ] T001 Carreaux allumés, éteints et d'action (FR-001, FR-002)
-- [ ] T002 Ligne d'état seulement quand elle apprend quelque chose (FR-003)
-- [ ] T003 Nom sans la pièce (FR-004)
-- [ ] T004 Jauge sous le titre, sans hachures ni étiquette, geste sur la même course (FR-005, FR-006)
-- [ ] T005 En-tête d'une pièce (FR-007 à FR-009)
-- [ ] T006 Appui long (FR-010 à FR-012)
+- [x] T001 Carreaux allumés, éteints et d'action (FR-001, FR-002)
+- [x] T002 Ligne d'état seulement quand elle apprend quelque chose (FR-003)
+- [x] T003 Nom sans la pièce (FR-004)
+- [x] T004 Jauge sous le titre, sans hachures ni étiquette, geste sur la même course (FR-005, FR-006)
+- [x] T005 En-tête d'une pièce (FR-007 à FR-009)
+- [x] T006 Appui long (FR-010 à FR-012)
 
 ## Éditeur
 
