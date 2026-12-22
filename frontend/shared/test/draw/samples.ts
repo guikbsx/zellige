@@ -3,7 +3,7 @@
 import { vi } from 'vitest';
 
 import type { Hass, HassState, States } from '../../src/hass';
-import type { Tile } from '../../src/layout';
+import type { PlacedTile, Tile } from '../../src/layout';
 
 export const state = (
   entityId: string,
@@ -26,7 +26,7 @@ export function fakeHass(initial: States = {}) {
   return { hass, callService };
 }
 
-export const tileOf = (entityId: string, extra: Partial<Tile> = {}): Tile => ({
+export const tileOf = (entityId: string, extra: Partial<Tile> = {}): PlacedTile => ({
   col: 0,
   row: 0,
   size: 'small',

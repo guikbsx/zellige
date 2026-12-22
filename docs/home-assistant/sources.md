@@ -1,6 +1,6 @@
 # D'où viennent les règles
 
-Les règles de ce dossier ne sont pas écrites de mémoire. Elles viennent de six sources, lues à un commit précis. Chaque règle renvoie par un lien à la ligne qui la fonde, à ce commit : le lien reste juste même quand la source change.
+Les règles de ce dossier ne sont pas écrites de mémoire. Elles viennent de huit sources, lues à un commit précis. Chaque règle renvoie par un lien à la ligne qui la fonde, à ce commit : le lien reste juste même quand la source change.
 
 ## Les sources
 
@@ -12,10 +12,12 @@ Les règles de ce dossier ne sont pas écrites de mémoire. Elles viennent de si
 | Documentation de HACS | `hacs/documentation` | `4f06a5b`, du 2026-10-17 | `source/docs/publish/` |
 | Spook | `frenck/spook` | `78bfe5b`, du 2026-12-21 | `AGENTS.md`, README, manifeste, workflows, code du panneau et des fichiers statiques, `frontend/` |
 | Gabarit communautaire d'intégration | `ludeeus/integration_blueprint` | `cd399da`, du 2026-07-19 | tout le dépôt |
+| Documentation des utilisateurs de Home Assistant | `home-assistant/home-assistant.io` | `08fc5a5`, du 2026-12-22 | la page sur la barre latérale |
+| Documentation de l'application compagnon | `home-assistant/companion.home-assistant` | `5ef79e1`, du 2026-12-16 | la page des gestes |
 
 La version exacte de cette table, lisible par un programme, est dans [sources.json](sources.json) : commits complets, chemins surveillés et fichiers cités par au moins une règle.
 
-Les trois premières sources sont officielles, la quatrième est celle de HACS. Spook et le gabarit sont des exemples : Spook est une intégration personnalisée publique, avec son propre panneau, retenue comme modèle pour ce projet. Elle sert là où la documentation officielle ne dit rien. Une règle tirée de Spook seul le dit toujours.
+Les trois premières sources et les deux dernières sont officielles, la quatrième est celle de HACS. Spook et le gabarit sont des exemples : Spook est une intégration personnalisée publique, avec son propre panneau, retenue comme modèle pour ce projet. Elle sert là où la documentation officielle ne dit rien. Une règle tirée de Spook seul le dit toujours.
 
 ## Le déménagement de la documentation
 

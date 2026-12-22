@@ -1,17 +1,20 @@
-// One page of a screen: its header, its grid of 4 × 3 and, when asked, its dots. The wall
+// One page of a screen: its header, its grid and, when asked, its dots. The wall
 // draws the pages of the screen of a panel with it, the editor draws its preview with it: the
 // same code, so that what is seen in one is what is seen on the other (constitution III).
 import { html, LitElement, nothing } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 
+import { formatOf, SPANS } from '../formats';
 import type { Hass, Localize } from '../hass';
-import type { Rooms, Screen, Tile } from '../layout';
+import type { PlacedTile, Rooms, Screen, Tile } from '../layout';
 import type { Sender } from './commands';
+import { type Geometry, geometryOf, gridStyle, largeHeight } from './geometry';
 import { type Extras, fitHeader, header } from './header';
 import { listen } from './gestures';
 import { keyOf, type WallPage } from './pages';
 import type { Scope } from './rooms';
 import { lightsOffKey } from './templates/lights-off';
+import type { ZelligeTile } from './tile';
 import './tile';
 
 /** What the header says: the name, the line under it, the time, and what stands beside them. */
@@ -80,6 +83,18 @@ export function scopeOf(page: WallPage): Scope {
   return scope;
 }
 
+const PLACE = [
+  'format',
+  'width',
+  'height',
+  'columns',
+  'rows',
+  'left',
+  'top',
+  'gapX',
+  'gapY',
+] as const;
+
 export const drawDots = ({ count, index, seen = 1, label }: PageDots) =>
   html`<div class="dots" role="img" aria-label=${label}>
     ${Array.from(
@@ -108,6 +123,12 @@ export class ZelligePage extends LitElement {
     readonly: { attribute: false },
     commands: { attribute: false },
     revision: { attribute: false },
+    box: {
+      attribute: false,
+      // A holder works its geometry out anew at each drawing: only a change of place counts.
+      hasChanged: (next?: Geometry, before?: Geometry) =>
+        PLACE.some((key) => next?.[key] !== before?.[key]),
+    },
   };
 
   declare hass?: Hass;
@@ -133,6 +154,12 @@ export class ZelligePage extends LitElement {
   /** Goes with `commands.revision`: what is pending is asked for again when it changes. */
   declare revision?: number;
 
+  /**
+   * Where the grid stands (`geometryOf`); without it, the page of the format of its screen at
+   * its smallest. Whoever holds the page gives it its size, with `pageStyle`.
+   */
+  declare box?: Geometry | undefined;
+
   override createRenderRoot() {
     return this;
   }
@@ -153,7 +180,11 @@ export class ZelligePage extends LitElement {
     super.disconnectedCallback();
   }
 
-  protected override updated() {
+  protected override updated(changed: Map<PropertyKey, unknown>) {
+    // Wider tiles leave more room to their figures, which were fitted to the old width.
+    if (changed.has('box')) {
+      this.querySelectorAll<ZelligeTile>('zellige-tile').forEach((tile) => tile.refit?.());
+    }
     this.querySelectorAll('header').forEach(fitHeader);
     this.listenToTitle();
   }
@@ -167,25 +198,26 @@ export class ZelligePage extends LitElement {
   protected override render() {
     const { page, head } = this;
     if (!page) return nothing;
+    const box = this.box ?? geometryOf(formatOf(page.screen));
     return html`${head ? header(head.name, head.phrase, head.time, head.extras) : nothing}
-      <div class="grid">
+      <div class="grid" style=${gridStyle(box) ?? nothing}>
         ${repeat(
           page.tiles,
           (tile) => keyOf(page, tile),
-          (tile) => this.renderTile(page, tile),
+          (tile) => this.renderTile(page, tile, box),
         )}
       </div>
       ${this.dots ? drawDots(this.dots) : nothing}`;
   }
 
-  private renderTile(page: WallPage, tile: Tile) {
-    const columns = tile.size === 'small' ? 1 : 2;
-    const rows = tile.size === 'large' ? 2 : 1;
+  private renderTile(page: WallPage, tile: PlacedTile, box: Geometry) {
+    const { cols, rows } = SPANS[tile.size];
     const device = tile.kind === 'entity';
     const sender = this.readonly ? undefined : this.commands;
     const key = pendingKey(page, tile);
     return html`<zellige-tile
-      style="grid-column:${tile.col + 1} / span ${columns};grid-row:${tile.row + 1} / span ${rows}"
+      style="grid-column:${tile.col + 1} / span ${cols};grid-row:${tile.row + 1} / span ${rows}"
+      .inner=${tile.size === 'large' ? largeHeight(box.gapY) : undefined}
       .hass=${this.hass}
       .tile=${tile}
       .readonly=${this.readonly}

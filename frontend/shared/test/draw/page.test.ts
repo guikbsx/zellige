@@ -6,6 +6,7 @@ import { render } from 'lit';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Sender } from '../../src/draw/commands';
+import { geometryOf, gridStyle } from '../../src/draw/geometry';
 import { listening } from '../../src/draw/gestures';
 import { drawDots, pendingKey, scopeOf, ZelligePage } from '../../src/draw/page';
 import type { WallPage } from '../../src/draw/pages';
@@ -226,5 +227,64 @@ describe('the name of the page', () => {
     await page.updateComplete;
     await longPress(page);
     expect(hold).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a page of another format', () => {
+  const tall: Screen = { ...SALON, format: 'portrait' };
+  const TALL: WallPage = {
+    ...PAGE,
+    screen: tall,
+    tiles: [tileOf('light.desk', { col: 0, row: 4, size: 'large' })],
+  };
+  const inside = (tile: ZelligeTile) => tile.shadowRoot!.querySelector<HTMLElement>('.tile')!;
+
+  it('leaves the square page as the styles draw it', async () => {
+    const { page, tiles } = await mount();
+
+    expect(page.querySelector('.grid')!.hasAttribute('style')).toBe(false);
+    expect(inside(tiles()[0]!).hasAttribute('style')).toBe(false);
+  });
+
+  it('draws the grid of the format of its screen', async () => {
+    const { page } = await mount({ page: TALL });
+
+    expect(page.querySelector('.grid')!.getAttribute('style')).toContain(
+      'grid-template-columns:repeat(4,104px);grid-template-rows:repeat(6,104px)',
+    );
+  });
+
+  it('draws the grid where its holder says', async () => {
+    const box = geometryOf('portrait', { width: 600, height: 1280 });
+
+    const { page } = await mount({ page: TALL, box });
+
+    expect(page.querySelector('.grid')!.getAttribute('style')).toBe(gridStyle(box));
+  });
+
+  it('stretches a large tile and its gauge when its rows stand apart', async () => {
+    const box = geometryOf('portrait', { width: 480, height: 1000 });
+    expect(box.gapY).toBe(20);
+
+    const { tiles } = await mount({ page: TALL, box });
+    const tile = tiles()[0]!;
+    await tile.updateComplete;
+
+    expect(inside(tile).getAttribute('style')).toBe('--inner:226px');
+    // Half of what stands above the band that stays filled.
+    expect(tile.shadowRoot!.querySelector<HTMLElement>('.fill')!.style.height).toBe('128px');
+  });
+
+  it('fits its figures again when its place changes, and only then', async () => {
+    const { page, tiles } = await mount({ page: TALL, box: geometryOf('portrait') });
+    const refit = vi.spyOn(tiles()[0]!, 'refit');
+
+    page.box = geometryOf('portrait');
+    await page.updateComplete;
+    expect(refit).not.toHaveBeenCalled();
+
+    page.box = geometryOf('portrait', { width: 600, height: 1028 });
+    await page.updateComplete;
+    expect(refit).toHaveBeenCalled();
   });
 });

@@ -234,6 +234,32 @@
         "requirements_dev.txt",
         "scripts/develop"
       ]
+    },
+    {
+      "id": "ha-user-docs",
+      "repository": "home-assistant/home-assistant.io",
+      "branch": "current",
+      "commit": "08fc5a5d5d5e0d9ecaf0efc3299faf8a9bb6dc11",
+      "commit_date": "2026-12-22",
+      "watched_paths": [
+        "source/dashboards/customizing-the-sidebar.markdown"
+      ],
+      "cited_files": [
+        "source/dashboards/customizing-the-sidebar.markdown"
+      ]
+    },
+    {
+      "id": "ha-companion-docs",
+      "repository": "home-assistant/companion.home-assistant",
+      "branch": "master",
+      "commit": "5ef79e19e20c2a6e1beafdc02ced23129deb88be",
+      "commit_date": "2026-12-16",
+      "watched_paths": [
+        "docs/integrations"
+      ],
+      "cited_files": [
+        "docs/integrations/gestures.md"
+      ]
     }
   ]
 }

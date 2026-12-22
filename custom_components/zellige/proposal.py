@@ -12,11 +12,20 @@ from homeassistant.core import HomeAssistant, split_entity_id
 from . import catalog, sizing, usage
 from .catalog import Entity
 from .domains import Domain, Domains
-from .layout import COLUMNS, ROWS, SIZES, Header, Page, Tile
+from .layout import (
+    ADAPTIVE_PLACES,
+    DEFAULT_FORMAT,
+    GRIDS,
+    SIZES,
+    Grid,
+    Header,
+    Page,
+    Tile,
+)
 from .sizing import Choice
 from .text import fold
 
-# Pages of twelve places, at most five of them (FR-018).
+# Pages of the places of the format, at most five of them (FR-018).
 MAX_PAGES: Final = 5
 MAX_NAME: Final = 100
 SLEEP_AFTER: Final = 60
@@ -58,6 +67,7 @@ class ProposedScreen(TypedDict):
 
     name: str
     area_id: str
+    format: str
     mode: str
     sleep_after: int
     remind_lights: bool
@@ -78,10 +88,22 @@ class Proposal(TypedDict):
     summary: Summary
 
 
-class _Pages:
-    """The pages being filled, a tile at the first free place that holds it."""
+# Where a tile goes: a page, and on a grid its column and row.
+type _Place = tuple[int, tuple[int, int] | None]
 
-    def __init__(self) -> None:
+
+class _Pages:
+    """The pages being filled, a tile at the first free place that holds it.
+
+    Without a grid (an adaptive screen), a page is a list that takes tiles at its
+    end while it has places left.
+    """
+
+    def __init__(self, grid: Grid | None) -> None:
+        self._grid = grid
+        self._large = sizing.large_allowed(
+            grid.columns * grid.rows if grid else ADAPTIVE_PLACES
+        )
         self.pages: list[list[Tile]] = []
         self.reasons: list[Reason] = []
         # What did not fit in the pages there is room for.
@@ -91,39 +113,44 @@ class _Pages:
     def large_on(self, number: int) -> int:
         return sum(tile["size"] == "large" for tile in self.pages[number])
 
-    def first_fit(
-        self, size: str, *, full_of_large: bool = False
-    ) -> tuple[int, int, int] | None:
-        """Return (page, col, row) of the first place, reading row by row.
+    def first_fit(self, size: str, *, full_of_large: bool = False) -> _Place | None:
+        """Return the first place that holds a size, reading row by row.
 
         With `full_of_large`, only the pages that already hold the most large
         tiles are looked at.
         """
         width, height = SIZES[size]
         for number, taken in enumerate(self._taken):
-            if full_of_large and self.large_on(number) < sizing.MAX_LARGE:
+            full = self.large_on(number) >= self._large
+            # A page with its large tiles takes no more, even where one would fit.
+            if (full_of_large and not full) or (size == "large" and full):
                 continue
-            for row in range(ROWS - height + 1):
-                for col in range(COLUMNS - width + 1):
+            if self._grid is None:
+                used = sum(_places(tile["size"]) for tile in self.pages[number])
+                if used + width * height <= ADAPTIVE_PLACES:
+                    return number, None
+                continue
+            for row in range(self._grid.rows - height + 1):
+                for col in range(self._grid.columns - width + 1):
                     if not taken & _cells(col, row, size):
-                        return number, col, row
+                        return number, (col, row)
         return None
 
-    def open(self) -> tuple[int, int, int] | None:
+    def open(self) -> _Place | None:
         """Open the next page, if there is one left to open, and say where to put."""
         if len(self.pages) == MAX_PAGES:
             return None
         self.pages.append([])
         self._taken.append(set())
-        return len(self.pages) - 1, 0, 0
+        return len(self.pages) - 1, (0, 0) if self._grid else None
 
     def place_device(self, entity_id: str, row: Domain, choice: Choice) -> None:
         """Place a device at its size, or one lower if its page has enough large."""
         place = self.first_fit(choice.size)
         if place is None and choice.size == "large":
-            # A page with its two large tiles keeps the third one at a lower size
-            # when that still fits there; else the next page takes it (FR-019).
-            lowered = sizing.capped(row, choice, sizing.MAX_LARGE)
+            # A page with its large tiles keeps the next one at a lower size when
+            # that still fits there; else the next page takes it (FR-019).
+            lowered = sizing.capped(row, choice, self._large, self._large)
             where = self.first_fit(lowered.size, full_of_large=True)
             if where is not None:
                 choice, place = lowered, where
@@ -142,9 +169,7 @@ class _Pages:
                 {"ref": "lights_off", "code": "lights_off", "count": lights}
             )
 
-    def _put(
-        self, entity_id: str, choice: Choice, place: tuple[int, int, int] | None
-    ) -> None:
+    def _put(self, entity_id: str, choice: Choice, place: _Place | None) -> None:
         place = place or self.open()
         if place is None:
             self.unplaced.append(entity_id)
@@ -156,17 +181,24 @@ class _Pages:
 
     def put(
         self,
-        place: tuple[int, int, int],
+        place: _Place,
         size: str,
         kind: str,
         entity_id: str | None = None,
     ) -> None:
-        number, col, row = place
-        self._taken[number] |= _cells(col, row, size)
-        tile: Tile = {"col": col, "row": row, "size": size, "kind": kind}
+        number, spot = place
+        tile: Tile = {"size": size, "kind": kind}
+        if spot:
+            tile["col"], tile["row"] = spot
+            self._taken[number] |= _cells(*spot, size)
         if entity_id:
             tile["entity_id"] = entity_id
         self.pages[number].append(tile)
+
+
+def _places(size: str) -> int:
+    width, height = SIZES[size]
+    return width * height
 
 
 def _cells(col: int, row: int, size: str) -> set[tuple[int, int]]:
@@ -213,7 +245,11 @@ def _lights(entities: list[Entity]) -> int:
 
 
 async def async_propose(
-    hass: HomeAssistant, domains: Domains, area_id: str, taken_names: Collection[str]
+    hass: HomeAssistant,
+    domains: Domains,
+    area_id: str,
+    taken_names: Collection[str],
+    form: str = DEFAULT_FORMAT,
 ) -> Proposal:
     """Make the proposal of a room, or raise `ProposalError`.
 
@@ -231,7 +267,7 @@ async def async_propose(
         raise ProposalError(EMPTY_AREA)
 
     report = await usage.async_read(hass, [device["entity_id"] for device in devices])
-    pages = _Pages()
+    pages = _Pages(GRIDS.get(form))
     ranked = sorted(
         devices,
         key=lambda device: sizing.rank(
@@ -257,6 +293,7 @@ async def async_propose(
         "screen": {
             "name": _free_name(area["name"], taken_names),
             "area_id": area_id,
+            "format": form,
             "mode": "auto",
             "sleep_after": SLEEP_AFTER,
             "remind_lights": True,

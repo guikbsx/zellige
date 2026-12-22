@@ -18,7 +18,7 @@ import probatio
 
 from . import layout
 from .domains import Domains
-from .layout import HOME_OBJECT, Layout, Screen, Tile
+from .layout import DEFAULT_FORMAT, HOME_OBJECT, Layout, Screen, Tile
 
 MAX_ID_LENGTH: Final = 64
 _LIGATURES = str.maketrans({"œ": "oe", "æ": "ae"})
@@ -108,8 +108,13 @@ def save(
     index, existing = _find(current, screen_id)
     _check_base(existing["rev"], base_rev)
     candidate = _copy(current)
-    # The revision the editor sends is not believed: the server counts.
-    candidate["screens"][index] = {**screen, "rev": existing["rev"]}
+    # The revision the editor sends is not believed: the server counts. What it does
+    # not send of what 0.1.0 knows nothing about is kept.
+    candidate["screens"][index] = {
+        **_unsaid(existing),
+        **screen,
+        "rev": existing["rev"],
+    }
     document = _validated(candidate, domains, InvalidScreenError)
     others = document["screens"][:index] + document["screens"][index + 1 :]
     _check_screen(document["screens"][index], others)
@@ -128,8 +133,14 @@ def delete(current: Layout, screen_id: str, base_rev: int) -> Edit:
     document: Layout = deepcopy(current)
     del document["screens"][index]
     rewritten = {screen_id}
-    if _forget(document["home"]["tiles"], screen_id):
-        document["home"]["rev"] += 1
+    home = document["home"]
+    # The shared page of every format: each is cleaned, none is skipped.
+    shared = [
+        _forget(page["tiles"], screen_id)
+        for page in (home, *home.get("formats", {}).values())
+    ]
+    if any(shared):
+        home["rev"] += 1
         rewritten.add(HOME_OBJECT)
     for screen in document["screens"]:
         # Every page is cleaned: none is skipped because an earlier one had a tile.
@@ -141,12 +152,30 @@ def delete(current: Layout, screen_id: str, base_rev: int) -> Edit:
 
 
 def save_home(
-    current: Layout, base_rev: int, home: dict[str, Any], domains: Domains
+    current: Layout,
+    base_rev: int,
+    home: dict[str, Any],
+    domains: Domains,
+    form: str = DEFAULT_FORMAT,
 ) -> Edit:
-    """Replace the shared "Home" page."""
+    """Replace the shared "Home" page of one format, and keep those of the others.
+
+    The weather and the revision are of the page as a whole. What the client sends
+    back of the other formats is not believed: only the one it names is written.
+    """
     _check_base(current["home"]["rev"], base_rev)
     candidate = _copy(current)
-    candidate["home"] = {**home, "rev": current["home"]["rev"]}
+    stored = candidate["home"]
+    sent = {key: value for key, value in home.items() if key != "formats"}
+    if form == DEFAULT_FORMAT:
+        candidate["home"] = {**sent, "rev": stored["rev"]}
+        if "formats" in stored:
+            candidate["home"]["formats"] = stored["formats"]
+    else:
+        # What is not the weather is the page of the format, and is checked as one.
+        sent.pop("rev", None)
+        stored["weather"] = sent.pop("weather", stored["weather"])
+        stored.setdefault("formats", {})[form] = sent
     document = _validated(candidate, domains, InvalidHomeError)
     document["home"]["rev"] = current["home"]["rev"] + 1
     return Edit(document, {"rev": document["home"]["rev"]}, frozenset({HOME_OBJECT}))
@@ -178,6 +207,48 @@ def keep_revisions(current: Layout, document: Layout) -> Layout:
         current["settings"], document["settings"]
     )
     return document
+
+
+def keep_unsaid(current: Layout, document: dict[str, Any]) -> dict[str, Any]:
+    """Give a whole document what it does not say of 1.3: 0.1.0 knows none of it.
+
+    A screen keeps its format and its colour, and the "Home" page those of the other
+    formats, without the tiles that show a screen the document has no more.
+    """
+    result = dict(document)
+    screens = result.get("screens")
+    if not isinstance(screens, list):
+        return result
+    known = {screen["id"]: _unsaid(screen) for screen in current["screens"]}
+    sent: set[str] = set()
+    result["screens"] = []
+    for screen in screens:
+        if isinstance(screen, dict) and isinstance(screen.get("id"), str):
+            sent.add(screen["id"])
+            screen = {**known.get(screen["id"], {}), **screen}  # noqa: PLW2901
+        result["screens"].append(screen)
+    home = result.get("home", {})
+    formats = current["home"].get("formats")
+    if formats and isinstance(home, dict) and "formats" not in home:
+        result["home"] = {
+            **home,
+            "formats": {
+                name: {
+                    "tiles": [
+                        tile
+                        for tile in page["tiles"]
+                        if tile["kind"] != "screen" or tile["screen_id"] in sent
+                    ]
+                }
+                for name, page in formats.items()
+            },
+        }
+    return result
+
+
+def _unsaid(screen: Screen) -> dict[str, Any]:
+    """Return what a screen keeps when a write does not say it."""
+    return {"format": screen["format"], "color": screen["color"]}
 
 
 def make_id(name: str, taken: set[str]) -> str:

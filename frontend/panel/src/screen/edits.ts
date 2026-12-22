@@ -1,14 +1,16 @@
 // What a gesture does to a screen, as functions that give the next one and never change the
 // one they are given: the saver hands them its copy (saving.ts, `edit`). A tile keeps every
 // field it has, those the editor does not show included (FR-059).
-import type { Screen, Tile } from '@zellige/shared/layout';
+import type { PlacedTile, Screen, Tile } from '@zellige/shared/layout';
 
 const withPage = (screen: Screen, page: number, tiles: Tile[]): Screen => ({
   ...screen,
   pages: screen.pages.map((one, at) => (at === page ? { ...one, tiles } : one)),
 });
 
-export const tilesOf = (screen: Screen, page: number): Tile[] => screen.pages[page]?.tiles ?? [];
+// Placed: the grid editor works on screens with a grid, an adaptive one is ordered elsewhere.
+export const tilesOf = (screen: Screen | undefined, page: number): PlacedTile[] =>
+  (screen?.pages[page]?.tiles ?? []) as PlacedTile[];
 
 export const setTiles = withPage;
 

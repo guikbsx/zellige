@@ -1,6 +1,6 @@
 # Décisions de produit
 
-État au 2026-12-22. Ce fichier rassemble ce qui a été arrêté avant la première ligne de code. Les spécifications en partent ; elles ne le redécident pas.
+État au 2026-12-22. Ce fichier rassemble ce qui a été arrêté. Les spécifications en partent ; elles ne le redécident pas.
 
 Chaque point porte un statut :
 
@@ -21,10 +21,16 @@ Chaque point porte un statut :
 
 | Point | Statut |
 |---|---|
-| Une page est une grille de 4 colonnes sur 3 rangées de carreaux carrés. | Décidé |
-| Trois tailles de cellule : petit 1×1, moyen 2×1, grand 2×2. | Décidé |
+| Un écran a un format, qui dit comment ses pages se disposent : carré 4 colonnes × 3 rangées, portrait 4 × 6, paysage 6 × 3, ou adaptatif (tablette, ordinateur). Les carreaux sont toujours carrés. | Décidé le 2026-12-22 (remplace « une page reste un carré », du 2026-12-21) |
+| Trois tailles de cellule : petit 1×1, moyen 2×1, grand 2×2, les mêmes dans les trois formats. | Décidé |
 | Sur un écran de 480 × 480 px : carreau de 104 px, gouttière de 10 px, en-tête au-dessus. | Valeurs des maquettes |
-| Une page reste un carré de 4 × 3 ; un écran plus grand (720 × 720, portrait, paysage) agrandit la page ou en montre deux. | Décidé le 2026-12-21 |
+| En carré, portrait et paysage, la grille d'un format est la même sur tous les appareils : les cellules ne changent jamais de place d'un appareil à l'autre. | Décidé le 2026-12-22 |
+| En adaptatif, les cellules gardent leur taille et leur ordre, et la fenêtre décide du nombre de colonnes et de rangées. Dans l'éditeur, on les ordonne au lieu de les placer, avec un aperçu à plusieurs largeurs. | Décidé le 2026-12-22 |
+| Une page ne défile jamais de haut en bas, car les jauges se glissent verticalement : ce qui ne tient pas passe sur la page suivante, balayée sur le côté. | Décidé le 2026-12-22 |
+| Le carré ne change pas : un écran plus grand l'agrandit ou en montre deux pages. | Décidé le 2026-12-21 et le 2026-12-22 |
+| En portrait et en paysage, les cellules prennent la plus grande taille possible en restant carrées ; la page va jusqu'aux bords (fond, en-tête sur toute la largeur) ; la place qui reste élargit un peu les espaces entre les cellules jusqu'à une limite, puis les marges ; la grille reste centrée. Pas de bandes vides. | Décidé le 2026-12-22 |
+| Le format se choisit à la création d'un écran et se change dans ses réglages. Un écran existant est carré. | Décidé le 2026-12-22 |
+| Vers un format plus grand, chaque cellule garde sa place. Vers un format plus petit, les cellules qui ne tiennent plus retournent dans « Pas encore placés » après confirmation ; rien ne se réarrange sans le dire. | Décidé le 2026-12-22 |
 | Un écran peut avoir plusieurs pages, feuilletées d'un glissé sur le côté. | Valeurs des maquettes |
 | Un petit carreau « Tout éteindre » éteint les lumières de la pièce, ou toutes celles de la maison sur la page « Maison » ; jamais les prises, les radiateurs ni les médias. | Décidé le 2026-12-21 |
 
@@ -60,6 +66,7 @@ Le détail par domaine d'entité, avec le sens sûr et le sens risqué, est dans
 |---|---|
 | Un écran s'ouvre sur sa pièce. Une page « Maison » complète les pages de pièce. | Décidé |
 | La page « Maison » est commune à tous les écrans, et chaque panneau y masque sa propre pièce. Une page propre à un écran se choisit dans l'éditeur, qui offre « Commune » ou « Propre à cet écran » (copie de la commune au départ). | Décidé le 2026-12-21 ; la page propre le 2026-12-22 (spécification de l'éditeur) |
+| La page « Maison » a une version par format, remplie au départ comme la carrée. La page commune et la page propre à un écran gardent leur sens, par format. | Décidé le 2026-12-22 |
 | Un panneau apprend son écran sur place : la première fois, on touche son nom dans une liste. Un appui long sur le nom de la pièce la rouvre. | Décidé le 2026-12-21 |
 
 ## Créer un écran
@@ -80,7 +87,8 @@ Le détail par domaine d'entité, avec le sens sûr et le sens risqué, est dans
 | La couleur de Citron se change dans les paramètres : dans une liste de choix, ou en prenant la couleur de son choix. Le jaune reste celle par défaut. | Décidé le 2026-12-21 |
 | Le texte posé sur la couleur passe en noir ou en blanc selon sa clarté, et les rayures comme les halos en sont dérivés : une couleur libre reste lisible. | Proposé, non contesté |
 | Citron reste un module de code à part, et sa couleur passe par des jetons nommés, jamais écrite en dur dans un carreau. Il n'y a pas de choix de thème en v1 ; un autre thème pourra s'ajouter plus tard. | Proposé, non contesté |
-| La couleur vaut pour toute l'installation, et non écran par écran. | Décidé le 2026-12-21 |
+| La couleur se choisit par écran : une pièce peut avoir la sienne. La couleur de l'installation, dans les réglages, est celle des écrans qui n'en ont pas. | Décidé le 2026-12-22 (remplace « la couleur vaut pour toute l'installation », du 2026-12-21) |
+| Le mur prend la couleur de l'écran qu'il montre, page « Maison » comprise, et celle d'une autre pièce quand on la visite. L'habillage de l'éditeur garde celle de l'installation ; ses aperçus montrent celle de chaque écran. | Proposé, non contesté |
 | Citron s'écrit en Onest, livrée avec l'intégration. | Valeurs des maquettes |
 | La planche « Toutes les cellules » sert de référence visuelle, à vérifier avec plusieurs couleurs. | Proposé, non contesté |
 | Le mode (clair, sombre, auto) se choisit par écran. | Proposé, non contesté |
@@ -108,7 +116,7 @@ Le détail par domaine d'entité, avec le sens sûr et le sens risqué, est dans
 Tout ce qui suit vient du premier jet des maquettes, validé avec la spécification de l'éditeur (`specs/003-editor/spec.md`). **Décidé le 2026-12-22.** La spécification dit en plus ce que chaque écran de l'éditeur fait ; le plan en tranche la technique.
 
 - Un habillage clair et neutre plutôt qu'une copie de l'interface de Home Assistant.
-- L'aperçu de l'écran en taille réelle, 480 × 480, au centre.
+- L'aperçu de l'écran en taille réelle, 480 × 480 pour un carré, au format de l'écran sinon, au centre.
 - La taille d'une cellule se choisit dans le panneau de droite.
 - L'éditeur s'utilise aussi dans une petite fenêtre et au téléphone, et suit le thème sombre de Home Assistant.
 
@@ -129,6 +137,10 @@ Avant l'éditeur, l'affichage mural se vérifie avec des écrans d'exemple. **D�
 ## Maquettes
 
 Les maquettes couvrent le mur (pièce, page « Maison », sous-écrans, veille, alerte, connexion perdue, formats), l'éditeur (quinze écrans) et les 33 domaines à cellule dans les deux modes, en Citron et en Lin (abandonné depuis). Elles ne sont pas encore dans ce dépôt public.
+
+## Sur une tablette
+
+Home Assistant garde sa barre latérale autour d'un panneau, et elle prend de la largeur. La voie documentée pour la masquer est le réglage « Always hide the sidebar » du profil, appareil par appareil ; aucun procédé non documenté n'est employé. Détail et sources : [specs/004-screen-formats/spec.md](../../specs/004-screen-formats/spec.md#la-barre-latérale). **Décidé le 2026-12-22.**
 
 ## Points ouverts
 

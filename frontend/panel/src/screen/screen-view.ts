@@ -5,7 +5,15 @@
 import { css, html, LitElement, nothing, unsafeCSS } from 'lit';
 
 import type { Hass, Localize } from '@zellige/shared/hass';
-import type { HomePage, Mode, NewScreen, Screen, Size, Tile } from '@zellige/shared/layout';
+import type {
+  HomePage,
+  Mode,
+  NewScreen,
+  PlacedTile,
+  Screen,
+  Size,
+  Tile,
+} from '@zellige/shared/layout';
 import { openWall } from '@zellige/shared/parent';
 import { sayer } from '@zellige/shared/strings';
 import { isDark } from '@zellige/shared/theme';
@@ -1126,7 +1134,9 @@ export class ZelligeEdScreen extends LitElement {
   private placeOnHome(tile: Tile) {
     const at = this.screen ? tilesOf(this.screen, 0).length : 0;
     const placed = (screen: Screen) =>
-      isFree(tilesOf(screen, 0), tile, tile.size) ? appendTile(screen, 0, tile) : screen;
+      isFree(tilesOf(screen, 0), tile as PlacedTile, tile.size)
+        ? appendTile(screen, 0, tile)
+        : screen;
     if (this.change(placed)) {
       this.picked = { page: 0, index: at };
       this.section = 'page';

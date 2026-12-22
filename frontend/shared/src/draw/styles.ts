@@ -352,12 +352,13 @@ export const tileStyles = css`
 
   /* A large tile is drawn twice: once on the tile, once on the fill, in the
      colours that read on it. */
+  /* --inner: a large tile stretched by the gutter of its page (geometry.ts). */
   .layer {
     position: absolute;
     left: 0;
     right: 0;
     bottom: 0;
-    height: 216px;
+    height: var(--inner, 216px);
   }
   .head {
     position: absolute;
@@ -428,7 +429,7 @@ export const tileStyles = css`
     left: 0;
     right: 0;
     bottom: 0;
-    height: 216px;
+    height: var(--inner, 216px);
     background: repeating-linear-gradient(-55deg, var(--hatch-a) 0 7px, var(--hatch-b) 7px 9px);
   }
   .fill.lit {

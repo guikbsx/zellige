@@ -133,6 +133,14 @@ NEW: dict[str, Any] = {
 LIGHT = {"col": 0, "row": 0, "size": "small", "kind": "entity"}
 
 
+def _told(screen: dict[str, Any]) -> dict[str, Any]:
+    """Return a screen of the file as the server tells it: square, no colour."""
+    return {"format": "square", "color": None, **screen}
+
+
+TOLD = {**DOCUMENT, "screens": [_told(SALON), _told(CHAMBRE)]}
+
+
 @pytest.fixture
 async def installed(
     hass: HomeAssistant,
@@ -262,7 +270,7 @@ async def test_the_follower_sees_every_revision(wall: Session) -> None:
     """The document carries the version of each object it holds."""
     event = await wall.follow()
 
-    assert event["layout"] == DOCUMENT
+    assert event["layout"] == TOLD
     assert event["unreadable"] == {"screens": {}, "home": 0}
 
 
@@ -277,11 +285,11 @@ async def test_creating_a_screen(
     assert reply["result"] == {"id": "bureau", "rev": 1}
     created = {**NEW, "id": "bureau", "rev": 1}
     event = await wall.event()
-    assert event["layout"]["screens"] == [SALON, CHAMBRE, created]
+    assert event["layout"]["screens"] == [*TOLD["screens"], _told(created)]
     assert event["layout"]["home"] == HOME
     assert event["layout"]["settings"] == SETTINGS
     assert _stored(hass_storage)["screens"][2] == created
-    assert hass_storage[KEY]["minor_version"] == 2
+    assert hass_storage[KEY]["minor_version"] == 3
     assert await wall.quiet()
 
 
@@ -296,11 +304,9 @@ async def test_a_screen_may_be_created_with_only_a_name_and_a_page(
     )
 
     assert reply["result"] == {"id": "bureau", "rev": 1}
-    assert (await wall.event())["layout"]["screens"][2] == {
-        **NEW,
-        "id": "bureau",
-        "rev": 1,
-    }
+    assert (await wall.event())["layout"]["screens"][2] == _told(
+        {**NEW, "id": "bureau", "rev": 1}
+    )
 
 
 @pytest.mark.parametrize(
@@ -530,7 +536,7 @@ async def test_saving_a_screen_raises_its_rev_by_one(
     assert reply["result"] == {"rev": 4}
     written = {**screen, "rev": 4}
     event = await wall.event()
-    assert event["layout"]["screens"] == [written, CHAMBRE]
+    assert event["layout"]["screens"] == [_told(written), _told(CHAMBRE)]
     assert event["layout"]["home"] == HOME
     assert event["layout"]["settings"] == SETTINGS
     assert _stored(hass_storage)["screens"] == [written, CHAMBRE]
@@ -781,13 +787,14 @@ async def test_deleting_a_screen_takes_its_tiles_off_every_home_page(
     assert [screen["id"] for screen in layout["screens"]] == ["chambre"]
     # The other tiles keep their places: nothing moves by itself.
     assert layout["home"] == {**HOME, "rev": 6, "tiles": HOME["tiles"][1:]}
-    assert layout["screens"][0] == {
+    chambre = {
         **CHAMBRE,
         "rev": 2,
         "home": {**CHAMBRE["home"], "tiles": CHAMBRE["home"]["tiles"][1:]},
     }
+    assert layout["screens"][0] == _told(chambre)
     assert layout["settings"] == SETTINGS
-    assert _stored(hass_storage) == layout
+    assert _stored(hass_storage) == {**layout, "screens": [chambre]}
     assert await wall.quiet()
 
 
@@ -822,7 +829,7 @@ async def test_deleting_a_screen_that_no_page_shows_touches_only_it(
     ]
 
     layout = (await wall.event())["layout"]
-    assert layout["screens"] == [SALON, CHAMBRE]
+    assert layout["screens"] == TOLD["screens"]
     assert layout["home"] == HOME
     assert layout["settings"] == SETTINGS
     assert created["result"] == {"id": "bureau", "rev": 1}
@@ -860,7 +867,7 @@ async def test_saving_the_home_page(
     assert reply["result"] == {"rev": 6}
     layout = (await wall.event())["layout"]
     assert layout["home"] == {**home, "rev": 6}
-    assert layout["screens"] == [SALON, CHAMBRE]
+    assert layout["screens"] == TOLD["screens"]
     assert _stored(hass_storage)["home"] == {**home, "rev": 6}
 
 
@@ -958,7 +965,7 @@ async def test_saving_the_settings(
     assert reply["result"] == {"rev": 3}
     layout = (await wall.event())["layout"]
     assert layout["settings"] == {**settings, "rev": 3}
-    assert layout["screens"] == [SALON, CHAMBRE]
+    assert layout["screens"] == TOLD["screens"]
     assert layout["home"] == HOME
     assert _stored(hass_storage)["settings"] == {**settings, "rev": 3}
 

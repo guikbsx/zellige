@@ -52,9 +52,12 @@ def _reference() -> dict[str, Any]:
 
 
 def _migrated(stored: dict[str, Any]) -> dict[str, Any]:
-    """Return what migrating to 1.2 must write: a `rev` and `remind_lights`, no more."""
+    """Return what migrating to 1.3 must write: a `rev` and `remind_lights`, no more.
+
+    1.3 adds the formats, which a square screen does not write (specs/004).
+    """
     result = deepcopy(stored)
-    result["minor_version"] = 2
+    result["minor_version"] = 3
     data = result["data"]
     for screen in data["screens"]:
         screen["rev"] = 1
@@ -96,7 +99,7 @@ async def test_screens_are_written_and_survive_a_reload(
     assert (await client.receive_json())["success"]
 
     assert hass_storage[KEY]["version"] == 1
-    assert hass_storage[KEY]["minor_version"] == 2
+    assert hass_storage[KEY]["minor_version"] == 3
     assert hass_storage[KEY]["data"]["screens"][0]["id"] == "hall"
 
     assert await hass.config_entries.async_reload(config_entry.entry_id)
@@ -226,7 +229,7 @@ def _examples() -> dict[str, Any]:
     ],
 )
 @pytest.mark.usefixtures("static_dir")
-async def test_a_1_1_file_becomes_a_1_2_file_without_loss(
+async def test_a_1_1_file_becomes_a_1_3_file_without_loss(
     hass: HomeAssistant,
     config_entry: MockConfigEntry,
     hass_ws_client: WebSocketGenerator,
@@ -289,7 +292,7 @@ def test_migrating_what_is_not_a_document_leaves_it_to_the_checks(
 
 
 @pytest.mark.usefixtures("static_dir")
-async def test_a_1_2_file_is_loaded_without_migration(
+async def test_a_1_3_file_is_loaded_without_migration(
     hass: HomeAssistant,
     config_entry: MockConfigEntry,
     hass_ws_client: WebSocketGenerator,
@@ -313,6 +316,26 @@ async def test_a_1_2_file_is_loaded_without_migration(
     assert layout["screens"][1]["remind_lights"] is False
     assert layout["screens"][1]["home"] == {"weather": None, "tiles": []}
     assert layout["home"]["rev"] == 3
+
+
+@pytest.mark.usefixtures("static_dir")
+async def test_a_1_2_file_becomes_a_1_3_file_with_the_same_content(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+    hass_storage: dict[str, Any],
+) -> None:
+    """The screens of 0.1.0 are square, and their "Home" page is the square one."""
+    stored = {**_migrated(_reference()), "minor_version": 2}
+    hass_storage[KEY] = deepcopy(stored)
+
+    assert await _setup(hass, config_entry)
+
+    assert hass_storage[KEY] == {**stored, "minor_version": 3}
+    layout = await _read(hass_ws_client, hass)
+    assert {screen["format"] for screen in layout["screens"]} == {"square"}
+    assert "formats" not in layout["home"]
+    assert layout["home"]["tiles"] == stored["data"]["home"]["tiles"]
 
 
 @pytest.mark.usefixtures("static_dir")

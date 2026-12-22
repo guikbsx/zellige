@@ -167,7 +167,8 @@ Chaque règle renvoie à la ligne de sa source, au commit noté dans [sources.md
 
 - **Règle.** Partir du principe qu'un panneau s'affiche dans le cadre de Home Assistant (barre latérale, éventuellement repliée quand `narrow` vaut vrai). Aucune option documentée ne masque la barre latérale pour un panneau. Le panneau est responsable de toute sa page : sur un écran étroit, il fournit lui-même un en-tête et un moyen d'ouvrir la barre latérale.
 - **Pourquoi.** La doc place le panneau à côté de la barre latérale et lui laisse le reste.
-- **Sources.** [doc développeurs · frontend/custom-ui/panel.md, l. 90][b91] · [doc développeurs · frontend/custom-ui/panel.md, l. 7][b41] · [Spook · frontend/panel/src/main.ts, l. 41][b42]
+- **Par l'utilisateur.** La personne peut la masquer sur un appareil donné : profil, « This browser » (« This mobile app » dans l'application compagnon), « Always hide the sidebar ». C'est un réglage, pas une option du panneau : Zellige ne le pose pas. La doc renvoie ensuite au bouton en haut à gauche, qu'un panneau doit fournir lui-même ; l'application compagnon a aussi un geste « Show sidebar ».
+- **Sources.** [doc développeurs · frontend/custom-ui/panel.md, l. 90][b91] · [doc développeurs · frontend/custom-ui/panel.md, l. 7][b41] · [Spook · frontend/panel/src/main.ts, l. 41][b42] · [doc utilisateur · dashboards/customizing-the-sidebar, l. 92][b98] · [doc application · integrations/gestures.md, l. 29][b99]
 
 ### B-27 Le mode kiosque documenté appartient aux applications compagnon
 
@@ -272,6 +273,7 @@ Chaque règle renvoie à la ligne de sa source, au commit noté dans [sources.md
 - 2026-10-28 (2026.11) : `ha-md-list` et `ha-formfield` supprimés, `--mdc-typography-*` sans effet (voir B-23). ([doc développeurs · blog/2026-10-28-frontend-component-updates-2026.11.md, l. 49][b90])
 - 2026-10-28 (2026.11) : un thème de Home Assistant peut peindre le fond de tous les panneaux. Zellige peint le sien. ([doc développeurs · blog/2026-10-28-frontend-component-updates-2026.11.md, l. 53][b96])
 - 2026-11-25 (2026.12) : `ha-list` et ses variantes supprimés, plus aucun composant Material Web dans l'interface (voir B-22). ([doc développeurs · blog/2026-11-25-frontend-component-updates-2026.12.md, l. 15][b97])
+- 2026-12-22 : B-26 dit le réglage « Always hide the sidebar », lu dans la documentation des utilisateurs.
 - Cas où deux sources se contredisent : la page d'accueil du frontend annonce Chrome 59 et Safari 12 comme planchers, son fichier de configuration dit Chrome 67 et Safari 15.4 (voir B-34).
 
 ## Non trouvé
@@ -279,7 +281,7 @@ Chaque règle renvoie à la ligne de sa source, au commit noté dans [sources.md
 1. Chargement : pas de limites documentées du mode iframe (taille, cookies, `ha-*`), ni de l'option `config_panel_domain`. Les autres options et la propriété `route` sont désormais documentées.
 2. Aucun composant « garanti stable » pour un panneau : la doc dit maintenant que cette garantie n'existe pas (B-22).
 3. `subscribeEntities` : pas de doc d'usage depuis un panneau. `hass.connection.subscribeMessage` est documenté (B-19).
-4. Aucune option officielle pour masquer la barre latérale ou l'en-tête d'un panneau, aucun mode kiosque côté navigateur, aucune page autonome authentifiée servie par une intégration. Seule piste : le bus externe des applications compagnon (`kiosk_mode/set`). Spook ne fait pas de mode kiosque.
+4. Aucune option officielle pour qu'un panneau masque lui-même la barre latérale ou l'en-tête, aucun mode kiosque côté navigateur, aucune page autonome authentifiée servie par une intégration. Restent le réglage de l'utilisateur (B-26) et le bus externe des applications compagnon (`kiosk_mode/set`). Spook ne fait pas de mode kiosque.
 5. Pas de doc officielle des variables de thème de Home Assistant pour un panneau, ni de `hass.themes.darkMode` : la doc cite `hass.themes`, sans ses champs (le détail vient de Spook). Rien sur l'injection de thèmes livrés comme modules de code.
 6. Le format de la section de traduction `config_panel` : la doc la cite sans la décrire. Les champs de `hass.locale` non plus.
 7. Rien sur l'écart entre la page du frontend et son fichier de configuration à propos des vieux navigateurs (B-34).
@@ -382,4 +384,6 @@ Chaque règle renvoie à la ligne de sa source, au commit noté dans [sources.md
 [b95]: https://github.com/home-assistant/frontend/blob/4e013528e4c9f017d3c61c8e24c30e08359f8fd2/.browserslistrc?plain=1#L39
 [b96]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2026-10-28-frontend-component-updates-2026.11.md?plain=1#L53
 [b97]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2026-11-25-frontend-component-updates-2026.12.md?plain=1#L15
+[b98]: https://github.com/home-assistant/home-assistant.io/blob/08fc5a5d5d5e0d9ecaf0efc3299faf8a9bb6dc11/source/dashboards/customizing-the-sidebar.markdown?plain=1#L92
+[b99]: https://github.com/home-assistant/companion.home-assistant/blob/5ef79e19e20c2a6e1beafdc02ced23129deb88be/docs/integrations/gestures.md?plain=1#L29
 [b99]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/frontend/reference/hass-object.md?plain=1#L39

@@ -4,7 +4,7 @@
 import { css, html, LitElement } from 'lit';
 
 import type { Localize } from '@zellige/shared/hass';
-import type { Screen, Tile } from '@zellige/shared/layout';
+import type { PlacedTile, Screen, Tile } from '@zellige/shared/layout';
 import { sayer } from '@zellige/shared/strings';
 
 import { firstFree, isFree } from '../place';
@@ -31,7 +31,8 @@ export function restore(screen: Screen, page: number, removed: Tile): Screen | u
   const at = (target: number, spot: { col: number; row: number }) =>
     appendTile(screen, target, { ...removed, ...spot });
   const own = tilesOf(screen, page);
-  if (isFree(own, removed, removed.size)) return at(page, removed);
+  const placed = removed as PlacedTile;
+  if (isFree(own, placed, placed.size)) return at(page, placed);
   const order = [page, ...screen.pages.map((_, other) => other).filter((other) => other !== page)];
   for (const target of order) {
     const spot = firstFree(tilesOf(screen, target), removed.size);

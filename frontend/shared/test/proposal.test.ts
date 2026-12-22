@@ -16,6 +16,18 @@ describe('the proposal of a room', () => {
     expect(callWS).toHaveBeenCalledWith({ type: 'zellige/proposal/get', area_id: 'living_room' });
   });
 
+  it('asks in a format when it is not the square one', async () => {
+    const callWS = vi.fn().mockResolvedValue({});
+
+    await getProposal({ callWS }, 'living_room', 'adaptive');
+    await getProposal({ callWS }, 'living_room', 'square');
+
+    expect(callWS.mock.calls).toEqual([
+      [{ type: 'zellige/proposal/get', area_id: 'living_room', format: 'adaptive' }],
+      [{ type: 'zellige/proposal/get', area_id: 'living_room' }],
+    ]);
+  });
+
   it('lets the error of the server through', async () => {
     const hass: Hass = { callWS: () => Promise.reject({ code: 'empty_area' }) };
 

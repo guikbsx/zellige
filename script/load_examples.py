@@ -192,7 +192,7 @@ CONFIG = Path(os.environ.get("ZELLIGE_DEV_CONFIG") or shared_config())
 ACCOUNTS = CONFIG / "test-accounts.txt"
 STORAGE = CONFIG / ".storage" / "zellige.layout"
 # The minor version of the file that Zellige writes now.
-CURRENT_MINOR = 2
+CURRENT_MINOR = 3
 
 
 class Api:
@@ -572,6 +572,7 @@ def stored_document(screens: dict[str, Any], minor: int) -> dict[str, Any]:
     Written here and not by the integration: the old versions are files the
     integration does not write any more, and Home Assistant has to find them on disk.
     Version 1.2 adds `rev` and `remind_lights`, and the own "Home" page of a screen.
+    Version 1.3 adds the formats, which a square screen does not write.
     """
     current = minor >= CURRENT_MINOR
     home = {"weather": None, "tiles": [], **screens.get("home", {})}
