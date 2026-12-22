@@ -48,8 +48,8 @@ describe('the texts of the interface (FR-036, SC-009)', () => {
 
   it('all have a place in the interface, and the interface asks for no other', () => {
     const unused = Object.keys(english).filter((key) => !quoted.has(key));
-    // Texts of the panel are all written with a prefix: wall_ or panel_.
-    const asked = Array.from(quoted).filter((word) => /^(wall|panel)_/.test(word));
+    // Texts of the panel are all written with a prefix: wall_ for the wall, editor_ for the editor.
+    const asked = Array.from(quoted).filter((word) => /^(wall|editor)_/.test(word));
     const missing = asked.filter((word) => !(word in english));
 
     expect(unused).toEqual([]);
