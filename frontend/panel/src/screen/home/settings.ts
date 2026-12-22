@@ -21,6 +21,7 @@ export class ZelligeEdHomePage extends LitElement {
     common: { attribute: false },
     /** The names of the screens that show the shared page, this one first if it does. */
     shownOn: { attribute: false },
+    screenName: { attribute: false },
     /** How many screens there are besides this one. */
     others: { attribute: false },
     weather: { attribute: false },
@@ -126,6 +127,9 @@ export class ZelligeEdHomePage extends LitElement {
 
   declare shownOn?: string[];
 
+  /** The screen that is open: the room its panel hides from the page. */
+  declare screenName?: string;
+
   declare others?: number;
 
   declare weather?: string | null;
@@ -181,6 +185,11 @@ export class ZelligeEdHomePage extends LitElement {
       </p>
       ${this.renderWeather()}
       <p>${this.text('editor_home_note')}</p>
+      ${
+        this.screenName
+          ? html`<p>${this.text('editor_home_hidden_hint', { name: this.screenName })}</p>`
+          : nothing
+      }
       ${
         this.asking
           ? html`<zellige-ed-confirm

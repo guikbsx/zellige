@@ -206,14 +206,13 @@ describe('the proposal', () => {
     expect(words(root(view).querySelector('.history'))).toBe(sentence);
   });
 
-  it('promises only what is true after the validation: nothing moves by itself', async () => {
+  it('promises only what is true after the validation: nothing moves by itself, a suggestion comes', async () => {
     const view = await mount();
 
     expect(words(root(view).querySelector('.after h2'))).toBe('After you validate');
     expect(words(root(view).querySelector('.after p'))).toBe(
-      'The screen no longer changes without you: if a device joins or leaves the room, nothing moves.',
+      'The screen no longer changes without you: if a device joins or leaves the room, you get a suggestion.',
     );
-    expect(words(root(view))!.toLowerCase()).not.toContain('suggestion');
   });
 });
 

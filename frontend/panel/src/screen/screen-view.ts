@@ -676,6 +676,7 @@ export class ZelligeEdScreen extends LitElement {
                   .localize=${this.localize}
                   .common=${!real.home}
                   .shownOn=${sharedBy(names.screens, real).map((one) => one.name)}
+                  .screenName=${real.name}
                   .others=${names.screens.length - 1}
                   .weather=${shown.weather}
                   .weathers=${this.state?.rooms?.weather ?? []}

@@ -126,7 +126,8 @@ export class ZelligeEdMove extends LitElement {
         gap: 8px;
         margin-top: 8px;
       }
-      .hint {
+      .hint,
+      .note {
         margin: 12px 0 0;
         color: var(--ed-muted);
         font-size: 12px;
@@ -224,6 +225,7 @@ export class ZelligeEdMove extends LitElement {
             </li>`,
         )}
       </ul>
+      <p class="note">${this.text('editor_drag_rules_note')}</p>
       ${this.keyboard ? html`<p class="hint">${this.text('editor_drag_keys_hint')}</p>` : nothing}`;
   }
 

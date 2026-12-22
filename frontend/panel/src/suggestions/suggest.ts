@@ -7,7 +7,7 @@ import { css, html, LitElement, nothing } from 'lit';
 
 import type { Hass, Localize } from '@zellige/shared/hass';
 import type { Screen, Size, Tile } from '@zellige/shared/layout';
-import { sayer, type PlainKey } from '@zellige/shared/strings';
+import { sayer, type PlainKey, type ValuedKey } from '@zellige/shared/strings';
 import { ignoreSuggestion } from '@zellige/shared/websocket/suggestions-ignore';
 import { restoreSuggestion } from '@zellige/shared/websocket/suggestions-restore';
 import type {
@@ -53,6 +53,13 @@ const TAGS: Record<SuggestionKind, PlainKey> = {
 
 const keyOf = (one: Suggestion) => `${one.kind}:${one.entity_id}`;
 
+// The banner says how the count is made, as the mockup ED-3 does: « 1 new device, 1 unreachable ».
+const KIND_COUNTS: Record<SuggestionKind, [one: ValuedKey, many: ValuedKey]> = {
+  new_device: ['editor_suggest_banner_new_one', 'editor_suggest_banner_new_many'],
+  unreachable: ['editor_suggest_banner_unreachable_one', 'editor_suggest_banner_unreachable_many'],
+  gone: ['editor_suggest_banner_gone_one', 'editor_suggest_banner_gone_many'],
+};
+
 export class ZelligeEdSuggest extends LitElement {
   static override properties = {
     hass: { attribute: false },
@@ -84,6 +91,10 @@ export class ZelligeEdSuggest extends LitElement {
         border-radius: 12px;
         background: var(--ed-surface);
         font-weight: 600;
+      }
+      .banner .detail {
+        font-weight: 400;
+        color: var(--ed-muted);
       }
       .banner .btn {
         margin-left: auto;
@@ -204,10 +215,18 @@ export class ZelligeEdSuggest extends LitElement {
   private renderBanner() {
     const count = this.live.length;
     if (!count) return nothing;
+    const detail = (Object.keys(KIND_COUNTS) as SuggestionKind[])
+      .map((kind) => ({ kind, count: this.live.filter((one) => one.kind === kind).length }))
+      .filter((one) => one.count > 0)
+      .map((one) => this.text(KIND_COUNTS[one.kind][one.count === 1 ? 0 : 1], { count: one.count }))
+      .join(', ');
     return html`<div class="banner">
-      ${this.text(count === 1 ? 'editor_suggest_banner_one' : 'editor_suggest_banner_many', {
-        count,
-      })}
+      <span>
+        ${this.text(count === 1 ? 'editor_suggest_banner_one' : 'editor_suggest_banner_many', {
+          count,
+        })}
+      </span>
+      <span class="detail">${detail}</span>
       <button class="btn" type="button" @click=${() => this.open('suggestions')}>
         ${this.text('editor_suggest_see')}
       </button>
