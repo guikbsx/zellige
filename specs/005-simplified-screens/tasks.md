@@ -22,6 +22,6 @@ Spécification : [spec.md](./spec.md). Les tests s'écrivent avant le code. Deux
 
 ## Vérification
 
-- [ ] T020 Regarder chaque écran dans le Home Assistant de développement, en clair et en sombre, avec deux couleurs
+- [x] T020 Regarder chaque écran dans le Home Assistant de développement, en clair et en sombre, avec deux couleurs
 - [ ] T021 (panneau) Essai sur un vrai panneau et une tablette
 - [ ] T022 (mainteneur) Publier 0.3.0
