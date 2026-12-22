@@ -9,6 +9,7 @@ and it is written late: a restart loses a minute at most (A-19).
 """
 
 from collections.abc import Callable, Collection, Mapping
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 import logging
 from typing import Any, Final, NotRequired, TypedDict
@@ -28,8 +29,13 @@ STORAGE_MINOR_VERSION: Final = 1
 MAX_PANELS: Final = 50
 # A panel that has said nothing for this long is forgotten.
 FORGET_AFTER: Final = timedelta(days=90)
-# A signal that comes back sooner, for the same screen, is taken for nothing.
+# A signal that comes back sooner, for the same screen and the same words, is taken for
+# nothing.
 REPEAT_WITHIN: Final = timedelta(seconds=5)
+# A panel is online up to this long after its last signal, as the editor says it.
+ONLINE_FOR: Final = timedelta(seconds=120)
+# What a wall may say of the page in front: one to five, or « Home » (R21).
+PAGES: Final = ("1", "2", "3", "4", "5", "home")
 # Seconds before a change is written: see `Memory._touch`.
 SAVE_DELAY: Final = 60
 
@@ -60,6 +66,15 @@ class Mark(TypedDict):
     marked_at: str
     # The start of the outage that was kept: only for `unreachable`.
     since: NotRequired[str]
+
+
+@dataclass(frozen=True)
+class Shown:
+    """What the wall that spoke last says it shows: `None` when it does not say."""
+
+    page: str | None
+    asleep: bool | None
+    seen_at: datetime
 
 
 class PanelError(Exception):
@@ -204,6 +219,10 @@ class Memory:
         self._write_planned = False
         self._listeners: set[Callable[[], None]] = set()
         self._mark_listeners: set[Callable[[], None]] = set()
+        self._live_listeners: set[Callable[[], None]] = set()
+        # What each wall says of the page in front and of its sleep. It is what a panel
+        # shows now, not what Home Assistant must remember: it is not in the file.
+        self._shown: dict[str, tuple[str | None, bool | None]] = {}
         # Moves with every signal that is taken into account, whether or not it changed
         # what is shown: whoever follows the panels sends the time again on its beat.
         self.heard = 0
@@ -238,13 +257,21 @@ class Memory:
         self._loaded = True
 
     @callback
-    def async_ping(self, panel_id: str, screen_id: str | None) -> None:
-        """Take a signal of a panel: it is there, and it shows this screen.
+    def async_ping(
+        self,
+        panel_id: str,
+        screen_id: str | None,
+        *,
+        page: str | None = None,
+        asleep: bool | None = None,
+    ) -> None:
+        """Take a signal of a panel: it is there, it shows this screen, and this of it.
 
         Raises `LimitReachedError` when it is a new panel and fifty are known.
         """
         now = dt_util.utcnow()
         panel = self._find(panel_id)
+        shown = (page, asleep)
         if panel is None:
             self._forget_the_silent(now)
             if len(self._panels) >= MAX_PANELS:
@@ -259,21 +286,44 @@ class Memory:
             )
             self._next_number += 1
             self._panels.append(panel)
-            moved = True
+            moved = changed = True
         else:
             # A clock that was put back must not silence a panel for as long.
-            if (
-                panel["screen_id"] == screen_id
-                and timedelta() <= now - _when(panel) < REPEAT_WITHIN
-            ):
+            same = (
+                panel["screen_id"] == screen_id and self._shown.get(panel_id) == shown
+            )
+            if same and timedelta() <= now - _when(panel) < REPEAT_WITHIN:
                 return
             moved = panel["screen_id"] != screen_id
+            # A panel that had gone quiet is back, even if it says what it said.
+            changed = (
+                moved
+                or self._shown.get(panel_id) != shown
+                or now - _when(panel) >= ONLINE_FOR
+            )
             panel["screen_id"] = screen_id
             panel["seen_at"] = _stamp(now)
+        self._shown[panel_id] = shown
         self.heard += 1
         self._touch()
         if moved:
             self.async_notify()
+        if changed:
+            self._notify_live()
+
+    def live_of(self, screen_id: str) -> Shown | None:
+        """Say what the wall that spoke last says, among those online on this screen."""
+        now = dt_util.utcnow()
+        speaking = [
+            panel
+            for panel in self._panels
+            if panel["screen_id"] == screen_id and now - _when(panel) < ONLINE_FOR
+        ]
+        if not speaking:
+            return None
+        latest = max(speaking, key=lambda panel: (_when(panel), panel["number"]))
+        page, asleep = self._shown.get(latest["id"], (None, None))
+        return Shown(page, asleep, _when(latest))
 
     @callback
     def async_rename(self, panel_id: str, name: str | None) -> None:
@@ -286,8 +336,10 @@ class Memory:
     def async_forget(self, panel_id: str) -> None:
         """Forget a panel: the next signal it sends makes it a new one."""
         self._panels.remove(self._known(panel_id))
+        self._shown.pop(panel_id, None)
         self._touch()
         self.async_notify()
+        self._notify_live()
 
     @callback
     def async_mark(
@@ -352,6 +404,21 @@ class Memory:
                 self._touch()
 
     @callback
+    def async_listen_live(self, listener: Callable[[], None]) -> CALLBACK_TYPE:
+        """Call `listener` when what a screen shows may have changed.
+
+        A panel that is silent for two minutes changes nothing here: it is for who
+        listens to look at the time.
+        """
+        self._live_listeners.add(listener)
+
+        @callback
+        def unsubscribe() -> None:
+            self._live_listeners.discard(listener)
+
+        return unsubscribe
+
+    @callback
     def async_listen_marks(self, listener: Callable[[], None]) -> CALLBACK_TYPE:
         """Call `listener` when a mark is made or taken back, until unsubscribed."""
         self._mark_listeners.add(listener)
@@ -372,10 +439,12 @@ class Memory:
         self._panels = []
         self._next_number = 1
         self._marks = {}
+        self._shown = {}
         self._loaded = False
         self._write_planned = False
         self.async_notify()
         self._notify_marks()
+        self._notify_live()
 
     @callback
     def async_listen(self, listener: Callable[[], None]) -> CALLBACK_TYPE:
@@ -392,6 +461,11 @@ class Memory:
     def async_notify(self) -> None:
         """Tell the listeners to send what they follow again."""
         for listener in list(self._listeners):
+            listener()
+
+    @callback
+    def _notify_live(self) -> None:
+        for listener in list(self._live_listeners):
             listener()
 
     @callback
@@ -418,6 +492,8 @@ class Memory:
         self._panels = [
             panel for panel in self._panels if now - _when(panel) < FORGET_AFTER
         ]
+        known = {panel["id"] for panel in self._panels}
+        self._shown = {key: shown for key, shown in self._shown.items() if key in known}
 
     @callback
     def _touch(self) -> None:

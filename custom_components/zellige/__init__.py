@@ -3,8 +3,10 @@
 from dataclasses import dataclass
 from functools import partial
 import logging
+from typing import Final
 
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryError, UnsupportedStorageVersionError
 from homeassistant.helpers import config_validation as cv
@@ -12,10 +14,23 @@ from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 import probatio
 
-from . import domains, memory, panel, static_files, storage, suggestions, websocket
+from . import (
+    devices,
+    display,
+    domains,
+    memory,
+    panel,
+    static_files,
+    storage,
+    suggestions,
+    websocket,
+)
 from .const import DEVELOPMENT_VERSION, DOMAIN, PANEL_ENTRY, WALL_ENTRY
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+# The three entities of a screen: « Brightness », « Sleep » and « Page shown ».
+PLATFORMS: Final = [Platform.BINARY_SENSOR, Platform.NUMBER, Platform.SENSOR]
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -39,11 +54,16 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:  # noqa:
     screens = hass.data[storage.SCREENS] = storage.Screens(hass, table)
     marks = hass.data[memory.MEMORY] = memory.Memory(hass)
     hass.data[suggestions.SUGGESTIONS] = suggestions.Suggestions(hass)
-    # A screen that is deleted takes its marks with it, and so does one that is not
-    # in the file any more.
-    screens.async_listen(
-        lambda: marks.async_keep_screens({s["id"] for s in screens.layout["screens"]})
-    )
+    levels = hass.data[display.DISPLAY] = display.Display()
+
+    # A screen that is deleted takes its marks and its dimming level with it, and so
+    # does one that is not in the file any more.
+    def forget_the_gone() -> None:
+        live = {screen["id"] for screen in screens.layout["screens"]}
+        marks.async_keep_screens(live)
+        levels.async_keep_screens(live)
+
+    screens.async_listen(forget_the_gone)
     websocket.async_register(hass)
     return True
 
@@ -79,6 +99,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZelligeConfigEntry) -> N
     await panel.async_register_tab(hass, version, panel_fingerprint)
     await panel.async_register_wall(hass, version, wall_fingerprint)
     screens.wall = wall_fingerprint
+    # A screen is a device with three entities. The platforms add those of the screens
+    # that exist and of the screens made later; a device left by a screen that is gone
+    # goes, and a renamed screen renames its device.
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    devices.async_sync(hass, entry)
+    entry.async_on_unload(
+        screens.async_listen(partial(devices.async_sync, hass, entry))
+    )
     screens.async_notify()
     # Files are cached for a month: in development, pick up each new build.
     if version == DEVELOPMENT_VERSION:
@@ -88,7 +116,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZelligeConfigEntry) -> N
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ZelligeConfigEntry) -> None:
-    """Unload: what was added is removed by the `async_on_unload` callbacks."""
+    """Unload the platforms; the rest goes by the `async_on_unload` callbacks."""
+    await hass.config_entries.async_unload_platforms_or_raise(entry, PLATFORMS)
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ZelligeConfigEntry) -> None:  # noqa: ARG001

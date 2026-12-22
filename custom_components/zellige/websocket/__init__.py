@@ -6,6 +6,7 @@ from homeassistant.core import HomeAssistant, callback
 from . import (
     accounts_summary,
     catalog_subscribe,
+    display_subscribe,
     home_save,
     icons_get,
     layout_save,
@@ -32,6 +33,7 @@ def async_register(hass: HomeAssistant) -> None:
     for command in (
         accounts_summary.summary,
         catalog_subscribe.subscribe,
+        display_subscribe.subscribe,
         home_save.save,
         icons_get.get,
         layout_save.save,

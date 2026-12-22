@@ -1,5 +1,6 @@
 // The settings of a screen (story 5, FR-040 to FR-042, FR-047; mockup ED-5): its name and room,
-// its mode, its sleep, the measures of its header, the panels that show it, and the three things
+// its mode, its sleep, the measures of its header, the panels that show it, its device in Home
+// Assistant (FR-053), and the three things
 // that touch the whole screen: duplicate, regenerate from the room, delete. Like every page of
 // the editor it writes by gestures, with the saver, and has no button that saves. The theme is
 // not asked: Zellige has one.
@@ -24,6 +25,7 @@ import type { EditorState } from '../store/store';
 import { editorStyles } from '../styles';
 import './ask';
 import { deletionLines } from './delete';
+import { devicePath, INTEGRATION_PATH } from './device';
 import { asNew, copyName, MAX_NAME } from './duplicate';
 import { TOUCH_QUERY } from '../phone/layout';
 import './regenerate';
@@ -237,6 +239,29 @@ export class ZelligeEdScreenSettings extends LitElement {
       zellige-ed-presence {
         margin-bottom: 12px;
       }
+      .entities {
+        display: grid;
+        gap: 10px;
+        margin: 0 0 12px;
+        padding: 0;
+        list-style: none;
+      }
+      .entities strong {
+        display: block;
+      }
+      .entities span {
+        color: var(--ed-muted);
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      a.btn {
+        color: var(--ed-text);
+        text-decoration: none;
+      }
+      a.btn:focus-visible {
+        outline: 2px solid var(--ed-text);
+        outline-offset: 2px;
+      }
       .actions {
         display: grid;
         grid-template-columns: auto 1fr;
@@ -357,7 +382,7 @@ export class ZelligeEdScreenSettings extends LitElement {
         <div class="columns">
           <div>${this.renderName(screen)}${this.renderLook(screen)}${this.renderSleep(screen)}</div>
           <div>
-            ${this.renderHeader(screen)}${this.renderPanels(screen)}${this.renderActions(
+            ${this.renderHeader(screen)}${this.renderPanels(screen)}${this.renderDevice(screen)}${this.renderActions(
               screen,
               status === 'saved',
             )}
@@ -498,6 +523,42 @@ export class ZelligeEdScreenSettings extends LitElement {
         ${this.text('editor_panels_title')}
       </button>
     </section>`;
+  }
+
+  // The screen is a device of Home Assistant, with three entities for its automations (FR-053).
+  // The device is made by the integration, not here: this says what it is, and leads to it.
+  private renderDevice(screen: Screen) {
+    const name = this.text('editor_device_name', { name: screen.name });
+    const entities: Array<[PlainKey, PlainKey]> = [
+      ['editor_device_brightness', 'editor_device_brightness_hint'],
+      ['editor_device_asleep', 'editor_device_asleep_hint'],
+      ['editor_device_page', 'editor_device_page_hint'],
+    ];
+    return html`<section class="card">
+      <h2>${this.text('editor_device_title')}</h2>
+      <p class="hint">${this.text('editor_device_hint', { name })}</p>
+      <ul class="entities">
+        ${entities.map(
+          ([label, hint]) =>
+            html`<li><strong>${this.text(label)}</strong> <span>${this.text(hint)}</span></li>`,
+        )}
+      </ul>
+      <p class="hint">${this.text('editor_device_unavailable')}</p>
+      <a
+        class="btn"
+        href=${INTEGRATION_PATH}
+        target="_top"
+        @click=${(event: Event) => this.openDevice(event, screen.id)}
+        >${this.text('editor_device_open')}</a
+      >
+    </section>`;
+  }
+
+  // Home Assistant knows the device by an identifier of its own: it is looked for now, and the
+  // page of the integration, which is the link, stays the way there if it is not found.
+  private async openDevice(event: Event, screenId: string) {
+    event.preventDefault();
+    window.open(await devicePath(this.hass, screenId), '_top');
   }
 
   private renderActions(screen: Screen, settled: boolean) {

@@ -7,6 +7,40 @@
       }
     }
   },
+  "device": {
+    "screen": {
+      "name": "Screen {name}"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "asleep": {
+        "name": "Sleep",
+        "state": {
+          "on": "Asleep",
+          "off": "Awake"
+        }
+      }
+    },
+    "number": {
+      "brightness": {
+        "name": "Brightness"
+      }
+    },
+    "sensor": {
+      "page": {
+        "name": "Page shown",
+        "state": {
+          "1": "1",
+          "2": "2",
+          "3": "3",
+          "4": "4",
+          "5": "5",
+          "home": "Home"
+        }
+      }
+    }
+  },
   "config_panel": {
     "editor_common_menu": "Open the sidebar",
     "editor_common_back": "Back",
@@ -191,6 +225,17 @@
     "editor_settings_header_third": "Third measure",
     "editor_settings_header_none": "None",
     "editor_settings_panel_title": "Panel",
+    "editor_device_title": "Home Assistant device",
+    "editor_device_name": "Screen {name}",
+    "editor_device_hint": "This screen appears in Home Assistant as the device « {name} », with three entities for your automations.",
+    "editor_device_brightness": "Brightness",
+    "editor_device_brightness_hint": "A level from 0 to 100 that the screen applies by darkening itself, never to black. It is not the brightness of the tablet or the switch: Zellige cannot change that.",
+    "editor_device_asleep": "Sleep",
+    "editor_device_asleep_hint": "Whether the screen is asleep. Read only.",
+    "editor_device_page": "Page shown",
+    "editor_device_page_hint": "The page in front: 1 to 5, or Home. Read only.",
+    "editor_device_unavailable": "Sleep and page shown are unavailable while no panel shows this screen.",
+    "editor_device_open": "Open the device",
     "editor_settings_duplicate": "Duplicate the screen",
     "editor_settings_duplicate_hint": "Makes a copy with the same pages. The copy has no panel.",
     "editor_settings_copy_name": "{name} (copy)",

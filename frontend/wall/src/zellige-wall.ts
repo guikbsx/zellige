@@ -36,6 +36,7 @@ import { reloadPage } from '@zellige/shared/parent';
 import { loadStrings, sayer } from '@zellige/shared/strings';
 import { Subscription } from '@zellige/shared/subscription';
 import { DEFAULT_COLOR, isDark, themeTokens } from '@zellige/shared/theme';
+import { DISPLAY_SUBSCRIBE, type DisplayEvent } from '@zellige/shared/websocket/display-subscribe';
 import { LAYOUT_SUBSCRIBE, type LayoutEvent } from '@zellige/shared/websocket/layout-subscribe';
 import { ROOMS_SUBSCRIBE } from '@zellige/shared/websocket/rooms-subscribe';
 
@@ -44,6 +45,7 @@ import { alertPill, alertView } from './alert';
 import { arrange, type Arrangement, lastPosition, PAGE } from './arrangement';
 import { Commands } from './commands';
 import { Link, lostCard } from './connection';
+import { veilOpacity } from './dimming';
 import { ScreenMemory } from './memory';
 import { Presence } from './presence';
 import { swipe } from './pager';
@@ -63,6 +65,7 @@ export class ZelligeWall extends LitElement {
     panel: { attribute: false },
     layout: { state: true },
     rooms: { state: true },
+    levels: { state: true },
     localize: { state: true },
     now: { state: true },
     scale: { state: true },
@@ -90,6 +93,9 @@ export class ZelligeWall extends LitElement {
   declare private layout: Layout | undefined;
 
   declare private rooms: Rooms | undefined;
+
+  /** The dimming level of each screen that has one (research.md, R21). */
+  declare private levels: Record<string, number> | undefined;
 
   declare private localize: Localize | undefined;
 
@@ -172,6 +178,10 @@ export class ZelligeWall extends LitElement {
     this.rooms = rooms;
   });
 
+  private readonly displayFeed = new Subscription<DisplayEvent>(DISPLAY_SUBSCRIBE, (event) => {
+    this.levels = event.levels;
+  });
+
   // Any finger or key keeps the panel awake; the one that finds it asleep only wakes it.
   private readonly touched = (event: Event) => {
     if (this.sleep.asleep && event.type === 'pointermove') return;
@@ -225,6 +235,7 @@ export class ZelligeWall extends LitElement {
     this.presence.stop();
     this.layoutFeed.stop();
     this.roomsFeed.stop();
+    this.displayFeed.stop();
     this.commands.clear();
     clearTimeout(this.clock);
     clearTimeout(this.retried);
@@ -243,7 +254,6 @@ export class ZelligeWall extends LitElement {
 
   protected override willUpdate(changed: PropertyValues) {
     if (!this.hasUpdated || changed.has('route')) this.readAddress();
-    this.present();
     if (changed.has('hass')) {
       // What was asked cannot be answered any more: the last real state shows.
       if (this.link.update(this.hass)) this.commands.clear();
@@ -271,6 +281,8 @@ export class ZelligeWall extends LitElement {
     // that ends after the screen has changed asks for a tile that is no longer there, and
     // would block every other full screen.
     if (this.open && !this.openTile()) this.open = undefined;
+    // Last, once the page in front is known: it is what the signal says.
+    this.present();
   }
 
   // The address asks for a screen, for this window only: what the panel kept is not read, and
@@ -288,6 +300,7 @@ export class ZelligeWall extends LitElement {
 
   protected override updated() {
     this.paint();
+    this.dim();
     this.listenToTitle();
     this.listenToSwipe();
     this.renderRoot.querySelectorAll<HTMLElement>('header').forEach(fitHeader);
@@ -308,6 +321,23 @@ export class ZelligeWall extends LitElement {
         ${alertView(this.unseen(), this.text, () => this.markSeen())}
       </div>
       ${this.sleep.asleep || this.shield ? this.renderSleep() : nothing}`;
+  }
+
+  // The veil is a variable of the host, like the colours: the style sheet draws it.
+  private dim() {
+    const opacity = String(this.veil());
+    if ((this.style.getPropertyValue('--veil') || '0') !== opacity) {
+      this.style.setProperty('--veil', opacity);
+    }
+  }
+
+  /**
+   * How dark the wall draws itself. It follows the screen the panel was given, whichever room it
+   * visits; a window opened on an address is a look and is not dimmed (contracts/wall.md, 5).
+   */
+  private veil(): number {
+    const kept = this.memory.read();
+    return this.asked === null && kept !== null ? veilOpacity(this.levels?.[kept]) : 0;
   }
 
   private renderSleep() {
@@ -666,12 +696,25 @@ export class ZelligeWall extends LitElement {
 
   // A window opened on the address of a screen is a look at it: it never says it is a panel.
   private present() {
-    this.presence.update(this.hass, this.memory.read(), this.asked !== null);
+    this.presence.update(this.hass, this.memory.read(), this.asked !== null, {
+      page: this.shownPage(),
+      asleep: this.sleep.asleep,
+    });
+  }
+
+  /** `1` to `5`, or `home`: the page in front, when it is one of the screen this panel was given. */
+  private shownPage(): string | null {
+    // The pages of another room, the list of screens and the look at an address are not it.
+    if (this.visiting || this.picking || this.asked !== null) return null;
+    const page = this.pages()[this.page];
+    if (!page) return null;
+    return page.kind === 'home' ? 'home' : String(this.page + 1);
   }
 
   private follow() {
     this.layoutFeed.update(this.hass);
     this.roomsFeed.update(this.hass);
+    this.displayFeed.update(this.hass);
     if (this.hass) this.commands.update(this.hass);
   }
 
