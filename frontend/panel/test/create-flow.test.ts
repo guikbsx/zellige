@@ -51,19 +51,16 @@ async function openWindow(server = new FakeCreating()) {
   return { server, panel };
 }
 
-async function pick(panel: ZelligePanel, room: string, mode?: string) {
+async function pick(panel: ZelligePanel, room: string) {
   windowOf(panel).querySelector<HTMLInputElement>(`input[name="room"][value="${room}"]`)!.click();
-  if (mode) {
-    windowOf(panel).querySelector<HTMLInputElement>(`input[name="mode"][value="${mode}"]`)!.click();
-  }
   await settle(panel);
 }
 
 /** The panel on the proposal of the living room. */
-async function proposed(mode = 'dark') {
+async function proposed() {
   const { server, panel } = await openWindow();
-  await pick(panel, 'salon', mode);
-  press(windowOf(panel), 'Generate the screen');
+  await pick(panel, 'salon');
+  press(windowOf(panel), 'Create the screen');
   await settle(panel);
   return { server, panel };
 }
@@ -116,17 +113,10 @@ describe('opening the window', () => {
     ).toEqual(['bureau', 'cave', 'entree', 'salon']);
   });
 
-  it.each([
-    ['Cancel', 'a touch on « Cancel »'],
-    ['Close', 'the cross'],
-  ])('goes back to the list by %s (%s)', async (label) => {
+  it('goes back to the list by the cross', async () => {
     const { server, panel } = await openWindow();
 
-    if (label === 'Cancel') {
-      press(windowOf(panel), 'Cancel');
-    } else {
-      windowOf(panel).querySelector<HTMLElement>('button[aria-label="Close"]')!.click();
-    }
+    windowOf(panel).querySelector<HTMLElement>('button[aria-label="Close"]')!.click();
     await settle(panel);
 
     expect(view(panel).localName).toBe('zellige-ed-list');
@@ -155,7 +145,7 @@ describe('generating', () => {
     const { panel } = await openWindow(server);
     await pick(panel, 'salon');
 
-    press(windowOf(panel), 'Generate the screen');
+    press(windowOf(panel), 'Create the screen');
     await settle(panel);
 
     expect(server.writes).toEqual([{ type: 'zellige/proposal/get', area_id: 'salon' }]);
@@ -169,15 +159,11 @@ describe('generating', () => {
     expect(words(view(panel).shadowRoot)).not.toContain('Preparing the proposal…');
   });
 
-  it('shows the proposal in the mode that was asked for, with the name of the room', async () => {
-    const { panel } = await proposed('light');
+  it('shows the proposal in the automatic mode, with the name of the room', async () => {
+    const { panel } = await proposed();
 
-    const shown = inside(panel, 'zellige-ed-proposal') as unknown as {
-      areaName: string;
-      screen: Screen;
-    };
-    expect(shown.screen.mode).toBe('light');
-    expect(shown.areaName).toBe('Salon');
+    const shown = inside(panel, 'zellige-ed-proposal') as unknown as { screen: Screen };
+    expect(shown.screen.mode).toBe('auto');
     expect(words(proposalOf(panel).querySelector('h1'))).toBe('Salon');
     expect(words(proposalOf(panel).querySelector('.summary h2'))).toBe('12 devices, 2 pages');
   });
@@ -188,7 +174,7 @@ describe('generating', () => {
     const { panel } = await openWindow(server);
     await pick(panel, 'salon');
 
-    press(windowOf(panel), 'Generate the screen');
+    press(windowOf(panel), 'Create the screen');
     await settle(panel);
 
     expect(words(view(panel).shadowRoot!.querySelector('[role="alert"]'))).toBe(
@@ -214,7 +200,7 @@ describe('generating', () => {
     const { panel } = await openWindow(server);
     await pick(panel, 'salon');
 
-    press(windowOf(panel), 'Generate the screen');
+    press(windowOf(panel), 'Create the screen');
     await settle(panel);
 
     expect(words(view(panel).shadowRoot!.querySelector('[role="alert"]'))).toBe(sentence);
@@ -226,7 +212,7 @@ describe('generating', () => {
     server.proposals.set('salon', { code: 'empty_area' });
     const { panel } = await openWindow(server);
     await pick(panel, 'salon');
-    press(windowOf(panel), 'Generate the screen');
+    press(windowOf(panel), 'Create the screen');
     await settle(panel);
 
     press(view(panel).shadowRoot!, 'Cancel');
@@ -244,7 +230,7 @@ describe('generating', () => {
     });
     const { panel } = await openWindow(server);
     await pick(panel, 'salon');
-    press(windowOf(panel), 'Generate the screen');
+    press(windowOf(panel), 'Create the screen');
     await settle(panel);
 
     press(view(panel).shadowRoot!, 'Cancel');
@@ -302,8 +288,8 @@ describe('before « Validate » (SC-004)', () => {
 });
 
 describe('validating', () => {
-  it('creates the screen of the proposal, in the mode that was chosen, and shows the list', async () => {
-    const { server, panel } = await proposed('dark');
+  it('creates the screen of the proposal, in the automatic mode, and shows the list', async () => {
+    const { server, panel } = await proposed();
 
     press(proposalOf(panel), 'Validate');
     await settle(panel);
@@ -311,7 +297,7 @@ describe('validating', () => {
     const created = server.writes.filter((write) => write.type === 'zellige/screens/create');
     expect(created).toHaveLength(1);
     const sent = created[0]!.screen as Record<string, unknown>;
-    expect(sent).toEqual({ ...salonProposal().screen, mode: 'dark' });
+    expect(sent).toEqual({ ...salonProposal().screen, mode: 'auto' });
     // The identifier and the revision are the server's alone.
     expect(sent).not.toHaveProperty('id');
     expect(sent).not.toHaveProperty('rev');

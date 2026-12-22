@@ -95,7 +95,7 @@ describe('the format in the window « New screen »', () => {
     radio(panel, 'room', 'salon').click();
     await choose(panel, 'portrait');
 
-    press(windowOf(panel), 'Generate the screen');
+    press(windowOf(panel), 'Create the screen');
     await settle(panel);
 
     expect(server.writes.find((write) => write.type === 'zellige/proposal/get')).toMatchObject({
@@ -132,7 +132,7 @@ describe('the format in the window « New screen »', () => {
     radio(panel, 'room', 'salon').click();
     await choose(panel, 'adaptive');
 
-    press(windowOf(panel), 'Generate the screen');
+    press(windowOf(panel), 'Create the screen');
     await settle(panel);
 
     const captions = Array.from(proposalOf(panel).querySelectorAll('figcaption'), (one) =>
@@ -145,7 +145,7 @@ describe('the format in the window « New screen »', () => {
   it('writes an empty screen with its format, and none for the square one', async () => {
     for (const format of ['landscape', 'square']) {
       const { server, panel } = await openWindow();
-      radio(panel, 'start', 'empty').click();
+      windowOf(panel).querySelector<HTMLButtonElement>('.other')!.click();
       await settle(panel);
       const name = windowOf(panel).querySelector<HTMLInputElement>('input[name="name"]')!;
       name.value = `Screen ${format}`;

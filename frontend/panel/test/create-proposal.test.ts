@@ -54,7 +54,6 @@ async function mount({
   view.proposal = proposal;
   // What the page draws is the draft: the proposal in the mode that was chosen.
   view.screen = { ...proposal.screen, mode };
-  view.areaName = 'Salon';
   view.busy = busy;
   view.failure = failure as ZelligeEdProposal['failure'];
   document.body.append(view);
@@ -102,12 +101,12 @@ describe('the proposal', () => {
     expect(words(root(view).querySelector('.badge'))).toBe('Proposal');
   });
 
-  it('counts the devices and the pages, and says nothing is sent yet', async () => {
+  it('counts the devices and the pages, and says what will be placed', async () => {
     const view = await mount();
 
     expect(words(root(view).querySelector('.summary h2'))).toBe('12 devices, 2 pages');
     expect(words(root(view).querySelector('.summary p'))).toBe(
-      'Here is the screen proposed for Salon. Nothing is sent to a panel until you validate it.',
+      'Will be placed: 2 lights, 1 plug, 1 heater, 1 scene, 1 action, All lights off.',
     );
   });
 
@@ -206,13 +205,12 @@ describe('the proposal', () => {
     expect(words(root(view).querySelector('.history'))).toBe(sentence);
   });
 
-  it('promises only what is true after the validation: nothing moves by itself, a suggestion comes', async () => {
+  it('folds why the sizes were chosen until it is asked for', async () => {
     const view = await mount();
 
-    expect(words(root(view).querySelector('.after h2'))).toBe('After you validate');
-    expect(words(root(view).querySelector('.after p'))).toBe(
-      'The screen no longer changes without you: if a device joins or leaves the room, you get a suggestion.',
-    );
+    const why = root(view).querySelector<HTMLDetailsElement>('details.why')!;
+    expect(why.open).toBe(false);
+    expect(why.querySelector('.how')).not.toBeNull();
   });
 });
 

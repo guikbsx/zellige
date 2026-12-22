@@ -170,7 +170,6 @@ export class ZelligeEdRegenerate extends LitElement {
         </div>
       </div>`;
     }
-    const area = this.state?.catalog?.areas.find((one) => one.id === screen.area_id);
     return html`${this.renderNotice(screen, proposal)}
       <zellige-ed-proposal
         .hass=${this.hass}
@@ -180,7 +179,6 @@ export class ZelligeEdRegenerate extends LitElement {
         .catalog=${this.state?.catalog}
         .proposal=${proposal}
         .screen=${{ ...asNew(screen), pages: proposal.screen.pages }}
-        .areaName=${area?.name ?? screen.name}
         .failure=${this.failure}
         .plain=${true}
         @zellige-ed-proposal-validate=${this.validate}
