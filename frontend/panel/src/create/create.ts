@@ -25,10 +25,10 @@ import '../screen/screen-view';
 type Stage = 'choose' | 'loading' | 'failed' | 'proposal' | 'touch-up';
 
 /** The answers that mean asking again will not change anything. */
-const FINAL = new Set(['not_found', 'empty_area']);
+export const FINAL = new Set(['not_found', 'empty_area']);
 
 /** The sentence for a proposal that could not be made. */
-function failureKey(code: string | undefined): PlainKey {
+export function failureKey(code: string | undefined): PlainKey {
   if (code === 'not_found') return 'editor_create_room_gone';
   if (code === 'empty_area') return 'editor_create_room_empty';
   const known = errorKey(code);
