@@ -262,6 +262,7 @@ Posés en écrivant, à changer si la personne préfère.
 | Écran sans pièce | Aucune suggestion, même « ne répond plus » (FR-013). |
 | Panneau rebranché | Il garde son numéro et son nom, sans écran. |
 | Forme haute | Pour les appareils à jauge, les mêmes que le grand carreau ; proposée seulement si l'appareil a vraiment une jauge. |
+| Forme haute d'une ouverture fermée (garage, portail, vanne) | Pousser la jauge n'ouvre pas : l'exception reste celle du grand carreau, l'ouverture se confirme en plein écran. |
 
 ## Ce qui ne change pas
 
