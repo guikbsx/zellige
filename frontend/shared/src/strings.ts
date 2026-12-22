@@ -14,8 +14,6 @@ export type TextKey = keyof typeof english;
 export const TEXT_VALUES = {
   editor_common_unreadable_one: ['count'],
   editor_common_unreadable_many: ['count'],
-  editor_create_taken_one: ['names'],
-  editor_create_taken_many: ['names'],
   editor_create_devices_one: ['count'],
   editor_create_devices_many: ['count'],
   editor_create_with_one: ['count'],

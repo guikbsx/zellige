@@ -213,12 +213,14 @@ export class ZelligeTile extends LitElement {
     // A lit tile is filled with the colour. A large gauge stays neutral above its fill, which
     // says how much.
     const lit = on && !(large && view.gauge);
-    // A medium tile does not write twice what its figure says in large.
+    // Nothing is written twice: not a state that is the name itself, and not what the figure
+    // of a medium tile says in large.
     const echoed =
-      this.tile.size === 'medium' &&
-      !!view.figure &&
-      !!(view.active || view.reading) &&
-      same(word, `${view.figure.value}${view.figure.unit}`);
+      same(word.toLowerCase(), name.toLowerCase()) ||
+      (this.tile.size === 'medium' &&
+        !!view.figure &&
+        !!(view.active || view.reading) &&
+        same(word, `${view.figure.value}${view.figure.unit}`));
     const figure = view.gauge && this.drag !== undefined ? view.gauge.figure(this.drag) : undefined;
     const spoken = [
       name,

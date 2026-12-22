@@ -452,6 +452,13 @@ describe('the line of state (specs/005, FR-003)', () => {
     expect((await drawn(state, 'small')).quiet).toBe(false);
   });
 
+  it('is not written when it is the name itself', async () => {
+    // The fake writes a state as « word … »: the name is made to match it.
+    const state = entity('select.mode', 'calm', { friendly_name: 'Word calm' });
+
+    expect((await drawn(state, 'small')).quiet).toBe(true);
+  });
+
   it('is hidden by the style of the tile', () => {
     expect(ZelligeTile.styles.cssText).toMatch(/\.tile\.quiet \.word \{[^}]*display: none;/);
   });

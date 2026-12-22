@@ -141,7 +141,7 @@ describe('the window, on « Empty screen »', () => {
     await other(window);
 
     expect(radios(window, 'room')).not.toEqual([]);
-    expect(words(button(window, 'Create the screen'))).toBe('Create the screen with 4 devices');
+    expect(words(button(window, 'See the proposal'))).toBe('See the proposal with 4 devices');
     expect(root(window).querySelector('input[name="name"]')).toBeNull();
   });
 

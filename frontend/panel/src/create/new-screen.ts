@@ -10,7 +10,6 @@ import { sayer, type PlainKey } from '@zellige/shared/strings';
 import type { Catalog } from '@zellige/shared/websocket/catalog-subscribe';
 
 import { formatChoices, formatStyles } from '../format';
-import { textLanguage } from '../language';
 import { iconButtonStyles } from '../look';
 import { iconStyles, iconSvg } from '../icon';
 import { editorStyles } from '../styles';
@@ -55,6 +54,12 @@ export const windowStyles = css`
     font-weight: 700;
   }
 `;
+
+/** Why there is no room to start from. */
+function whyNoRoom({ free, taken }: { free: Room[]; taken: Room[] }): PlainKey {
+  if (free.length > 0) return 'editor_create_rooms_empty';
+  return taken.length > 0 ? 'editor_create_rooms_all_taken' : 'editor_create_rooms_none';
+}
 
 export class ZelligeEdNewScreen extends LitElement {
   static override properties = {
@@ -300,11 +305,9 @@ export class ZelligeEdNewScreen extends LitElement {
 
   protected override render() {
     const choices = this.catalog && this.layout && roomChoices(this.catalog, this.layout);
-    const free = choices?.free ?? [];
-    // With no room that has a device, the first one is chosen all the same: it says why the
-    // button is greyed.
-    const room =
-      free.find((one) => one.id === this.area) ?? free.find((one) => one.devices > 0) ?? free[0];
+    // A room with nothing to place is not offered: the empty screen is there for it.
+    const free = (choices?.free ?? []).filter((one) => one.devices > 0);
+    const room = free.find((one) => one.id === this.area) ?? free[0];
     // With no room to start from, the empty screen is all there is.
     const none = choices !== undefined && free.length === 0;
     const start = none ? 'empty' : (this.start ?? 'room');
@@ -321,21 +324,18 @@ export class ZelligeEdNewScreen extends LitElement {
             ${iconSvg('ui-close')}
           </button>
         </header>
-        ${start === 'empty' ? this.renderEmpty(choices) : this.renderRooms(choices, room)}
+        ${start === 'empty' ? this.renderEmpty(choices) : this.renderRooms(choices && free, room)}
         ${this.renderFormats()} ${this.renderFooter(room, start, none)}
       </div>
     </dialog>`;
   }
 
-  private renderRooms(
-    choices: { free: Room[]; taken: Room[] } | undefined,
-    chosen: Room | undefined,
-  ): TemplateResult {
-    if (!choices) return html`<p class="waiting">${this.text('editor_common_loading')}</p>`;
+  private renderRooms(free: Room[] | undefined, chosen: Room | undefined): TemplateResult {
+    if (!free) return html`<p class="waiting">${this.text('editor_common_loading')}</p>`;
     return html`<fieldset>
       <legend>${this.text('editor_create_room_question')}</legend>
       <div class="rooms">
-        ${choices.free.map(
+        ${free.map(
           (room) =>
             html`<label class="room">
               <input
@@ -352,7 +352,6 @@ export class ZelligeEdNewScreen extends LitElement {
             </label>`,
         )}
       </div>
-      ${choices.taken.length ? html`<p class="taken note">${this.taken(choices.taken)}</p>` : nothing}
     </fieldset>`;
   }
 
@@ -365,14 +364,8 @@ export class ZelligeEdNewScreen extends LitElement {
       ...this.catalog.areas,
     ];
     return html`${
-        choices && choices.free.length === 0
-          ? html`<p class="stuck note">
-              ${this.text(
-                choices.taken.length === 0
-                  ? 'editor_create_rooms_none'
-                  : 'editor_create_rooms_all_taken',
-              )}
-            </p>`
+        choices && !choices.free.some((room) => room.devices > 0)
+          ? html`<p class="stuck note">${this.text(whyNoRoom(choices))}</p>`
           : nothing
       }
       <label class="field">
@@ -432,13 +425,8 @@ export class ZelligeEdNewScreen extends LitElement {
         this.catalog !== undefined &&
         !this.busy &&
         !(this.layout && nameTaken(this.layout.screens, name))
-      : room !== undefined && room.devices > 0 && this.connected;
+      : room !== undefined && this.connected;
     return html`<footer>
-      ${
-        !empty && room && room.devices === 0
-          ? html`<p class="placed note">${this.text('editor_create_room_empty')}</p>`
-          : nothing
-      }
       <button
         class="btn primary create"
         type="button"
@@ -463,7 +451,7 @@ export class ZelligeEdNewScreen extends LitElement {
 
   // The button says what it does: with how many devices, when they come from a room.
   private action(room: Room | undefined): string {
-    if (!room || room.devices === 0) {
+    if (!room) {
       return this.text(this.busy ? 'editor_empty_creating' : 'editor_empty_create');
     }
     const count = room.devices;
@@ -477,23 +465,13 @@ export class ZelligeEdNewScreen extends LitElement {
   }
 
   private devices(count: number) {
-    if (count === 0) return this.text('editor_create_devices_none');
     return count === 1
       ? this.text('editor_create_devices_one', { count })
       : this.text('editor_create_devices_many', { count });
   }
 
-  private taken(rooms: Room[]) {
-    const names = rooms.map((room) => room.name);
-    const language = textLanguage(this.hass?.language);
-    const written = new Intl.ListFormat(language, { type: 'conjunction' }).format(names);
-    return rooms.length === 1
-      ? this.text('editor_create_taken_one', { names: written })
-      : this.text('editor_create_taken_many', { names: written });
-  }
-
   private generate(room: Room | undefined) {
-    if (!room || room.devices === 0 || !this.connected) return;
+    if (!room || !this.connected) return;
     const { format } = this;
     this.dispatchEvent(
       new CustomEvent<Generate>(GENERATE, { detail: { areaId: room.id, format } }),
