@@ -31,6 +31,10 @@ Ils s'ajoutent à ceux du [socle](../../001-foundation/contracts/names.md) et de
 | Valeurs du catalogue et de la proposition | `why` : `hand`, `config`, `hidden`, `secondary`, `no_area` ; `slot` : `temperature`, `humidity`, `third` ; `history` : `complete`, `partial`, `none` ; champs de la proposition : `screen`, `unplaced`, `reasons` (`ref`, `code`, `count`), `history`, `summary` (`devices`, `pages`, `by_domain`) |
 | Codes de raison d'une proposition | `adjusted_often`, `state_glance`, `toggle_only`, `domain_shape`, `large_limit`, `scene`, `lights_off` |
 | Préfixes de texte de la création (lot 6) | `editor_create_*` (la fenêtre, la proposition, la confirmation en quittant) et `editor_reason_*` (une phrase par code de raison, jamais un texte du serveur) |
+| Lot 11 : éléments internes | `zellige-ed-scene-action` (la fenêtre « Scène ou action »), `zellige-ed-device-picker` (la fenêtre « Appareils d'autres pièces »). Ils posent un appareil, jamais ne le commandent. |
+| Lot 11 : événements | `zellige-ed-picker` (la liste de gauche demande une fenêtre ; `detail.kind` vaut `scene` ou `device`) et `zellige-ed-picker-close`, qui montent jusqu'à l'écran ouvert. Les fenêtres ajoutent avec le `zellige-ed-add` du lot 7 (`detail.entityId`) et montrent avec son `zellige-ed-pick`. `zellige-ed-new-empty` (`detail` : `{ name, areaId, mode }`, `areaId` vaut `null` sans pièce) va de la fenêtre « Nouvel écran » à `zellige-ed-create` et ne monte pas. |
+| Lot 11 : référence de « Tout éteindre » | `lights_off` dans `detail.entityId` d'un `zellige-ed-add` : « Tout éteindre » n'a pas d'entité, et un identifiant d'entité contient toujours un point. |
+| Lot 11 : textes | `editor_empty_*` (l'écran vide, la liste d'un écran sans pièce), `editor_scene_*` (la fenêtre « Scène ou action »), `editor_pick_*` (ce que les deux fenêtres disent d'un appareil déjà posé) |
 | États d'écriture | `saving`, `saved`, `failed`, `conflict`, `offline` |
 
 ## Ce qui n'est pas figé
