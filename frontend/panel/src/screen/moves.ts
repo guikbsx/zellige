@@ -74,6 +74,8 @@ export interface Target {
   spot: Spot;
   size: Size;
   ok: boolean;
+  /** A place that a suggestion offers, not one a tile is being moved to. */
+  dashed?: boolean;
 }
 
 export function targetOf(moving: Moving, tile: Tile, outcome: Outcome): Target | undefined {

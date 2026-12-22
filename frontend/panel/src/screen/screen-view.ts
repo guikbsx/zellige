@@ -5,7 +5,7 @@
 import { css, html, LitElement, nothing } from 'lit';
 
 import type { Hass, Localize } from '@zellige/shared/hass';
-import type { HomePage, Mode, NewScreen, Screen, Tile } from '@zellige/shared/layout';
+import type { HomePage, Mode, NewScreen, Screen, Size, Tile } from '@zellige/shared/layout';
 import { openWall } from '@zellige/shared/parent';
 import { sayer } from '@zellige/shared/strings';
 import { isDark } from '@zellige/shared/theme';
@@ -22,6 +22,8 @@ import { edited, type Draft } from '../store/draft';
 import type { EditorState } from '../store/store';
 import { editorStyles } from '../styles';
 import { iconSvg } from '../icon';
+import { placeFor, type Aim } from '../suggestions/suggest';
+import '../suggestions/suggest';
 import { applyAdd, planFor, type PageFullInput } from './add';
 import './add';
 import { defaultIcon, labelOf, type Names } from './devices';
@@ -103,6 +105,8 @@ export class ZelligeEdScreen extends LitElement {
     revision: { attribute: false },
     screenId: { attribute: false },
     draft: { attribute: false },
+    suggesting: { attribute: false },
+    aim: { state: true },
     page: { state: true },
     home: { state: true },
     picked: { state: true },
@@ -235,6 +239,12 @@ export class ZelligeEdScreen extends LitElement {
    * change this draft and give it back, nothing goes to the saver, nothing is written.
    */
   declare draft?: Draft | undefined;
+
+  /** The suggestions are shown in place of the settings of a tile (FR-050). */
+  declare suggesting?: boolean;
+
+  /** The new device whose place the preview draws in dashes, as the suggestions say. */
+  declare private aim: Aim | undefined;
 
   /** The draft as a screen, kept as long as the draft is the same. */
   private drawn?: { from: NewScreen; screen: Screen };
@@ -431,6 +441,8 @@ export class ZelligeEdScreen extends LitElement {
     const selected = this.picked ? tilesOf(screen, this.picked.page) : [];
     const move = this.moving ? this.describeMove(screen, this.moving) : undefined;
     const { moving } = this;
+    const suggesting = this.suggesting && !this.draft && !this.home;
+    const aimed = suggesting ? this.aimed(screen) : undefined;
     return html`<header>
         <button class="btn back" type="button" @click=${this.back}>
           ${iconSvg('ui-back')}
@@ -465,6 +477,17 @@ export class ZelligeEdScreen extends LitElement {
                 </button>`
         }
       </header>
+      ${
+        this.draft || this.home || suggesting
+          ? nothing
+          : html`<zellige-ed-suggest
+              .hass=${this.hass}
+              .localize=${this.localize}
+              .state=${this.state}
+              .screenId=${this.screenId}
+              .banner=${true}
+            ></zellige-ed-suggest>`
+      }
       <div class="zones">
         ${
           shown
@@ -523,10 +546,17 @@ export class ZelligeEdScreen extends LitElement {
             .names=${tiles.map((tile) => labelOf(tile, names))}
             .moving=${moving?.via === 'keyboard'}
             .lifted=${moving ? { page: moving.page, index: moving.index } : undefined}
-            .target=${move?.target}
+            .target=${move?.target ?? aimed?.target}
           ></zellige-ed-stage>
           <p class="caption">${this.text('editor_screen_preview')}</p>
           <p class="hint">${this.text('editor_screen_hint')}</p>
+          ${
+            aimed
+              ? html`<p class="hint">
+                  ${this.text('editor_suggest_target', { name: aimed.name })}
+                </p>`
+              : nothing
+          }
           ${
             shown
               ? html`<zellige-ed-home-page
@@ -558,16 +588,26 @@ export class ZelligeEdScreen extends LitElement {
                 .pages=${screen.pages.length}
                 .keyboard=${moving.via === 'keyboard'}
               ></zellige-ed-move>`
-            : html`<zellige-ed-tile
-                .hass=${this.hass}
-                .localize=${this.localize}
-                .catalog=${this.state?.catalog}
-                .screens=${names.screens}
-                .tiles=${selected}
-                .index=${this.picked?.index ?? -1}
-                .again=${this.refused}
-                .home=${this.home}
-              ></zellige-ed-tile>`
+            : suggesting
+              ? html`<zellige-ed-suggest
+                  .hass=${this.hass}
+                  .localize=${this.localize}
+                  .state=${this.state}
+                  .screen=${screen}
+                  .screenId=${this.screenId}
+                  @zellige-ed-suggest-aim=${this.onAim}
+                  @zellige-ed-suggest-remove=${this.onSuggestRemove}
+                ></zellige-ed-suggest>`
+              : html`<zellige-ed-tile
+                  .hass=${this.hass}
+                  .localize=${this.localize}
+                  .catalog=${this.state?.catalog}
+                  .screens=${names.screens}
+                  .tiles=${selected}
+                  .index=${this.picked?.index ?? -1}
+                  .again=${this.refused}
+                  .home=${this.home}
+                ></zellige-ed-tile>`
         }
       </div>
       <div class="sr" role="status" aria-live="polite">${this.announcement}</div>
@@ -589,6 +629,18 @@ export class ZelligeEdScreen extends LitElement {
             ></zellige-ed-undo>`
           : nothing
       }`;
+  }
+
+  /** The place in dashes: where the device that a suggestion looks at would go, and its name. */
+  private aimed(screen: Screen) {
+    const { aim } = this;
+    const place = aim && placeFor(screen, aim.size);
+    if (!aim || !place) return undefined;
+    const tile = tileFor(aim.entityId, 'small', { col: 0, row: 0 });
+    return {
+      name: labelOf(tile, this.names(screen)),
+      target: { ...place, size: aim.size, ok: true, dashed: true },
+    };
   }
 
   private renderChoice(screen: Screen, kind: 'scene' | 'device') {
@@ -837,6 +889,8 @@ export class ZelligeEdScreen extends LitElement {
   private readonly onPick = (event: CustomEvent<Picked>) => {
     this.page = event.detail.page;
     this.picked = event.detail;
+    // The settings of the tile take the place of the suggestions.
+    if (this.suggesting) go(this, { view: 'screen', id: this.screenId ?? '' });
   };
 
   private readonly onPage = (event: CustomEvent<{ page: number }>) => {
@@ -985,6 +1039,24 @@ export class ZelligeEdScreen extends LitElement {
     this.picked = undefined;
   };
 
+  private readonly onAim = (event: CustomEvent<Aim | undefined>) => {
+    this.aim = event.detail;
+    const place = this.aim && this.screen && placeFor(this.screen, this.aim.size);
+    if (place) this.page = place.page;
+  };
+
+  // « Retirer de la page »: the gesture of the administrator, written like any removal.
+  private readonly onSuggestRemove = (event: CustomEvent<{ entityId: string }>) => {
+    const screen = this.screen;
+    this.picked =
+      screen &&
+      whereIs(
+        screen.pages.map((one) => one.tiles),
+        event.detail.entityId,
+      );
+    this.onRemove();
+  };
+
   private readonly onUndo = () => {
     const back = this.removed;
     this.removed = undefined;
@@ -996,15 +1068,19 @@ export class ZelligeEdScreen extends LitElement {
     this.removed = undefined;
   };
 
-  private readonly onAdd = (event: CustomEvent<{ entityId: string }>) => {
+  // A suggestion says the size, and the page that has the place; the device list says neither.
+  private readonly onAdd = (
+    event: CustomEvent<{ entityId: string; size?: Size; page?: number }>,
+  ) => {
     const screen = this.screen;
     if (!screen) return;
-    const { entityId } = event.detail;
+    const { entityId, size } = event.detail;
     if (this.home) {
       this.addToHome(screen, entityId);
       return;
     }
-    const plan = planFor(screen, this.page, entityId);
+    this.page = event.detail.page ?? this.page;
+    const plan = planFor(screen, this.page, entityId, size);
     if (plan.kind === 'placed') {
       this.page = plan.page;
       return;

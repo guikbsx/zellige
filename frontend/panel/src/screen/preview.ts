@@ -89,9 +89,12 @@ export class ZelligeEdStage extends LitElement {
         border: 3px solid var(--ed-accent-edge);
         background: rgba(128, 128, 128, 0.12);
       }
+      .target.refused,
+      .target.dashed {
+        border-style: dashed;
+      }
       .target.refused {
         border-color: var(--ed-danger);
-        border-style: dashed;
       }
       .ghost {
         border: 2px solid var(--ed-text);
@@ -273,7 +276,7 @@ export class ZelligeEdStage extends LitElement {
         ${
           target && target.page === page
             ? html`<div
-                class="target ${target.ok ? '' : 'refused'}"
+                class="target ${target.ok ? '' : 'refused'} ${target.dashed ? 'dashed' : ''}"
                 style=${styleOfBox(boxOf(target.spot, target.size))}
               ></div>`
             : nothing

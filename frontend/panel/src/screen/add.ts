@@ -33,7 +33,7 @@ function shapeOf(entityId: string): { allowed: Size[]; proposed: Size } {
 }
 
 /** `entityId` is an entity, or `LIGHTS_OFF` for the tile that has none (pickers/refs.ts). */
-export function planFor(screen: Screen, current: number, entityId: string): Plan {
+export function planFor(screen: Screen, current: number, entityId: string, size?: Size): Plan {
   const page = screen.pages.findIndex((one) => one.tiles.some((tile) => isRef(tile, entityId)));
   if (page >= 0) return { kind: 'placed', page };
   const { allowed, proposed } = shapeOf(entityId);
@@ -41,7 +41,7 @@ export function planFor(screen: Screen, current: number, entityId: string): Plan
     screen.pages.map((one) => one.tiles),
     current,
     allowed,
-    proposed,
+    size ?? proposed,
   );
 }
 

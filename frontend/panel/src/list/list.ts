@@ -1,7 +1,8 @@
 // The list of the screens (US3, FR-009 to FR-012; mockups ED-1, ED-11, ED-14): one card by
 // screen with the drawing of its first page, and the way to every other part of the editor.
-// Each card says whether a panel shows its screen (FR-047). The suggestions and their filter
-// come with the lot that brings them (13): a line that would say nothing true is not drawn.
+// Each card says whether a panel shows its screen (FR-047) and how many suggestions wait for it
+// (FR-009, FR-010, FR-052). Until the server has said what it suggests, nothing about suggestions
+// is drawn: a line that would say nothing true is not drawn.
 import { css, html, LitElement, nothing } from 'lit';
 
 import { pagesOf } from '@zellige/shared/draw/pages';
@@ -14,6 +15,7 @@ import '../preview';
 import { go, type Route } from '../route';
 import type { EditorState } from '../store/store';
 import { editorStyles } from '../styles';
+import { waiting } from '../suggestions/suggest';
 
 const MODE: Record<Mode, PlainKey> = {
   auto: 'editor_list_mode_auto',
@@ -30,6 +32,7 @@ export class ZelligeEdList extends LitElement {
     hass: { attribute: false },
     localize: { attribute: false },
     state: { attribute: false },
+    filter: { state: true },
   };
 
   static override styles = [
@@ -61,6 +64,25 @@ export class ZelligeEdList extends LitElement {
         display: flex;
         gap: 8px;
         margin-left: auto;
+      }
+      .filter {
+        display: flex;
+        flex: 1 1 100%;
+        gap: 8px;
+        order: 4;
+      }
+      .filter button[aria-pressed='true'] {
+        border-color: var(--ed-accent-edge);
+        background: var(--ed-accent);
+        color: var(--ed-on-accent);
+      }
+      .suggestions {
+        align-self: flex-start;
+        margin: 0 0 12px;
+      }
+      p.suggestions {
+        color: var(--ed-muted);
+        font-size: 14px;
       }
       .cards {
         display: grid;
@@ -201,12 +223,25 @@ export class ZelligeEdList extends LitElement {
 
   declare state?: EditorState;
 
+  /** Every screen, or only those that have suggestions waiting. */
+  declare private filter: 'all' | 'with';
+
   private readonly text = sayer(() => this.localize);
+
+  constructor() {
+    super();
+    this.filter = 'all';
+  }
 
   protected override render() {
     const layout = this.state?.layout;
     if (!layout) return html`<p class="waiting">${this.text('editor_common_loading')}</p>`;
     const { screens } = layout;
+    const said = this.state?.suggestions;
+    const shown =
+      said && this.filter === 'with'
+        ? screens.filter((screen) => waiting(said, screen.id).length)
+        : screens;
     return html`
       <header>
         <h1>${this.text('editor_list_title')}</h1>
@@ -218,15 +253,48 @@ export class ZelligeEdList extends LitElement {
             ${this.text('editor_list_new')}
           </button>
         </div>
-        ${screens.length ? html`<p class="count">${this.count(screens.length)}</p>` : nothing}
+        ${
+          screens.length
+            ? html`<p class="count">${this.count(screens.length, waiting(said).length)}</p>`
+            : nothing
+        }
+        ${said && screens.length ? this.renderFilter() : nothing}
       </header>
-      ${screens.length ? this.renderCards(layout) : this.renderEmpty()}
+      ${screens.length ? this.renderCards(layout, shown) : this.renderEmpty()}
     `;
   }
 
-  private renderCards(layout: Layout) {
+  private renderFilter() {
+    const choices: Array<['all' | 'with', PlainKey]> = [
+      ['all', 'editor_suggest_filter_all'],
+      ['with', 'editor_suggest_filter_with'],
+    ];
+    return html`<div class="filter" role="group" aria-label=${this.text('editor_suggest_filter')}>
+      ${choices.map(
+        ([value, label]) =>
+          html`<button
+            class="btn"
+            type="button"
+            aria-pressed=${this.filter === value ? 'true' : 'false'}
+            @click=${() => {
+              this.filter = value;
+            }}
+          >
+            ${this.text(label)}
+          </button>`,
+      )}
+    </div>`;
+  }
+
+  private renderCards(layout: Layout, screens: Screen[]) {
     return html`
-      <div class="cards">${layout.screens.map((screen) => this.renderCard(layout, screen))}</div>
+      ${
+        screens.length
+          ? html`<div class="cards">
+              ${screens.map((screen) => this.renderCard(layout, screen))}
+            </div>`
+          : html`<p class="waiting">${this.text('editor_suggest_none')}</p>`
+      }
       <section class="panels">
         <div>
           <h2>${this.text('editor_list_panels_title')}</h2>
@@ -259,6 +327,7 @@ export class ZelligeEdList extends LitElement {
           .panels=${this.state?.panels}
           .screenId=${screen.id}
         ></zellige-ed-presence>
+        ${this.renderSuggestions(screen)}
         <button
           class="btn edit"
           type="button"
@@ -269,6 +338,20 @@ export class ZelligeEdList extends LitElement {
         </button>
       </div>
     </article>`;
+  }
+
+  private renderSuggestions(screen: Screen) {
+    const said = this.state?.suggestions;
+    if (!said) return nothing;
+    const count = waiting(said, screen.id).length;
+    if (!count) return html`<p class="meta suggestions">${this.text('editor_suggest_none')}</p>`;
+    return html`<button
+      class="btn suggestions"
+      type="button"
+      @click=${() => this.go({ view: 'suggestions', id: screen.id })}
+    >
+      ${this.pending(count)}
+    </button>`;
   }
 
   private renderEmpty() {
@@ -295,10 +378,18 @@ export class ZelligeEdList extends LitElement {
     </section>`;
   }
 
-  private count(count: number) {
+  private count(count: number, pending: number) {
+    const screens =
+      count === 1
+        ? this.text('editor_list_count_one', { count })
+        : this.text('editor_list_count_many', { count });
+    return pending ? `${screens} · ${this.pending(pending)}` : screens;
+  }
+
+  private pending(count: number) {
     return count === 1
-      ? this.text('editor_list_count_one', { count })
-      : this.text('editor_list_count_many', { count });
+      ? this.text('editor_suggest_pending_one', { count })
+      : this.text('editor_suggest_pending_many', { count });
   }
 
   private pages(layout: Layout, screen: Screen) {
