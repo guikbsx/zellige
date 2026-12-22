@@ -1,4 +1,4 @@
-"""`zellige/panels/ping`: a wall says it is there, and which screen it shows."""
+"""`zellige/panels/ping`: a wall says it is there, which screen it shows, and how."""
 
 from typing import Any
 
@@ -8,13 +8,15 @@ import probatio
 
 from .. import edit
 from ..const import DOMAIN
-from ..memory import MEMORY, PANEL_ID
+from ..memory import MEMORY, PAGES, PANEL_ID
 from ..storage import SCREENS
 from .common import remember, require_loaded
 
 
 # For every account, with no administrator rights asked: the wall panel runs with an
-# account that has none (A-23). It sends nothing but an identifier it drew itself.
+# account that has none (A-23). It sends an identifier it drew itself, the screen, and
+# the page in front and whether it sleeps: the two last are optional, a wall of the
+# version before them does not send them and stays valid (R21).
 @websocket_api.websocket_command(
     {
         probatio.Required("type"): f"{DOMAIN}/panels/ping",
@@ -22,6 +24,8 @@ from .common import remember, require_loaded
         probatio.Required("screen_id"): probatio.Any(
             None, probatio.All(str, probatio.Length(max=edit.MAX_ID_LENGTH))
         ),
+        probatio.Optional("page"): probatio.Any(None, probatio.In(PAGES)),
+        probatio.Optional("asleep"): bool,
     }
 )
 @require_loaded
@@ -40,5 +44,10 @@ def ping(
     remember(
         connection,
         msg,
-        lambda: hass.data[MEMORY].async_ping(msg["panel_id"], screen_id),
+        lambda: hass.data[MEMORY].async_ping(
+            msg["panel_id"],
+            screen_id,
+            page=msg.get("page"),
+            asleep=msg.get("asleep"),
+        ),
     )

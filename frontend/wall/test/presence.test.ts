@@ -11,7 +11,13 @@ import { ZelligeWall } from '../src/zellige-wall';
 import { fakeHass } from './fake';
 import { mountWall } from './mount';
 
-type Ask = { type: string; panel_id: string; screen_id: string | null };
+type Ask = {
+  type: string;
+  panel_id: string;
+  screen_id: string | null;
+  page?: string | null;
+  asleep?: boolean;
+};
 
 /** A Home Assistant that takes the commands of the wall, and may refuse them. */
 function server(refuse?: { code: string }) {
@@ -45,8 +51,22 @@ describe('the signal of a wall', () => {
 
     await mount({ callWS: home.callWS });
 
+    // At once, before the screens have come; then with the page, once they have.
     expect(pings(home.asked)).toEqual([
-      { type: 'zellige/panels/ping', panel_id: expect.any(String), screen_id: 'living' },
+      {
+        type: 'zellige/panels/ping',
+        panel_id: expect.any(String),
+        screen_id: 'living',
+        page: null,
+        asleep: false,
+      },
+      {
+        type: 'zellige/panels/ping',
+        panel_id: expect.any(String),
+        screen_id: 'living',
+        page: '1',
+        asleep: false,
+      },
     ]);
   });
 
@@ -83,7 +103,7 @@ describe('the signal of a wall', () => {
     expect(pings(home.asked)).toHaveLength(0);
   });
 
-  it('is sent every 30 seconds, and the panel being asleep changes nothing', async () => {
+  it('is sent every 30 seconds, and the panel being asleep does not stop it', async () => {
     const home = server();
     const shown = await mount({ callWS: home.callWS });
     home.asked.length = 0;
@@ -95,7 +115,9 @@ describe('the signal of a wall', () => {
     expect(shown.wall.shadowRoot!.querySelector<HTMLElement>('.stage')!.style.visibility).toBe(
       'hidden',
     );
-    expect(pings(home.asked)).toHaveLength(4);
+    // Four by the clock, and one that said so when the panel fell asleep.
+    expect(pings(home.asked)).toHaveLength(5);
+    expect(last(pings(home.asked)).asleep).toBe(true);
   });
 
   it('waits for the connection, and is sent at once when it comes back', async () => {
@@ -225,11 +247,17 @@ describe('what goes in it', () => {
     expect([...ids][0]).toMatch(/^[a-z0-9]{24}$/);
   });
 
-  it('is nothing more than the identifier, the screen and the type', async () => {
+  it('is nothing more than the identifier, the screen, the page, the sleep and the type', async () => {
     const home = server();
     await mount({ callWS: home.callWS });
 
-    expect(Object.keys(pings(home.asked)[0]!).sort()).toEqual(['panel_id', 'screen_id', 'type']);
+    expect(Object.keys(pings(home.asked)[0]!).sort()).toEqual([
+      'asleep',
+      'page',
+      'panel_id',
+      'screen_id',
+      'type',
+    ]);
   });
 });
 

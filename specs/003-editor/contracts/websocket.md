@@ -128,14 +128,16 @@ Administrateurs seulement. Réponse : `{ "has_non_admin": true }` : vrai si un c
 **Tout compte connecté** : le mur tourne avec un compte sans droits d'administrateur.
 
 ```json
-{ "type": "zellige/panels/ping", "panel_id": "k3m9x2q7v1b8n4c6", "screen_id": "living_room" }
+{ "type": "zellige/panels/ping", "panel_id": "k3m9x2q7v1b8n4c6", "screen_id": "living_room", "page": "2", "asleep": false }
 ```
 
-`screen_id` vaut `null` sur l'écran d'attente. Réponse : un résultat vide. Le serveur ne garde que ces deux champs et l'heure : ni compte, ni adresse, ni navigateur. Un signal de moins de 5 s après le précédent, pour le même écran, est accepté sans effet. Un `screen_id` qui n'existe pas est rangé comme `null`.
+`screen_id` vaut `null` sur l'écran d'attente. Réponse : un résultat vide. Le serveur garde l'écran et l'heure dans le fichier des panneaux : ni compte, ni adresse, ni navigateur. Un `screen_id` qui n'existe pas est rangé comme `null`.
+
+Lot 16 : `page` et `asleep` sont **facultatifs** (un mur de l'ancienne version ne les envoie pas et reste valide : ses deux entités disent « inconnu »). `page` vaut `"1"` à `"5"` (la page de l'écran en vue), `"home"` (la page « Maison ») ou `null` (le panneau ne montre pas une page de son écran : il visite une autre pièce, la liste des écrans est ouverte, ou il n'a pas d'écran) ; `asleep` vaut `true` quand le panneau est en veille. Ils ne sont **pas écrits dans le fichier** : ils vivent en mémoire, et alimentent « Page affichée » et « Veille » de l'appareil de l'écran, qui sont indisponibles sans panneau en ligne (vu depuis moins de 120 s). Si deux panneaux montrent le même écran, le plus récent l'emporte. Un signal de moins de 5 s après le précédent est accepté sans effet **s'il dit la même chose** (même écran, même page, même veille) ; sinon il est pris tout de suite.
 
 | Erreur | Quand |
 | --- | --- |
-| `invalid_format` | `panel_id` n'a pas la forme attendue (16 à 32 caractères `a-z0-9`) |
+| `invalid_format` | `panel_id` n'a pas la forme attendue (16 à 32 caractères `a-z0-9`) ; `page` n'est ni `null` ni l'une des six valeurs ; `asleep` n'est pas un booléen |
 | `limit_reached` | 50 panneaux sont déjà connus et celui-ci est nouveau |
 
 ### `zellige/panels/subscribe`
@@ -151,3 +153,15 @@ L'éditeur déduit « en ligne » et « vu il y a 12 s » en comparant `seen_at`
 ### `zellige/panels/rename`, `zellige/panels/forget`
 
 Administrateurs seulement. `{ "panel_id": "…", "name": "Cuisine" }` (`name` vaut `null` pour revenir à « Panneau N » ; 1 à 40 caractères, pas seulement des espaces : sinon `invalid_format`) et `{ "panel_id": "…" }`. Réponse : un résultat vide ; erreur `not_found`. Un panneau oublié qui se signale de nouveau reparaît avec un nouveau numéro.
+
+## L'écran comme appareil
+
+### `zellige/display/subscribe`
+
+**Tout compte connecté** : le mur tourne avec un compte sans droits d'administrateur. Aucun champ autre que `type`. Un résultat vide, puis un événement tout de suite et à chaque changement :
+
+```json
+{ "levels": { "living_room": 40, "kitchen": 100 } }
+```
+
+`levels` donne le niveau d'assombrissement (0 à 100) de chaque écran qui a une entité « Luminosité » ; un écran qui n'y est pas est à 100 (rien n'est assombri). C'est le niveau que le mur dessine par-dessus lui-même (un voile noir, jamais plus dense qu'un tiers) : **ce n'est pas la luminosité du matériel**. Il n'est jamais dans le document des écrans, ni dans l'événement de `layout/subscribe`, ni dans le `rev` d'un écran. Le même niveau n'est pas renvoyé deux fois. Erreur : `not_loaded` pendant que Zellige est déchargé.

@@ -7,6 +7,40 @@
       }
     }
   },
+  "device": {
+    "screen": {
+      "name": "Écran {name}"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "asleep": {
+        "name": "Veille",
+        "state": {
+          "on": "En veille",
+          "off": "Éveillé"
+        }
+      }
+    },
+    "number": {
+      "brightness": {
+        "name": "Luminosité"
+      }
+    },
+    "sensor": {
+      "page": {
+        "name": "Page affichée",
+        "state": {
+          "1": "1",
+          "2": "2",
+          "3": "3",
+          "4": "4",
+          "5": "5",
+          "home": "Maison"
+        }
+      }
+    }
+  },
   "config_panel": {
     "editor_common_menu": "Ouvrir la barre latérale",
     "editor_common_back": "Retour",
@@ -191,6 +225,17 @@
     "editor_settings_header_third": "Troisième mesure",
     "editor_settings_header_none": "Aucune",
     "editor_settings_panel_title": "Panneau",
+    "editor_device_title": "Appareil Home Assistant",
+    "editor_device_name": "Écran {name}",
+    "editor_device_hint": "Cet écran apparaît dans Home Assistant comme l'appareil « {name} », avec trois entités pour tes automatisations.",
+    "editor_device_brightness": "Luminosité",
+    "editor_device_brightness_hint": "Un niveau de 0 à 100 que l'écran applique en s'assombrissant, jamais jusqu'au noir. Ce n'est pas la luminosité de la tablette ou de l'interrupteur : Zellige ne peut pas la changer.",
+    "editor_device_asleep": "Veille",
+    "editor_device_asleep_hint": "Dit si l'écran est en veille. En lecture seule.",
+    "editor_device_page": "Page affichée",
+    "editor_device_page_hint": "La page en face : de 1 à 5, ou Maison. En lecture seule.",
+    "editor_device_unavailable": "La veille et la page affichée sont indisponibles tant qu'aucun panneau n'affiche cet écran.",
+    "editor_device_open": "Ouvrir l'appareil",
     "editor_settings_duplicate": "Dupliquer l'écran",
     "editor_settings_duplicate_hint": "Fait une copie avec les mêmes pages. La copie n'a pas de panneau.",
     "editor_settings_copy_name": "{name} (copie)",

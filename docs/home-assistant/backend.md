@@ -1,6 +1,6 @@
 # Règles Home Assistant : le backend
 
-Ce que les sources demandent à l'intégration Python `zellige` : manifeste, entrée de configuration, stockage des écrans, commandes WebSocket, panneau et fichiers du frontend. Zellige n'a ni entités propres, ni cloud, ni interrogation périodique : les règles qui ne concernent que cela sont laissées de côté.
+Ce que les sources demandent à l'intégration Python `zellige` : manifeste, entrée de configuration, stockage des écrans, commandes WebSocket, panneau et fichiers du frontend. Zellige n'a ni cloud ni interrogation périodique, et ses seules entités propres sont les trois d'un écran (voir « Entités propres » dans AGENTS.md) : les règles qui ne concernent que le reste sont laissées de côté.
 
 Chaque règle renvoie à la ligne de sa source, au commit noté dans [sources.md](sources.md). Une règle qui vient de Spook ou du gabarit communautaire, et pas de la documentation officielle, le dit. Les numéros ne changent plus : une règle retirée garde le sien, marquée « retirée ». Les questions que ces règles laissent ouvertes sont dans [../architecture/questions-ouvertes.md](../architecture/questions-ouvertes.md).
 

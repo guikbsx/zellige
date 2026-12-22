@@ -1,9 +1,10 @@
-// What the wall says of itself to Home Assistant: « I am here, and I show this screen »
-// (contracts/wall.md, 4; research.md, R14). The editor reads it to tell whether a panel is
-// there. Nothing personal goes: an identifier drawn at random, a screen of the document,
-// and the server puts the time.
+// What the wall says of itself to Home Assistant: « I am here, I show this screen, this page, and
+// I am asleep or not » (contracts/wall.md, 4; research.md, R14, R21). The editor reads it to tell
+// whether a panel is there; the device of the screen says the page and the sleep to the
+// automations. Nothing personal goes: an identifier drawn at random, a screen of the document, a
+// page number, and the server puts the time.
 import type { Hass } from '@zellige/shared/hass';
-import { pingPanel } from '@zellige/shared/websocket/panels-ping';
+import { pingPanel, type Shown } from '@zellige/shared/websocket/panels-ping';
 
 /** Where a panel keeps the identifier it drew. A permanent name. */
 export const PANEL_ID = 'zellige.wall.panel';
@@ -40,8 +41,10 @@ export class Presence {
 
   private eligible = false;
 
-  /** The screen the last signal carried: `undefined` when none has to be counted. */
-  private sent: string | null | undefined;
+  private shown: Shown = { page: null, asleep: false };
+
+  /** What the last signal carried: `undefined` when nothing has to be counted. */
+  private sent: string | undefined;
 
   private holdUntil = 0;
 
@@ -49,11 +52,18 @@ export class Presence {
 
   /**
    * To call with every new state of the wall. `screen` is the one the panel kept; a wall that
-   * was opened on the address of a screen is a look, not a panel, and says nothing.
+   * was opened on the address of a screen is a look, not a panel, and says nothing. A page or a
+   * sleep that changes is said at once, like another screen.
    */
-  update(hass: Hass | undefined, screen: string | null, byAddress: boolean) {
+  update(
+    hass: Hass | undefined,
+    screen: string | null,
+    byAddress: boolean,
+    shown: Shown = { page: null, asleep: false },
+  ) {
     this.hass = hass;
     this.screen = screen;
+    this.shown = shown;
     this.eligible = !byAddress && !!hass?.callWS && hass.connected !== false;
     if (!this.eligible) {
       // The next time it can, it says so at once.
@@ -61,7 +71,7 @@ export class Presence {
       return;
     }
     this.timer ??= setInterval(() => this.signal(), SIGNAL_EVERY);
-    if (this.sent !== this.screen) this.signal();
+    if (this.sent !== this.words()) this.signal();
   }
 
   /** When the wall leaves the page. */
@@ -73,14 +83,19 @@ export class Presence {
 
   private signal() {
     if (!this.eligible || !this.hass || Date.now() < this.holdUntil) return;
-    this.sent = this.screen;
+    this.sent = this.words();
+    const shown = this.shown;
     // `resolve` and `then`: whatever Home Assistant gives back, nothing here may throw.
     Promise.resolve()
-      .then(() => pingPanel(this.hass!, this.id(), this.screen))
+      .then(() => pingPanel(this.hass!, this.id(), this.screen, shown))
       .catch((error: unknown) => {
         const code = (error as { code?: string } | undefined)?.code;
         if (code && WAIT_CODES.includes(code)) this.holdUntil = Date.now() + SIGNAL_EVERY;
       });
+  }
+
+  private words(): string {
+    return `${this.screen}|${this.shown.page}|${this.shown.asleep}`;
   }
 
   private id(): string {

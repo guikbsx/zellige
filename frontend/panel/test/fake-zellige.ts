@@ -93,6 +93,9 @@ export class FakeZellige {
   /** Whether an account without administrator rights exists. */
   hasNonAdmin = true;
 
+  /** What the registry of devices of Home Assistant answers, for the page of a device. */
+  devices: Array<Record<string, unknown>> = [];
+
   connected = true;
 
   /** The feeds the server refuses, by type: Home Assistant answers with this error. */
@@ -177,6 +180,7 @@ export class FakeZellige {
   readonly callWS = vi.fn(async (message: Record<string, unknown>) => {
     this.writes.push(message);
     if (message.type === 'zellige/accounts/summary') return { has_non_admin: this.hasNonAdmin };
+    if (message.type === 'config/device_registry/list') return this.devices;
     if (message.type === 'zellige/panels/rename') {
       return this.changePanels(message.panel_id as string, (panel) => ({
         ...panel,

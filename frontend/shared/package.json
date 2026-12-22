@@ -20,6 +20,7 @@
     "./theme/palette": "./src/theme/palette.ts",
     "./websocket/accounts-summary": "./src/websocket/accounts-summary.ts",
     "./websocket/catalog-subscribe": "./src/websocket/catalog-subscribe.ts",
+    "./websocket/display-subscribe": "./src/websocket/display-subscribe.ts",
     "./websocket/home-save": "./src/websocket/home-save.ts",
     "./websocket/icons-get": "./src/websocket/icons-get.ts",
     "./websocket/layout-save": "./src/websocket/layout-save.ts",
