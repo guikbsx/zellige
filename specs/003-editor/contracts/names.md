@@ -19,6 +19,7 @@ Ils s'ajoutent à ceux du [socle](../../001-foundation/contracts/names.md) et de
 | Clé de traduction d'erreur | `exceptions.storage_too_new` (fichier des écrans écrit par une version plus récente de Zellige) ; avec `frontend_missing` et `storage_invalid` |
 | Codes d'erreur | `conflict`, `name_taken`, `invalid_screen`, `invalid_home`, `invalid_settings`, `not_found`, `empty_area`, `limit_reached` ; avec les anciens `unauthorized`, `invalid_layout`, `invalid_format`, `not_loaded` |
 | Préfixes de texte | `editor_` pour les textes de l'éditeur dans `config_panel` (le mur garde `wall_`) |
+| Valeurs du catalogue et de la proposition | `why` : `hand`, `config`, `hidden`, `secondary`, `no_area` ; `slot` : `temperature`, `humidity`, `third` ; `history` : `complete`, `partial`, `none` ; champs de la proposition : `screen`, `unplaced`, `reasons` (`ref`, `code`, `count`), `history`, `summary` (`devices`, `pages`, `by_domain`) |
 | Codes de raison d'une proposition | `adjusted_often`, `state_glance`, `toggle_only`, `domain_shape`, `large_limit`, `scene`, `lights_off` |
 | États d'écriture | `saving`, `saved`, `failed`, `conflict`, `offline` |
 

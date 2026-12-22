@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Fill the Home Assistant of script/develop, which must be running, with two rooms of
-# screens and two test accounts. `--color '#3366FF'` and `--icons home_assistant` change the
+# Fill the Home Assistant of script/develop, which must be running, with rooms (two with
+# screens, two without), devices of every level and two test accounts. `--large-room` adds
+# a room of seventy switches. `--color '#3366FF'` and `--icons home_assistant` change the
 # look of the installation. `--no-screens` saves none, `--legacy` and `--unreadable` write
 # the file of an old or damaged document, which Home Assistant reads when it restarts.
 set -euo pipefail
