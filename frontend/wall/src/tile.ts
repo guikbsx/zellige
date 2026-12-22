@@ -10,6 +10,7 @@ import type { Rooms, Screen, Tile } from '@zellige/shared/layout';
 import { sayer } from '@zellige/shared/strings';
 
 import type { Commands, Pending } from './commands';
+import { fitFigures, onFontLoaded } from './fit';
 import { listen } from './gestures';
 import { Spring } from './motion';
 import type { Scope } from './rooms';
@@ -84,6 +85,8 @@ export class ZelligeTile extends LitElement {
   /** Draws the tile every second while its figure counts time. */
   private counter: ReturnType<typeof setInterval> | undefined;
 
+  private unwatchFont: (() => void) | undefined;
+
   protected override shouldUpdate(changed: PropertyValues) {
     if (!changed.has('hass') || changed.size > 1) return true;
     // A room and « Tout éteindre » read lights that are not their own.
@@ -107,9 +110,15 @@ export class ZelligeTile extends LitElement {
     super.connectedCallback();
     // Back in the page after having left it: the buttons are still there.
     if (this.hasUpdated) this.listenToTouch();
+    // A font that arrives later changes the width of every text.
+    this.unwatchFont = onFontLoaded(this.ownerDocument, () => {
+      if (this.hasUpdated) fitFigures(this.renderRoot, true);
+    });
   }
 
   override disconnectedCallback() {
+    this.unwatchFont?.();
+    this.unwatchFont = undefined;
     this.gauge?.stop();
     clearInterval(this.counter);
     this.counter = undefined;
@@ -127,6 +136,7 @@ export class ZelligeTile extends LitElement {
       clearInterval(this.counter);
       this.counter = undefined;
     }
+    fitFigures(this.renderRoot);
   }
 
   protected override firstUpdated() {

@@ -224,6 +224,7 @@ Le panneau laissé seul affiche l'heure sur fond noir. Il s'affiche en clair ou 
 - **Zellige est mis à jour** : un panneau en veille se recharge seul pour prendre la nouvelle version.
 - **Une donnée d'écran invalide** (taille que le domaine n'a pas, deux carreaux sur la même place) est refusée à l'enregistrement. Lue malgré tout, elle laisse la place vide sans casser la page.
 - **Un nom trop long** est coupé proprement, sans pousser le reste.
+- **Une valeur trop longue** pour son carreau (l'option d'une liste, un mode) est écrite plus petit, jusqu'à la moitié de sa taille ; si cela ne suffit pas, elle passe sur deux lignes, puis est coupée. Le nom du carreau garde sa place, et le texte entier reste lisible dans le sous-écran.
 - **Un écran d'une seule page** sur un grand panneau est centré.
 - **Une alerte pendant un sous-écran** ou un glissé : l'alerte passe devant, et le geste en cours n'envoie rien.
 - **Un panneau sans accès à Internet** affiche tout : polices et icônes comprises.
