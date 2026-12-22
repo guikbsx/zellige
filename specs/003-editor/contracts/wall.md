@@ -31,7 +31,10 @@ Le mur envoie `zellige/panels/ping` ([websocket.md](./websocket.md)) :
 | --- | --- |
 | au démarrage, dès que la connexion est établie | l'écran retenu, ou `null` |
 | à chaque fois que l'écran affiché change | le nouvel écran, ou `null` |
-| toutes les 30 s, y compris pendant la veille | l'écran affiché |
+| à chaque fois que la page en vue change, ou que le panneau s'endort ou se réveille (lot 16) | la page et la veille de maintenant |
+| toutes les 30 s, y compris pendant la veille | l'écran affiché, la page et la veille |
+
+Depuis le lot 16 chaque signal porte aussi `page` (`"1"` à `"5"`, `"home"`, ou `null`) et `asleep` ([websocket.md](./websocket.md)). `page` est celle **de gauche en vue** quand plusieurs pages sont côte à côte, et `null` tant que le panneau ne montre pas une page de son propre écran (il visite une autre pièce, la liste des écrans est ouverte). Au démarrage deux signaux partent : l'un tout de suite (`page: null`, les écrans ne sont pas arrivés), l'autre dès qu'ils sont là.
 
 Il n'envoie rien : sans connexion (le prochain signal part à la reconnexion), quand l'adresse portait un écran (point 3), ou quand la commande répond `not_loaded` ou `limit_reached` (il n'insiste pas avant 30 s). Un échec est silencieux : le mur n'affiche jamais d'erreur à cause d'un signal. L'identifiant du panneau (`zellige.wall.panel`) est tiré au hasard au premier démarrage, avec `crypto.getRandomValues` quand il existe et un tirage de repli sinon (Chrome 67 l'a), jamais dérivé d'une adresse ou d'un compte.
 
@@ -41,6 +44,7 @@ Aucune donnée personnelle ne part : l'identifiant est un hasard, l'écran est u
 
 - Il n'écrit rien dans Home Assistant, sauf ce signal (spécification 002, FR-027 : les actions sur les appareils sont celles de l'utilisateur).
 - Il ne règle pas la luminosité du matériel (spécification 002, R26) ; la veille reste un fond noir.
+- **Lot 16 : le voile.** Il dessine un voile noir par-dessus lui-même, plus ou moins dense selon le niveau de « Luminosité » de l'écran du panneau (`zellige/display/subscribe`, [websocket.md](./websocket.md)) : 100 ne change rien, 0 est la densité de `MAX_VEIL` (0,35), jamais plus, pour que l'heure reste lisible (`wall/test/dimming.test.ts`). Le voile couvre tout, la veille et l'alerte comprises ; il laisse passer les touches ; il n'a pas de flou ; il change en 0,8 s, ou d'un coup sous `prefers-reduced-motion`. Il suit l'écran **retenu par le panneau**, même pendant qu'il visite une autre pièce. **Une fenêtre ouverte sur l'adresse d'un écran** (point 3) **n'est pas assombrie** : c'est un coup d'œil, pas un panneau.
 - Il ne charge rien d'Internet.
 
 ## Un mur de l'ancienne version
