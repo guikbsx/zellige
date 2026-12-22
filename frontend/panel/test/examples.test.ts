@@ -81,7 +81,7 @@ describe.each(screens.map((screen) => [screen.id, screen] as const))(
       const panel = await openExample(id);
       const tabs = inside(parts(panel).root, 'zellige-ed-tabs').shadowRoot!;
 
-      for (const tab of Array.from(tabs.querySelectorAll('button'))) await click(panel, tab);
+      for (const tab of Array.from(tabs.querySelectorAll('[data-page]'))) await click(panel, tab);
       await click(panel, hit(panel, 0));
       await click(panel, inside(parts(panel).root, '.back'));
 
