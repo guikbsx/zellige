@@ -2,7 +2,7 @@ import './setup';
 import { describe, expect, it } from 'vitest';
 
 import type { Rooms } from '@zellige/shared/layout';
-import { text } from '@zellige/shared/strings';
+import { sayer } from '@zellige/shared/strings';
 
 import { clockText, lightsPhrase } from '../src/header';
 import { entity, states } from './fake';
@@ -29,7 +29,7 @@ const phrase = (on: string[], areaId: string | null = 'living') =>
     ),
     rooms,
     areaId,
-    (key) => text(undefined, key),
+    sayer(() => undefined),
   );
 
 describe('the header of a room', () => {
@@ -42,7 +42,7 @@ describe('the header of a room', () => {
 
   it('says nothing of the lights without a room, or before the rooms arrive', () => {
     expect(phrase(['light.ceiling'], null)).toBe('');
-    expect(lightsPhrase({}, undefined, 'living', (key) => key)).toBe('');
+    expect(lightsPhrase({}, undefined, 'living', (key: string) => key)).toBe('');
   });
 
   it('writes the time as the account asks', () => {

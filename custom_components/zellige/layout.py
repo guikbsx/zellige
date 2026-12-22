@@ -17,6 +17,9 @@ ICON_STYLES: Final = ("zellige", "home_assistant")
 MODES: Final = ("light", "dark", "auto")
 COLUMNS: Final = 4
 ROWS: Final = 3
+# Seconds before a screen sleeps. A day at most: a browser runs a longer timer at once.
+MIN_SLEEP_AFTER: Final = 10
+MAX_SLEEP_AFTER: Final = 86_400
 # Width and height of each size, in cells.
 SIZES: Final = {"small": (1, 1), "medium": (2, 1), "large": (2, 2)}
 
@@ -114,7 +117,9 @@ _SCREEN = probatio.Schema(
         probatio.Required("name"): _TEXT,
         probatio.Optional("area_id", default=None): probatio.Any(None, _TEXT),
         probatio.Optional("mode", default="auto"): probatio.In(MODES),
-        probatio.Optional("sleep_after", default=60): probatio.Any(None, _integer(10)),
+        probatio.Optional("sleep_after", default=60): probatio.Any(
+            None, _integer(MIN_SLEEP_AFTER, MAX_SLEEP_AFTER)
+        ),
         probatio.Optional("header", default=dict): _HEADER,
         probatio.Required("pages"): probatio.All(
             [_PAGE], probatio.Length(min=1, max=5)

@@ -2,7 +2,7 @@ import './setup';
 import { describe, expect, it } from 'vitest';
 
 import type { Hass, HassState } from '@zellige/shared/hass';
-import { text } from '@zellige/shared/strings';
+import { sayer } from '@zellige/shared/strings';
 
 import { sheetFor } from '../src/sheets';
 import type { Choice, Controls } from '../src/templates/types';
@@ -27,7 +27,7 @@ function controls(
     entityId,
     state,
     level,
-    text: (key) => text(undefined, key),
+    text: sayer(() => undefined),
   });
 }
 
@@ -40,6 +40,28 @@ const choice = (shown: Controls, label: string): Choice =>
   shown.groups.flatMap((group) => group.choices).find((one) => one.label === label)!;
 
 const lamp = (...modes: string[]) => ({ supported_color_modes: modes });
+
+describe('the fan', () => {
+  it('writes its modes as Home Assistant does, and as plain words when it cannot', () => {
+    const attributes = {
+      supported_features: 8,
+      preset_modes: ['auto', 'quiet_night'],
+      preset_mode: 'auto',
+    };
+
+    const written = controls('fan.desk', 'on', attributes).groups[0]!.choices.map((c) => c.label);
+    const fallback = sheetFor('fan')({
+      hass: {},
+      entityId: 'fan.desk',
+      state: { entity_id: 'fan.desk', state: 'on', attributes },
+      level: undefined,
+      text: sayer(() => undefined),
+    }).groups[0]!.choices.map((choice) => choice.label);
+
+    expect(written).toEqual(['preset auto', 'preset quiet_night']);
+    expect(fallback).toEqual(['auto', 'quiet night']);
+  });
+});
 
 describe('the full screen of a light', () => {
   it('has nothing but its switch when the light only switches', () => {

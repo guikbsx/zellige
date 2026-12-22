@@ -51,6 +51,16 @@ export function swipe(element: HTMLElement, host: PagerHost): () => void {
     return wanted;
   };
 
+  // A long press on a tile opens a full screen, or the list of screens, with the finger still
+  // down: from there the finger belongs to what opened, and the pages go back where they stood.
+  const lost = () => {
+    if (host.enabled()) return false;
+    const dragged = finger?.axis === 'x';
+    finger = undefined;
+    if (dragged) host.settle(host.index());
+    return true;
+  };
+
   const on: Record<string, (event: PointerEvent & KeyboardEvent) => void> = {
     pointerdown: (event) => {
       if (finger || event.button > 0 || event.isPrimary === false || !host.enabled()) return;
@@ -64,7 +74,7 @@ export function swipe(element: HTMLElement, host: PagerHost): () => void {
       };
     },
     pointermove: (event) => {
-      if (finger?.id !== event.pointerId) return;
+      if (finger?.id !== event.pointerId || lost()) return;
       const dx = event.clientX - finger.x;
       const dy = event.clientY - finger.y;
       if (!finger.axis && Math.hypot(dx, dy) > SWIPE_SLOP) {
@@ -75,7 +85,7 @@ export function swipe(element: HTMLElement, host: PagerHost): () => void {
       host.follow(position(finger.moved));
     },
     pointerup: (event) => {
-      if (finger?.id !== event.pointerId) return;
+      if (finger?.id !== event.pointerId || lost()) return;
       const { axis, moved, x, at } = finger;
       finger = undefined;
       if (axis !== 'x') return;

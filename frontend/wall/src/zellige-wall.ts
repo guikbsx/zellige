@@ -6,7 +6,7 @@ import { repeat } from 'lit/directives/repeat.js';
 import type { Hass, Localize, PanelInfo } from '@zellige/shared/hass';
 import { setIcons } from '@zellige/shared/icons';
 import type { Layout, Rooms, Screen, Tile } from '@zellige/shared/layout';
-import { loadStrings, text, type TextKey } from '@zellige/shared/strings';
+import { loadStrings, sayer } from '@zellige/shared/strings';
 import { Subscription } from '@zellige/shared/subscription';
 import { DEFAULT_COLOR, isDark, themeTokens } from '@zellige/shared/theme';
 import { LAYOUT_SUBSCRIBE, type LayoutEvent } from '@zellige/shared/websocket/layout-subscribe';
@@ -38,17 +38,20 @@ import type { Frame } from './sheets/sheet';
 import './sheets/sheet';
 import { wallStyles } from './styles';
 import './tile';
-import { LIGHTS_OFF } from './templates/lights-off';
+import { lightsOffKey } from './templates/lights-off';
 import { lightsWord } from './templates/room';
 import { reloadPage } from './parent';
-import { delayOf, Sleep, sleepView } from './sleep';
+import { delayOf, SHIELD_TAIL, Sleep, sleepView } from './sleep';
 import { nameOf } from './shown';
 import { choices } from './waiting';
 
 const TOUCHES = ['pointerdown', 'pointermove', 'keydown'];
 
 /** What a tile waits under: its device, or the key of « Tout éteindre ». */
-const pendingKey = (tile: Tile) => tile.entity_id ?? (tile.kind === 'lights_off' ? LIGHTS_OFF : '');
+// A device waits under its entity; « Tout éteindre » under a key of its own, so that the
+// one of a room does not say « Sending… » when the one of the house was pressed.
+const pendingKey = (page: WallPage, tile: Tile) =>
+  tile.entity_id ?? (tile.kind === 'lights_off' ? lightsOffKey(keyOf(page, tile)) : '');
 
 export class ZelligeWall extends LitElement {
   static override properties = {
@@ -167,9 +170,16 @@ export class ZelligeWall extends LitElement {
     if (this.sleep.touch() && event.type === 'pointerdown') this.shield = true;
   };
 
+  // The click comes after the lift, once the page has been drawn again: the shield stays
+  // a little longer, so that it lands on the shield and not on a button underneath.
   private readonly unshield = () => {
-    this.shield = false;
+    clearTimeout(this.unshielding);
+    this.unshielding = setTimeout(() => {
+      this.shield = false;
+    }, SHIELD_TAIL);
   };
+
+  private unshielding: ReturnType<typeof setTimeout> | undefined;
 
   private readonly measure = () => {
     const { width, height } = this.getBoundingClientRect();
@@ -180,6 +190,7 @@ export class ZelligeWall extends LitElement {
     super.connectedCallback();
     installFont(this.ownerDocument);
     this.scale ??= 1;
+    clearTimeout(this.unshielding);
     this.shield = false;
     this.retrying = false;
     this.picking = false;
@@ -201,6 +212,7 @@ export class ZelligeWall extends LitElement {
     this.commands.clear();
     clearTimeout(this.clock);
     clearTimeout(this.retried);
+    clearTimeout(this.unshielding);
     this.held.forEach((stop) => stop());
     this.held.clear();
     this.swiping?.();
@@ -237,8 +249,10 @@ export class ZelligeWall extends LitElement {
     // A page that has gone leaves the panel on the last one.
     const last = lastPosition(this.pages().length, this.shape);
     if (this.page > last) this.goTo(last, true);
-    // A full screen whose tile has left the screen closes.
-    if (changed.has('layout') && this.open && !this.openTile()) this.open = undefined;
+    // A full screen whose tile has left the screen closes. Whatever the change: a long press
+    // that ends after the screen has changed asks for a tile that is no longer there, and
+    // would block every other full screen.
+    if (this.open && !this.openTile()) this.open = undefined;
   }
 
   protected override updated() {
@@ -259,18 +273,8 @@ export class ZelligeWall extends LitElement {
         style="width:${width}px;height:${height}px;margin:${-height / 2}px 0 0 ${-width / 2}px;transform:scale(${this.scale});visibility:${this.sleep.asleep ? 'hidden' : 'visible'}"
       >
         ${this.renderPage()}
-        ${lostCard(
-          this.hass,
-          this.link,
-          this.retrying,
-          (key) => this.text(key),
-          () => this.retry(),
-        )}
-        ${alertView(
-          this.unseen(),
-          (key) => this.text(key),
-          () => this.markSeen(),
-        )}
+        ${lostCard(this.hass, this.link, this.retrying, this.text, () => this.retry())}
+        ${alertView(this.unseen(), this.text, () => this.markSeen())}
       </div>
       ${this.sleep.asleep || this.shield ? this.renderSleep() : nothing}`;
   }
@@ -289,9 +293,7 @@ export class ZelligeWall extends LitElement {
             third: null,
           })[0]?.value
         : undefined,
-      lights: rooms
-        ? lightsWord(lightsOn(this.hass?.states, rooms, scope).length, (key) => this.text(key))
-        : '',
+      lights: rooms ? lightsWord(lightsOn(this.hass?.states, rooms, scope).length, this.text) : '',
       shield: !this.sleep.asleep,
       unshield: this.unshield,
     });
@@ -375,7 +377,7 @@ export class ZelligeWall extends LitElement {
 
   private renderPageOf(page: WallPage, index: number, own: Screen, position: number) {
     const time = clockText(this.hass, this.now);
-    const text = (key: TextKey) => this.text(key);
+    const text = this.text;
     const alerts = this.alerts();
     const alert = alertPill(alerts, text, () => this.showAlert());
     // Only the pages in sight are there to read, touch or tab to.
@@ -420,9 +422,7 @@ export class ZelligeWall extends LitElement {
     const seen = across * down;
     // Every page in sight: nothing to turn to.
     if (count <= seen) return nothing;
-    const label = this.text('wall_page_of')
-      .replace('{page}', String(this.page + 1))
-      .replace('{total}', String(count));
+    const label = this.text('wall_page_of', { page: this.page + 1, total: count });
     return html`<div class="dots" role="img" aria-label=${label}>
       ${Array.from(
         { length: count },
@@ -437,7 +437,7 @@ export class ZelligeWall extends LitElement {
   private backTo(own: Screen) {
     return {
       name: own.name,
-      label: this.text('wall_back_to').replace('{name}', own.name),
+      label: this.text('wall_back_to', { name: own.name }),
       go: () => this.back(),
     };
   }
@@ -564,7 +564,8 @@ export class ZelligeWall extends LitElement {
       .hass=${this.hass}
       .tile=${tile}
       .commands=${this.commands}
-      .pending=${this.commands.pending(pendingKey(tile))}
+      .pending=${this.commands.pending(pendingKey(page, tile))}
+      .waitKey=${tile.kind === 'lights_off' ? pendingKey(page, tile) : undefined}
       .localize=${this.localize}
       .target=${
         tile.kind === 'screen'
@@ -603,7 +604,7 @@ export class ZelligeWall extends LitElement {
       .scope=${page ? this.scopeOf(page) : undefined}
       .from=${this.open!.from}
       .commands=${this.commands}
-      .pending=${this.commands.pending(pendingKey(tile))}
+      .pending=${page ? this.commands.pending(pendingKey(page, tile)) : undefined}
       .localize=${this.localize}
       @zellige-closed=${() => (this.open = undefined)}
     ></zellige-sheet>`;
@@ -691,9 +692,7 @@ export class ZelligeWall extends LitElement {
     this.clock = setTimeout(() => this.tick(), 60_050 - (Date.now() % 60_000));
   }
 
-  private text(key: TextKey) {
-    return text(this.localize, key);
-  }
+  private readonly text = sayer(() => this.localize);
 
   private async loadTexts() {
     const hass = this.hass;

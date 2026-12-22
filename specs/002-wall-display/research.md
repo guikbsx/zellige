@@ -55,7 +55,7 @@ Les règles citées (`A-…`, `B-…`, `C-…`) sont dans [docs/home-assistant/]
 
 **Non documenté.** L'option `resubscribe` n'est pas dans la doc de Home Assistant : elle reste dans ce module, avec un test. Sans elle, le pire est un abonnement en double.
 
-**À vérifier.** Zellige retire ses panneaux quand il est déchargé (A-13). Rien ne dit que l'interface de Home Assistant reste sur `/zellige_wall` pendant que le panneau manque : à regarder dans un Home Assistant d'essai (T082).
+**Vérifié** (2026-12-22, Home Assistant 2026.12.3 d'essai, T082). Zellige retire ses panneaux quand il est déchargé (A-13), et rien ne disait que l'interface de Home Assistant reste sur `/zellige_wall` pendant que le panneau manque. En rechargeant l'entrée de Zellige avec le mur ouvert, la page reste en place, ses carreaux aussi, et le mur reçoit ensuite un changement d'écrans sans être rechargé : il s'est réabonné seul.
 
 ## R6. Agir sur un appareil
 
@@ -101,7 +101,7 @@ Les règles citées (`A-…`, `B-…`, `C-…`) sont dans [docs/home-assistant/]
 
 **Décision.** Livrer les versions réduites (latin et latin étendu, au format WOFF2) que sert Google Fonts, avec `OFL.txt`. Le mainteneur a accepté le téléchargement le 2026-12-21 (deux fichiers de 34 ko et 28 ko, et la licence de 4 ko) ; ils sont dans `frontend/wall/fonts/`, tels que Google Fonts les sert, polices variables de graisse 100 à 900.
 
-**Comment.** Les déclarations `@font-face` s'écrivent dans la page, pas dans l'ombre de l'élément (une police déclarée dans une ombre ne s'applique pas) : `font.ts` les ajoute une fois à `<head>`, avec les plages de caractères de Google Fonts, chacune sur son fichier. Les adresses des fichiers sont celles où l'intégration sert le dossier (`base` de `vite.config.ts`, égale à `STATIC_URL` et au dossier du mur de `const.py`) : `import.meta.url` les rendrait relatives au script, mais le script construit est contrôlé comme de l'ES2019, qui ne le connaît pas. La licence part dans la construction, à côté des polices (`assets/OFL.txt`). Le poids compte dans le budget : 118 ko sur 200.
+**Comment.** Les déclarations `@font-face` s'écrivent dans la page, pas dans l'ombre de l'élément (une police déclarée dans une ombre ne s'applique pas) : `font.ts` les ajoute une fois à `<head>`, avec les plages de caractères de Google Fonts, chacune sur son fichier. Les adresses des fichiers sont celles où l'intégration sert le dossier (`base` de `vite.config.ts`, égale à `STATIC_URL` et au dossier du mur de `const.py`) : `import.meta.url` les rendrait relatives au script, mais le script construit est contrôlé comme de l'ES2019, qui ne le connaît pas. La licence part dans la construction, à côté des polices (`assets/OFL.txt`). Le poids compte dans le budget (R15) ; la mesure à jour, la seule, est dans le guide de démarrage rapide (SC-008).
 
 ## R12. Les vieux navigateurs
 

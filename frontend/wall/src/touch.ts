@@ -1,13 +1,18 @@
 // Puts the gestures of the wall on an element of a template.
 import { nothing } from 'lit';
-import { Directive, directive, type ElementPart } from 'lit/directive.js';
+import { AsyncDirective } from 'lit/async-directive.js';
+import { directive, type ElementPart } from 'lit/directive.js';
 
 import { type Gestures, listen } from './gestures';
 
-class Touch extends Directive {
+// The element goes with its template, and so does what listens to it: a panel that stays
+// on for months would otherwise keep every element it ever drew.
+class Touch extends AsyncDirective {
   private gestures!: () => Partial<Gestures>;
 
-  private listening = false;
+  private element: HTMLElement | undefined;
+
+  private stop: (() => void) | undefined;
 
   render(gestures: () => Partial<Gestures>) {
     this.gestures = gestures;
@@ -15,16 +20,28 @@ class Touch extends Directive {
   }
 
   override update(part: ElementPart, [gestures]: [() => Partial<Gestures>]) {
-    if (!this.listening) {
-      this.listening = true;
-      const element = part.element as HTMLElement;
-      listen(element, () => ({
-        tap: () => {},
-        press: (pressed) => element.classList.toggle('pressed', pressed),
-        ...this.gestures(),
-      }));
-    }
+    this.element = part.element as HTMLElement;
+    this.listen();
     return this.render(gestures);
+  }
+
+  override disconnected() {
+    this.stop?.();
+    this.stop = undefined;
+  }
+
+  override reconnected() {
+    this.listen();
+  }
+
+  private listen() {
+    const element = this.element;
+    if (this.stop || !element) return;
+    this.stop = listen(element, () => ({
+      tap: () => {},
+      press: (pressed) => element.classList.toggle('pressed', pressed),
+      ...this.gestures(),
+    }));
   }
 }
 

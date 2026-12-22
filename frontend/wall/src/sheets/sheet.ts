@@ -7,7 +7,7 @@ import type { Hass, HassState, Localize } from '@zellige/shared/hass';
 import { iconBody } from '@zellige/shared/icons';
 import { IconFollower } from '../icon-follower';
 import type { Rooms, Tile } from '@zellige/shared/layout';
-import { text, type TextKey } from '@zellige/shared/strings';
+import { sayer } from '@zellige/shared/strings';
 
 import type { Command, Commands, Pending } from '../commands';
 import { Spring } from '../motion';
@@ -42,6 +42,9 @@ export interface Frame {
 }
 
 const PAGE = 480;
+
+/** From this point of the opening, the content takes touches. */
+const READY = 0.95;
 
 // The inner height of the gauge, and what stays filled at zero to hold the
 // handle (FR-008).
@@ -112,6 +115,11 @@ export class ZelligeSheet extends LitElement {
 
   private refreshEvery = 0;
 
+  /** A timer that runs counts down on the full screen too: drawn again every second. */
+  private counter: ReturnType<typeof setInterval> | undefined;
+
+  private ticking = false;
+
   private readonly escape = (event: KeyboardEvent) => {
     if (event.key === 'Escape') this.close();
   };
@@ -124,6 +132,7 @@ export class ZelligeSheet extends LitElement {
   override disconnectedCallback() {
     window.removeEventListener('keydown', this.escape);
     this.refresh(0);
+    this.tick(false);
     this.gauge?.stop();
     this.morph.stop();
     super.disconnectedCallback();
@@ -182,6 +191,16 @@ export class ZelligeSheet extends LitElement {
 
   protected override updated() {
     this.refresh(this.refreshEvery);
+    this.tick(this.ticking);
+  }
+
+  private tick(on: boolean) {
+    if (on && !this.counter) {
+      this.counter = setInterval(() => this.requestUpdate(), 1000);
+    } else if (!on && this.counter) {
+      clearInterval(this.counter);
+      this.counter = undefined;
+    }
   }
 
   protected override firstUpdated() {
@@ -197,6 +216,7 @@ export class ZelligeSheet extends LitElement {
       ? sheetFor(context.entityId.split('.')[0]!)(context)
       : { groups: [] };
     this.refreshEvery = controls.picture?.refresh ?? 0;
+    this.ticking = view.ticking === true;
     const { gauge } = view;
     const side =
       controls.groups.length > 0 ||
@@ -549,6 +569,9 @@ export class ZelligeSheet extends LitElement {
     root.querySelector<HTMLElement>('.backdrop')!.style.opacity = String(within((at - 0.4) / 0.6));
     const content = root.querySelector<HTMLElement>('.content')!;
     content.style.opacity = String(within((at - 0.2) / 0.6));
+    // While it opens, a second quick tap would land on whatever is under the finger: a mode
+    // of the heating, a mode of the alarm, a key of the pad. The spring takes about 0.3 s.
+    content.style.pointerEvents = at < READY ? 'none' : '';
     content.style.transformOrigin = `${x + width / 2}px ${y + height / 2}px`;
     // The spring overshoots a little: this is where the bounce shows.
     content.style.transform = at === 1 ? '' : `scale(${0.9 + 0.1 * at})`;
@@ -573,9 +596,7 @@ export class ZelligeSheet extends LitElement {
     });
   }
 
-  private text(key: TextKey) {
-    return text(this.localize, key);
-  }
+  private readonly text = sayer(() => this.localize);
 }
 
 if (!customElements.get('zellige-sheet')) {

@@ -8,7 +8,7 @@ import type { Hass, HassState } from '@zellige/shared/hass';
 import type { Layout, Rooms, Screen } from '@zellige/shared/layout';
 
 import { reloadPage } from '../src/parent';
-import { delayOf, Sleep } from '../src/sleep';
+import { delayOf, MAX_DELAY, SHIELD_TAIL, Sleep } from '../src/sleep';
 import type { ZelligeTile } from '../src/tile';
 import { ZelligeWall } from '../src/zellige-wall';
 import { entity, fakeHass, pointer, states, tile } from './fake';
@@ -38,6 +38,14 @@ describe('the delay of a screen', () => {
     expect(delayOf(screen(null))).toBeNull();
     expect(delayOf(screen(undefined))).toBe(60);
     expect(delayOf(undefined)).toBe(60);
+  });
+
+  it('is at most a day: a longer timer would go off at once in a browser', () => {
+    const screen = (sleepAfter: number) => ({ sleep_after: sleepAfter }) as Screen;
+
+    expect(MAX_DELAY).toBe(86_400);
+    expect(delayOf(screen(86_400))).toBe(86_400);
+    expect(delayOf(screen(3_000_000))).toBe(86_400);
   });
 });
 
@@ -152,6 +160,35 @@ describe('an update of Zellige', () => {
     sleep.serve('abc');
     sleep.serve('def');
 
+    await seconds(60);
+
+    expect(hooks.reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('reloads a panel that never sleeps when the news comes long after its timer went off', async () => {
+    const { sleep, hooks } = make();
+    sleep.configure(null, false);
+    sleep.serve('abc');
+
+    // Nobody touches it: the first minute passes with nothing to load, then hours.
+    await seconds(3600);
+    sleep.serve('def');
+    expect(hooks.reload).not.toHaveBeenCalled();
+    await seconds(60);
+
+    expect(hooks.reload).toHaveBeenCalledTimes(1);
+    expect(sleep.asleep).toBe(false);
+  });
+
+  it('waits for a touch to be over, and an alert to be seen, before loading again', async () => {
+    const { sleep, hooks } = make();
+    sleep.configure(null, true);
+    sleep.serve('abc');
+    sleep.serve('def');
+    await seconds(3600);
+    expect(hooks.reload).not.toHaveBeenCalled();
+
+    sleep.configure(null, false);
     await seconds(60);
 
     expect(hooks.reload).toHaveBeenCalledTimes(1);
@@ -350,6 +387,8 @@ describe('waking the panel', () => {
     await view.settle();
     pointer(view.dark()!, 'pointerup');
     await view.settle();
+    await seconds(1);
+    await view.settle();
 
     expect(view.dark()).toBeNull();
     expect(view.stage().style.visibility).toBe('visible');
@@ -369,7 +408,36 @@ describe('waking the panel', () => {
     expect(view.stage().style.visibility).toBe('visible');
     pointer(view.dark()!, 'pointerup');
     await view.settle();
+    // The click that follows the lift lands on it too, and acts on nothing underneath.
+    expect(view.dark()!.classList.contains('shield')).toBe(true);
+    await vi.advanceTimersByTimeAsync(SHIELD_TAIL - 1);
+    await view.settle();
+    expect(view.dark()).not.toBeNull();
+    await vi.advanceTimersByTimeAsync(1);
+    await view.settle();
     expect(view.dark()).toBeNull();
+  });
+
+  it('keeps the shield for the click of a finger that is lifted, and for the next touch', async () => {
+    const view = await panel();
+    await seconds(60);
+    await view.settle();
+    pointer(view.dark()!, 'pointerdown');
+    pointer(view.dark()!, 'pointerup');
+    await view.settle();
+
+    // A second touch within the tail is caught by the shield, and starts it again.
+    await vi.advanceTimersByTimeAsync(SHIELD_TAIL - 100);
+    pointer(view.dark()!, 'pointerdown');
+    pointer(view.dark()!, 'pointerup');
+    await vi.advanceTimersByTimeAsync(SHIELD_TAIL - 100);
+    await view.settle();
+    expect(view.dark()).not.toBeNull();
+    await vi.advanceTimersByTimeAsync(100);
+    await view.settle();
+
+    expect(view.dark()).toBeNull();
+    expect(view.callService).not.toHaveBeenCalled();
   });
 
   it('does not wake when a mouse only moves over it', async () => {

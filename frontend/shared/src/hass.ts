@@ -1,6 +1,7 @@
 // The part of Home Assistant's `hass` object that Zellige reads. Home Assistant
 // publishes no types for it, and any field can be missing while it starts.
-export type Localize = (key: string) => string;
+/** Home Assistant formats every text as ICU: a `{name}` asked without its value is an error text, not a gap. */
+export type Localize = (key: string, values?: Record<string, string | number>) => string;
 
 export interface HassState {
   entity_id: string;

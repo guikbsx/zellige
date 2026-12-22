@@ -8,7 +8,9 @@ Zellige est une intégration personnalisée pour [Home Assistant](https://www.ho
 
 ## Usage
 
-Zellige ajoute un onglet « Zellige » dans la barre latérale de Home Assistant, réservé aux administrateurs. Pour l'instant il dit seulement que Zellige est installé et qu'aucun écran n'existe : l'affichage mural et l'éditeur viennent ensuite.
+Zellige ajoute un onglet « Zellige » dans la barre latérale de Home Assistant, réservé aux administrateurs. Pour l'instant il dit seulement que Zellige est installé et qu'aucun écran n'existe : l'éditeur vient ensuite.
+
+L'affichage mural est une page de Home Assistant à l'adresse `/zellige_wall`, absente de la barre latérale et ouverte à tous les comptes : une tablette au mur ou un interrupteur à écran l'ouvre avec un compte sans droits d'administrateur, par l'application compagnon ou un navigateur en mode kiosque. Au premier affichage, le panneau propose les écrans et se souvient de son choix. Les écrans s'enregistrent pour l'instant par la commande `zellige/layout/save` (c'est ce que fait `script/examples`), en attendant l'éditeur.
 
 Version minimale : Home Assistant 2026.12.3.
 
@@ -41,7 +43,7 @@ Une branche par changement, une pull request vers `main`. La documentation et le
 
 ## Où en est le projet
 
-Les maquettes sont dessinées. Le socle est en cours, piloté par des spécifications ([Spec Kit](https://github.com/github/spec-kit)).
+Les maquettes sont dessinées, le socle est fait et l'affichage mural est codé, en attente d'un essai sur un vrai panneau. Le travail est piloté par des spécifications ([Spec Kit](https://github.com/github/spec-kit)).
 
 - [`AGENTS.md`](AGENTS.md) : l'architecture, les règles à ne pas enfreindre et les conventions du dépôt.
 - [`docs/produit/`](docs/produit/) : ce qu'est Zellige, décision par décision, et la forme du carreau de chaque domaine d'entité.

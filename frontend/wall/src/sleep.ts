@@ -10,9 +10,17 @@ import { clockText } from './clock';
 /** Seconds, when the screen says nothing. */
 export const DEFAULT_DELAY = 60;
 
+/** Milliseconds the shield stays after the finger that woke the panel is lifted: the click follows it. */
+export const SHIELD_TAIL = 400;
+
+/** A day: a browser runs a longer timer at once (the server refuses more, too). */
+export const MAX_DELAY = 86_400;
+
 /** The delay of a screen, in seconds, or never. */
 export function delayOf(screen: Screen | undefined): number | null {
-  return screen?.sleep_after === undefined ? DEFAULT_DELAY : screen.sleep_after;
+  const delay = screen?.sleep_after;
+  if (delay === undefined) return DEFAULT_DELAY;
+  return delay === null ? null : Math.min(delay, MAX_DELAY);
 }
 
 export interface SleepHooks {
@@ -32,6 +40,9 @@ export class Sleep {
   private running = false;
 
   private timer: ReturnType<typeof setTimeout> | undefined;
+
+  /** The timer is counting: it has not gone off, nor been stopped. */
+  private counting = false;
 
   /** The script the wall was loaded with, as Home Assistant fingerprinted it. */
   private build: string | null | undefined;
@@ -70,6 +81,9 @@ export class Sleep {
     this.stale = true;
     // Nobody is looking: now is the time.
     if (this.asleep) this.hooks.reload();
+    // A panel that never sleeps has let its timer go off long ago: it counts again, so
+    // that it loads the new version once nobody has touched it for a while.
+    else if (!this.counting) this.arm();
   }
 
   /** A finger or a key. True when the panel was asleep: that touch only woke it. */
@@ -87,12 +101,15 @@ export class Sleep {
 
   private arm() {
     clearTimeout(this.timer);
+    this.counting = false;
     if (!this.running || this.asleep || this.blocked) return;
     // A panel that never sleeps is still updated once nobody has touched it.
+    this.counting = true;
     this.timer = setTimeout(() => this.idle(), (this.delay ?? DEFAULT_DELAY) * 1000);
   }
 
   private idle() {
+    this.counting = false;
     if (this.stale) {
       this.hooks.reload();
       return;
@@ -173,7 +190,9 @@ export const sleepStyles = css`
     margin-top: 3vmin;
     font-size: 5.5vmin;
     color: #8c8d86;
-    text-transform: capitalize;
+  }
+  .sleep-date::first-letter {
+    text-transform: uppercase;
   }
   .sleep-line {
     margin-top: 2.5vmin;

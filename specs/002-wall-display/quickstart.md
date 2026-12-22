@@ -50,4 +50,19 @@ script/check
 
 `hassfest` demande Docker, `hacs` ne tourne que sur GitHub.
 
+## Mesures
+
+Prises le 2026-12-22, sur un ordinateur de développement, avec Home Assistant 2026.12.3 d'essai (T080).
+
+| Critère | Mesure | Limite |
+| --- | --- | --- |
+| SC-008, poids | script 59 ko compressés, police latine 34 ko (la latine étendue, 28 ko, ne se télécharge que si un texte l'exige), licence 2 ko non téléchargée : 95 ko à l'ouverture, 123 ko au plus | 200 ko ; script 100 ko |
+| SC-008, Internet | une seule adresse `http` dans le script, l'espace de noms SVG, qui ne part nulle part ; les requêtes d'un affichage : le script du panneau de Home Assistant, celui du mur, la police | aucune requête vers Internet |
+| SC-001, ouverture | environ 0,1 s du chargement de l'adresse au premier carreau, cache chaud (cadre créé sur `/zellige_wall` dans un Home Assistant déjà ouvert, cinq essais de 87 à 106 ms) | 3 s |
+| SC-007, rechargement | entrée de Zellige rechargée mur ouvert : la page reste, un changement d'écrans arrive ensuite sans rechargement | retour seul en moins de 30 s |
+
+Le contrôle de poids est `frontend/scripts/check-size.mjs` ; la mesure d'ouverture se refait avec un cadre ajouté à la page de Home Assistant, dont on relève le temps jusqu'au premier `zellige-tile`. La mesure sur un vrai panneau reste à prendre (T083).
+
+À une largeur de 1280 px, Home Assistant garde sa barre latérale ouverte et le mur n'a plus que 1024 px : il ne montre alors qu'une page, agrandie. Deux pages côte à côte demandent un panneau plus large ou une barre latérale masquée, ce que l'application compagnon et un navigateur en mode kiosque savent faire : à regarder sur le vrai panneau.
+
 Sur un vrai panneau, dès qu'il y en a un : ce qui s'affiche autour du mur, la version du navigateur, la fluidité des ressorts et de l'ouverture d'un carreau, la mesure de SC-001.

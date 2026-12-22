@@ -1,7 +1,7 @@
 // The full screen of a light: white, colour and levels, as the light declares
 // them (FR-013). Its gauge and its switch are those of its tile.
 import type { HassState } from '@zellige/shared/hass';
-import type { TextKey } from '@zellige/shared/strings';
+import type { PlainKey } from '@zellige/shared/strings';
 
 import type { Command } from '../commands';
 import { brightnessOf, dimmable, intensity, percent } from '../templates/light';
@@ -10,13 +10,13 @@ import { type Context, type Group, number, type Sheet } from '../templates/types
 const COLOUR_MODES = ['hs', 'xy', 'rgb', 'rgbw', 'rgbww'];
 
 // The dots of the mockups, and the white each one asks for.
-const WHITES: Array<[TextKey, number, string]> = [
+const WHITES: Array<[PlainKey, number, string]> = [
   ['wall_warm', 2700, '#ffb45e'],
   ['wall_neutral', 4000, '#ffe2b5'],
   ['wall_cool', 6000, '#ddebff'],
 ];
 
-const COLOURS: Array<[TextKey, [number, number, number]]> = [
+const COLOURS: Array<[PlainKey, [number, number, number]]> = [
   ['wall_color_red', [255, 59, 48]],
   ['wall_color_orange', [255, 149, 0]],
   ['wall_color_green', [52, 199, 89]],
@@ -25,7 +25,7 @@ const COLOURS: Array<[TextKey, [number, number, number]]> = [
   ['wall_color_purple', [175, 82, 222]],
 ];
 
-const LEVELS: Array<[TextKey, number]> = [
+const LEVELS: Array<[PlainKey, number]> = [
   ['wall_full', 100],
   ['wall_dim', 30],
   ['wall_night', 5],

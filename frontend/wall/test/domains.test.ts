@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { DOMAINS } from '@zellige/shared/domains';
 import type { Hass, HassState } from '@zellige/shared/hass';
-import { text } from '@zellige/shared/strings';
+import { sayer } from '@zellige/shared/strings';
 
 import { sheetFor } from '../src/sheets';
 import { templateFor } from '../src/templates';
@@ -33,7 +33,7 @@ function context(entity: HassState, extra: Partial<Context> = {}): Context {
     entityId: entity.entity_id,
     state: entity,
     level: undefined,
-    text: (key) => text(undefined, key),
+    text: sayer(() => undefined),
     ...extra,
   };
 }
@@ -208,6 +208,17 @@ describe('the media players', () => {
     expect(shown.circle).toMatchObject({ service: 'media_play_pause' });
     expect(shown.action?.label).toBe('Pause');
     expect(view(player('paused', { supported_features: 1 | 16384 })).action?.label).toBe('Play');
+  });
+
+  it('ask for a push on the full screen of a button that restarts or installs an update', () => {
+    const restart = controls(state('button.box', 'unknown', { device_class: 'restart' }));
+    const update = controls(state('button.box', 'unknown', { device_class: 'update' }));
+    const plain = controls(state('button.box', 'unknown', { device_class: 'identify' }));
+
+    expect(restart.push).toMatchObject({ label: 'Restart', command: { service: 'press' } });
+    expect(update.push).toMatchObject({ label: 'Update', command: { service: 'press' } });
+    expect(update.help![0]).toMatch(/update/);
+    expect(plain.push).toBeUndefined();
   });
 
   it('offer only the buttons they declare on the full screen', () => {
@@ -751,6 +762,23 @@ describe('the lists', () => {
     expect(view(state('weather.home', 'unheard-of', { temperature: 3 })).icon).toBe(
       'weather-partly-cloudy',
     );
+  });
+
+  it('name the day a forecast falls on for the panel, whatever the hour of its UTC stamp', () => {
+    vi.stubEnv('TZ', 'Pacific/Auckland');
+    try {
+      // 23:00 in UTC is already the next morning in New Zealand (13 hours ahead in January).
+      const days = controls(SAMPLES.weather!, {
+        data: [
+          { datetime: '2027-01-05T23:00:00+00:00', condition: 'sunny', temperature: 11 },
+          { datetime: '2027-01-07', condition: 'sunny', temperature: 12 },
+        ],
+      });
+
+      expect(days.rows!.rows.map((row) => row.label)).toEqual(['Wednesday', 'Thursday']);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('list the days to come, with their sky and their temperatures', () => {

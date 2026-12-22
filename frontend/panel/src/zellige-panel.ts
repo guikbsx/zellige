@@ -1,7 +1,7 @@
 import { css, html, LitElement, type PropertyValues } from 'lit';
 
 import type { Hass, Localize, PanelInfo } from '@zellige/shared/hass';
-import { loadStrings, text, type TextKey } from '@zellige/shared/strings';
+import { loadStrings, sayer, type PlainKey } from '@zellige/shared/strings';
 
 import { browserName } from './browser';
 
@@ -130,7 +130,7 @@ export class ZelligePanel extends LitElement {
     `;
   }
 
-  private renderLine(label: TextKey, value: string | undefined) {
+  private renderLine(label: PlainKey, value: string | undefined) {
     return html`<div>
       <dt>${this.text(label)}</dt>
       <dd>${value || '—'}</dd>
@@ -152,9 +152,7 @@ export class ZelligePanel extends LitElement {
     `;
   }
 
-  private text(key: TextKey) {
-    return text(this.localize, key);
-  }
+  private readonly text = sayer(() => this.localize);
 
   private async loadTexts() {
     const hass = this.hass;

@@ -2,13 +2,13 @@
 // on a keypad. The code never goes into a command: the screen sends it with the
 // call and forgets it (FR-012; research.md, R18).
 import type { HassState } from '@zellige/shared/hass';
-import type { TextKey } from '@zellige/shared/strings';
+import type { PlainKey } from '@zellige/shared/strings';
 
 import type { Command } from '../commands';
 import { type Choice, type Controls, number, type Sheet } from '../templates/types';
 
 // AlarmControlPanelEntityFeature of Home Assistant.
-const MODES: Array<[string, number, string, TextKey]> = [
+const MODES: Array<[string, number, string, PlainKey]> = [
   ['armed_away', 2, 'alarm_arm_away', 'wall_arm_away'],
   ['armed_home', 1, 'alarm_arm_home', 'wall_arm_home'],
   ['armed_night', 4, 'alarm_arm_night', 'wall_arm_night'],

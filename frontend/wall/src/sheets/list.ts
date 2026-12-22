@@ -59,6 +59,18 @@ export const todoSheet: Sheet = ({ entityId, state, text, data }) => {
   return { groups: [], rows: list };
 };
 
+/**
+ * A forecast is stamped in UTC (`2027-01-05T23:00:00+00:00`): the day is the one the panel
+ * has at that moment, not the digits of the stamp. A date without a zone is read as it is.
+ */
+function dayOf(value: unknown): Date | undefined {
+  if (typeof value === 'string' && /(Z|[+-]\d{2}:?\d{2})$/.test(value)) {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? undefined : date;
+  }
+  return parseLocal(value);
+}
+
 export const calendarSheet: Sheet = ({ hass, text, data }) => {
   const rows = items(data)
     .map((event) => {
@@ -101,7 +113,7 @@ export const weatherSheet: Sheet = ({ hass, state, text, data }) => {
   const rows = items(data)
     .slice(0, 7)
     .map((day) => {
-      const date = parseLocal(day.datetime);
+      const date = dayOf(day.datetime);
       const high = degreesOf(hass, state, day.temperature);
       const low = degreesOf(hass, state, day.templow);
       const row: Row = {

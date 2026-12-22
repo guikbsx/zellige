@@ -11,10 +11,13 @@ export class ScreenMemory {
   private kept: string | null = null;
 
   read(): string | null {
+    // What was written here comes first: the storage may hold an older choice that
+    // could not be replaced.
+    if (this.kept !== null) return this.kept;
     try {
-      return localStorage.getItem(CHOSEN_SCREEN) ?? this.kept;
+      return localStorage.getItem(CHOSEN_SCREEN);
     } catch {
-      return this.kept;
+      return null;
     }
   }
 

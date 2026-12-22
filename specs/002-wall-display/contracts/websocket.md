@@ -31,7 +31,7 @@ Réponse : un résultat vide. Le document remplace le précédent, est écrit da
 | Erreur | Quand |
 | --- | --- |
 | `unauthorized` | le compte n'est pas administrateur |
-| `invalid_layout` | le document ne suit pas le schéma ; le message dit où |
+| `invalid_layout` | le document ne suit pas le schéma ; le message dit où (par exemple un `sleep_after` hors de 10 à 86 400 secondes) |
 | `not_loaded` | Zellige n'est pas chargé |
 
 ## `zellige/rooms/subscribe`
@@ -45,13 +45,13 @@ Une entité que le compte n'a pas le droit de lire manque dans le bloc, comme Ho
 Tout compte connecté.
 
 ```json
-{ "type": "zellige/icons/get", "icons": ["mdi:lightbulb"] }
+{ "type": "zellige/icons/get", "names": ["mdi:lightbulb", "thermometer"] }
 ```
 
-Au plus 100 noms. Réponse :
+Au plus 200 noms, comptés avant d'être vérifiés ; au-delà, ou pour un nom mal formé, la commande répond `invalid_format`. Un nom s'écrit en minuscules, avec ou sans le préfixe `mdi:` (`lightbulb` et `mdi:lightbulb` sont deux façons de demander la même icône), au plus 64 caractères. Réponse :
 
 ```json
-{ "paths": { "mdi:lightbulb": "M12,2A7,7 0 0,0 5,9…" } }
+{ "icons": { "mdi:lightbulb": "M12,2A7,7 0 0,0 5,9…", "thermometer": "M15,13…" } }
 ```
 
-Une icône inconnue, d'un autre jeu que `mdi`, ou illisible manque dans la réponse : le mur montre alors la sienne.
+Chaque tracé est rendu sous le nom tel qu'il a été demandé. Une icône inconnue, ou illisible, manque dans la réponse : le mur montre alors la sienne. Sans le paquet d'interface de Home Assistant, ou si sa disposition a changé, la réponse est vide.

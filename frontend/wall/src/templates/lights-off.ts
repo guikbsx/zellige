@@ -3,19 +3,19 @@
 import type { Command } from '../commands';
 import type { Hass } from '@zellige/shared/hass';
 import type { Rooms, Tile } from '@zellige/shared/layout';
-import type { TextKey } from '@zellige/shared/strings';
+import type { PlainKey, Say } from '@zellige/shared/strings';
 
 import type { Status } from '../commands';
 import { lightsOn, type Scope } from '../rooms';
 import type { Shown } from '../shown';
 import { NOTHING, type View } from './types';
 
-/** The key under which the command waits: there is one at a time. */
-export const LIGHTS_OFF = 'zellige:lights-off';
+/** The key under which the command of a tile waits: each « Tout éteindre » has its own. */
+export const lightsOffKey = (place: string) => `zellige:lights-off ${place}`;
 
-export function turnOff(ids: string[]): Command {
+export function turnOff(ids: string[], key: string): Command {
   return {
-    entityId: LIGHTS_OFF,
+    entityId: key,
     domain: 'light',
     service: 'turn_off',
     data: { entity_id: ids },
@@ -25,7 +25,7 @@ export function turnOff(ids: string[]): Command {
   };
 }
 
-const STATUS_TEXT: Record<Status, TextKey> = {
+const STATUS_TEXT: Record<Status, PlainKey> = {
   sending: 'wall_sending',
   no_reply: 'wall_no_reply',
   failed: 'wall_failed',
@@ -37,13 +37,15 @@ export interface Place {
   rooms: Rooms | undefined;
   scope: Scope;
   status: Status | undefined;
-  text: (key: TextKey) => string;
+  /** Where the command of this tile waits (`lightsOffKey`). */
+  key: string;
+  text: Say;
 }
 
-export function lightsOff({ hass, tile, rooms, scope, status, text }: Place): Shown {
+export function lightsOff({ hass, tile, rooms, scope, status, key, text }: Place): Shown {
   const lit = lightsOn(hass.states, rooms, scope);
   const name = tile.name || text('wall_lights_off');
-  const command = lit.length > 0 ? turnOff(lit) : undefined;
+  const command = lit.length > 0 ? turnOff(lit, key) : undefined;
   const view: View = {
     ...NOTHING,
     word: status ? text(STATUS_TEXT[status]) : '',

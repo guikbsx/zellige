@@ -4,13 +4,13 @@ import { domainOf } from '@zellige/shared/domains';
 import type { Hass, HassState, Localize } from '@zellige/shared/hass';
 import { iconName } from '@zellige/shared/icons';
 import type { Tile } from '@zellige/shared/layout';
-import { text, type TextKey } from '@zellige/shared/strings';
+import { type PlainKey, sayer } from '@zellige/shared/strings';
 
 import type { Commands, Status } from './commands';
 import { templateFor } from './templates';
 import { type Context, NOTHING, type View } from './templates/types';
 
-const STATUS_TEXT: Record<Status, TextKey> = {
+const STATUS_TEXT: Record<Status, PlainKey> = {
   sending: 'wall_sending',
   no_reply: 'wall_no_reply',
   failed: 'wall_failed',
@@ -53,7 +53,7 @@ export function shownDevice({ hass, tile, commands, level, localize, extra }: De
   const { state, status } = commands.view(entityId, hass.states?.[entityId]);
   const drawn = iconName(domain, state?.attributes.device_class as string);
   const name = tile.name || (state && nameOf(hass, state));
-  const written = (key: TextKey) => text(localize, key);
+  const written = sayer(() => localize);
   if (!state || state.state === 'unavailable') {
     return {
       name: name || written('wall_missing_device'),

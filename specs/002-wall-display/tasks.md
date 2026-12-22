@@ -209,10 +209,10 @@ Avant d'écrire une ligne qui touche une API de Home Assistant, ouvrir la règle
 
 ## Phase 12: Polish
 
-- [ ] T079 [P] Vérifier que les deux langues ont les mêmes clés et qu'aucune n'est brute à l'écran (`tests/test_repository.py`, `frontend/shared/`) (FR-036 ; SC-009)
-- [ ] T080 [P] Mesurer le poids, l'absence de requête vers Internet et le temps d'ouverture ; noter les chiffres dans `specs/002-wall-display/quickstart.md` (SC-001, SC-008)
-- [ ] T081 [P] Mettre à jour `AGENTS.md` (arborescence, ce qui est fait) et `README.md` (l'adresse du mur)
-- [ ] T082 Dérouler tout [quickstart.md](./quickstart.md) en clair et en sombre
+- [X] T079 [P] Vérifier que les deux langues ont les mêmes clés et qu'aucune n'est brute à l'écran (`tests/test_repository.py`, `frontend/shared/`) (FR-036 ; SC-009)
+- [X] T080 [P] Mesurer le poids, l'absence de requête vers Internet et le temps d'ouverture ; noter les chiffres dans `specs/002-wall-display/quickstart.md` (SC-001, SC-008)
+- [X] T081 [P] Mettre à jour `AGENTS.md` (arborescence, ce qui est fait) et `README.md` (l'adresse du mur)
+- [X] T082 Dérouler tout [quickstart.md](./quickstart.md) en clair et en sombre
 - [ ] T083 (mainteneur) Essayer sur un vrai panneau : entourage, navigateur, ressorts, ouverture d'un carreau
 
 ---

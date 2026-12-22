@@ -64,8 +64,8 @@ describe('the gauge to push', () => {
       pointer(slide, 'pointerup', 50, 400 - by);
       await element.updateComplete;
     };
-    const key = async (name: string) => {
-      slide.dispatchEvent(new KeyboardEvent('keydown', { key: name }));
+    const key = async (name: string, repeat = false) => {
+      slide.dispatchEvent(new KeyboardEvent('keydown', { key: name, repeat }));
       await element.updateComplete;
     };
     return { element, slide, pushed, climb, key };
@@ -135,6 +135,17 @@ describe('the gauge to push', () => {
 
     for (let step = 0; step < 4; step += 1) await key('ArrowUp');
 
+    expect(pushed).toHaveBeenCalledTimes(1);
+  });
+
+  it('is not pushed by a key held down: only each press counts', async () => {
+    const { pushed, key } = await mountPush();
+
+    await key('ArrowUp');
+    for (let repeat = 0; repeat < 20; repeat += 1) await key('ArrowUp', true);
+
+    expect(pushed).not.toHaveBeenCalled();
+    for (let step = 0; step < 3; step += 1) await key('ArrowUp');
     expect(pushed).toHaveBeenCalledTimes(1);
   });
 

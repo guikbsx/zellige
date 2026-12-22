@@ -45,7 +45,7 @@ Un seul document, dans le `Store` `zellige.layout`, version 1.1 ([research.md](.
 | `name` | texte | 1 à 100 caractères |
 | `area_id` | texte ou `null` | la pièce de l'écran : ouvertures, lumières à éteindre, alerte |
 | `mode` | `light`, `dark`, `auto` | `auto` si absent |
-| `sleep_after` | entier ≥ 10, ou `null` | secondes avant la veille ; 60 si absent, `null` pour jamais |
+| `sleep_after` | entier de 10 à 86 400, ou `null` | secondes avant la veille (un jour au plus : un navigateur lance aussitôt un minuteur plus long) ; 60 si absent, `null` pour jamais |
 | `header` | objet | `temperature`, `humidity`, `third` : des entités `sensor`, ou `null` |
 | `pages` | liste, 1 à 5 | chacune avec ses `tiles` |
 

@@ -2,7 +2,7 @@
 // how warm it is. A touch shows the screen of that room.
 import type { Hass, HassState } from '@zellige/shared/hass';
 import type { Rooms, Screen, Tile } from '@zellige/shared/layout';
-import type { TextKey } from '@zellige/shared/strings';
+import type { Say } from '@zellige/shared/strings';
 
 import { lightsOn } from '../rooms';
 import type { Shown } from '../shown';
@@ -20,7 +20,7 @@ export function reading(hass: Hass, state: HassState): Figure | undefined {
 }
 
 /** What the room says about its lights, with the words of the header of a room. */
-export function lightsWord(count: number, text: (key: TextKey) => string) {
+export function lightsWord(count: number, text: Say) {
   if (count === 0) return text('wall_all_off');
   return `${count} ${text(count === 1 ? 'wall_light_on' : 'wall_lights_on')}`;
 }
@@ -31,7 +31,7 @@ export interface Room {
   rooms: Rooms | undefined;
   /** The screen of the room the tile leads to; missing when it was deleted. */
   target: Screen | undefined;
-  text: (key: TextKey) => string;
+  text: Say;
 }
 
 export function room({ hass, tile, rooms, target, text }: Room): Shown {

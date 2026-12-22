@@ -163,6 +163,33 @@ async def test_defaults_are_filled_in(
     }
 
 
+@pytest.mark.parametrize("seconds", [10, 86_400, None])
+@pytest.mark.usefixtures("static_dir")
+async def test_a_screen_may_sleep_after_ten_seconds_to_a_day_or_never(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+    seconds: int | None,
+) -> None:
+    """The bounds of the delay are the ones the wall can run a timer with."""
+    await _setup(hass, config_entry)
+    client = await hass_ws_client(hass)
+    document = {
+        "screens": [
+            {
+                "id": "hall",
+                "name": "Entrée",
+                "sleep_after": seconds,
+                "pages": [{"tiles": []}],
+            }
+        ]
+    }
+
+    assert (await _save(client, document))["success"]
+
+    assert (await _follow(client))["layout"]["screens"][0]["sleep_after"] == seconds
+
+
 @pytest.mark.usefixtures("static_dir")
 async def test_saving_needs_an_administrator(
     hass: HomeAssistant,
@@ -240,6 +267,9 @@ def _overlap(layout: dict[str, Any]) -> None:
         pytest.param(_set("screen", mode="dim"), "mode", id="unknown mode"),
         pytest.param(_set("screen", sleep_after=5), "sleep_after", id="sleeps at once"),
         pytest.param(_set("screen", sleep_after="60"), "sleep_after", id="text delay"),
+        pytest.param(
+            _set("screen", sleep_after=86_401), "sleep_after", id="sleeps after a day"
+        ),
         pytest.param(
             _set("header", third="light.ceiling"), "third", id="header not a sensor"
         ),

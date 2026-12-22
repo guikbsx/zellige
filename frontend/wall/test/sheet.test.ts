@@ -263,6 +263,31 @@ describe('the full screen', () => {
     expect(wall.sheet()).toBeNull();
   });
 
+  it('takes no touch while it opens: a second quick tap would land on a control', async () => {
+    reduceMotion(false);
+    const wall = await mount();
+
+    await wall.hold(0);
+    const content = wall.sheet()!.shadowRoot!.querySelector<HTMLElement>('.content')!;
+    expect(content.style.pointerEvents).toBe('none');
+    await vi.advanceTimersByTimeAsync(100);
+    expect(content.style.pointerEvents).toBe('none');
+    await vi.advanceTimersByTimeAsync(2000);
+
+    expect(content.style.pointerEvents).toBe('');
+  });
+
+  it('is ready at once when motion is reduced', async () => {
+    reduceMotion(true);
+    const wall = await mount();
+
+    await wall.hold(0);
+
+    expect(
+      wall.sheet()!.shadowRoot!.querySelector<HTMLElement>('.content')!.style.pointerEvents,
+    ).toBe('');
+  });
+
   it('grows out of its tile and shrinks back into it', async () => {
     reduceMotion(false);
     const wall = await mount();

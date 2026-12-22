@@ -7,7 +7,7 @@ import type { Hass, Localize } from '@zellige/shared/hass';
 import { iconBody } from '@zellige/shared/icons';
 import { IconFollower } from './icon-follower';
 import type { Rooms, Screen, Tile } from '@zellige/shared/layout';
-import { text, type TextKey } from '@zellige/shared/strings';
+import { sayer } from '@zellige/shared/strings';
 
 import type { Commands, Pending } from './commands';
 import { listen } from './gestures';
@@ -15,7 +15,7 @@ import { Spring } from './motion';
 import type { Scope } from './rooms';
 import { type Shown, shownDevice } from './shown';
 import { tileStyles } from './styles';
-import { LIGHTS_OFF, lightsOff } from './templates/lights-off';
+import { lightsOff } from './templates/lights-off';
 import { percent } from './templates/light';
 import { room } from './templates/room';
 import type { Figure, View } from './templates/types';
@@ -38,6 +38,7 @@ export class ZelligeTile extends LitElement {
     tile: { attribute: false },
     commands: { attribute: false },
     pending: { attribute: false },
+    waitKey: { attribute: false },
     localize: { attribute: false },
     target: { attribute: false },
     rooms: { attribute: false },
@@ -56,6 +57,9 @@ export class ZelligeTile extends LitElement {
   declare commands?: Commands;
 
   declare pending?: Pending | undefined;
+
+  /** For « Tout éteindre »: the key under which its command waits, its own. */
+  declare waitKey?: string | undefined;
 
   declare localize?: Localize | undefined;
 
@@ -99,10 +103,17 @@ export class ZelligeTile extends LitElement {
     this.level = (state && percent(state)) || this.level;
   }
 
+  override connectedCallback() {
+    super.connectedCallback();
+    // Back in the page after having left it: the buttons are still there.
+    if (this.hasUpdated) this.listenToTouch();
+  }
+
   override disconnectedCallback() {
     this.gauge?.stop();
     clearInterval(this.counter);
     this.counter = undefined;
+    this.stopListening();
     super.disconnectedCallback();
   }
 
@@ -117,19 +128,33 @@ export class ZelligeTile extends LitElement {
   }
 
   protected override firstUpdated() {
+    this.listenToTouch();
+  }
+
+  private stoppers: Array<() => void> = [];
+
+  private listenToTouch() {
+    if (this.stoppers.length > 0) return;
     const main = this.renderRoot.querySelector<HTMLElement>('.main')!;
     const circle = this.renderRoot.querySelector<HTMLElement>('.hit')!;
-    listen(main, () => ({
-      tap: () => this.act(this.shown().view.tap),
-      hold: () => this.hold(this.shown().view.tap),
-      press: (pressed) => (this.pressed = pressed),
-      ...this.dragging(),
-    }));
-    listen(circle, () => ({
-      tap: () => this.act(this.shown().view.circle),
-      hold: () => this.hold(this.shown().view.circle),
-      press: (pressed) => (this.poked = pressed),
-    }));
+    this.stoppers = [
+      listen(main, () => ({
+        tap: () => this.act(this.shown().view.tap),
+        hold: () => this.hold(this.shown().view.tap),
+        press: (pressed) => (this.pressed = pressed),
+        ...this.dragging(),
+      })),
+      listen(circle, () => ({
+        tap: () => this.act(this.shown().view.circle),
+        hold: () => this.hold(this.shown().view.circle),
+        press: (pressed) => (this.poked = pressed),
+      })),
+    ];
+  }
+
+  private stopListening() {
+    this.stoppers.forEach((stop) => stop());
+    this.stoppers = [];
   }
 
   protected override render() {
@@ -251,7 +276,7 @@ export class ZelligeTile extends LitElement {
 
   private shown(): Shown {
     const tile = this.tile!;
-    const text = (key: TextKey) => this.text(key);
+    const text = this.text;
     if (tile.kind === 'screen') {
       return room({ hass: this.hass!, tile, rooms: this.rooms, target: this.target, text });
     }
@@ -261,7 +286,8 @@ export class ZelligeTile extends LitElement {
         tile,
         rooms: this.rooms,
         scope: this.scope ?? { kind: 'house' },
-        status: this.commands!.pending(LIGHTS_OFF)?.status,
+        status: this.pending?.status,
+        key: this.waitKey ?? '',
         text,
       });
     }
@@ -313,9 +339,7 @@ export class ZelligeTile extends LitElement {
     };
   }
 
-  private text(key: TextKey) {
-    return text(this.localize, key);
-  }
+  private readonly text = sayer(() => this.localize);
 }
 
 if (!customElements.get('zellige-tile')) {

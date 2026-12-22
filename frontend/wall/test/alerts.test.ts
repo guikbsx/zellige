@@ -460,6 +460,21 @@ describe('the alert', () => {
       expect(pill.getAttribute('aria-label')).toBe('Show the alert: 2 alerts');
     });
 
+    it('is drawn tight when others are listed, and with its full mark when it is alone', async () => {
+      const sensors = ['a', 'b'].map((letter) => ({
+        entity_id: `binary_sensor.smoke_${letter}`,
+        area_id: null,
+        kind: 'smoke',
+      }));
+      const wall = await panel({ rooms: { ...ROOMS, safety: sensors } });
+
+      await wall.change(entity(sensors[0]!.entity_id, 'on', { friendly_name: 'a' }));
+      expect(wall.root.querySelector('.alert')!.classList.contains('crowded')).toBe(false);
+
+      await wall.change(entity(sensors[1]!.entity_id, 'on', { friendly_name: 'b' }));
+      expect(wall.root.querySelector('.alert')!.classList.contains('crowded')).toBe(true);
+    });
+
     it('counts the rest when there are more than can be listed', async () => {
       const sensors = ['a', 'b', 'c', 'd', 'e', 'f'].map((letter) => ({
         entity_id: `binary_sensor.smoke_${letter}`,

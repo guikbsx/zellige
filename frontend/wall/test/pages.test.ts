@@ -267,6 +267,63 @@ describe('the pages of a screen', () => {
     expect(wall.dots()[0]!.className).toBe('dot on');
   });
 
+  it('lets the pages go when a long press opens a full screen under a finger that slides', async () => {
+    const wall = await panel(layout([LIVING, KITCHEN]));
+    const main = wall.tilesOf(wall.front())[0]!.shadowRoot!.querySelector('.main')!;
+    const track = wall.stage.querySelector<HTMLElement>('.track')!;
+
+    pointer(main, 'pointerdown', 240, 240);
+    await vi.advanceTimersByTimeAsync(600);
+    await wall.settle();
+    expect(wall.root.querySelector('zellige-sheet')).not.toBeNull();
+    pointer(main, 'pointermove', 40, 240);
+    pointer(main, 'pointermove', -160, 240);
+    await wall.settle();
+    expect(track.style.transform).toBe('translateX(0px)');
+    pointer(main, 'pointerup', -160, 240);
+    await wall.settle();
+
+    expect(track.style.transform).toBe('translateX(0px)');
+    expect(wall.dots()[0]!.className).toBe('dot on');
+  });
+
+  it('puts the pages back when a finger already dragging them loses its right to', async () => {
+    const wall = await panel(layout([LIVING, KITCHEN]));
+    const track = wall.stage.querySelector<HTMLElement>('.track')!;
+
+    pointer(wall.stage, 'pointerdown', 240, 240);
+    pointer(wall.stage, 'pointermove', 140, 240);
+    await wall.settle();
+    expect(track.style.transform).toBe('translateX(-100px)');
+    // A full screen comes up (an alert, the list of screens): nothing to swipe any more.
+    await wall.hass2({ connected: false });
+    pointer(wall.stage, 'pointermove', 40, 240);
+    await wall.settle();
+
+    expect(track.style.transform).toBe('translateX(0px)');
+    pointer(wall.stage, 'pointerup', 40, 240);
+    await wall.settle();
+    expect(wall.dots()[0]!.className).toBe('dot on');
+  });
+
+  it('forgets a full screen asked for a tile that is no longer there, and opens the next', async () => {
+    const wall = await panel(layout([LIVING, KITCHEN]));
+    const element = wall.tilesOf(wall.front())[0] as HTMLElement;
+
+    // A long press that ended after the screen had changed.
+    (wall.wall as unknown as { open: unknown }).open = { key: 'gone', from: {} };
+    await wall.settle();
+    expect(wall.root.querySelector('zellige-sheet')).toBeNull();
+
+    const main = element.shadowRoot!.querySelector('.main')!;
+    pointer(main, 'pointerdown');
+    await vi.advanceTimersByTimeAsync(600);
+    pointer(main, 'pointerup');
+    await wall.settle();
+
+    expect(wall.root.querySelector('zellige-sheet')).not.toBeNull();
+  });
+
   it('has no dots and no swipe when a screen has one page', async () => {
     const wall = await panel(
       layout([screen('living', 'Living room', [[tile('light.ceiling')]]), KITCHEN], {
@@ -535,6 +592,24 @@ describe('« Tout éteindre »', () => {
     });
 
     expect(lights(wall).shadowRoot!.querySelector('.word')!.textContent).toBe('');
+  });
+
+  it('says « Sending… » on the button that was pressed, and not on the one of the house', async () => {
+    const wall = await panel(layout([LIVING, KITCHEN]));
+    const word = (page: number) =>
+      named(wall.pages()[page]!, 'All lights off').shadowRoot!.querySelector('.word')!.textContent;
+    expect(wall.pages()).toHaveLength(3);
+
+    await wall.touch(lights(wall));
+    expect([word(0), word(2)]).toEqual(['Sending…', '']);
+
+    await wall.hass2({
+      states: { ...wall.hass.states, ...states(entity('light.ceiling', 'off')) },
+    });
+    await wall.touch(named(wall.pages()[2]!, 'All lights off'));
+
+    expect(wall.callService).toHaveBeenCalledTimes(2);
+    expect([word(0), word(2)]).toEqual(['', 'Sending…']);
   });
 
   it('says « No reply » when a light stays on', async () => {
