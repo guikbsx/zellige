@@ -12,6 +12,7 @@ export const sheetStyles = css`
     z-index: 1;
     display: block;
   }
+  .veil,
   .sheet,
   .backdrop,
   .content {
@@ -20,6 +21,10 @@ export const sheetStyles = css`
     right: 0;
     bottom: 0;
     left: 0;
+  }
+  /* What is left of a page bigger than the full screen: dimmed, and it takes the touches. */
+  .veil {
+    background: rgba(0, 0, 0, 0.35);
   }
   .sheet {
     overflow: hidden;

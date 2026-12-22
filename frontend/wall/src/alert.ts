@@ -238,6 +238,13 @@ export const alertStyles = css`
     font-weight: 600;
     cursor: pointer;
   }
+  /* On a page that fills a tablet or a computer, the list and the button keep a readable width. */
+  .alert-others,
+  .alert-seen {
+    align-self: center;
+    width: 100%;
+    max-width: 480px;
+  }
   .alert-seen:focus {
     outline: 3px solid #ffffff;
     outline-offset: 3px;
