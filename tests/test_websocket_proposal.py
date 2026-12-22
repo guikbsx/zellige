@@ -1,5 +1,6 @@
 """Test the proposal of a screen for a room, through the WebSocket command."""
 
+import time
 from typing import Any
 
 from homeassistant.core import HomeAssistant
@@ -222,3 +223,39 @@ async def test_a_proposal_of_an_unloaded_entry(
     response = await _propose(client, room)
 
     assert response["error"]["code"] == "not_loaded"
+
+
+@pytest.mark.usefixtures("recorder_mock", "static_dir")
+async def test_twelve_devices_and_a_month_of_adjustments_answer_in_three_seconds(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+) -> None:
+    """SC-002: forty settings a device, five rows each, and the answer is not late."""
+    room = add_area(hass, "Salon")
+    for number in range(12):
+        entity_id = f"light.lamp_{number:02}"
+        add_entity(hass, entity_id, area_id=room, name=f"Lampe {number:02}", state=None)
+        await record(
+            hass,
+            entity_id,
+            (ago(31), "on", {"brightness": 100}),
+            *(
+                (ago(30 - day * 0.7, burst * 2), "on", {"brightness": 1 + day + burst})
+                for day in range(40)
+                for burst in range(5)
+            ),
+        )
+    await _setup(hass, config_entry)
+    client = await hass_ws_client(hass)
+
+    started = time.monotonic()
+    response = await _propose(client, room)
+    elapsed = time.monotonic() - started
+
+    assert response["success"]
+    assert response["result"]["history"] == "complete"
+    assert {reason["code"] for reason in response["result"]["reasons"]} >= {
+        "adjusted_often"
+    }
+    assert elapsed < 3

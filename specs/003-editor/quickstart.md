@@ -55,6 +55,8 @@ Pour la migration : `script/examples --legacy` écrit le fichier d'une version 1
 
 ### Lot 3 (catalogue, tailles, proposition), sans interface
 
+`script/examples` charge, en plus de « Salon » et « Chambre » (qui ont un écran), « Cuisine » (douze appareils, une scène, trois capteurs d'en-tête) et « Cave » (un appareil masqué, un désactivé, une scène : rien à proposer). Un appareil de la démonstration a une seconde entité (« Night mode », sur « Bed Light »), et une scène et un script n'ont pas de pièce. `script/examples --large-room` ajoute « Atelier », soixante-dix interrupteurs.
+
 | Essai | Attendu |
 | --- | --- |
 | `zellige/catalog/subscribe` depuis une console WebSocket, avec le compte d'administrateur | les appareils de niveau 1 et 2 de chaque pièce, jamais ceux de niveau 3 ni un appareil désactivé ; chaque pièce d'exemple a son compte |

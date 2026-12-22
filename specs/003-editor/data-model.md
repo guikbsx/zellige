@@ -164,7 +164,7 @@ Pour chaque appareil de la pièce, le serveur compte, dans l'historique de Home 
 | sinon, domaine à état à lire (`proposed: medium`) | `medium` |
 | sinon | `small` |
 
-Dans une page, les appareils se rangent par nombre total de gestes décroissant (réglages + bascules), à égalité par ordre alphabétique du nom. Plus de deux `large` par page : le troisième devient `medium` s'il le peut, sinon `small`. Les seuils (8, 30 jours, deux grands) sont des constantes d'un seul module, `sizing.py`, et se changent sans toucher au reste.
+Un réglage est un geste, pas une ligne de l'historique : les changements d'un même attribut séparés de 30 s au plus en font un (le glissé d'un doigt, un volet qui se ferme). Dans une page, les appareils se rangent par nombre total de gestes décroissant (réglages + bascules), à égalité par ordre alphabétique du nom. Plus de deux `large` par page : le troisième devient `medium` s'il le peut, sinon `small`, et reste sur la page qui a déjà ses deux grands tant qu'il y tient ([research.md](./research.md), R26). Les seuils (8, 30 jours, deux grands) sont des constantes d'un seul module, `sizing.py`, et se changent sans toucher au reste.
 
 Sans historique (recorder absent, appareil récent, historique coupé, ou réponse qui dépasse 2,5 s), chaque taille vient de `proposed`, l'ordre est celui des noms, et la proposition le dit (`history: "none"`). Un historique qui ne couvre qu'une partie des 30 jours est dit « partiel » (`history: "partial"`).
 
