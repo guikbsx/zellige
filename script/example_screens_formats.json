@@ -1,0 +1,362 @@
+{
+  "screens": [
+    {
+      "id": "cuisine_portrait",
+      "name": "Cuisine",
+      "area_id": "cuisine",
+      "format": "portrait",
+      "header": {
+        "temperature": "sensor.outside_temperature",
+        "humidity": "sensor.outside_humidity",
+        "third": "sensor.carbon_dioxide"
+      },
+      "pages": [
+        {
+          "tiles": [
+            {
+              "col": 0,
+              "row": 0,
+              "size": "large",
+              "kind": "entity",
+              "entity_id": "climate.ecobee",
+              "name": "Chauffage"
+            },
+            {
+              "col": 2,
+              "row": 0,
+              "size": "large",
+              "kind": "entity",
+              "entity_id": "cover.hall_window",
+              "name": "Volet"
+            },
+            {
+              "col": 0,
+              "row": 2,
+              "size": "medium",
+              "kind": "entity",
+              "entity_id": "cover.living_room_window",
+              "name": "Baie"
+            },
+            {
+              "col": 2,
+              "row": 2,
+              "size": "medium",
+              "kind": "entity",
+              "entity_id": "cover.pergola_roof",
+              "name": "Pergola"
+            },
+            {
+              "col": 0,
+              "row": 3,
+              "size": "medium",
+              "kind": "entity",
+              "entity_id": "cover.bedroom_curtains",
+              "name": "Rideaux"
+            },
+            {
+              "col": 2,
+              "row": 3,
+              "size": "medium",
+              "kind": "entity",
+              "entity_id": "cover.office_blind",
+              "name": "Store"
+            },
+            {
+              "col": 0,
+              "row": 4,
+              "size": "small",
+              "kind": "entity",
+              "entity_id": "cover.front_gate",
+              "name": "Portail"
+            },
+            {
+              "col": 1,
+              "row": 4,
+              "size": "small",
+              "kind": "entity",
+              "entity_id": "valve.orchard",
+              "name": "Verger"
+            },
+            {
+              "col": 2,
+              "row": 4,
+              "size": "small",
+              "kind": "entity",
+              "entity_id": "valve.back_garden",
+              "name": "Potager"
+            },
+            {
+              "col": 3,
+              "row": 4,
+              "size": "small",
+              "kind": "entity",
+              "entity_id": "valve.trees",
+              "name": "Arbres"
+            },
+            {
+              "col": 0,
+              "row": 5,
+              "size": "medium",
+              "kind": "entity",
+              "entity_id": "vacuum.demo_vacuum_1_first_floor",
+              "name": "Aspirateur"
+            },
+            {
+              "col": 2,
+              "row": 5,
+              "size": "small",
+              "kind": "entity",
+              "entity_id": "scene.dinner",
+              "name": "Dîner"
+            },
+            {
+              "col": 3,
+              "row": 5,
+              "size": "small",
+              "kind": "lights_off"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "salon_paysage",
+      "name": "Salon paysage",
+      "area_id": "salon",
+      "format": "landscape",
+      "color": "#4C8DFF",
+      "header": {
+        "temperature": "sensor.outside_temperature",
+        "humidity": "sensor.outside_humidity"
+      },
+      "pages": [
+        {
+          "tiles": [
+            {
+              "col": 0,
+              "row": 0,
+              "size": "large",
+              "kind": "entity",
+              "entity_id": "light.ceiling_lights",
+              "name": "Plafonnier"
+            },
+            {
+              "col": 2,
+              "row": 0,
+              "size": "large",
+              "kind": "entity",
+              "entity_id": "climate.heatpump",
+              "name": "Radiateur"
+            },
+            {
+              "col": 4,
+              "row": 0,
+              "size": "medium",
+              "kind": "entity",
+              "entity_id": "media_player.living_room",
+              "name": "Télévision"
+            },
+            {
+              "col": 4,
+              "row": 1,
+              "size": "medium",
+              "kind": "entity",
+              "entity_id": "fan.living_room_fan",
+              "name": "Ventilateur"
+            },
+            {
+              "col": 0,
+              "row": 2,
+              "size": "medium",
+              "kind": "entity",
+              "entity_id": "light.living_room_rgbww_lights",
+              "name": "Lampadaire"
+            },
+            {
+              "col": 2,
+              "row": 2,
+              "size": "small",
+              "kind": "entity",
+              "entity_id": "light.bed_light",
+              "name": "Liseuse"
+            },
+            {
+              "col": 3,
+              "row": 2,
+              "size": "small",
+              "kind": "entity",
+              "entity_id": "switch.decorative_lights",
+              "name": "Guirlande"
+            },
+            {
+              "col": 4,
+              "row": 2,
+              "size": "small",
+              "kind": "entity",
+              "entity_id": "lock.front_door",
+              "name": "Porte"
+            },
+            {
+              "col": 5,
+              "row": 2,
+              "size": "small",
+              "kind": "lights_off"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tablette",
+      "name": "Tablette",
+      "format": "adaptive",
+      "header": {
+        "temperature": "sensor.outside_temperature"
+      },
+      "pages": [
+        {
+          "tiles": [
+            {
+              "size": "large",
+              "kind": "entity",
+              "entity_id": "climate.hvac",
+              "name": "Climatisation"
+            },
+            {
+              "size": "large",
+              "kind": "entity",
+              "entity_id": "light.ceiling_lights",
+              "name": "Plafonnier"
+            },
+            {
+              "size": "medium",
+              "kind": "entity",
+              "entity_id": "light.office_rgbw_lights",
+              "name": "Bureau"
+            },
+            {
+              "size": "medium",
+              "kind": "entity",
+              "entity_id": "cover.kitchen_window",
+              "name": "Volet"
+            },
+            {
+              "size": "medium",
+              "kind": "entity",
+              "entity_id": "media_player.living_room",
+              "name": "Télévision"
+            },
+            {
+              "size": "medium",
+              "kind": "entity",
+              "entity_id": "fan.living_room_fan",
+              "name": "Ventilateur"
+            },
+            {
+              "size": "medium",
+              "kind": "entity",
+              "entity_id": "humidifier.humidifier",
+              "name": "Humidificateur"
+            },
+            {
+              "size": "medium",
+              "kind": "entity",
+              "entity_id": "weather.demo_weather_north",
+              "name": "Météo"
+            },
+            {
+              "size": "medium",
+              "kind": "entity",
+              "entity_id": "todo.shopping_list",
+              "name": "Courses"
+            },
+            {
+              "size": "medium",
+              "kind": "entity",
+              "entity_id": "calendar.calendar_1",
+              "name": "Agenda"
+            },
+            {
+              "size": "medium",
+              "kind": "entity",
+              "entity_id": "vacuum.demo_vacuum_0_ground_floor",
+              "name": "Aspirateur"
+            },
+            {
+              "size": "medium",
+              "kind": "entity",
+              "entity_id": "timer.tea",
+              "name": "Thé"
+            },
+            {
+              "size": "small",
+              "kind": "entity",
+              "entity_id": "switch.ac",
+              "name": "Ventilation"
+            },
+            {
+              "size": "small",
+              "kind": "entity",
+              "entity_id": "switch.decorative_lights",
+              "name": "Guirlande"
+            },
+            {
+              "size": "small",
+              "kind": "entity",
+              "entity_id": "lock.front_door",
+              "name": "Porte"
+            },
+            {
+              "size": "small",
+              "kind": "entity",
+              "entity_id": "siren.siren",
+              "name": "Sirène"
+            },
+            {
+              "size": "small",
+              "kind": "entity",
+              "entity_id": "scene.cinema",
+              "name": "Cinéma"
+            },
+            {
+              "size": "small",
+              "kind": "entity",
+              "entity_id": "script.goodnight",
+              "name": "Bonne nuit"
+            },
+            {
+              "size": "small",
+              "kind": "entity",
+              "entity_id": "button.push",
+              "name": "Bouton"
+            },
+            {
+              "size": "small",
+              "kind": "lights_off"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "home": {
+    "tiles": [
+      {
+        "col": 0,
+        "row": 1,
+        "size": "medium",
+        "kind": "screen",
+        "screen_id": "cuisine_portrait",
+        "icon": "room-kitchen"
+      },
+      {
+        "col": 2,
+        "row": 1,
+        "size": "medium",
+        "kind": "screen",
+        "screen_id": "salon_paysage",
+        "icon": "room-living"
+      }
+    ]
+  }
+}
