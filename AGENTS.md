@@ -16,7 +16,7 @@ Le socle est en place : l'intégration, son onglet, l'outillage et les contrôle
 | `docs/home-assistant/sources.md` | D'où viennent les règles, à quel commit, et comment les tenir à jour. |
 | `docs/architecture/questions-ouvertes.md` | Ce qui n'est pas tranché, avec les options. |
 | `docs/publier-une-version.md` | Les étapes, dans l'ordre, pour publier une version. |
-| `specs/004-screen-formats/` | Les formats d'écran (carré, portrait, paysage) : spécification, plan et lots. Les fondations sont faites ; le mur et l'éditeur restent. |
+| `specs/004-screen-formats/` | Les formats d'écran (carré, portrait, paysage, adaptatif) et la couleur par écran : spécification, plan et lots. Les fondations sont faites ; le mur et l'éditeur restent. |
 | `specs/003-editor/` | L'éditeur : la spécification, ses maquettes et leur couverture, son plan, `research.md` (chaque précision et chaque écart, R1 à R130), ses contrats (`contracts/`, dont `names.md` pour les noms), `quickstart.md` (quoi regarder, les mesures) et ses tâches, en seize lots. Lots 1 à 14 faits, le 15 en cours, le 16 en attente. |
 | `specs/002-wall-display/` | L'affichage mural : la spécification, son plan et ses tâches. |
 | `.specify/` et `.claude/skills/speckit-*` | Spec Kit : constitution, gabarits, commandes. |
@@ -43,7 +43,7 @@ Le socle est en place : l'intégration, son onglet, l'outillage et les contrôle
 
 Détail et statuts dans `docs/produit/decisions.md`.
 
-- Une grille fixe de carreaux carrés, donnée par le format de l'écran : carré 4 × 3, portrait 4 × 6, paysage 6 × 3 (colonnes × rangées), la même sur tous les appareils. Sur un écran de 480 × 480 px, les maquettes donnent des carreaux de 104 px et une gouttière de 10 px. En portrait et en paysage, la page remplit l'appareil sans déformer les carreaux.
+- Des carreaux carrés, disposés selon le format de l'écran : carré 4 × 3, portrait 4 × 6, paysage 6 × 3 (colonnes × rangées), grilles fixes et les mêmes sur tous les appareils ; ou adaptatif, où les carreaux gardent leur ordre et la fenêtre décide des colonnes et des rangées. Sur un écran de 480 × 480 px, les maquettes donnent des carreaux de 104 px et une gouttière de 10 px. En dehors du carré, la page remplit l'appareil sans déformer les carreaux. Jamais de défilement de haut en bas.
 - Trois tailles de carreau : petit (1 × 1, un appui), moyen (2 × 1, un appui et un état), grand (2 × 2, une jauge verticale).
 - Un appui agit, un appui long ouvre un sous-écran plein écran, que le carreau rejoint en s'agrandissant jusqu'aux bords. Aucun curseur horizontal.
 - Une jauge montre toujours sa poignée : à zéro ou éteinte, une bande grise reste en bas. Les changements d'état sont animés avec des ressorts.
@@ -51,7 +51,7 @@ Détail et statuts dans `docs/produit/decisions.md`.
 - Le sens sûr part au premier appui (verrouiller, fermer, arrêter). Le sens risqué (déverrouiller, ouvrir un garage, déclencher une sirène) ouvre le sous-écran, où il faut pousser la jauge jusqu'en haut. Sur le grand carreau d'une ouverture fermée, pousser jusqu'en haut suffit.
 - Une page par pièce et une page « Maison ». Un panneau choisit son écran sur place et s'en souvient.
 - « Tout éteindre » n'éteint que des lumières.
-- Un seul thème, Citron, en clair et en sombre. Sa couleur (jaune par défaut) se change dans les paramètres, parmi une liste ou librement ; le texte posé dessus passe en noir ou en blanc selon sa clarté.
+- Un seul thème, Citron, en clair et en sombre. Sa couleur (jaune par défaut) se choisit par écran, parmi une liste ou librement ; un écran sans couleur à lui suit celle de l'installation. Le texte posé dessus passe en noir ou en blanc selon sa clarté.
 - Les icônes sont au trait (les nôtres, par défaut) ou celles de Home Assistant, au choix.
 - Le navigateur embarqué d'un panneau est parfois lent : pas de flou en direct, animations sobres.
 - 36 domaines en première version, dont 33 avec un carreau, répartis en 14 gabarits.
@@ -102,7 +102,7 @@ Quatre statuts. **Sourcé** : une règle de Home Assistant l'impose. **Décidé*
 | Version du manifeste | `0.0.0` dans le dépôt, réécrite depuis le tag au moment de la release. | Décidé le 2026-12-21 (C-06, C-11) |
 | Robot de dépendances | Dependabot, en propositions groupées chaque semaine. Il ne touche jamais à la version de `homeassistant`. Depuis le 2026-12-21, il écarte aussi TypeScript 7 et au-delà, tant que `typescript-eslint` ne les accepte pas. | Décidé le 2026-12-21 (C-04) |
 | Catégorie de l'intégration | `integration_type: service` et `iot_class: calculated`. Pas de clé `categories` : aucun rayon ne correspond, et la validation HACS n'en fait qu'un avertissement. À revoir si un rayon adapté apparaît. | Décidé le 2026-12-21 (A-03, A-04, C-07) |
-| Formats d'écran | `square`, `portrait`, `landscape`, choisis écran par écran. `zellige.layout` passe en 1.3 ; `square` ne s'écrit pas dans le fichier, ce qui garde possible un retour en 0.1.0 tant qu'aucun autre format n'est utilisé. La page « Maison » d'un autre format est à part (`home.formats`). Détail dans `specs/004-screen-formats/`. | Décidé le 2026-12-22 (A-17 à A-20) |
+| Formats et couleur d'un écran | `square`, `portrait`, `landscape`, `adaptive`, et une `color` facultative, écran par écran. Une page adaptative est une liste ordonnée, sans colonne ni rangée, de 60 places au plus. `zellige.layout` passe en 1.3 ; ni `square`, ni une couleur absente ne s'écrivent dans le fichier, ce qui garde possible un retour en 0.1.0 tant que rien de nouveau n'est utilisé. La page « Maison » d'un autre format est à part (`home.formats`). Détail dans `specs/004-screen-formats/`. | Décidé le 2026-12-22 (A-17 à A-20) |
 | Images de marque | La mosaïque : sur un carré sombre, un grand carreau jaune avec son rond et, autour, des petits carreaux jaunes et crème. Le logo ajoute « Zellige » en Onest. Source de l'icône : `docs/produit/marque.svg`. | Décidé le 2026-12-22 (C-12, C-13) |
 
 ### L'arborescence

@@ -60,6 +60,8 @@ Ils s'ajoutent à ceux du [socle](../../001-foundation/contracts/names.md) et de
 | Lot 16 : variable de style | `--veil` sur l'hôte du mur (l'opacité du voile, 0 à 0,35) |
 | Lot 16 : textes | `editor_device_*` (le bloc « Appareil Home Assistant » des réglages d'un écran) ; `device.*` et `entity.*` dans les traductions de l'intégration |
 | États d'écriture | `saving`, `saved`, `failed`, `conflict`, `offline` |
+| Formats d'écran (spécification 004) | `square`, `portrait`, `landscape`, `adaptive` |
+| Champs de la version 1.3 (004) | `format` et `color` (écran), `formats` (`home` : `portrait`, `landscape`, `adaptive`, chacun `{ tiles }`), `format` (`home/save`, `proposal/get`) ; clé de stockage `zellige.layout` 1.3 |
 
 ## Ce qui n'est pas figé
 

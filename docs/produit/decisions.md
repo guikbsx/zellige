@@ -21,10 +21,12 @@ Chaque point porte un statut :
 
 | Point | Statut |
 |---|---|
-| Une page est une grille fixe de carreaux carrés, donnée par le format de l'écran : carré 4 colonnes × 3 rangées, portrait 4 × 6, paysage 6 × 3. | Décidé le 2026-12-22 (remplace « une page reste un carré », du 2026-12-21) |
+| Un écran a un format, qui dit comment ses pages se disposent : carré 4 colonnes × 3 rangées, portrait 4 × 6, paysage 6 × 3, ou adaptatif (tablette, ordinateur). Les carreaux sont toujours carrés. | Décidé le 2026-12-22 (remplace « une page reste un carré », du 2026-12-21) |
 | Trois tailles de cellule : petit 1×1, moyen 2×1, grand 2×2, les mêmes dans les trois formats. | Décidé |
 | Sur un écran de 480 × 480 px : carreau de 104 px, gouttière de 10 px, en-tête au-dessus. | Valeurs des maquettes |
-| La grille d'un format est la même sur tous les appareils : les cellules ne changent jamais de place d'un appareil à l'autre. | Décidé le 2026-12-22 |
+| En carré, portrait et paysage, la grille d'un format est la même sur tous les appareils : les cellules ne changent jamais de place d'un appareil à l'autre. | Décidé le 2026-12-22 |
+| En adaptatif, les cellules gardent leur taille et leur ordre, et la fenêtre décide du nombre de colonnes et de rangées. Dans l'éditeur, on les ordonne au lieu de les placer, avec un aperçu à plusieurs largeurs. | Décidé le 2026-12-22 |
+| Une page ne défile jamais de haut en bas, car les jauges se glissent verticalement : ce qui ne tient pas passe sur la page suivante, balayée sur le côté. | Décidé le 2026-12-22 |
 | Le carré ne change pas : un écran plus grand l'agrandit ou en montre deux pages. | Décidé le 2026-12-21 et le 2026-12-22 |
 | En portrait et en paysage, les cellules prennent la plus grande taille possible en restant carrées ; la page va jusqu'aux bords (fond, en-tête sur toute la largeur) ; la place qui reste élargit un peu les espaces entre les cellules jusqu'à une limite, puis les marges ; la grille reste centrée. Pas de bandes vides. | Décidé le 2026-12-22 |
 | Le format se choisit à la création d'un écran et se change dans ses réglages. Un écran existant est carré. | Décidé le 2026-12-22 |
@@ -85,7 +87,8 @@ Le détail par domaine d'entité, avec le sens sûr et le sens risqué, est dans
 | La couleur de Citron se change dans les paramètres : dans une liste de choix, ou en prenant la couleur de son choix. Le jaune reste celle par défaut. | Décidé le 2026-12-21 |
 | Le texte posé sur la couleur passe en noir ou en blanc selon sa clarté, et les rayures comme les halos en sont dérivés : une couleur libre reste lisible. | Proposé, non contesté |
 | Citron reste un module de code à part, et sa couleur passe par des jetons nommés, jamais écrite en dur dans un carreau. Il n'y a pas de choix de thème en v1 ; un autre thème pourra s'ajouter plus tard. | Proposé, non contesté |
-| La couleur vaut pour toute l'installation, et non écran par écran. | Décidé le 2026-12-21 |
+| La couleur se choisit par écran : une pièce peut avoir la sienne. La couleur de l'installation, dans les réglages, est celle des écrans qui n'en ont pas. | Décidé le 2026-12-22 (remplace « la couleur vaut pour toute l'installation », du 2026-12-21) |
+| Le mur prend la couleur de l'écran qu'il montre, page « Maison » comprise, et celle d'une autre pièce quand on la visite. L'habillage de l'éditeur garde celle de l'installation ; ses aperçus montrent celle de chaque écran. | Proposé, non contesté |
 | Citron s'écrit en Onest, livrée avec l'intégration. | Valeurs des maquettes |
 | La planche « Toutes les cellules » sert de référence visuelle, à vérifier avec plusieurs couleurs. | Proposé, non contesté |
 | Le mode (clair, sombre, auto) se choisit par écran. | Proposé, non contesté |

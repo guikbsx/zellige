@@ -5,11 +5,11 @@ export const SUGGESTIONS_SUBSCRIBE = { type: 'zellige/suggestions/subscribe' } a
 
 export type SuggestionKind = 'new_device' | 'unreachable' | 'gone';
 
-/** A page of the screen and a place of its grid. */
+/** A page of the screen and, on a grid, a place; on an adaptive screen, the end of the page. */
 export interface SuggestionPlace {
   page: number;
-  col: number;
-  row: number;
+  col?: number;
+  row?: number;
 }
 
 /**
