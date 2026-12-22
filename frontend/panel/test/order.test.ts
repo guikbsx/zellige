@@ -11,6 +11,8 @@ import type { HomePage, Layout, Screen, SharedHome, Tile } from '@zellige/shared
 import { homeAssistantLocalize } from '../../shared/test/localize';
 import { PHONE_QUERY } from '../src/phone/layout';
 import { go } from '../src/route';
+import type { ZelligeEdScreen } from '../src/screen/screen-view';
+import { draftOf, type Draft } from '../src/store/draft';
 import type { ZelligePanel } from '../src/zellige-panel';
 import '../src/zellige-panel';
 import { layoutOf, screenOf } from './fake-zellige';
@@ -176,7 +178,7 @@ describe('an adaptive screen', () => {
     expect(shownBy(phone!)).toHaveLength(18);
     expect(shownBy(tablet!)).toHaveLength(20);
     expect(shownBy(computer!)).toHaveLength(20);
-    expect(computer!.shadowRoot!.querySelector('.turn')).toBeNull();
+    expect(computer!.shadowRoot!.querySelector('.turn button')).toBeNull();
 
     const next = () => inside<HTMLButtonElement>(phone!.shadowRoot!, '.next');
     await click(panel, next());
@@ -455,6 +457,44 @@ describe('adding, sizing, naming and removing', () => {
     expect(ids(written()[1]!)).toEqual(['light.desk', 'light.corner']);
     expect(placed(written()[1]!)).toEqual([]);
     expect(order(panel).querySelector('zellige-ed-suggest')).not.toBeNull();
+  });
+});
+
+describe('the draft of an adaptive proposal', () => {
+  it('is ordered in the page, gives back the new draft, and writes nothing', async () => {
+    const screen = document.createElement('zellige-ed-screen') as ZelligeEdScreen;
+    const { id, rev, ...proposed } = adaptive();
+    void id;
+    void rev;
+    screen.hass = hass();
+    screen.state = {
+      layout: layoutOf(screenOf('cuisine', 'Cuisine')),
+      unreadable: undefined,
+      rooms: undefined,
+      catalog: CATALOG,
+      connected: true,
+    };
+    screen.draft = draftOf(proposed);
+    let drafted: Draft | undefined;
+    screen.addEventListener('zellige-ed-draft', (event) => {
+      drafted = (event as CustomEvent<Draft>).detail;
+    });
+    document.body.append(screen);
+    await screen.updateComplete;
+    const view = () => inside<HTMLElement>(screen.shadowRoot!, 'zellige-ed-order').shadowRoot!;
+    const lines = () => inside<HTMLElement>(view(), 'zellige-ed-order-list').shadowRoot!;
+    await new Promise((resolve) => setTimeout(resolve));
+
+    lines().querySelector<HTMLButtonElement>('button[aria-label="Move Plug up"]')!.click();
+
+    expect(drafted!.changed).toBe(true);
+    expect(ids(drafted!.screen.pages[0]!.tiles)).toEqual([
+      'switch.plug',
+      'light.desk',
+      'cover.shutter',
+    ]);
+    expect('id' in drafted!.screen).toBe(false);
+    expect(server.writes).toEqual([]);
   });
 });
 

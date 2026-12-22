@@ -243,6 +243,10 @@ export class ZelligeEdOrder extends LitElement {
         justify-content: center;
         gap: 16px;
       }
+      /* A frame is never wider than its height allows, even when the row has room to spare. */
+      .row > * {
+        max-width: 420px;
+      }
       .note,
       .hint {
         margin: 0;
@@ -303,6 +307,9 @@ export class ZelligeEdOrder extends LitElement {
         }
         .previews {
           padding: 8px;
+        }
+        .devices button {
+          flex: 1;
         }
         .zones {
           grid-template-columns: minmax(0, 1fr);
@@ -569,6 +576,8 @@ export class ZelligeEdOrder extends LitElement {
     const { draft, saver } = this;
     if (!real) return false;
     this.blocked = '';
+    // A change while a tile is held would leave the move on another line.
+    this.moving = undefined;
     if (draft) {
       const after = next(real);
       this.dispatchEvent(
@@ -641,6 +650,7 @@ export class ZelligeEdOrder extends LitElement {
   }
 
   private pick(at: Rank) {
+    this.moving = undefined;
     this.page = at.page;
     this.picked = { page: at.page, index: at.index };
     this.blocked = '';
@@ -1205,6 +1215,8 @@ export class ZelligeEdOrder extends LitElement {
         ${label}
       </button>`;
     const devices = phone ? DEVICES.filter((one) => one.id === this.device) : DEVICES;
+    // On a phone the sentence goes under the preview, which is what is looked at first.
+    const explain = html`<p class="note">${this.text('editor_order_explain')}</p>`;
     return html`<section
       class="previews"
       ?hidden=${hidden}
@@ -1212,7 +1224,7 @@ export class ZelligeEdOrder extends LitElement {
     >
       <div class="top">
         <h2>${this.text('editor_order_preview')}</h2>
-        <p class="note">${this.text('editor_order_explain')}</p>
+        ${phone ? nothing : explain}
         <div class="choice look" role="group" aria-label=${this.text('editor_screen_mode')}>
           ${look('light', this.text('editor_screen_mode_light'))}
           ${look('dark', this.text('editor_screen_mode_dark'))}
@@ -1244,10 +1256,10 @@ export class ZelligeEdOrder extends LitElement {
         ${devices.map((device) => {
           const shape = device.width / device.height;
           // The list below is what is edited: the previews leave it on the screen.
-          const tall = phone ? 320 : 240;
+          const tall = phone ? 300 : 220;
           return html`<zellige-ed-order-preview
             data-device=${device.id}
-            style="flex:${shape} 1 0;max-width:${Math.round(shape * tall)}px"
+            style="flex:${shape} 1 0;min-width:${phone ? 0 : 168}px;--ed-frame-width:${Math.round(shape * tall)}px"
             .hass=${this.hass}
             .localize=${this.localize}
             .rooms=${this.state?.rooms}
@@ -1259,6 +1271,7 @@ export class ZelligeEdOrder extends LitElement {
           ></zellige-ed-order-preview>`;
         })}
       </div>
+      ${phone ? explain : nothing}
     </section>`;
   }
 

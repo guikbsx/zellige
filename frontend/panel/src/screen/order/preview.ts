@@ -70,6 +70,9 @@ export class ZelligeEdOrderPreview extends LitElement {
       .frame {
         position: relative;
         width: 100%;
+        /* The height the view allows, said as a width: the frame stays in its shape. */
+        max-width: var(--ed-frame-width, none);
+        margin: 0 auto;
         overflow: hidden;
         border-radius: 12px;
         background: var(--paper);
@@ -85,18 +88,27 @@ export class ZelligeEdOrderPreview extends LitElement {
         font-family: Onest, system-ui, Roboto, sans-serif;
         pointer-events: none;
       }
-      .caption {
-        margin: 6px 0 0;
-        color: var(--ed-muted);
-        font-size: 13px;
-        text-align: center;
-      }
       .turn {
         display: flex;
         align-items: center;
         justify-content: center;
         gap: 4px;
+        min-height: 44px;
+        margin-top: 6px;
         font-size: 13px;
+      }
+      .caption {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        min-width: 0;
+        margin: 0;
+        line-height: 1.3;
+        white-space: nowrap;
+      }
+      .count {
+        color: var(--ed-muted);
+        font-size: 12px;
       }
       .turn button {
         display: inline-flex;
@@ -252,35 +264,31 @@ export class ZelligeEdOrderPreview extends LitElement {
           ></zellige-page>
         </div>
       </div>
-      <p class="caption">${name} · ${device.width} × ${device.height}</p>
-      ${
-        total > 1
-          ? html`<div class="turn">
-              <button
-                class="previous"
-                type="button"
-                aria-label=${this.text('editor_order_previous', { device: name })}
-                ?disabled=${this.at === 0}
-                @click=${() => this.turn(-1)}
-              >
-                ${iconSvg('ui-back')}
-              </button>
-              <span role="status">
-                <span aria-hidden="true">${this.at + 1} / ${total}</span>
-              </span>
-              <button
-                class="next"
-                type="button"
-                aria-label=${this.text('editor_order_next', { device: name })}
-                ?disabled=${this.at === total - 1}
-                @click=${() => this.turn(1)}
-              >
-                ${iconSvg('ui-back')}
-              </button>
-            </div>`
-          : nothing
-      }
+      <div class="turn">
+        ${total > 1 ? this.arrow('previous', name, this.at === 0, -1) : nothing}
+        <p class="caption">
+          <span>${name}</span>
+          ${
+            total > 1
+              ? html`<span class="count" role="status">${this.at + 1} / ${total}</span>`
+              : nothing
+          }
+        </p>
+        ${total > 1 ? this.arrow('next', name, this.at === total - 1, 1) : nothing}
+      </div>
     </div>`;
+  }
+
+  private arrow(side: 'previous' | 'next', device: string, off: boolean, by: number) {
+    return html`<button
+      class=${side}
+      type="button"
+      aria-label=${this.text(`editor_order_${side}`, { device })}
+      ?disabled=${off}
+      @click=${() => this.turn(by)}
+    >
+      ${iconSvg('ui-back')}
+    </button>`;
   }
 
   private headOf(page: WallPage): PageHead {
