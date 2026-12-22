@@ -233,10 +233,7 @@ export class ZelligeEdOrderPreview extends LitElement {
           }
         : undefined;
     const { box } = this;
-    return html`<div
-      role="group"
-      aria-label=${this.text('editor_order_preview_of', { device: name })}
-    >
+    return html`<div role="group" aria-label=${name}>
       <div
         class="frame"
         style="aspect-ratio:${device.width} / ${device.height};${styleOf(tokens)}"
@@ -265,7 +262,7 @@ export class ZelligeEdOrderPreview extends LitElement {
         </div>
       </div>
       <div class="turn">
-        ${total > 1 ? this.arrow('previous', name, this.at === 0, -1) : nothing}
+        ${total > 1 ? this.arrow('previous', this.at === 0, -1) : nothing}
         <p class="caption">
           <span>${name}</span>
           ${
@@ -274,18 +271,17 @@ export class ZelligeEdOrderPreview extends LitElement {
               : nothing
           }
         </p>
-        ${total > 1 ? this.arrow('next', name, this.at === total - 1, 1) : nothing}
+        ${total > 1 ? this.arrow('next', this.at === total - 1, 1) : nothing}
       </div>
     </div>`;
   }
 
-  private arrow(side: 'previous' | 'next', device: string, off: boolean, by: number) {
+  private arrow(side: 'previous' | 'next', off: boolean, by: number) {
+    const label = side === 'previous' ? 'editor_drag_page_prev' : 'editor_drag_page_next';
     return html`<button
       class=${side}
       type="button"
-      aria-label=${this.text(side === 'previous' ? 'editor_order_previous' : 'editor_order_next', {
-        device,
-      })}
+      aria-label=${this.text(label)}
       ?disabled=${off}
       @click=${() => this.turn(by)}
     >

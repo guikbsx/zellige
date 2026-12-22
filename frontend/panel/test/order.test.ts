@@ -15,7 +15,7 @@ import type { ZelligeEdScreen } from '../src/screen/screen-view';
 import { draftOf, type Draft } from '../src/store/draft';
 import type { ZelligePanel } from '../src/zellige-panel';
 import '../src/zellige-panel';
-import { layoutOf, screenOf } from './fake-zellige';
+import { layoutOf, NO_ROOMS, screenOf } from './fake-zellige';
 import { BROKEN, said } from './said';
 import {
   CATALOG,
@@ -521,11 +521,14 @@ describe('the page « Home » of an adaptive screen', () => {
       home: HomePage;
     };
 
+  const settingsOf = (panel: ZelligePanel) =>
+    inside<HTMLElement>(order(panel), 'zellige-ed-home-page').shadowRoot!;
+
   it('has the same list, in the order of the square page until it is changed', async () => {
     const panel = await openHome();
 
     expect(names(panel)).toEqual(['Cuisine', 'Salon']);
-    expect(words(order(panel))).toContain('this page follows the Home page of the square screens');
+    expect(words(settingsOf(panel))).toContain('this page follows the square Home page');
     // The panel of a room hides its own room from the page.
     expect(page(previews(panel)[0]!).tiles.map((tile) => tile.screen_id)).toEqual(['cuisine']);
   });
@@ -541,7 +544,8 @@ describe('the page « Home » of an adaptive screen', () => {
     expect(placed(homeWrite().home.tiles)).toEqual([]);
     expect(server.layout.home.tiles).toEqual(square);
     expect(names(panel)).toEqual(['Salon', 'Cuisine']);
-    expect(words(order(panel))).not.toContain('follows the Home page');
+    expect(words(settingsOf(panel))).toContain('This format has a Home page apart');
+    expect(words(settingsOf(panel))).not.toContain('follows the square Home page');
     expect(server.writes.filter((write) => write.type === 'zellige/screens/save')).toEqual([]);
   });
 
@@ -558,11 +562,27 @@ describe('the page « Home » of an adaptive screen', () => {
     ]);
   });
 
+  it('takes another weather without writing its tiles: it still follows the square page', async () => {
+    server.rooms = { ...NO_ROOMS, weather: ['weather.home', 'weather.cabin'] };
+    const panel = await openHome();
+    const square = structuredClone(server.layout.home.tiles);
+    const select = inside<HTMLSelectElement>(settingsOf(panel), 'select');
+
+    select.value = 'weather.cabin';
+    select.dispatchEvent(new Event('change'));
+    await settle(panel);
+
+    expect(homeWrite().format).toBeUndefined();
+    expect(homeWrite().home.weather).toBe('weather.cabin');
+    expect(server.layout.home.tiles).toEqual(square);
+    expect(server.layout.home.formats).toBeUndefined();
+    expect(words(settingsOf(panel))).toContain('follows the square Home page');
+  });
+
   it('becomes the screen its own, written with the screen and in its format', async () => {
     const panel = await openHome();
-    const settingsOf = inside<HTMLElement>(order(panel), 'zellige-ed-home-page').shadowRoot!;
 
-    await click(panel, settingsOf.querySelectorAll('.mode button')[1]!);
+    await click(panel, settingsOf(panel).querySelectorAll('.mode button')[1]!);
     await click(panel, arrow(panel, 'Move Salon up'));
 
     expect(lastWrite().home!.tiles.map((tile) => tile.screen_id)).toEqual(['salon', 'cuisine']);

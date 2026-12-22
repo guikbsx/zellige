@@ -3,11 +3,19 @@
 // edited, the previews above show what a phone, a tablet and a computer make of it. The other
 // parts are those of the grid (devices, settings of a tile, suggestions, pages, page « Maison »,
 // windows that ask), and their events stop here. Nothing here ever commands a device (FR-002).
-import { css, html, LitElement, nothing, unsafeCSS, type PropertyValues } from 'lit';
+import { css, html, LitElement, nothing, unsafeCSS } from 'lit';
 
-import { ADAPTIVE_PLACES, homeTilesOf, placesOf, unplaced } from '@zellige/shared/formats';
+import { ADAPTIVE_PLACES, placesOf, unplaced } from '@zellige/shared/formats';
 import type { Hass, Localize } from '@zellige/shared/hass';
-import type { HomePage, Layout, Mode, NewScreen, Screen, Size, Tile } from '@zellige/shared/layout';
+import type {
+  HomePage,
+  Mode,
+  NewScreen,
+  Screen,
+  SharedHome,
+  Size,
+  Tile,
+} from '@zellige/shared/layout';
 import { openWall } from '@zellige/shared/parent';
 import { sayer } from '@zellige/shared/strings';
 import { isDark } from '@zellige/shared/theme';
@@ -24,7 +32,7 @@ import '../../pickers/scene-action';
 import { tileFor, whereIs } from '../../pickers/refs';
 import type { AddOption, DirectPlan } from '../../place';
 import { go } from '../../route';
-import { Saver, type Target } from '../../saving';
+import type { Saver, Target } from '../../saving';
 import { edited, type Draft } from '../../store/draft';
 import type { EditorState } from '../../store/store';
 import { editorStyles } from '../../styles';
@@ -35,7 +43,16 @@ import type { PageFullInput } from '../add';
 import { defaultIcon, labelOf, listing, type Names } from '../devices';
 import '../devices';
 import { appendTile, patchTile, removeTile } from '../edits';
-import { asScreen, SHARED, sharedBy } from '../home/home';
+import {
+  asScreen,
+  editHome,
+  editTiles,
+  homeViewOf,
+  isWritten,
+  SHARED,
+  sharedBy,
+  shownHome,
+} from '../home/home';
 import '../home/list';
 import type { ZelligeEdHomeList } from '../home/list';
 import '../home/settings';
@@ -84,19 +101,6 @@ function withoutIdentity(screen: Screen): NewScreen {
   delete copy.id;
   delete copy.rev;
   return copy as NewScreen;
-}
-
-/** `Saver` writes the page « Maison » of the square format: this one names the adaptive one. */
-function adaptiveHass(hass: Hass): Hass {
-  return {
-    ...hass,
-    callWS: <T>(message: Record<string, unknown>) =>
-      hass.callWS
-        ? hass.callWS<T>(
-            message['type'] === 'zellige/home/save' ? { ...message, format: 'adaptive' } : message,
-          )
-        : Promise.reject(new Error('No connection to Home Assistant')),
-  };
 }
 
 /** Where the line at `index` is once the line `from` went to `to` in the same list. */
@@ -377,12 +381,6 @@ export class ZelligeEdOrder extends LitElement {
 
   private readonly text = sayer(() => this.localize);
 
-  /** The shared adaptive page « Maison », written through its own copy (saving.ts). */
-  private readonly shared = new Saver(
-    () => this.requestUpdate(),
-    () => this.adaptiveLayout(),
-  );
-
   private drawn?: { from: NewScreen; screen: Screen };
 
   private homeDrawn?: { real: Screen; home: HomePage; screen: Screen };
@@ -418,8 +416,8 @@ export class ZelligeEdOrder extends LitElement {
     },
     'zellige-ed-home-mode': (detail: { own: boolean }) => this.homeMode(detail.own),
     'zellige-ed-home-weather': (detail: { weather: string }) => this.homeWeather(detail.weather),
-    'zellige-ed-home-reload': () => void this.shared.reload(SHARED),
-    'zellige-ed-retry': () => this.shared.retry(SHARED),
+    'zellige-ed-home-reload': () => void this.saver?.reload(SHARED),
+    'zellige-ed-retry': () => this.saver?.retry(SHARED),
     'zellige-ed-patch': (detail: Partial<Tile>) => {
       const at = this.picked;
       if (at) this.change((screen) => patchTile(screen, at.page, at.index, detail));
@@ -508,7 +506,7 @@ export class ZelligeEdOrder extends LitElement {
   override disconnectedCallback() {
     for (const type of Object.keys(this.handlers)) this.removeEventListener(type, this.onEvent);
     this.removeEventListener('keydown', this.onKeyDown);
-    this.shared.close(SHARED);
+    this.saver?.close(SHARED);
     super.disconnectedCallback();
   }
 
@@ -527,7 +525,8 @@ export class ZelligeEdOrder extends LitElement {
   }
 
   private get homePage(): HomePage | undefined {
-    return this.real?.home ?? this.shared.current<HomePage>(SHARED);
+    const real = this.real;
+    return real && this.saver ? shownHome(this.saver, real) : undefined;
   }
 
   /** What the views work on: the pages of the screen, or the page « Maison » as the only one. */
@@ -540,15 +539,6 @@ export class ZelligeEdOrder extends LitElement {
       this.homeDrawn = { real, home, screen: asScreen(real, home) };
     }
     return this.homeDrawn.screen;
-  }
-
-  /** The document with, as the shared page, the one the adaptive screens show. */
-  private adaptiveLayout(): Layout | undefined {
-    const layout = this.state?.layout;
-    if (!layout) return undefined;
-    const { rev, weather } = layout.home;
-    const home = { weather, tiles: homeTilesOf(layout.home, 'adaptive') };
-    return { ...layout, home: rev === undefined ? home : { ...home, rev } };
   }
 
   private names(screen: Screen): Names {
@@ -589,32 +579,20 @@ export class ZelligeEdOrder extends LitElement {
       );
       return true;
     }
-    const tilesAfter = (screen: Screen, home: HomePage) =>
-      next(asScreen(screen, home)).pages[0]?.tiles ?? home.tiles;
-    let done: boolean;
-    if (!this.home) {
-      done = saver?.edit<Screen>(this.target, next) ?? false;
-    } else if (real.home) {
-      done =
-        saver?.edit<Screen>(this.target, (copy) => ({
-          ...copy,
-          home: { ...copy.home!, tiles: tilesAfter(copy, copy.home!) },
-        })) ?? false;
-    } else {
-      done = this.shared.edit<HomePage>(SHARED, (copy) => ({
-        ...copy,
-        tiles: tilesAfter(real, copy),
-      }));
-    }
+    // The page « Maison », own or shared, is written as screen-view.ts writes it (home/home.ts).
+    const done = !saver
+      ? false
+      : this.home
+        ? editTiles(saver, this.target, next)
+        : saver.edit<Screen>(this.target, next);
     if (!done) this.refused += 1;
     return done;
   }
 
-  protected override willUpdate(changed: PropertyValues) {
-    if (changed.has('hass') && this.hass) this.shared.update(adaptiveHass(this.hass));
-    if (changed.has('state')) this.shared.observe();
-    if (this.home && this.real && !this.real.home) this.shared.open(SHARED);
-    else this.shared.close(SHARED);
+  protected override willUpdate() {
+    // The shared page is kept open while it is in front: screen-view.ts leaves it to this view.
+    if (this.home && this.real && !this.real.home) this.saver?.open(SHARED);
+    else this.saver?.close(SHARED);
     const screen = this.screen;
     if (!screen) return;
     // The page or the tile may be gone after a change from elsewhere.
@@ -991,24 +969,19 @@ export class ZelligeEdOrder extends LitElement {
 
   // To an own page: a copy of the shared one, from which the two part. Back: the own page goes.
   private homeMode(own: boolean) {
-    const shared = this.shared.current<HomePage>(SHARED);
+    const shared = this.saver?.current<SharedHome>(SHARED);
     if (!shared) return;
-    const home = own ? { weather: shared.weather, tiles: structuredClone(shared.tiles) } : null;
+    const { weather, tiles } = homeViewOf(shared, 'adaptive');
+    const home = own ? { weather, tiles: structuredClone(tiles) } : null;
     if (this.saver?.edit<Screen>(this.target, (screen) => ({ ...screen, home }))) {
       this.picked = undefined;
       this.removed = undefined;
     }
   }
 
+  // The weather alone does not make the format write its page: it then still follows the square.
   private homeWeather(weather: string) {
-    if (this.real?.home) {
-      this.saver?.edit<Screen>(this.target, (screen) => ({
-        ...screen,
-        home: { ...screen.home!, weather },
-      }));
-    } else {
-      this.shared.edit<HomePage>(SHARED, (home) => ({ ...home, weather }));
-    }
+    if (this.saver) editHome(this.saver, this.target, (home) => ({ ...home, weather }));
   }
 
   private bar(section: Section) {
@@ -1281,12 +1254,10 @@ export class ZelligeEdOrder extends LitElement {
     selected: number | undefined,
     lifted: number | undefined,
   ) {
-    const follows = this.home && !real.home && !this.state?.layout?.home.formats?.adaptive;
     return html`<h2>${this.text('editor_order_title')}</h2>
       <p class="hint">
         ${this.text(this.layout.phone ? 'editor_order_hint_touch' : 'editor_order_hint')}
       </p>
-      ${follows ? html`<p class="hint follows">${this.text('editor_order_home_follows')}</p>` : nothing}
       <p class="places">
         ${this.text('editor_order_places', { used: placesOf(tiles), max: ADAPTIVE_PLACES })}
       </p>
@@ -1305,21 +1276,22 @@ export class ZelligeEdOrder extends LitElement {
       ${tiles.length === 0 ? html`<p class="hint">${this.text('editor_order_empty')}</p>` : nothing}`;
   }
 
-  private renderHomeSettings(real: Screen, shared: HomePage | undefined) {
-    if (!shared) return nothing;
+  private renderHomeSettings(real: Screen, shown: HomePage | undefined) {
+    if (!shown) return nothing;
     const all = this.state?.layout?.screens ?? [real];
-    // Only the adaptive screens show this page: a square one has its own places.
-    const alike = all.filter((screen) => screen.format === 'adaptive');
+    const shared = this.saver?.current<SharedHome>(SHARED);
     return html`<zellige-ed-home-page
       .hass=${this.hass}
       .localize=${this.localize}
       .common=${!real.home}
-      .shownOn=${sharedBy(alike, real).map((one) => one.name)}
+      .format=${'adaptive'}
+      .follows=${!isWritten(shared, 'adaptive')}
+      .shownOn=${sharedBy(all, real, shared).map((one) => one.name)}
       .screenName=${real.name}
-      .others=${alike.length - 1}
-      .weather=${shared.weather}
+      .others=${all.length - 1}
+      .weather=${shown.weather}
       .weathers=${this.state?.rooms?.weather ?? []}
-      .status=${this.shared.status(SHARED)}
+      .status=${this.saver?.status(SHARED)}
     ></zellige-ed-home-page>`;
   }
 
