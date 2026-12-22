@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Give the house of `script/examples --rich` thirty days of past, in the recorder of the
+# Home Assistant of script/develop. Home Assistant must be stopped. Start it again after.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+exec uv run --locked python -m script.rich_history "$@"

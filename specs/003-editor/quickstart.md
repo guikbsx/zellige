@@ -30,8 +30,33 @@ script/examples
 | `--legacy` | un document de la version 1.1, tel que la version publiée l'écrit, pour essayer la migration |
 | `--unreadable` | un écran dont deux carreaux ne peuvent pas être lus |
 | `--large-room` | une pièce de douze appareils, et une pièce de soixante-dix |
+| `--rich` | une maison de taille réelle à la place des exemples : voir ci-dessous |
 
 Les pièces d'exemple couvrent : une pièce avec écran, une pièce sans écran, une pièce vide, une pièce de douze appareils, un écran sans pièce, un écran avec page « Maison » propre, des appareils de niveau 2 (masqué, catégorie « configuration », seconde entité d'un appareil) et de niveau 3 (diagnostic, désactivé), et des scènes avec et sans pièce.
+
+### Une maison de taille réelle (`--rich`)
+
+Pour essayer l'éditeur et le mur sur autre chose que quelques exemples, `script/examples --rich` charge une maison inventée (Alix et Sam : aucun nom réel) à la place des exemples :
+
+- 14 pièces sur deux étages (rez-de-chaussée, étage, plus le jardin et la terrasse sans étage) et 237 entités, des 33 domaines. 49 viennent de l'intégration de démonstration de Home Assistant, qui garde ses identifiants et reçoit un nom français et une pièce ; les 188 autres sont inventées, faites avec les assistants de Home Assistant (modèles, groupes, thermostat et hygrostat génériques, interrupteur « vu comme » une vanne ou une sirène, caméras sur fichier, entrées `input_*`, minuteurs) et avec des fichiers de scènes, de scripts et d'automatisations.
+- Cinq écrans (Salon, Chambre, Entrée, Jardin, Chambre de Sam) et une page « Maison » ; les neuf autres pièces attendent que l'éditeur fasse leur écran.
+- Les cas difficiles : un salon de 21 appareils (quatre pages proposées), une cuisine de 17 appareils, une cave où rien n'est à proposer (appareil masqué, appareil désactivé, scène), des noms longs et accentués, des capteurs sans pièce, des scènes et des scripts avec et sans pièce, quatre appareils « injoignables » depuis plusieurs jours (état `unavailable`), une lampe arrivée il y a trois jours, des appareils qui ont plusieurs entités. Pour les suggestions (lot 13) : sur l'écran de la chambre de Sam, l'enceinte et la console sont injoignables depuis six et quatre jours et la nouvelle lampe n'a pas de carreau ; sur celui du salon, un carreau montre une suspension qui n'existe plus.
+
+Le même document sert à donner **un passé de 30 jours** aux appareils : `script/history`, **Home Assistant arrêté**, écrit dans l'enregistreur de Home Assistant (avec ses propres tables) des états plausibles : lampes allumées le soir, volets le matin et le soir, chauffages programmés ou réglés à la main, capteurs qui suivent la journée, appareils très utilisés ou jamais. Tout ce passé est **simulé** (graines fixes : deux passages donnent la même maison) ; ce qui est réel, c'est qu'il est lu par le lecteur même de l'éditeur, comme celui d'une vraie installation. Les pièces annoncent un historique complet (`complete`) ; la chambre de Sam, où une lampe vient d'arriver, un historique partiel (`partial`). Les dates de création des entités sont reculées dans le passé, sauf pour la lampe arrivée récemment. Les quatre appareils injoignables ne sont faits que par `script/history` : une entité de modèle repasserait par l'état « inconnu » à chaque démarrage, et l'éditeur ne saurait plus depuis quand l'appareil se tait ; l'historique les met donc dans le registre comme les verrait Home Assistant si l'intégration d'un appareil n'arrivait plus à le joindre.
+
+Pour l'appliquer au Home Assistant d'essai partagé, dans cet ordre (il faut le redémarrer une fois) :
+
+```bash
+script/examples --rich   # Home Assistant lancé : pièces, appareils, écrans
+# arrêter Home Assistant (Ctrl+C dans le terminal de script/develop), puis :
+script/history           # le passé de 30 jours ; ajoute `recorder:` à configuration.yaml
+script/develop           # relancer
+script/examples --rich   # une seconde fois : place les scènes et les scripts dans leurs pièces
+```
+
+Le premier passage ajoute à `configuration.yaml` les lignes qui chargent les scènes, scripts et automatisations (un Home Assistant neuf ne les charge pas, et Home Assistant ne lit ce fichier qu'au démarrage) et le dit ; le second passage ne refait rien de ce qui existe. `--rich` remplace les écrans enregistrés, comme les exemples le font. Pour repartir de zéro : arrêter Home Assistant, supprimer le dossier `config/` de la copie principale (les comptes d'essai y sont, ils seront refaits), puis reprendre « Préparer » avec `--rich`. Pour ne refaire que le passé : arrêter Home Assistant, supprimer `config/home-assistant_v2.db` (et ses fichiers `-wal` et `-shm`), relancer `script/history`. Les variables `ZELLIGE_DEV_ADDRESS` et `ZELLIGE_DEV_CONFIG` aiguillent `script/examples` et `script/history` vers un autre Home Assistant d'essai, lancé à la main sur un autre port et dans un autre dossier : c'est ainsi que la maison a été essayée sans toucher à celui du port 8123.
+
+Ce que cette maison ne fait pas : pas d'entité de catégorie « configuration » (l'API du registre de Home Assistant ne permet pas d'en fixer une), pas de calendrier, de caméra ni de télécommande de la démonstration dans une pièce (elles n'ont pas d'identifiant unique), pas de calendrier local ni de liste de tâches locale (leurs paquets ne sont pas installés), pas de statistiques pour le tableau de bord Énergie.
 
 **Deux fenêtres.** L'éditeur dans une fenêtre, connecté avec le compte d'administrateur, sur `http://127.0.0.1:8123/zellige`. Le mur dans une seconde fenêtre, d'un autre profil ou de navigation privée, connectée avec le compte du panneau, sur `http://127.0.0.1:8123/zellige_wall`, dans une zone de 480 × 480 px. Un changement fait dans la première doit se voir dans la seconde en moins de 2 secondes.
 

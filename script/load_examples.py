@@ -10,14 +10,18 @@ import argparse
 import asyncio
 import copy
 import json
+import os
 from pathlib import Path
 import secrets
 from typing import Any
 
 import aiohttp
 
+from . import load_rich, rich_house
+
 ROOT = Path(__file__).resolve().parent.parent
-ADDRESS = "http://127.0.0.1:8123"
+# Another address, for a Home Assistant started by hand on another port and folder.
+ADDRESS = os.environ.get("ZELLIGE_DEV_ADDRESS", "http://127.0.0.1:8123")
 CLIENT_ID = f"{ADDRESS}/"
 SCREENS = ROOT / "script" / "example_screens.json"
 
@@ -184,8 +188,9 @@ def shared_config(root: Path = ROOT) -> Path:
     return (root / gitdir).resolve().parents[2] / "config"
 
 
-ACCOUNTS = shared_config() / "test-accounts.txt"
-STORAGE = shared_config() / ".storage" / "zellige.layout"
+CONFIG = Path(os.environ.get("ZELLIGE_DEV_CONFIG") or shared_config())
+ACCOUNTS = CONFIG / "test-accounts.txt"
+STORAGE = CONFIG / ".storage" / "zellige.layout"
 # The minor version of the file that Zellige writes now.
 CURRENT_MINOR = 2
 
@@ -625,6 +630,15 @@ def without_screens(screens: dict[str, Any]) -> dict[str, Any]:
     return {**screens, "screens": [], "home": home}
 
 
+def report(problems: list[str]) -> None:
+    """Say what the house could not make, so that it is not lost in the output."""
+    print(f"The house: {len(rich_house.all_entity_ids())} entities in 14 rooms.")
+    if problems:
+        print(f"To note ({len(problems)}):")
+        for problem in problems:
+            print(f"  {problem}")
+
+
 def arguments() -> argparse.Namespace:
     """Read what the installation looks like, if it is not the default."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -633,6 +647,12 @@ def arguments() -> argparse.Namespace:
         "--large-room",
         action="store_true",
         help=f"make a room of {LARGE_ROOM_SIZE} switches, more than five pages hold",
+    )
+    parser.add_argument(
+        "--rich",
+        action="store_true",
+        help="make a house of fourteen rooms and two hundred and thirty-seven entities "
+        "instead of the few examples; script/history gives it a past",
     )
     parser.add_argument(
         "--icons",
@@ -677,7 +697,11 @@ async def main() -> None:
     """Do all of it."""
     options = arguments()
     accounts = read_accounts()
-    screens = json.loads(SCREENS.read_text(encoding="utf-8"))
+    screens = (
+        rich_house.layout()
+        if options.rich
+        else json.loads(SCREENS.read_text(encoding="utf-8"))
+    )
     if options.color:
         screens.setdefault("settings", {})["color"] = options.color
     if options.icons:
@@ -686,7 +710,8 @@ async def main() -> None:
         access = await sign_in(http, accounts)
         await add_zellige(http, access)
         await add_shopping_list(http, access)
-        await write_configurations(http, access)
+        if not options.rich:
+            await write_configurations(http, access)
         async with http.ws_connect(f"{ADDRESS}/api/websocket") as socket:
             await socket.receive_json()
             await socket.send_json({"type": "auth", "access_token": access})
@@ -695,13 +720,21 @@ async def main() -> None:
                 raise RuntimeError(msg)
             api = Api(socket)
             await add_wall_account(api, accounts)
-            await make_helpers(api)
-            await place_in_areas(api)
-            await hide_and_disable(api)
-            await make_second_entity(http, access, api)
+            if options.rich:
+                await stock_shopping_list(api)
+                problems = await load_rich.make(
+                    http, api, address=ADDRESS, access=access, config=CONFIG
+                )
+                report(problems)
+            else:
+                await make_helpers(api)
+                await place_in_areas(api)
+                await hide_and_disable(api)
+                await make_second_entity(http, access, api)
             if options.large_room:
                 await make_large_room(http, access, api)
-            await stock_shopping_list(api)
+            if not options.rich:
+                await stock_shopping_list(api)
             if options.legacy or options.unreadable:
                 write_storage(
                     with_unreadable(screens) if options.unreadable else screens,

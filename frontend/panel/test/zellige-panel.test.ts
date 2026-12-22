@@ -351,6 +351,24 @@ describe('what the editor follows (FR-008, B-19)', () => {
 });
 
 describe('the routes', () => {
+  // Home Assistant sets `route` ({ prefix, path }) on the element of a custom panel, with `hass`,
+  // `narrow` and `panel`: the place the editor is at must not be a property of that name, or the
+  // views have nothing to be drawn from and the page stays blank in a real Home Assistant.
+  it('keeps its place when Home Assistant sets its own route on the element', async () => {
+    const { panel } = await opened();
+    Object.assign(panel, { route: { prefix: '/zellige', path: '' }, narrow: false });
+    await settle(panel);
+
+    expect(view(panel).localName).toBe('zellige-ed-list');
+
+    press(view(panel).shadowRoot!, 'See the addresses');
+    await settle(panel);
+    Object.assign(panel, { route: { prefix: '/zellige', path: '' } });
+    await settle(panel);
+
+    expect(view(panel).localName).toBe('zellige-ed-panels');
+  });
+
   it('opens the guide of the panels for « See the addresses », and comes back with « Later »', async () => {
     const { panel } = await opened();
 

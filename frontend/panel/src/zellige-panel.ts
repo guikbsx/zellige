@@ -31,7 +31,7 @@ export class ZelligePanel extends LitElement {
     panel: { attribute: false },
     localize: { state: true },
     size: { state: true },
-    route: { state: true },
+    current: { state: true },
     revision: { state: true },
     unreadableSeen: { state: true },
   };
@@ -161,7 +161,7 @@ export class ZelligePanel extends LitElement {
 
   declare private size: string | undefined;
 
-  declare private route: Route;
+  declare private current: Route;
 
   /** Moves with every change of what is being written, so that the views are drawn again. */
   declare private revision: number;
@@ -188,7 +188,7 @@ export class ZelligePanel extends LitElement {
 
   constructor() {
     super();
-    this.route = { view: 'list' };
+    this.current = { view: 'list' };
     this.revision = 0;
   }
 
@@ -232,7 +232,7 @@ export class ZelligePanel extends LitElement {
 
   protected override render() {
     const state = this.store.state;
-    const target = targetOf(this.route);
+    const target = targetOf(this.current);
     const tokens = editorTokens(
       haDarkMode(this.hass),
       state.layout?.settings.color || DEFAULT_COLOR,
@@ -243,7 +243,7 @@ export class ZelligePanel extends LitElement {
       ${target ? this.renderConflict(target) : nothing}
       ${target ? this.renderUnreadable(target) : nothing}
       <main class=${state.connected ? '' : 'offline'}>
-        ${viewOf(this.route, {
+        ${viewOf(this.current, {
           hass: this.hass,
           localize: this.localize,
           state,
@@ -371,12 +371,12 @@ export class ZelligePanel extends LitElement {
 
   private readonly onRetry = (event: Event) => {
     event.stopPropagation();
-    const target = targetOf(this.route);
+    const target = targetOf(this.current);
     if (target) this.saver.retry(target);
   };
 
   private show(route: Route) {
-    const before = targetOf(this.route);
+    const before = targetOf(this.current);
     const after = targetOf(route);
     if (!sameTarget(before, after)) {
       if (before) this.saver.close(before);
@@ -384,7 +384,7 @@ export class ZelligePanel extends LitElement {
       // A screen that is not there cannot be opened: the list is where to go.
       if (after && !this.saver.open(after)) route = { view: 'list' };
     }
-    this.route = route;
+    this.current = route;
   }
 
   private reload(target: Target) {
