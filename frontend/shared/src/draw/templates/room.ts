@@ -50,6 +50,8 @@ export function room({ hass, tile, rooms, target, text }: Room): Shown {
   const figure = sensor && reading(hass, sensor);
   const view: View = {
     word: rooms && target.area_id ? lightsWord(lit.length, text) : '',
+    // A neutral tile says that everything is off.
+    quiet: lit.length === 0,
     active: lit.length > 0,
     tap: 'visit',
     circle: 'visit',

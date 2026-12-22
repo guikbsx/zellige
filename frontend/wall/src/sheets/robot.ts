@@ -58,6 +58,8 @@ export const vacuumSheet: Sheet = ({ hass, entityId, state, text, area, cleans }
     groups.push({
       title: text('wall_power'),
       style: 'list',
+      icon: 'speed',
+      folded: groups.length > 0,
       choices: speeds.map((speed) => ({
         label: hass.formatEntityAttributeValue?.(state, 'fan_speed', speed) ?? speed,
         selected: state.attributes.fan_speed === speed,

@@ -60,6 +60,7 @@ function setpoint(entityId: string, value: number): Command {
 export const climate: Template = ({ hass, entityId, state, text }) => {
   const view: View = {
     word: stateWord(hass, state),
+    quiet: state.state === 'off',
     active: state.state !== 'off',
     tap: 'sheet',
     sheet: true,
@@ -123,6 +124,7 @@ function heating(entityId: string, state: HassState): Command | undefined {
 export const waterHeater: Template = ({ hass, entityId, state, text }) => {
   const view: View = {
     word: stateWord(hass, state),
+    quiet: state.state === 'off',
     active: state.state !== 'off',
     tap: 'sheet',
     sheet: true,

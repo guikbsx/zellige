@@ -63,7 +63,8 @@ export const alarmSheet: Sheet = ({ entityId, state, text }) => {
     }),
   );
   if (choices.length) {
-    controls.groups.push({ title: text('wall_arm'), style: 'list', choices });
+    // « Away » or « Night » alone would not say what a tap does.
+    controls.groups.push({ title: text('wall_arm'), style: 'list', titled: true, choices });
   }
 
   if (coded && (armed || codeToArm)) {
@@ -80,7 +81,6 @@ export const alarmSheet: Sheet = ({ entityId, state, text }) => {
       icon: 'alarm-disarmed',
       command: disarm(entityId),
     };
-    controls.help = [text('wall_help_disarm')];
   }
   return controls;
 };

@@ -100,7 +100,8 @@ describe('zellige-wall', () => {
     await settle(wall);
 
     expect(read('h1')).toBe('Living room');
-    expect(read('.state')).toBe('1 light on');
+    // The name, the measures and the time: nothing is written under the name (FR-007).
+    expect(read('.state')).toBeUndefined();
     expect(read('.clock')).toMatch(/\d/);
     // The second page is drawn too, out of sight.
     expect(tiles().map((element) => element.getAttribute('style'))).toEqual([

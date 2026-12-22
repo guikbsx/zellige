@@ -150,6 +150,7 @@ function levels({ entityId, state, text }: Context): Group {
   return {
     title: text('wall_levels'),
     style: 'list',
+    icon: 'sliders',
     choices: LEVELS.map(([key, level]) => ({
       label: text(key),
       selected: shown !== undefined && Math.abs(shown - level) <= 2,
@@ -162,8 +163,10 @@ export const lightSheet: Sheet = (context) => {
   const modes = (context.state.attributes.supported_color_modes ?? []) as string[];
   const groups: Group[] = [];
   if (modes.indexOf('color_temp') >= 0) groups.push(whites(context));
-  if (modes.some((mode) => COLOUR_MODES.indexOf(mode) >= 0)) groups.push(colours(context));
-  // Two cards at most: the levels repeat what the gauge does.
-  if (dimmable(context.state) && groups.length < 2) groups.push(levels(context));
-  return { groups };
+  // The whites come first; the colours, and the levels which repeat the gauge, are one tap
+  // further when there is something else to show (specs/005, FR-012).
+  const more = (group: Group) => groups.push({ ...group, folded: groups.length > 0 });
+  if (modes.some((mode) => COLOUR_MODES.indexOf(mode) >= 0)) more(colours(context));
+  if (dimmable(context.state) && groups.length < 2) more(levels(context));
+  return { groups, narrow: true };
 };

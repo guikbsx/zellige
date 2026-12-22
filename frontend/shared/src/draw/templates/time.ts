@@ -103,6 +103,8 @@ export const timer: Template = ({ hass, entityId, state, text }) => {
   const command = ask(entityId, running ? 'pause' : 'start');
   const view: View = {
     word: stateWord(hass, state),
+    // Running or not is the colour; paused is something else.
+    quiet: running || state.state === 'idle',
     active: running,
     figure: { value: countdown(remaining(state)), unit: '' },
     reading: true,

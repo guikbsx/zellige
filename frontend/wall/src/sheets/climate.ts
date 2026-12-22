@@ -55,6 +55,8 @@ export const climateSheet: Sheet = ({ hass, entityId, state, text }) => {
     groups.push({
       title: text(groups.length ? 'wall_preset' : 'wall_mode'),
       style: 'list',
+      icon: 'sliders',
+      folded: groups.length > 0,
       choices: presets.map((preset) => ({
         label: hass.formatEntityAttributeValue?.(state, 'preset_mode', preset) ?? preset,
         selected: state.attributes.preset_mode === preset,
@@ -120,7 +122,8 @@ export const waterHeaterSheet: Sheet = ({ hass, entityId, state, text }) => {
         done: (current) => (current.attributes.away_mode === 'on') === !away,
       },
     };
-    groups.push({ title: text('wall_away'), style: 'moves', choices: [choice] });
+    // One button alone: its title says what it is.
+    groups.push({ title: text('wall_away'), style: 'moves', titled: true, choices: [choice] });
   }
   const current = state.attributes.current_temperature;
   if (typeof current !== 'number') return { groups };

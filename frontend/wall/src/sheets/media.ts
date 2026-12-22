@@ -60,6 +60,8 @@ export const mediaSheet: Sheet = ({ entityId, state, text }) => {
     groups.push({
       title: text('wall_source'),
       style: 'list',
+      icon: 'media-source',
+      folded: groups.length > 0,
       choices: sources.map((source) => ({
         label: source,
         selected: state.attributes.source === source,
@@ -77,7 +79,7 @@ export const mediaSheet: Sheet = ({ entityId, state, text }) => {
   const title = state.attributes.media_title;
   if (off || typeof title !== 'string' || !title) return { groups };
   const artist = state.attributes.media_artist;
-  const reading: Reading = { title: text('wall_now_playing'), value: title };
+  const reading: Reading = { title: text('wall_now_playing'), value: title, quiet: true };
   if (typeof artist === 'string' && artist) reading.note = artist;
   return { groups, reading };
 };

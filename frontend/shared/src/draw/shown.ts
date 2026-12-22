@@ -7,6 +7,7 @@ import type { Tile } from '../layout';
 import { type PlainKey, sayer } from '../strings';
 
 import type { Status, Waiting } from './commands';
+import { withoutRoom } from './room-name';
 import { templateFor } from './templates';
 import { type Context, NOTHING, type View } from './templates/types';
 
@@ -43,16 +44,26 @@ interface Device {
   commands: Waiting;
   level: number | undefined;
   localize: Localize | undefined;
+  /** The name of the room of the page; none on « Maison ». */
+  room?: string | undefined;
   /** What the full screen asked for, and where the page is: for the sheets. */
   extra?: Pick<Context, 'data' | 'area' | 'cleans'>;
 }
 
-export function shownDevice({ hass, tile, commands, level, localize, extra }: Device): Shown {
+/** A device of the room of the page is told without its name (specs/005, FR-004). */
+function nameOnPage(hass: Hass, state: HassState, room: string | undefined): string {
+  const name = nameOf(hass, state);
+  if (!room || hass.formatEntityName?.(state, [{ type: 'area' }]) !== room) return name;
+  return withoutRoom(name, room);
+}
+
+export function shownDevice(device: Device): Shown {
+  const { hass, tile, commands, level, localize, room, extra } = device;
   const entityId = tile.entity_id!;
   const domain = domainOf(entityId);
   const { state, status } = commands.view(entityId, hass.states?.[entityId]);
   const drawn = iconName(domain, state?.attributes.device_class as string);
-  const name = tile.name || (state && nameOf(hass, state));
+  const name = tile.name || (state && nameOnPage(hass, state, room));
   const written = sayer(() => localize);
   if (!state || state.state === 'unavailable') {
     return {
@@ -66,8 +77,11 @@ export function shownDevice({ hass, tile, commands, level, localize, extra }: De
   const context: Context = { hass, entityId, state, level, text: written, ...extra };
   const view = templateFor(domain)(context);
   const word = status ? written(STATUS_TEXT[status]) : view.word;
-  // Something is on its way: the word of a plain tile is no longer hidden.
-  if (status && view.plain) view.plain = false;
+  // Something is on its way: what was not written is now.
+  if (status) {
+    view.plain = false;
+    view.quiet = false;
+  }
   return {
     name: name!,
     word,

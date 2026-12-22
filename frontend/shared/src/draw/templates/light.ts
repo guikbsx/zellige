@@ -3,7 +3,7 @@
 import type { HassState } from '../../hass';
 
 import type { Command } from '../commands';
-import { number, stateWord, type Template, type View } from './types';
+import { number, onOff, stateWord, type Template, type View } from './types';
 
 const WITHOUT_BRIGHTNESS = ['onoff', 'unknown'];
 
@@ -46,6 +46,7 @@ export const light: Template = ({ hass, entityId, state, level, text }) => {
   const toggle = power(entityId, !on, level);
   const view: View = {
     word: stateWord(hass, state),
+    quiet: onOff(state),
     active: on,
     tap: toggle,
     circle: toggle,
@@ -98,6 +99,7 @@ export const fan: Template = ({ hass, entityId, state, text }) => {
   const command = toggle('fan', entityId, !on);
   const view: View = {
     word: stateWord(hass, state),
+    quiet: onOff(state),
     active: on,
     tap: command,
     circle: command,
@@ -134,6 +136,7 @@ export const humidifier: Template = ({ hass, entityId, state, text }) => {
   const command = toggle('humidifier', entityId, !on);
   const view: View = {
     word: stateWord(hass, state),
+    quiet: onOff(state),
     active: on,
     tap: command,
     circle: command,

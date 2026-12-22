@@ -6,12 +6,6 @@
 /** How small a figure may get, as a part of its size. */
 export const FLOOR = 0.5;
 
-/** What a figure leaves to its label, at most, as a part of the width of the tile. */
-const LABEL_SHARE = 0.4;
-
-/** The room kept between a figure and what stands beside it, when the layout gives none. */
-const GAP = 6;
-
 /** A half pixel of rounding is not an overflow. */
 const SLACK = 0.5;
 
@@ -36,29 +30,15 @@ const px = (value: string) => Number.parseFloat(value) || 0;
 export function roomOf(figure: HTMLElement): number {
   const own = getComputedStyle(figure);
   const layer = figure.closest<HTMLElement>('.layer');
-  if (layer) {
-    // On a large tile the figure stands at the left, what it counts at the right.
-    const left = px(own.left);
-    const what = layer.querySelector<HTMLElement>('.what');
-    const beside =
-      what && what.offsetWidth > 0
-        ? what.offsetWidth + px(getComputedStyle(what).right) + GAP
-        : left;
-    return layer.clientWidth - left - beside;
-  }
+  // A large figure has the tile to itself, with as much room on each side.
+  if (layer) return layer.clientWidth - 2 * px(own.left);
   const face = figure.closest<HTMLElement>('.face');
   if (!face) return 0;
   const style = getComputedStyle(face);
   const inner = face.clientWidth - px(style.paddingLeft) - px(style.paddingRight);
-  // The name keeps what it needs to be read, up to a share of the tile; the line under it
-  // is the first to be cut.
-  const name = face.querySelector<HTMLElement>('.name');
+  // The figure shares the first line with the circle; the name has a line of its own.
   const circle = face.querySelector<HTMLElement>('.circle');
-  const label = Math.min(
-    Math.max(circle?.offsetWidth ?? 0, name?.scrollWidth ?? 0),
-    inner * LABEL_SHARE,
-  );
-  return inner - label - px(own.marginLeft);
+  return inner - (circle?.offsetWidth ?? 0) - px(own.marginLeft) - px(own.marginRight);
 }
 
 /** Draws one figure at the size that fits `room`. */

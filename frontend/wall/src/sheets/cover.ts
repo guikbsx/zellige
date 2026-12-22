@@ -15,7 +15,6 @@ import {
   type Controls,
   type Group,
   type Sheet,
-  stateWord,
 } from '@zellige/shared/draw/templates/types';
 
 // Where the position buttons lead, in percent.
@@ -35,8 +34,6 @@ export const coverSheet: Sheet = ({ hass, entityId, state, text }) => {
       icon: drawing(state, true),
       command: open,
     };
-    controls.reading = { title: text('wall_state'), value: stateWord(hass, state) };
-    controls.help = [text('wall_help_open'), text('wall_help_tap_to_close')];
   }
 
   const moves: Choice[] = [];
@@ -56,9 +53,12 @@ export const coverSheet: Sheet = ({ hass, entityId, state, text }) => {
       [text('wall_half'), HALF],
       [hass.formatEntityState?.(state, 'closed') ?? text('wall_close'), 0],
     ];
+    // The positions repeat the gauge: behind a button when there are movements to show.
     const group: Group = {
       title: text('wall_positions'),
       style: 'list',
+      icon: 'sliders',
+      folded: controls.groups.length > 0,
       choices: spots.map(([label, part]) => ({
         label,
         selected: Math.abs(here - part) <= 2,

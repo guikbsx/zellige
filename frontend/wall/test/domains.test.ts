@@ -247,7 +247,14 @@ describe('the media players', () => {
       service: 'select_source',
       data: { source: 'TV' },
     });
-    expect(some.reading).toEqual({ title: 'Now playing', value: 'Song', note: 'Band' });
+    expect(some.reading).toEqual({
+      title: 'Now playing',
+      value: 'Song',
+      note: 'Band',
+      quiet: true,
+    });
+    // The sources wait behind a button.
+    expect(some.groups[1]!.folded).toBe(true);
   });
 
   it('show nothing of what they play while they are off', () => {

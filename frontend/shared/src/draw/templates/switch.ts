@@ -1,7 +1,7 @@
 // The switches (docs/produit/domaines.md): a plug, a virtual switch, an
 // automation, a remote. Each has one gesture, on or off, and no full screen.
 import type { Command } from '../commands';
-import { stateWord, type Template } from './types';
+import { onOff, stateWord, type Template } from './types';
 
 function flip(entityId: string, domain: string, on: boolean): Command {
   const value = on ? 'on' : 'off';
@@ -21,6 +21,7 @@ const toggle =
     const command = flip(entityId, domain, !on);
     return {
       word: stateWord(hass, state),
+      quiet: onOff(state),
       active: on,
       tap: command,
       circle: command,
@@ -40,6 +41,8 @@ export const automation: Template = ({ entityId, state, text }) => {
   const command = flip(entityId, 'automation', !on);
   return {
     word: text(on ? 'wall_automation_active' : 'wall_paused'),
+    // Enabled or not: the colour says it.
+    quiet: onOff(state),
     active: on,
     tap: command,
     circle: command,
