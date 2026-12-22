@@ -283,7 +283,9 @@ export class ZelligeEdOrderPreview extends LitElement {
     return html`<button
       class=${side}
       type="button"
-      aria-label=${this.text(`editor_order_${side}`, { device })}
+      aria-label=${this.text(side === 'previous' ? 'editor_order_previous' : 'editor_order_next', {
+        device,
+      })}
       ?disabled=${off}
       @click=${() => this.turn(by)}
     >
