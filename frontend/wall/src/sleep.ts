@@ -5,7 +5,7 @@ import { css, html } from 'lit';
 import type { Hass } from '@zellige/shared/hass';
 import type { Screen } from '@zellige/shared/layout';
 
-import { clockText } from './clock';
+import { clockText } from '@zellige/shared/draw/clock';
 
 /** Seconds, when the screen says nothing. */
 export const DEFAULT_DELAY = 60;

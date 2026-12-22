@@ -1,7 +1,13 @@
 // The full screens of the fan and the humidifier: only the modes and the
 // movements the device declares (FR-013). The gauge is that of the tile.
 import type { Command } from '../commands';
-import { number, type Choice, type Group, type Reading, type Sheet } from '../templates/types';
+import {
+  number,
+  type Choice,
+  type Group,
+  type Reading,
+  type Sheet,
+} from '@zellige/shared/draw/templates/types';
 
 // FanEntityFeature and HumidifierEntityFeature of Home Assistant.
 const OSCILLATE = 2;

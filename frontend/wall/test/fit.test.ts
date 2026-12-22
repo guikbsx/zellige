@@ -5,8 +5,8 @@ import './setup';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Commands } from '../src/commands';
-import { FLOOR, fitFigure, fitFigures, fitting, roomOf } from '../src/fit';
-import { ZelligeTile } from '../src/tile';
+import { FLOOR, fitFigure, fitFigures, fitting, roomOf } from '@zellige/shared/draw/fit';
+import { ZelligeTile } from '@zellige/shared/draw/tile';
 import { entity, fakeHass, states, tile } from './fake';
 
 const SPEED = entity('select.speed', 'calm', { friendly_name: 'Speed' });

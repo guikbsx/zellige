@@ -5,7 +5,7 @@ import { html, LitElement, nothing } from 'lit';
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 
 import { iconBody } from '@zellige/shared/icons';
-import { IconFollower } from '../icon-follower';
+import { IconFollower } from '@zellige/shared/draw/icon-follower';
 
 import { touch } from '../touch';
 import { keypadStyles } from './styles';

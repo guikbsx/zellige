@@ -6,7 +6,7 @@ import type { Hass, HassState } from '@zellige/shared/hass';
 import type { Layout, Screen, Tile } from '@zellige/shared/layout';
 
 import type { ZelligeSheet } from '../src/sheets/sheet';
-import type { ZelligeTile } from '../src/tile';
+import type { ZelligeTile } from '@zellige/shared/draw/tile';
 import { ZelligeWall } from '../src/zellige-wall';
 import { fakeHass, pointer, states } from './fake';
 

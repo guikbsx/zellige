@@ -1,8 +1,8 @@
 // The full screens of a time of day and of a timer. A time is set by steps, in
 // hours and in minutes; a timer is started, paused or cancelled, and its
 // duration is the gauge.
-import { ask, parseClock, setClock, written } from '../templates/time';
-import type { Choice, Sheet } from '../templates/types';
+import { ask, parseClock, setClock, written } from '@zellige/shared/draw/templates/time';
+import type { Choice, Sheet } from '@zellige/shared/draw/templates/types';
 
 const wrap = (value: number, size: number) => (value + size) % size;
 

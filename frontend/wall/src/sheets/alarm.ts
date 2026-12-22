@@ -5,7 +5,12 @@ import type { HassState } from '@zellige/shared/hass';
 import type { PlainKey } from '@zellige/shared/strings';
 
 import type { Command } from '../commands';
-import { type Choice, type Controls, number, type Sheet } from '../templates/types';
+import {
+  type Choice,
+  type Controls,
+  number,
+  type Sheet,
+} from '@zellige/shared/draw/templates/types';
 
 // AlarmControlPanelEntityFeature of Home Assistant.
 const MODES: Array<[string, number, string, PlainKey]> = [

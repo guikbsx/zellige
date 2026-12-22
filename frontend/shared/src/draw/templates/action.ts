@@ -1,9 +1,9 @@
 // The scenes, actions and buttons (docs/produit/domaines.md). They run at a
 // tap. A button that restarts a device, or installs its firmware, asks first, by
 // a gauge to push on its full screen (FR-011).
-import { domainOf } from '@zellige/shared/domains';
-import type { HassState } from '@zellige/shared/hass';
-import type { PlainKey } from '@zellige/shared/strings';
+import { domainOf } from '../../domains';
+import type { HassState } from '../../hass';
+import type { PlainKey } from '../../strings';
 
 import type { Command } from '../commands';
 import type { Template } from './types';

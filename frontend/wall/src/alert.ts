@@ -7,7 +7,7 @@ import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 import { iconBody } from '@zellige/shared/icons';
 import type { PlainKey, Say } from '@zellige/shared/strings';
 
-import type { Alert, AlertKind } from './rooms';
+import type { Alert, AlertKind } from '@zellige/shared/draw/rooms';
 
 export const ALERT_TEXT: Record<AlertKind, PlainKey> = {
   alarm: 'wall_alert_alarm',

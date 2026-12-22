@@ -8,8 +8,8 @@ import { DOMAINS } from '@zellige/shared/domains';
 
 import type { Command } from '../src/commands';
 import { sheetFor } from '../src/sheets';
-import { templateFor } from '../src/templates';
-import type { View } from '../src/templates/types';
+import { templateFor } from '@zellige/shared/draw/templates';
+import type { View } from '@zellige/shared/draw/templates/types';
 
 const STATES = [
   'on',

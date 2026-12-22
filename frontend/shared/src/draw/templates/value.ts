@@ -1,7 +1,7 @@
 // The numbers (docs/produit/domaines.md): the value in force, and a gauge on its
 // bounds and its step. The unit is the one the entity says.
-import { domainOf } from '@zellige/shared/domains';
-import type { Hass, HassState } from '@zellige/shared/hass';
+import { domainOf } from '../../domains';
+import type { Hass, HassState } from '../../hass';
 
 import type { Command } from '../commands';
 import { type Figure, number, stateWord, type Template, type View } from './types';

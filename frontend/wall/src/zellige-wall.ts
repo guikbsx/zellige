@@ -3,9 +3,36 @@
 import { html, LitElement, nothing, type PropertyValues } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 
+import { installFont } from '@zellige/shared/draw/font';
+import { cancelGestures } from '@zellige/shared/draw/gestures';
+import {
+  clockText,
+  fitHeader,
+  header,
+  homePhrase,
+  lightsPhrase,
+  measuresOf,
+  openBadge,
+  weatherOf,
+} from '@zellige/shared/draw/header';
+import { IconFollower } from '@zellige/shared/draw/icon-follower';
+import { Spring } from '@zellige/shared/draw/motion';
+import {
+  drawDots,
+  holdTitles,
+  type PageHead,
+  pendingKey,
+  scopeOf,
+} from '@zellige/shared/draw/page';
+import { keyOf, pagesOf, type WallPage } from '@zellige/shared/draw/pages';
+import { activeAlerts, type Alert, lightsOn, type Scope } from '@zellige/shared/draw/rooms';
+import { nameOf } from '@zellige/shared/draw/shown';
+import type { ZelligeTile } from '@zellige/shared/draw/tile';
+import { lightsWord } from '@zellige/shared/draw/templates/room';
 import type { Hass, Localize, PanelInfo } from '@zellige/shared/hass';
 import { setIcons } from '@zellige/shared/icons';
 import type { Layout, Rooms, Screen, Tile } from '@zellige/shared/layout';
+import { reloadPage } from '@zellige/shared/parent';
 import { loadStrings, sayer } from '@zellige/shared/strings';
 import { Subscription } from '@zellige/shared/subscription';
 import { DEFAULT_COLOR, isDark, themeTokens } from '@zellige/shared/theme';
@@ -16,42 +43,15 @@ import { alertPill, alertView } from './alert';
 import { arrange, type Arrangement, lastPosition, PAGE } from './arrangement';
 import { Commands } from './commands';
 import { Link, lostCard } from './connection';
-import { IconFollower } from './icon-follower';
-import { installFont } from './font';
-import { cancelGestures, listen } from './gestures';
-import {
-  clockText,
-  fitHeader,
-  header,
-  homePhrase,
-  lightsPhrase,
-  measuresOf,
-  openBadge,
-  weatherOf,
-} from './header';
 import { ScreenMemory } from './memory';
-import { Spring } from './motion';
-import { keyOf, pagesOf, type WallPage } from './pages';
 import { swipe } from './pager';
-import { activeAlerts, type Alert, lightsOn, type Scope } from './rooms';
 import type { Frame } from './sheets/sheet';
 import './sheets/sheet';
-import { wallStyles } from './styles';
-import './tile';
-import { lightsOffKey } from './templates/lights-off';
-import { lightsWord } from './templates/room';
-import { reloadPage } from './parent';
 import { delayOf, SHIELD_TAIL, Sleep, sleepView } from './sleep';
-import { nameOf } from './shown';
+import { wallStyles } from './styles';
 import { choices } from './waiting';
 
 const TOUCHES = ['pointerdown', 'pointermove', 'keydown'];
-
-/** What a tile waits under: its device, or the key of « Tout éteindre ». */
-// A device waits under its entity; « Tout éteindre » under a key of its own, so that the
-// one of a room does not say « Sending… » when the one of the house was pressed.
-const pendingKey = (page: WallPage, tile: Tile) =>
-  tile.entity_id ?? (tile.kind === 'lights_off' ? lightsOffKey(keyOf(page, tile)) : '');
 
 export class ZelligeWall extends LitElement {
   static override properties = {
@@ -137,8 +137,6 @@ export class ZelligeWall extends LitElement {
   private readonly slide = new Spring(0, () => this.requestUpdate());
 
   private swiping: (() => void) | undefined;
-
-  private readonly scopes = new Map<string, Scope>();
 
   /** The detectors whose alert was dismissed and that are still going off. */
   private readonly seen = new Set<string>();
@@ -383,38 +381,46 @@ export class ZelligeWall extends LitElement {
     // Only the pages in sight are there to read, touch or tab to.
     const { across, down } = this.shape;
     const hidden = index <= position - 1 || index >= position + across * down;
-    const head =
+    const hold = () => this.pick();
+    const head: PageHead =
       page.kind === 'home'
-        ? header(this.text('wall_home'), homePhrase(this.hass, this.rooms, text), time, {
-            alert,
-            back: this.backTo(own),
-            weather: weatherOf(this.hass, this.layout!.home.weather ?? this.rooms?.weather[0]),
-          })
-        : header(
-            page.screen.name,
-            lightsPhrase(this.hass?.states, this.rooms, page.screen.area_id, text),
+        ? {
+            name: this.text('wall_home'),
+            phrase: homePhrase(this.hass, this.rooms, text),
             time,
-            {
+            hold,
+            extras: {
+              alert,
+              back: this.backTo(own),
+              weather: weatherOf(this.hass, this.layout!.home.weather ?? this.rooms?.weather[0]),
+            },
+          }
+        : {
+            name: page.screen.name,
+            phrase: lightsPhrase(this.hass?.states, this.rooms, page.screen.area_id, text),
+            time,
+            hold,
+            extras: {
               alert,
               measures: measuresOf(this.hass, page.screen.header),
               badge: openBadge(this.hass?.states, this.rooms, page.screen.area_id, text),
               ...(page.screen.id === own.id ? {} : { back: this.backTo(own) }),
             },
-          );
-    return html`<section
-      class="page"
+          };
+    return html`<zellige-page
       style="left:${down > 1 ? 0 : index * PAGE}px;top:${down > 1 ? index * PAGE : 0}px;visibility:${hidden ? 'hidden' : 'visible'}"
       aria-hidden=${hidden ? 'true' : nothing}
-    >
-      ${head}
-      <div class="grid">
-        ${repeat(
-          page.tiles,
-          (tile) => keyOf(page, tile),
-          (tile) => this.renderTile(page, tile),
-        )}
-      </div>
-    </section>`;
+      .page=${page}
+      .head=${head}
+      .hass=${this.hass}
+      .localize=${this.localize}
+      .rooms=${this.rooms}
+      .screens=${this.layout?.screens}
+      .commands=${this.commands}
+      .revision=${this.commands.revision}
+      @zellige-open=${(event: Event) => this.openSheet(page, event.target as ZelligeTile)}
+      @zellige-visit=${(event: Event) => this.visit((event as CustomEvent<string>).detail)}
+    ></zellige-page>`;
   }
 
   private renderDots(count: number) {
@@ -423,15 +429,7 @@ export class ZelligeWall extends LitElement {
     // Every page in sight: nothing to turn to.
     if (count <= seen) return nothing;
     const label = this.text('wall_page_of', { page: this.page + 1, total: count });
-    return html`<div class="dots" role="img" aria-label=${label}>
-      ${Array.from(
-        { length: count },
-        (_, index) =>
-          html`<span
-            class=${index >= this.page && index < this.page + seen ? 'dot on' : 'dot'}
-          ></span>`,
-      )}
-    </div>`;
+    return drawDots({ count, index: this.page, seen, label });
   }
 
   private backTo(own: Screen) {
@@ -509,28 +507,18 @@ export class ZelligeWall extends LitElement {
     this.requestUpdate();
   }
 
-  // The name of a room: held, it brings the list of screens back (FR-026).
+  // The pages hear a long press on their own name; the wall, on the name of the list.
   private listenToTitle() {
-    const titles = Array.from(this.renderRoot.querySelectorAll('header .title'));
-    this.held.forEach((stop, element) => {
-      if (titles.indexOf(element) >= 0) return;
-      stop();
-      this.held.delete(element);
-    });
-    for (const element of titles) {
-      if (this.held.has(element)) continue;
-      this.held.set(
-        element,
-        listen(element as HTMLElement, () => ({
-          tap: () => {},
-          press: () => {},
-          hold: () => {
-            this.open = undefined;
-            this.picking = true;
-          },
-        })),
-      );
-    }
+    const titles = Array.from(this.renderRoot.querySelectorAll('header .title')).filter(
+      (title) => !title.closest('zellige-page'),
+    );
+    holdTitles(this.held, titles, () => this.pick());
+  }
+
+  /** The list of screens, to give this panel another one. */
+  private pick() {
+    this.open = undefined;
+    this.picking = true;
   }
 
   // The finger that goes from side to side turns the pages (FR-019).
@@ -555,43 +543,6 @@ export class ZelligeWall extends LitElement {
     });
   }
 
-  private renderTile(page: WallPage, tile: Tile) {
-    const columns = tile.size === 'small' ? 1 : 2;
-    const rows = tile.size === 'large' ? 2 : 1;
-    const device = tile.kind === 'entity';
-    return html`<zellige-tile
-      style="grid-column:${tile.col + 1} / span ${columns};grid-row:${tile.row + 1} / span ${rows}"
-      .hass=${this.hass}
-      .tile=${tile}
-      .commands=${this.commands}
-      .pending=${this.commands.pending(pendingKey(page, tile))}
-      .waitKey=${tile.kind === 'lights_off' ? pendingKey(page, tile) : undefined}
-      .localize=${this.localize}
-      .target=${
-        tile.kind === 'screen'
-          ? this.layout?.screens.find((other) => other.id === tile.screen_id)
-          : undefined
-      }
-      .rooms=${device ? undefined : this.rooms}
-      .scope=${tile.kind === 'lights_off' ? this.scopeOf(page) : undefined}
-      @zellige-open=${(event: Event) =>
-        this.openSheet(keyOf(page, tile), event.currentTarget as HTMLElement, tile)}
-      @zellige-visit=${(event: Event) => this.visit((event as CustomEvent<string>).detail)}
-    ></zellige-tile>`;
-  }
-
-  // The same object each time: a tile is redrawn when what it is given changes.
-  private scopeOf(page: WallPage): Scope {
-    const area = page.kind === 'home' ? undefined : page.screen.area_id;
-    const key = area === undefined ? 'house' : `room ${area ?? ''}`;
-    let scope = this.scopes.get(key);
-    if (!scope) {
-      scope = area === undefined ? { kind: 'house' } : { kind: 'room', area };
-      this.scopes.set(key, scope);
-    }
-    return scope;
-  }
-
   private renderSheet(pages: WallPage[]) {
     const tile = this.openTile(pages);
     if (!tile) return nothing;
@@ -601,7 +552,7 @@ export class ZelligeWall extends LitElement {
       .hass=${this.hass}
       .tile=${tile}
       .rooms=${this.rooms}
-      .scope=${page ? this.scopeOf(page) : undefined}
+      .scope=${page ? scopeOf(page) : undefined}
       .from=${this.open!.from}
       .commands=${this.commands}
       .pending=${page ? this.commands.pending(pendingKey(page, tile)) : undefined}
@@ -633,14 +584,15 @@ export class ZelligeWall extends LitElement {
     return undefined;
   }
 
-  private openSheet(key: string, element: HTMLElement, tile: Tile) {
+  private openSheet(from: WallPage, element: ZelligeTile) {
+    const tile = element.tile!;
     if (this.open) return;
     const page = this.renderRoot.querySelector<HTMLElement>('.stage')!.getBoundingClientRect();
     const box = element.getBoundingClientRect();
     // In the measures of the page, which is scaled to its room.
     const origin = this.origin();
     this.open = {
-      key,
+      key: keyOf(from, tile),
       from: {
         x: (box.left - page.left) / this.scale - origin.x,
         y: (box.top - page.top) / this.scale - origin.y,

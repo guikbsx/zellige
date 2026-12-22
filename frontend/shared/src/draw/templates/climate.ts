@@ -1,6 +1,6 @@
 // The heating and the water heaters (docs/produit/domaines.md): the tile opens
 // the full screen, the circle switches on and off, a large tile is the setpoint.
-import type { Hass, HassState } from '@zellige/shared/hass';
+import type { Hass, HassState } from '../../hass';
 
 import type { Command } from '../commands';
 import { type Figure, number, stateWord, type Template, type View } from './types';

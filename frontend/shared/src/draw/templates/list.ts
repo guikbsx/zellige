@@ -1,8 +1,8 @@
 // The things a device keeps a list of (docs/produit/domaines.md): a to-do
 // list, a calendar, the weather. The tile counts or says what is next; the list
 // itself is on the full screen.
-import type { Hass } from '@zellige/shared/hass';
-import { hasIcon } from '@zellige/shared/icons';
+import type { Hass } from '../../hass';
+import { hasIcon } from '../../icons';
 
 import { written } from './time';
 import { degrees } from './room';

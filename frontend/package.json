@@ -12,13 +12,13 @@
   ],
   "scripts": {
     "build": "npm run build --workspace @zellige/panel && npm run build --workspace @zellige/wall && node scripts/compress.mjs",
-    "check:built": "cd .. && eslint --config frontend/eslint.config.js custom_components/zellige/static/",
+    "check:built": "node scripts/check-built.mjs && cd .. && eslint --config frontend/eslint.config.js custom_components/zellige/static/",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint .",
     "size": "node scripts/check-size.mjs",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p panel"
   },
   "devDependencies": {
     "eslint": "10.17.0",

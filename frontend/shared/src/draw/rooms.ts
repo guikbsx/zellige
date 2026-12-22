@@ -1,6 +1,6 @@
 // What the wall reads of the rooms Zellige sends it (research.md, R3).
-import type { States } from '@zellige/shared/hass';
-import type { Rooms } from '@zellige/shared/layout';
+import type { States } from '../hass';
+import type { Rooms } from '../layout';
 
 /** Where a tile stands: in a room, or on the page of the whole house. */
 export type Scope = { kind: 'house' } | { kind: 'room'; area: string | null };

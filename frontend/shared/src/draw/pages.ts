@@ -1,6 +1,6 @@
 // The pages a panel can be turned through (FR-019, FR-020): those of the screen
 // it shows, then the page « Maison ».
-import type { Layout, Screen, Tile } from '@zellige/shared/layout';
+import type { Layout, Screen, Tile } from '../layout';
 
 export interface WallPage {
   /** Stays the same while the page is shown, so its tiles are kept. */

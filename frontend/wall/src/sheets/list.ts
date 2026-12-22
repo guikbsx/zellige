@@ -3,9 +3,9 @@
 // opened (`data`: nothing yet, nothing at all when it did not answer).
 import type { Hass } from '@zellige/shared/hass';
 
-import { parseLocal, skyIcon, UPDATE_TODO_ITEM } from '../templates/list';
-import { written } from '../templates/time';
-import { type Row, type Rows, number, type Sheet } from '../templates/types';
+import { parseLocal, skyIcon, UPDATE_TODO_ITEM } from '@zellige/shared/draw/templates/list';
+import { written } from '@zellige/shared/draw/templates/time';
+import { type Row, type Rows, number, type Sheet } from '@zellige/shared/draw/templates/types';
 
 const items = (data: unknown): Array<Record<string, unknown>> =>
   Array.isArray(data) ? (data as Array<Record<string, unknown>>) : [];

@@ -5,9 +5,9 @@ import { html, LitElement } from 'lit';
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 
 import { iconBody } from '@zellige/shared/icons';
-import { IconFollower } from '../icon-follower';
+import { IconFollower } from '@zellige/shared/draw/icon-follower';
 
-import { Spring } from '../motion';
+import { Spring } from '@zellige/shared/draw/motion';
 import { touch } from '../touch';
 import { pushStyles } from './styles';
 

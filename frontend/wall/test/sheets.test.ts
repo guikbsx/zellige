@@ -5,7 +5,7 @@ import type { Hass, HassState } from '@zellige/shared/hass';
 import { sayer } from '@zellige/shared/strings';
 
 import { sheetFor } from '../src/sheets';
-import type { Choice, Controls } from '../src/templates/types';
+import type { Choice, Controls } from '@zellige/shared/draw/templates/types';
 
 const hass: Hass = {
   formatEntityState: (state, value) => `word ${value ?? state.state}`,

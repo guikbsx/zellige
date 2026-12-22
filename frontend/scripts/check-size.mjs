@@ -15,7 +15,8 @@ const BUDGETS = [
 const downloaded = (name) =>
   name.endsWith('.gz') || (!name.endsWith('.br') && !COMPRESSIBLE.test(name));
 
-export function checkSize(directory) {
+/** The surfaces of a built package, each with the files its browser downloads. */
+function surfacesOf(directory) {
   const files = readdirSync(directory, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile() && downloaded(entry.name))
     .map((entry) => {
@@ -24,30 +25,62 @@ export function checkSize(directory) {
     })
     .sort((a, b) => b.size - a.size);
 
-  if (files.length === 0) return [`No file in ${directory}: build the interface first.`];
-
   const folders = new Set(
     files.filter((file) => file.path.includes(sep)).map((file) => file.path.split(sep)[0]),
   );
-  return (folders.size > 0 ? [...folders] : ['']).flatMap((surface) => {
+  return (folders.size > 0 ? [...folders] : ['']).map((surface) => ({
+    surface,
     // A file at the top is shared: every surface loads it.
-    const own = files.filter(
+    own: files.filter(
       (file) => !file.path.includes(sep) || file.path.startsWith(`${surface}${sep}`),
-    );
-    return BUDGETS.flatMap(({ name, limit, counts }) => {
+    ),
+  }));
+}
+
+const weighed = (files) => files.reduce((total, file) => total + file.size, 0);
+
+const heaviest = (files) =>
+  files
+    .slice(0, 3)
+    .map((file) => `  ${file.size} bytes  ${file.path}`)
+    .join('\n');
+
+export function checkSize(directory) {
+  const surfaces = surfacesOf(directory);
+  if (surfaces.every(({ own }) => own.length === 0)) {
+    return [`No file in ${directory}: build the interface first.`];
+  }
+  return surfaces.flatMap(({ surface, own }) =>
+    BUDGETS.flatMap(({ name, limit, counts }) => {
       const counted = own.filter((file) => counts(file.path));
-      const weight = counted.reduce((total, file) => total + file.size, 0);
+      const weight = weighed(counted);
       if (weight <= limit) return [];
-      const heaviest = counted.slice(0, 3).map((file) => `  ${file.size} bytes  ${file.path}`);
       return [
         `${name} of ${surface || 'the interface'} weigh ${weight} bytes, over the limit of ` +
-          `${limit}. Heaviest:\n${heaviest.join('\n')}`,
+          `${limit}. Heaviest:\n${heaviest(counted)}`,
       ];
-    });
+    }),
+  );
+}
+
+/** Scripts past this weight are not refused yet, but a slow panel will feel them (research.md, R3). */
+export const WARN_AT = 90_000;
+
+/** What to say, without failing, about the surfaces whose scripts are getting heavy. */
+export function warnSize(directory) {
+  return surfacesOf(directory).flatMap(({ surface, own }) => {
+    const scripts = own.filter((file) => file.path.endsWith('.js.gz'));
+    const weight = weighed(scripts);
+    if (weight <= WARN_AT) return [];
+    return [
+      `Scripts of ${surface || 'the interface'} weigh ${weight} bytes, past ${WARN_AT}: ` +
+        `the limit is ${BUDGETS[1].limit}. Heaviest:\n${heaviest(scripts)}`,
+    ];
   });
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  for (const warning of warnSize(STATIC_DIR)) console.warn(`Warning: ${warning}`);
   const problems = checkSize(STATIC_DIR);
   if (problems.length > 0) {
     console.error(problems.join('\n'));

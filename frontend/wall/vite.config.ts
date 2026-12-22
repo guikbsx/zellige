@@ -1,25 +1,15 @@
-import { readFileSync } from 'node:fs';
+import { defineConfig } from 'vite';
 
-import { defineConfig, type Plugin } from 'vite';
+import { fontLicence } from '../scripts/fonts.mjs';
+import { surfaceTexts } from '../scripts/strings-plugin.mjs';
 
 const outDir = decodeURIComponent(
   new URL('../../custom_components/zellige/static/wall/', import.meta.url).pathname,
 );
 
-// The licence of the font travels with the font files (OFL.txt, R11).
-const licence = (): Plugin => ({
-  name: 'zellige-font-licence',
-  generateBundle() {
-    this.emitFile({
-      type: 'asset',
-      fileName: 'assets/OFL.txt',
-      source: readFileSync(new URL('./fonts/OFL.txt', import.meta.url)),
-    });
-  },
-});
-
 export default defineConfig({
-  plugins: [licence()],
+  // The wall shows its own texts, and the words of the tiles it shares with the editor.
+  plugins: [fontLicence(), surfaceTexts(['wall_'])],
   // Where the integration serves this folder (STATIC_URL and WALL_ENTRY in const.py): the
   // font files are found there. `import.meta` would do without it, but the built script
   // is checked as ES2019, which has none.

@@ -1,4 +1,4 @@
-import type { Sheet } from '../templates/types';
+import type { Sheet } from '@zellige/shared/draw/templates/types';
 import { actionSheet } from './action';
 import { alarmSheet } from './alarm';
 import { climateSheet, waterHeaterSheet } from './climate';

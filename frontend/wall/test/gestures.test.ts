@@ -2,7 +2,7 @@
 import './setup';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { cancelGestures, type Gestures, listen } from '../src/gestures';
+import { cancelGestures, type Gestures, listen } from '@zellige/shared/draw/gestures';
 
 function setup(withDrag = false) {
   const element = document.createElement('button');
