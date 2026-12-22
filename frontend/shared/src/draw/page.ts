@@ -185,7 +185,8 @@ export class ZelligePage extends LitElement {
     if (changed.has('box')) {
       this.querySelectorAll<ZelligeTile>('zellige-tile').forEach((tile) => tile.refit?.());
     }
-    this.querySelectorAll('header').forEach(fitHeader);
+    // Not `forEach(fitHeader)`, which would hand the rank of the header as « again ».
+    this.querySelectorAll('header').forEach((header) => fitHeader(header, changed.has('box')));
     this.listenToTitle();
   }
 

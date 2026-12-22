@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Sender } from '../../src/draw/commands';
 import { geometryOf, gridStyle } from '../../src/draw/geometry';
+import { fitHeader } from '../../src/draw/header';
 import { listening } from '../../src/draw/gestures';
 import { drawDots, pendingKey, scopeOf, ZelligePage } from '../../src/draw/page';
 import type { WallPage } from '../../src/draw/pages';
@@ -286,5 +287,61 @@ describe('a page of another format', () => {
     page.box = geometryOf('portrait', { width: 600, height: 1028 });
     await page.updateComplete;
     expect(refit).toHaveBeenCalled();
+  });
+});
+
+describe('the name of a page, in a page that changes width', () => {
+  // happy-dom lays nothing out: the name is as wide as `natural`, its room is `room`.
+  const measured = (natural: () => number, room: () => number) => {
+    const name = (element: Element) => element.localName === 'h1';
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return name(this) ? natural() : 0;
+    });
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return name(this) ? room() : 0;
+    });
+  };
+  const HEAD = { name: 'Salon', phrase: '', time: '9:00' };
+
+  it('is measured again when asked to, though the same words are written', () => {
+    let room = 50;
+    measured(
+      () => 100,
+      () => room,
+    );
+    const header = document.createElement('header');
+    header.innerHTML = '<h1>Salon</h1>';
+
+    fitHeader(header);
+    expect(header.getAttribute('data-fit')).toBe('flat');
+    room = 200;
+    fitHeader(header);
+    expect(header.getAttribute('data-fit')).toBe('flat');
+    fitHeader(header, true);
+    expect(header.getAttribute('data-fit')).toBeNull();
+  });
+
+  it('is measured again when the page is given another geometry', async () => {
+    let room = 50;
+    measured(
+      () => 100,
+      () => room,
+    );
+    const { page } = await mount({
+      head: HEAD,
+      box: geometryOf('adaptive', { width: 300, height: 800 }),
+    });
+    const header = () => page.querySelector('header')!;
+    expect(header().getAttribute('data-fit')).toBe('flat');
+
+    room = 200;
+    page.box = geometryOf('adaptive', { width: 1280, height: 800 });
+    await page.updateComplete;
+
+    expect(header().getAttribute('data-fit')).toBeNull();
   });
 });
