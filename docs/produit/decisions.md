@@ -34,6 +34,17 @@ Chaque point porte un statut :
 | Un écran peut avoir plusieurs pages, feuilletées d'un glissé sur le côté. | Valeurs des maquettes |
 | Un petit carreau « Tout éteindre » éteint les lumières de la pièce, ou toutes celles de la maison sur la page « Maison » ; jamais les prises, les radiateurs ni les médias. | Décidé le 2026-12-21 |
 
+## Hiérarchie
+
+Demandé après le premier essai en vrai, sur maquettes. Le détail est dans [specs/005-simplified-screens/spec.md](../../specs/005-simplified-screens/spec.md).
+
+| Point | Statut |
+|---|---|
+| Une seule chose mise en avant par écran ; la couleur veut surtout dire « allumé » ; rien n'est dit deux fois, et le détail se replie. | Décidé le 2026-12-22 |
+| Un carreau allumé est rempli de la couleur de l'écran ; un carreau éteint est neutre. | Décidé le 2026-12-22 |
+| L'en-tête d'une pièce montre le nom, la température et l'heure ; l'humidité et le CO₂ n'apparaissent que hors de la normale. | Décidé le 2026-12-22 |
+| La jauge s'arrête sous le titre du carreau. | Décidé le 2026-12-22 |
+
 ## La règle de geste
 
 La taille de la cellule fixe le niveau de contrôle. **Décidé.**
