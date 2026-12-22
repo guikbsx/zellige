@@ -148,7 +148,7 @@ describe('choosing a screen', () => {
     expect(second.choices()).toHaveLength(0);
   });
 
-  it('writes nothing to Home Assistant, neither the choice nor anything else', async () => {
+  it('writes nothing to Home Assistant but the signal of the panel, neither the choice nor anything else', async () => {
     const wall = await panel(layout(LIVING, KITCHEN));
 
     await wall.touch('Living room');
@@ -156,7 +156,9 @@ describe('choosing a screen', () => {
     await wall.touch('Kitchen');
 
     expect(wall.callService).not.toHaveBeenCalled();
-    expect(wall.hass.callWS).not.toHaveBeenCalled();
+    // The signal that says the panel is there is the one thing the wall sends (R14).
+    const asked = vi.mocked(wall.hass.callWS!).mock.calls.map((call) => call[0].type);
+    expect(asked.filter((type) => type !== 'zellige/panels/ping')).toEqual([]);
   });
 
   it('gives two panels two screens', async () => {

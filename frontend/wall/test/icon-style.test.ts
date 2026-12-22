@@ -36,13 +36,16 @@ const DEVICES = [entity('light.ceiling', 'on', { friendly_name: 'Ceiling' })];
 
 describe('the style of the icons', () => {
   it('draws the icons of Zellige unless the installation chose the other, and asks for nothing', async () => {
-    const callWS = vi.fn(async () => ({ icons: {} }));
+    const callWS = vi.fn<(message: { type: string }) => Promise<unknown>>(async () => ({
+      icons: {},
+    }));
     const wall = await mountWall(DEVICES, [tile('light.ceiling')], { callWS: callWS as never });
 
     const main = await wall.part(0, 'svg');
 
     expect(main.innerHTML).toContain('<path');
-    expect(callWS).not.toHaveBeenCalled();
+    // Nothing but the signal of the panel.
+    expect(callWS.mock.calls.map((call) => call[0].type)).toEqual(['zellige/panels/ping']);
   });
 
   it('draws the icons of Home Assistant when the installation chose them, asking for the ones in sight', async () => {
