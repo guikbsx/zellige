@@ -20,6 +20,9 @@ from . import (
     screens_delete,
     screens_save,
     settings_save,
+    suggestions_ignore,
+    suggestions_restore,
+    suggestions_subscribe,
 )
 
 
@@ -43,5 +46,8 @@ def async_register(hass: HomeAssistant) -> None:
         screens_delete.delete,
         screens_save.save,
         settings_save.save,
+        suggestions_ignore.ignore,
+        suggestions_restore.restore,
+        suggestions_subscribe.subscribe,
     ):
         websocket_api.async_register_command(hass, command)

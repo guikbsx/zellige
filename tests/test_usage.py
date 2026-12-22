@@ -252,3 +252,94 @@ async def test_an_answer_that_is_too_slow_is_no_history(hass: HomeAssistant) -> 
     assert report.usage == {}
     assert report.history == "none"
     assert len(calls) == 1
+
+
+@pytest.mark.usefixtures("recorder_mock")
+async def test_an_outage_began_with_its_first_row(hass: HomeAssistant) -> None:
+    """A restart writes a row again: the outage is the run of rows, not the last."""
+    await record(
+        hass,
+        "switch.fan",
+        (ago(30), "on", {}),
+        (ago(8), "unavailable", {}),
+        (ago(5), "unavailable", {"restored": True}),
+        (ago(5, 60), "on", {}),
+        (ago(4), "unavailable", {}),
+        (ago(3), "unavailable", {"restored": True}),
+    )
+
+    began = await usage.async_outages(hass, ["switch.fan"])
+
+    assert began["switch.fan"].timestamp() == pytest.approx(ago(4), abs=2)
+
+
+@pytest.mark.usefixtures("recorder_mock")
+async def test_a_device_that_answers_or_has_no_row_began_no_outage(
+    hass: HomeAssistant,
+) -> None:
+    """`None`: the history was read and has nothing to say; the state tells."""
+    await record(hass, "switch.fan", (ago(8), "unavailable", {}), (ago(2), "on", {}))
+
+    assert await usage.async_outages(hass, ["switch.fan", "switch.pump"]) == {
+        "switch.fan": None,
+        "switch.pump": None,
+    }
+
+
+@pytest.mark.usefixtures("recorder_mock")
+async def test_an_outage_older_than_the_history_begins_with_the_history(
+    hass: HomeAssistant,
+) -> None:
+    """The oldest row there is: the best that can be said."""
+    await record(hass, "switch.fan", (ago(9), "unavailable", {}))
+
+    began = await usage.async_outages(hass, ["switch.fan"])
+
+    assert began["switch.fan"].timestamp() == pytest.approx(ago(9), abs=2)
+
+
+@pytest.mark.usefixtures("recorder_mock")
+async def test_nothing_asked_no_outage_is_read(hass: HomeAssistant) -> None:
+    """No device that does not answer, no database."""
+    with patch.object(history, "get_significant_states") as read:
+        assert await usage.async_outages(hass, []) == {}
+
+    read.assert_not_called()
+
+
+async def test_without_recorder_no_outage_is_known(hass: HomeAssistant) -> None:
+    """The answer is the same as for an empty one: the state tells."""
+    assert await usage.async_outages(hass, ["switch.fan"]) == {}
+
+
+@pytest.mark.usefixtures("recorder_mock")
+async def test_a_database_that_fails_knows_no_outage(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Nothing is said, so that the next try reads again."""
+    with patch.object(history, "get_significant_states", side_effect=OSError("disk")):
+        assert await usage.async_outages(hass, ["switch.fan"]) == {}
+
+    assert "disk" in caplog.text
+
+
+@pytest.mark.usefixtures("recorder_mock")
+async def test_an_outage_that_is_too_slow_to_read_is_not_known(
+    hass: HomeAssistant,
+) -> None:
+    """After the time it is given, the state tells; the reader stops by itself."""
+    calls: list[str] = []
+
+    with (
+        patch.object(usage, "TIMEOUT", 0.05),
+        patch.object(history, "get_significant_states", _slow(calls, 0.2)),
+    ):
+        assert (
+            await usage.async_outages(
+                hass, [f"switch.fan_{number}" for number in range(6)]
+            )
+            == {}
+        )
+        await asyncio.sleep(0.8)
+
+    assert len(calls) == 1
