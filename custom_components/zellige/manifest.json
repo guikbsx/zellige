@@ -1,6 +1,7 @@
 {
   "domain": "zellige",
   "name": "Zellige Dashboard",
+  "after_dependencies": ["recorder"],
   "codeowners": ["@guikbsx"],
   "config_flow": true,
   "dependencies": ["frontend", "http", "panel_custom", "websocket_api"],
