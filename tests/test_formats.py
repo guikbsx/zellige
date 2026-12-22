@@ -432,6 +432,27 @@ async def test_a_tool_of_0_1_0_replaces_the_document_and_loses_no_format(
     ]
 
 
+@pytest.mark.parametrize(
+    "screens",
+    [
+        pytest.param("none", id="not a list"),
+        pytest.param(["salon"], id="not a screen"),
+        pytest.param([{"id": ["salon"]}], id="no identifier to look up"),
+    ],
+)
+async def test_a_document_that_is_none_is_refused_as_before(
+    admin: Session,
+    hass_storage: dict[str, Any],
+    stored: dict[str, Any],
+    screens: object,
+) -> None:
+    """Looking up what it does not say never gets in the way of checking it."""
+    reply = await admin.call("layout/save", layout={"screens": screens})
+
+    assert reply["error"]["code"] == "invalid_layout"
+    assert _file(hass_storage) == stored["data"]
+
+
 async def test_a_document_that_says_its_formats_replaces_them(
     admin: Session, hass_storage: dict[str, Any]
 ) -> None:
@@ -769,11 +790,14 @@ class TestAdaptive:
         assert _file(hass_storage) == stored["data"]
 
     @pytest.mark.parametrize(
+        ("pages", "offered"), [(1, 0), (2, 1)], ids=["room", "full"]
+    )
+    @pytest.mark.parametrize(
         "stored",
         [pytest.param(document(screen("salon", None, [])), id="one square screen")],
     )
     async def test_a_new_device_is_offered_a_rank_and_no_place(
-        self, hass: HomeAssistant, admin: Session
+        self, hass: HomeAssistant, admin: Session, pages: int, offered: int
     ) -> None:
         """The first page that has room takes it at its end."""
         room = add_area(hass, "Salon")
@@ -782,10 +806,13 @@ class TestAdaptive:
         )
         salon = (await _layout(admin))["screens"][0]
         salon.update(area_id=room, format="adaptive")
+        # With two pages, the first one is full.
+        if pages > 1:
+            salon["pages"] = [{"tiles": [_flow()] * 60}, {"tiles": []}]
         assert (await admin.call("screens/save", base_rev=1, screen=salon))["success"]
         admin.events.clear()
 
         assert (await admin.call("suggestions/subscribe"))["success"]
         (found,) = (await admin.event())["suggestions"]
 
-        assert found["place"] == {"page": 0}
+        assert found["place"] == {"page": offered}
