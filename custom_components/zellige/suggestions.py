@@ -19,7 +19,7 @@ from homeassistant.util.hass_dict import HassKey
 from . import catalog, usage
 from .const import DOMAIN
 from .domains import Domain
-from .layout import GRIDS, SIZES, Grid, Page, Screen
+from .layout import ADAPTIVE_PLACES, GRIDS, SIZES, Grid, Page, Screen
 from .memory import MEMORY, Mark
 from .rooms import area_id_of
 from .storage import SCREENS
@@ -34,11 +34,12 @@ UNREACHABLE_AFTER: Final = timedelta(days=3)
 
 
 class Place(TypedDict):
-    """Where a tile would go: a page of the screen and a place of its grid."""
+    """Where a tile would go: a page of the screen and, on a grid, a place."""
 
     page: int
-    col: int
-    row: int
+    # Not on an adaptive screen: the tile goes at the end of the page.
+    col: NotRequired[int]
+    row: NotRequired[int]
 
 
 class Suggestion(TypedDict):
@@ -82,10 +83,18 @@ def _entities(screen: Screen) -> list[str]:
     return list(dict.fromkeys(found))
 
 
-def _first_free(pages: list[Page], size: str, grid: Grid) -> Place | None:
+def _first_free(pages: list[Page], size: str, grid: Grid | None) -> Place | None:
     """Return the first place of a size, reading the pages, then row by row."""
     width, height = SIZES[size]
     for number, page in enumerate(pages):
+        if grid is None:
+            used = sum(
+                SIZES[tile["size"]][0] * SIZES[tile["size"]][1]
+                for tile in page["tiles"]
+            )
+            if used + width * height <= ADAPTIVE_PLACES:
+                return {"page": number}
+            continue
         taken = {
             (tile["col"] + x, tile["row"] + y)
             for tile in page["tiles"]
@@ -103,7 +112,7 @@ def _first_free(pages: list[Page], size: str, grid: Grid) -> Place | None:
 
 def _fit(screen: Screen, row: Domain) -> tuple[str, list[str], Place | None]:
     """Return the size to offer, the sizes that fit, and the place of the first."""
-    grid = GRIDS[screen["format"]]
+    grid = GRIDS.get(screen["format"])
     places = {size: _first_free(screen["pages"], size, grid) for size in row["sizes"]}
     sizes = [size for size, place in places.items() if place]
     # What the domain proposes if it fits, else the largest that does.

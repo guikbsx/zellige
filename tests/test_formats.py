@@ -90,15 +90,27 @@ def _file(hass_storage: dict[str, Any]) -> dict[str, Any]:
     return hass_storage[LAYOUT_KEY]["data"]
 
 
+def _flow(size: str = "small", name: object = "lamp") -> dict[str, Any]:
+    """Return a tile of an adaptive page: it has a rank and no place.
+
+    A small one turns the lights off; a larger one, which that does not come in, is a
+    light: a screen takes a device once only, so each has a name.
+    """
+    if size == "small":
+        return {"size": size, "kind": "lights_off"}
+    return {"size": size, "kind": "entity", "entity_id": f"light.{name}"}
+
+
 async def _layout(session: Session) -> dict[str, Any]:
     return (await session.follow())["layout"]
 
 
-def test_the_interface_knows_the_same_grids() -> None:
+def test_the_interface_knows_the_same_formats() -> None:
     """One table of formats on each side, kept equal (constitution III)."""
-    written = re.findall(
-        r"(\w+): \{ columns: (\d+), rows: (\d+) \}", FORMATS_TS.read_text("utf-8")
-    )
+    source = FORMATS_TS.read_text("utf-8")
+    written = re.findall(r"(\w+): \{ columns: (\d+), rows: (\d+) \}", source)
+    listed = re.search(r"FORMATS: readonly Format\[\] = \[(.*?)\]", source)
+    places = re.search(r"ADAPTIVE_PLACES = (\d+);", source)
 
     assert {name: (int(columns), int(rows)) for name, columns, rows in written} == {
         name: tuple(grid) for name, grid in layout.GRIDS.items()
@@ -108,6 +120,11 @@ def test_the_interface_knows_the_same_grids() -> None:
         "portrait": (4, 6),
         "landscape": (6, 3),
     }
+    assert listed
+    assert tuple(re.findall(r"'(\w+)'", listed[1])) == layout.FORMATS
+    assert layout.FORMATS == ("square", "portrait", "landscape", "adaptive")
+    assert places
+    assert int(places[1]) == layout.ADAPTIVE_PLACES == 60
 
 
 @pytest.mark.parametrize(
@@ -600,3 +617,175 @@ class TestColour:
 
         assert reply["error"]["code"] == "invalid_screen"
         assert _file(hass_storage) == stored["data"]
+
+
+@pytest.mark.parametrize(
+    ("asked", "given"),
+    [
+        pytest.param({}, "square", id="a client of 0.1.0"),
+        pytest.param({"format": "landscape"}, "landscape", id="landscape"),
+        pytest.param({"format": "adaptive"}, "adaptive", id="adaptive"),
+    ],
+)
+async def test_the_proposal_is_made_in_the_format_asked(
+    hass: HomeAssistant, admin: Session, asked: dict[str, str], given: str
+) -> None:
+    """Without one, it is square."""
+    room = add_area(hass, "Salon")
+    add_entity(hass, "light.lamp", area_id=room)
+
+    reply = await admin.call("proposal/get", area_id=room, **asked)
+
+    assert reply["result"]["screen"]["format"] == given
+
+
+class TestAdaptive:
+    """An adaptive screen orders its tiles: the window decides the columns and rows."""
+
+    async def test_the_tiles_are_kept_in_their_order_without_a_place(
+        self, admin: Session, hass_storage: dict[str, Any]
+    ) -> None:
+        """The order of the list is what the administrator decides."""
+        tiles = [_flow("large"), _flow(), _flow("medium", "desk")]
+        new = {**NEW, "format": "adaptive", "pages": [{"tiles": tiles}]}
+
+        reply = await admin.call("screens/create", screen=new)
+
+        assert reply["success"], reply
+        saved = _file(hass_storage)["screens"][2]
+        assert saved["format"] == "adaptive"
+        assert saved["pages"] == [{"tiles": tiles}]
+        assert (await _layout(admin))["screens"][2]["pages"] == [{"tiles": tiles}]
+
+    @pytest.mark.parametrize(
+        ("case", "why"),
+        [
+            pytest.param(("adaptive", [_button(0, 0)]), "no place", id="a place"),
+            pytest.param(("square", [_flow()]), "required", id="a grid without"),
+            pytest.param(
+                ("portrait", [{**_flow(), "col": 0}]), "required", id="no row"
+            ),
+            pytest.param(("adaptive", [_flow()] * 61), "full", id="61 places"),
+            pytest.param(
+                ("adaptive", [*(_flow("large", n) for n in range(15)), _flow()]),
+                "full",
+                id="past 15 large",
+            ),
+        ],
+    )
+    async def test_a_page_that_does_not_follow_its_format_is_refused(
+        self,
+        admin: Session,
+        hass_storage: dict[str, Any],
+        stored: dict[str, Any],
+        case: tuple[str, list[dict[str, Any]]],
+        why: str,
+    ) -> None:
+        """A grid places its tiles, an adaptive page orders them, up to sixty."""
+        form, tiles = case
+        new = {**NEW, "format": form, "pages": [{"tiles": tiles}]}
+
+        reply = await admin.call("screens/create", screen=new)
+
+        assert reply["error"]["code"] == "invalid_screen"
+        assert why in reply["error"]["message"]
+        assert _file(hass_storage) == stored["data"]
+
+    @pytest.mark.parametrize(
+        "tiles",
+        [
+            pytest.param([_flow()] * 60, id="sixty small"),
+            pytest.param([_flow("large", n) for n in range(15)], id="fifteen large"),
+            pytest.param([], id="nothing"),
+        ],
+    )
+    async def test_a_page_holds_sixty_places(
+        self, admin: Session, tiles: list[dict[str, Any]]
+    ) -> None:
+        """Enough for a whole square screen on one page."""
+        new = {**NEW, "format": "adaptive", "pages": [{"tiles": tiles}]}
+
+        assert (await admin.call("screens/create", screen=new))["success"]
+
+    async def test_the_home_page_has_an_adaptive_version(
+        self,
+        admin: Session,
+        hass_storage: dict[str, Any],
+        stored: dict[str, Any],
+    ) -> None:
+        """An ordered list too, beside the pages of the other formats."""
+        tiles = [_flow("medium"), _flow()]
+
+        reply = await admin.call(
+            "home/save", base_rev=2, format="adaptive", home={"tiles": tiles}
+        )
+
+        assert reply["success"], reply
+        home = _file(hass_storage)["home"]
+        assert home["formats"]["adaptive"] == {"tiles": tiles}
+        assert home["tiles"] == stored["data"]["home"]["tiles"]
+
+    async def test_deleting_a_screen_cleans_the_adaptive_home_page(
+        self, admin: Session, hass_storage: dict[str, Any]
+    ) -> None:
+        """Its tile goes there too."""
+        room = {"size": "medium", "kind": "screen", "screen_id": "chambre"}
+        reply = await admin.call(
+            "home/save", base_rev=2, format="adaptive", home={"tiles": [room, _flow()]}
+        )
+        assert reply["success"], reply
+
+        reply = await admin.call("screens/delete", screen_id="chambre", base_rev=1)
+
+        assert reply["success"], reply
+        home = _file(hass_storage)["home"]
+        assert home["formats"]["adaptive"] == {"tiles": [_flow()]}
+
+    @pytest.mark.parametrize(
+        "stored",
+        [
+            pytest.param(
+                {
+                    **document(
+                        {
+                            **screen("salon", None, [_flow()] * 61),
+                            "format": "adaptive",
+                        }
+                    ),
+                    "minor_version": 3,
+                },
+                id="a tile too many",
+            )
+        ],
+    )
+    async def test_a_saved_page_past_sixty_places_keeps_them_in_the_file(
+        self, admin: Session, hass_storage: dict[str, Any], stored: dict[str, Any]
+    ) -> None:
+        """The sixty first are shown, the other is counted and stays in the file."""
+        event = await admin.follow()
+
+        assert event["unreadable"] == {"screens": {"salon": 1}, "home": 0}
+        assert len(event["layout"]["screens"][0]["pages"][0]["tiles"]) == 60
+        assert _file(hass_storage) == stored["data"]
+
+    @pytest.mark.parametrize(
+        "stored",
+        [pytest.param(document(screen("salon", None, [])), id="one square screen")],
+    )
+    async def test_a_new_device_is_offered_a_rank_and_no_place(
+        self, hass: HomeAssistant, admin: Session
+    ) -> None:
+        """The first page that has room takes it at its end."""
+        room = add_area(hass, "Salon")
+        add_entity(
+            hass, "switch.shelf", device=add_device(hass, "Etagère", area_id=room)
+        )
+        salon = (await _layout(admin))["screens"][0]
+        salon.update(area_id=room, format="adaptive")
+        assert (await admin.call("screens/save", base_rev=1, screen=salon))["success"]
+        admin.events.clear()
+
+        assert (await admin.call("suggestions/subscribe"))["success"]
+        (found,) = (await admin.event())["suggestions"]
+
+        assert found["place"] == {"page": 0}

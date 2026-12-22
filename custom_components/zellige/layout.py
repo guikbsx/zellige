@@ -34,8 +34,13 @@ GRIDS: Final = {
     "portrait": Grid(4, 6),
     "landscape": Grid(6, 3),
 }
-# What a screen may be. The list is open: a later format need not have a fixed grid.
-FORMATS: Final = tuple(GRIDS)
+# An adaptive screen has no grid: its tiles have an order, and the window decides
+# the columns and rows.
+ADAPTIVE: Final = "adaptive"
+# The places an adaptive page holds at most: as many as a whole square screen.
+ADAPTIVE_PLACES: Final = 60
+# What a screen may be.
+FORMATS: Final = (*GRIDS, ADAPTIVE)
 # The format of a screen that says none: every screen made before the formats.
 DEFAULT_FORMAT: Final = "square"
 # Seconds before a screen sleeps. A day at most: a browser runs a longer timer at once.
@@ -49,10 +54,11 @@ HOME_OBJECT: Final = ""
 
 
 class Tile(TypedDict):
-    """One tile: a place, a size, and what it shows."""
+    """One tile: a size, what it shows, and on a grid a place."""
 
-    col: int
-    row: int
+    # Not on an adaptive page, where the order of the list is the place.
+    col: NotRequired[int]
+    row: NotRequired[int]
     size: str
     kind: str
     entity_id: NotRequired[str]
@@ -62,7 +68,7 @@ class Tile(TypedDict):
 
 
 class Page(TypedDict):
-    """A grid of places, the one of the format it is in."""
+    """The tiles of a page: placed on a grid, or in order on an adaptive one."""
 
     tiles: list[Tile]
 
@@ -217,12 +223,13 @@ _DOCUMENT = probatio.Schema(
     }
 )
 
-# The widest and the tallest grid: each page then checks its own.
+# The widest and the tallest grid: each page then checks its own, and whether its
+# format places its tiles at all.
 _PLACE = {
-    probatio.Required("col"): _integer(
+    probatio.Optional("col"): _integer(
         0, max(grid.columns for grid in GRIDS.values()) - 1
     ),
-    probatio.Required("row"): _integer(
+    probatio.Optional("row"): _integer(
         0, max(grid.rows for grid in GRIDS.values()) - 1
     ),
     probatio.Required("size"): probatio.In(tuple(SIZES)),
@@ -314,18 +321,17 @@ def _check(data: object, domains: Domains) -> tuple[Layout, list[probatio.Invali
     problems: list[probatio.Invalid] = []
     for path, grid, page in _pages(document):
         kept: list[Tile] = []
-        taken: set[tuple[int, int]] = set()
+        room = _Room(grid)
         for index, item in enumerate(page["tiles"]):
             try:
                 tile = _tile(item)
-                cells = _cells(tile, grid)
+                cells = room.cells(tile)
                 _check_content(tile, screen_ids, domains)
-                _check_free(cells, taken)
+                room.take(tile, cells)
             except probatio.Invalid as err:
                 err.prepend([*path, "tiles", index])
                 problems.append(err)
                 continue
-            taken |= cells
             kept.append(tile)
         page["tiles"] = kept
     return document, problems
@@ -333,23 +339,23 @@ def _check(data: object, domains: Domains) -> tuple[Layout, list[probatio.Invali
 
 def _pages(
     document: Layout,
-) -> list[tuple[list[Any], Grid, Page | OwnHome | Home]]:
-    """Return every page of the document, with its path and its grid."""
-    pages: list[tuple[list[Any], Grid, Page | OwnHome | Home]] = [
-        (["screens", index, "pages", number], GRIDS[screen["format"]], page)
+) -> list[tuple[list[Any], Grid | None, Page | OwnHome | Home]]:
+    """Return every page of the document, with its path and its grid, if it has one."""
+    pages: list[tuple[list[Any], Grid | None, Page | OwnHome | Home]] = [
+        (["screens", index, "pages", number], GRIDS.get(screen["format"]), page)
         for index, screen in enumerate(document["screens"])
         for number, page in enumerate(screen["pages"])
     ]
     # A screen's own "Home" page is in its format.
     pages += [
-        (["screens", index, "home"], GRIDS[screen["format"]], screen["home"])
+        (["screens", index, "home"], GRIDS.get(screen["format"]), screen["home"])
         for index, screen in enumerate(document["screens"])
         if screen["home"] is not None
     ]
     home = document["home"]
     pages.append((["home"], GRIDS[DEFAULT_FORMAT], home))
     pages += [
-        (["home", "formats", name], GRIDS[name], page)
+        (["home", "formats", name], GRIDS.get(name), page)
         for name, page in home.get("formats", {}).items()
     ]
     return pages
@@ -363,26 +369,50 @@ def _tile(item: object) -> Tile:
     return _TILES[kind](item)
 
 
-def _cells(tile: Tile, grid: Grid) -> set[tuple[int, int]]:
-    width, height = SIZES[tile["size"]]
-    for key, end, last in (
-        ("col", tile["col"] + width, grid.columns),
-        ("row", tile["row"] + height, grid.rows),
-    ):
-        if end > last:
-            msg = "does not fit in the grid"
-            raise probatio.Invalid(msg, path=[key])
-    return {
-        (col, row)
-        for col in range(tile["col"], tile["col"] + width)
-        for row in range(tile["row"], tile["row"] + height)
-    }
+class _Room:
+    """What is taken on one page, as its tiles are read."""
 
+    def __init__(self, grid: Grid | None) -> None:
+        self._grid = grid
+        self._taken: set[tuple[int, int]] = set()
+        # On an adaptive page, how many places its tiles cover.
+        self._places = 0
 
-def _check_free(cells: set[tuple[int, int]], taken: set[tuple[int, int]]) -> None:
-    if cells & taken:
-        msg = "overlaps another tile"
-        raise probatio.Invalid(msg)
+    def cells(self, tile: Tile) -> set[tuple[int, int]]:
+        """Return the places a tile would take: none on an adaptive page."""
+        width, height = SIZES[tile["size"]]
+        if self._grid is None:
+            for key in ("col", "row"):
+                if key in tile:
+                    msg = "a tile of an adaptive page has no place"
+                    raise probatio.Invalid(msg, path=[key])
+            return set()
+        for key in ("col", "row"):
+            if key not in tile:
+                msg = "required key not provided"
+                raise probatio.Invalid(msg, path=[key])
+        col, row = tile["col"], tile["row"]
+        for key, end, last in (
+            ("col", col + width, self._grid.columns),
+            ("row", row + height, self._grid.rows),
+        ):
+            if end > last:
+                msg = "does not fit in the grid"
+                raise probatio.Invalid(msg, path=[key])
+        return {(col + x, row + y) for x in range(width) for y in range(height)}
+
+    def take(self, tile: Tile, cells: set[tuple[int, int]]) -> None:
+        """Keep a tile on the page, or say why there is no room for it."""
+        if self._grid is None:
+            width, height = SIZES[tile["size"]]
+            if self._places + width * height > ADAPTIVE_PLACES:
+                msg = "the page is full"
+                raise probatio.Invalid(msg)
+            self._places += width * height
+        elif cells & self._taken:
+            msg = "overlaps another tile"
+            raise probatio.Invalid(msg)
+        self._taken |= cells
 
 
 def _check_content(tile: Tile, screen_ids: set[str], domains: Domains) -> None:

@@ -6,7 +6,7 @@ from homeassistant.core import HomeAssistant
 import pytest
 from pytest_homeassistant.components.recorder.common import async_wait_recording_done
 
-from custom_components.zellige import domains, edit, layout, proposal
+from custom_components.zellige import domains, edit, layout, proposal, sizing
 from custom_components.zellige.domains import Domains
 from custom_components.zellige.proposal import Proposal, ProposalError
 
@@ -483,6 +483,48 @@ async def test_a_partial_history_says_so(hass: HomeAssistant, table: Domains) ->
     reasons = {reason["ref"]: reason["code"] for reason in result["reasons"]}
     assert reasons["light.old"] == "state_glance"
     assert reasons["light.new"] == "domain_shape"
+
+
+@pytest.mark.parametrize(
+    ("form", "pages"),
+    [
+        pytest.param("square", [12, 12, 12, 12, 12], id="square"),
+        pytest.param("portrait", [24, 24, 22], id="portrait"),
+        pytest.param("landscape", [18, 18, 18, 16], id="landscape"),
+        pytest.param("adaptive", [60, 10], id="adaptive"),
+    ],
+)
+async def test_the_pages_hold_what_the_format_holds(
+    hass: HomeAssistant, table: Domains, form: str, pages: list[int]
+) -> None:
+    """Seventy plugs: as many on a page as the format has places (FR-006)."""
+    room = add_area(hass, "Garage")
+    for number in range(70):
+        add_entity(
+            hass, f"switch.plug_{number:02}", area_id=room, name=f"Prise {number:02}"
+        )
+
+    result = await proposal.async_propose(hass, table, room, frozenset(), form)
+
+    assert result["screen"]["format"] == form
+    assert [len(page["tiles"]) for page in result["screen"]["pages"]] == pages
+    placed = {
+        "col" in tile and "row" in tile
+        for page in result["screen"]["pages"]
+        for tile in page["tiles"]
+    }
+    assert placed == {form != "adaptive"}
+    # The server takes it as it is.
+    edit.create(layout.empty(), dict(result["screen"]), table)
+
+
+@pytest.mark.parametrize(
+    ("places", "large"),
+    [(12, 2), (24, 4), (18, 3), (60, 10)],
+)
+def test_a_page_takes_one_large_tile_for_six_places(places: int, large: int) -> None:
+    """The square keeps its two."""
+    assert sizing.large_allowed(places) == large
 
 
 @pytest.mark.usefixtures("recorder_mock")
