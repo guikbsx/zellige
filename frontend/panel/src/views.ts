@@ -14,7 +14,6 @@ import type { Route } from './route';
 import type { Saver } from './saving';
 import './screen/screen-view';
 import './settings/settings';
-import './soon';
 import type { EditorState } from './store/store';
 
 /** What every view is given by the page; each takes what it reads. */
@@ -27,8 +26,18 @@ export interface ViewProps {
   revision: number;
 }
 
-const soon = (props: ViewProps) =>
-  html`<zellige-ed-soon .localize=${props.localize}></zellige-ed-soon>`;
+// The suggestions of a screen are shown on the screen itself, in place of the settings of a
+// tile: the same element stays, so that the page in front and the tile picked stay too.
+const screenView = (props: ViewProps, route: Route) =>
+  html`<zellige-ed-screen
+    .hass=${props.hass}
+    .localize=${props.localize}
+    .state=${props.state}
+    .saver=${props.saver}
+    .revision=${props.revision}
+    .screenId=${route.view === 'screen' || route.view === 'suggestions' ? route.id : ''}
+    .suggesting=${route.view === 'suggestions'}
+  ></zellige-ed-screen>`;
 
 type Views = { [View in Route['view']]: (props: ViewProps, route: Route) => TemplateResult };
 
@@ -47,15 +56,7 @@ const VIEWS: Views = {
       .state=${props.state}
     ></zellige-ed-create>`,
 
-  screen: (props, route) =>
-    html`<zellige-ed-screen
-      .hass=${props.hass}
-      .localize=${props.localize}
-      .state=${props.state}
-      .saver=${props.saver}
-      .revision=${props.revision}
-      .screenId=${route.view === 'screen' ? route.id : ''}
-    ></zellige-ed-screen>`,
+  screen: screenView,
 
   'screen-settings': (props, route) =>
     html`<zellige-ed-screen-settings
@@ -83,7 +84,7 @@ const VIEWS: Views = {
       .state=${props.state}
     ></zellige-ed-panels>`,
 
-  suggestions: soon,
+  suggestions: screenView,
 };
 
 export const viewOf = (route: Route, props: ViewProps): TemplateResult =>

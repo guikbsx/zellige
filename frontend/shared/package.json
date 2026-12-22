@@ -33,6 +33,9 @@
     "./websocket/screens-create": "./src/websocket/screens-create.ts",
     "./websocket/screens-delete": "./src/websocket/screens-delete.ts",
     "./websocket/screens-save": "./src/websocket/screens-save.ts",
-    "./websocket/settings-save": "./src/websocket/settings-save.ts"
+    "./websocket/settings-save": "./src/websocket/settings-save.ts",
+    "./websocket/suggestions-ignore": "./src/websocket/suggestions-ignore.ts",
+    "./websocket/suggestions-restore": "./src/websocket/suggestions-restore.ts",
+    "./websocket/suggestions-subscribe": "./src/websocket/suggestions-subscribe.ts"
   }
 }

@@ -11,8 +11,11 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 from pytest_homeassistant.typing import WebSocketGenerator
 
+from custom_components.zellige.memory import MEMORY
+
 from .helpers import Session, setup_entry
 from .panels import KEY, OTHER, PANEL, START, panel, seen, stored
+from .screens import LAYOUT_KEY, document, screen
 
 pytestmark = pytest.mark.usefixtures("static_dir")
 
@@ -161,20 +164,21 @@ async def test_a_file_without_the_counter_counts_on_from_the_highest_number(
     assert (await session.event())["panels"][-1]["number"] == 8
 
 
-async def test_the_marks_of_the_suggestions_are_kept_as_they_were(
+async def test_the_marks_of_the_suggestions_are_written_back_with_the_panels(
     hass: HomeAssistant,
     config_entry: MockConfigEntry,
     hass_ws_client: WebSocketGenerator,
     hass_storage: dict[str, Any],
     freezer: FrozenDateTimeFactory,
 ) -> None:
-    """Another lot writes them: this one never loses nor reads them."""
+    """The marks live in the same file: a panel that signals does not lose them."""
     marks = {
         "living_room": [
             {"kind": "new_device", "entity_id": "light.shelf", "marked_at": seen()}
         ]
     }
     hass_storage[KEY] = stored([], suggestions=marks)
+    hass_storage[LAYOUT_KEY] = document(screen("living_room", None))
     await setup_entry(hass, config_entry)
     session = Session(await hass_ws_client(hass))
 
@@ -182,6 +186,71 @@ async def test_the_marks_of_the_suggestions_are_kept_as_they_were(
     await _pass(hass, freezer, 61)
 
     assert hass_storage[KEY]["data"]["suggestions"] == marks
+
+
+@pytest.mark.parametrize(
+    "mark",
+    [
+        pytest.param("light.shelf", id="not a mark"),
+        pytest.param(
+            {"kind": "other", "entity_id": "a.b", "marked_at": seen()}, id="kind"
+        ),
+        pytest.param(
+            {"kind": "gone", "entity_id": "", "marked_at": seen()}, id="entity"
+        ),
+        pytest.param({"kind": "gone", "entity_id": "a.b"}, id="no date"),
+        pytest.param(
+            {"kind": "gone", "entity_id": "a.b", "marked_at": "2026-12-22T09:00:00"},
+            id="date without a time zone",
+        ),
+        pytest.param(
+            {
+                "kind": "unreachable",
+                "entity_id": "a.b",
+                "marked_at": seen(),
+                "since": 5,
+            },
+            id="start of the outage",
+        ),
+    ],
+)
+async def test_a_mark_that_cannot_be_read_is_left_out_and_said(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_storage: dict[str, Any],
+    caplog: pytest.LogCaptureFixture,
+    mark: object,
+) -> None:
+    """A mark is a choice the administrator can make again: no reason to stop."""
+    good = {"kind": "gone", "entity_id": "light.a", "marked_at": seen()}
+    hass_storage[KEY] = stored(
+        [], suggestions={"living_room": [mark, good], "den": "none", "attic": 3}
+    )
+    hass_storage[LAYOUT_KEY] = document(
+        screen("living_room", None), screen("den", None), screen("attic", None)
+    )
+
+    await setup_entry(hass, config_entry)
+
+    assert config_entry.state is ConfigEntryState.LOADED
+    assert hass.data[MEMORY].marks == {"living_room": [good]}
+    assert "A saved mark cannot be read" in caplog.text
+    assert "The saved marks of a screen cannot be read" in caplog.text
+
+
+@pytest.mark.parametrize("marks", [None, [], "none", 5])
+async def test_marks_that_are_no_document_start_empty(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_storage: dict[str, Any],
+    marks: object,
+) -> None:
+    """Only a mapping from a screen to a list is a set of marks."""
+    hass_storage[KEY] = {**stored([]), "data": {"panels": [], "suggestions": marks}}
+
+    await setup_entry(hass, config_entry)
+
+    assert hass.data[MEMORY].marks == {}
 
 
 async def test_a_panel_silent_for_ninety_days_is_forgotten_when_read(

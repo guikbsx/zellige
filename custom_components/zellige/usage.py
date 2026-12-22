@@ -1,10 +1,11 @@
-"""How each device was used over the last 30 days, read in the history.
+"""How each device was used over the last 30 days, and since when it is gone.
 
 The only module that touches `homeassistant.components.recorder.history`: no page
 of the documentation describes it, but Home Assistant's own history panel calls
 it the same way (specs/003-editor/research.md, R11; "Non documenté" in AGENTS.md).
 Whatever it cannot read is "no history", and the proposal then goes by the shape of
-each domain: the history is a bonus, never a condition.
+each domain: the history is a bonus, never a condition. The same goes for the start of
+an outage, where the state of the device is the fallback (R110).
 """
 
 import asyncio
@@ -17,6 +18,7 @@ from typing import Final, cast
 
 from homeassistant.components import recorder
 from homeassistant.components.recorder import get_instance, history
+from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant, State, split_entity_id
 from homeassistant.util import dt as dt_util
 
@@ -44,6 +46,8 @@ SKIPPED: Final = frozenset(
 )
 # A device in one of these is not adjusted: only a device that is on is.
 INACTIVE: Final = frozenset({"off", "standby"})
+# How far back the start of an outage is looked for. A purge keeps less, never more.
+OUTAGE_DAYS: Final = 365
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -155,3 +159,60 @@ def _count(states: list[State], settings: tuple[str, ...]) -> Usage:
             gesture_at = moment
         previous = row.state
     return Usage(settings=adjusted, toggles=toggles)
+
+
+async def async_outages(
+    hass: HomeAssistant, entity_ids: Iterable[str]
+) -> dict[str, datetime | None]:
+    """Return when each device began to be unavailable, as far as the history knows.
+
+    A device the history was read for but says nothing of has `None`. Nothing is said
+    of the others when the history cannot be read, so that the next try reads again.
+    """
+    ids = sorted(set(entity_ids))
+    if not ids or recorder.DOMAIN not in hass.config.components:
+        return {}
+    end = dt_util.utcnow()
+    start = end - timedelta(days=OUTAGE_DAYS)
+    deadline = time.monotonic() + TIMEOUT
+    try:
+        async with asyncio.timeout(TIMEOUT):
+            return await get_instance(hass).async_add_executor_job(
+                _outages, hass, ids, start, end, deadline
+            )
+    except TimeoutError:
+        _LOGGER.info("The history took more than %s s: the state is taken", TIMEOUT)
+    except Exception as err:  # noqa: BLE001 -- whatever the database says, the state is taken
+        _LOGGER.warning("The history cannot be read, the state is taken: %s", err)
+    return {}
+
+
+def _outages(
+    hass: HomeAssistant,
+    entity_ids: list[str],
+    start: datetime,
+    end: datetime,
+    deadline: float,
+) -> dict[str, datetime | None]:
+    """Read the unbroken run of unavailable rows that ends each history."""
+    began: dict[str, datetime | None] = {}
+    for entity_id in entity_ids:
+        if time.monotonic() > deadline:
+            raise TimeoutError
+        rows = history.get_significant_states(
+            hass,
+            start,
+            end,
+            [entity_id],
+            include_start_time_state=True,
+            significant_changes_only=True,
+            no_attributes=True,
+        ).get(entity_id, [])
+        began[entity_id] = None
+        for row in reversed(cast("list[State]", rows)):
+            if row.state != STATE_UNAVAILABLE:
+                break
+            # A restart writes the same state again, with a time of its own: the
+            # first row of the run is the start.
+            began[entity_id] = row.last_changed
+    return began

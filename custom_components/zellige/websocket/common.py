@@ -6,10 +6,22 @@ from typing import Any
 
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
+import probatio
 
 from .. import edit, memory
 from ..const import DOMAIN
-from ..storage import Screens
+from ..storage import SCREENS, Screens
+
+# What a suggestion is called, when it is set aside or taken back.
+MARK = {
+    probatio.Required("screen_id"): probatio.All(
+        str, probatio.Length(max=edit.MAX_ID_LENGTH)
+    ),
+    probatio.Required("kind"): probatio.In(memory.KINDS),
+    probatio.Required("entity_id"): probatio.All(
+        str, probatio.Length(min=1, max=memory.MAX_ENTITY_ID_LENGTH)
+    ),
+}
 
 
 def require_loaded(
@@ -65,3 +77,18 @@ def remember(
         connection.send_error(msg["id"], err.code, err.message)
         return
     connection.send_result(msg["id"])
+
+
+def screen_known(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> bool:
+    """Answer `not_found` and say no if the screen is not there."""
+    if any(
+        screen["id"] == msg["screen_id"]
+        for screen in hass.data[SCREENS].layout["screens"]
+    ):
+        return True
+    connection.send_error(msg["id"], "not_found", "This screen does not exist")
+    return False

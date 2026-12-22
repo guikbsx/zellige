@@ -111,6 +111,8 @@ Administrateurs seulement. Un résultat vide, puis un événement tout de suite 
 
 `ignored` a la même forme, avec en plus `marked_at`. Le serveur ne rend aucun texte et ne change jamais un écran (FR-006, FR-050).
 
+`since` vaut la date d'arrivée (`new_device`), le début de la panne (`unreachable`) ou `null` (`gone` : le serveur ne sait pas depuis quand). `place` est calculée sur la copie enregistrée de l'écran et peut être périmée d'un geste : l'éditeur la recalcule sur la sienne (research.md, R110). Les suggestions viennent dans l'ordre des écrans, puis `new_device`, `unreachable`, `gone`, puis par `entity_id`. Rien n'est envoyé tant que Home Assistant n'est pas en marche.
+
 ### `zellige/suggestions/ignore` et `zellige/suggestions/restore`
 
 Administrateurs seulement. `{ "screen_id": "living_room", "kind": "new_device", "entity_id": "light.shelf" }`. `ignore` range la marque (« Ignorer » comme « Garder »), `restore` l'enlève. Réponse : un résultat vide. Répéter l'une ou l'autre ne change rien. Les marques n'entrent pas dans le document des écrans : elles ne montent aucun `rev` (voir [research.md](../research.md), R6). Erreur : `not_found` (écran absent).

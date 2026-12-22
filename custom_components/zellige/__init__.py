@@ -12,7 +12,7 @@ from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 import probatio
 
-from . import domains, memory, panel, static_files, storage, websocket
+from . import domains, memory, panel, static_files, storage, suggestions, websocket
 from .const import DEVELOPMENT_VERSION, DOMAIN, PANEL_ENTRY, WALL_ENTRY
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
@@ -36,8 +36,14 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:  # noqa:
     """Serve the interface and take the commands, once per run."""
     await static_files.async_register(hass)
     table = await hass.async_add_executor_job(domains.load)
-    hass.data[storage.SCREENS] = storage.Screens(hass, table)
-    hass.data[memory.MEMORY] = memory.Memory(hass)
+    screens = hass.data[storage.SCREENS] = storage.Screens(hass, table)
+    marks = hass.data[memory.MEMORY] = memory.Memory(hass)
+    hass.data[suggestions.SUGGESTIONS] = suggestions.Suggestions(hass)
+    # A screen that is deleted takes its marks with it, and so does one that is not
+    # in the file any more.
+    screens.async_listen(
+        lambda: marks.async_keep_screens({s["id"] for s in screens.layout["screens"]})
+    )
     websocket.async_register(hass)
     return True
 

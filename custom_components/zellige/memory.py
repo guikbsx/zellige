@@ -1,16 +1,17 @@
-"""What the editor remembers apart from the screens: the panels that are there.
+"""What the editor remembers apart from the screens: the panels, and the marks.
 
 A wall sends a signal every 30 seconds (R14). For each wall the server keeps an
 identifier the wall drew at random, a number, a name the administrator may give, the
-screen it shows and the time. It is a file of its own, `zellige.editor`, so that a
-signal never moves the version of a screen that someone is editing (R6), and it is
-written late: a restart loses a minute at most (A-19).
+screen it shows and the time. The marks are the suggestions the administrator set
+aside, « Ignorer » or « Garder ». It is a file of its own, `zellige.editor`, so that
+a signal or a mark never moves the version of a screen that someone is editing (R6),
+and it is written late: a restart loses a minute at most (A-19).
 """
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping
 from datetime import datetime, timedelta
 import logging
-from typing import Any, Final, TypedDict
+from typing import Any, Final, NotRequired, TypedDict
 
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.helpers.storage import Store
@@ -34,6 +35,9 @@ SAVE_DELAY: Final = 60
 
 PANEL_ID: Final = r"^[a-z0-9]{16,32}\Z"
 NAME_MAX_LENGTH: Final = 40
+# The three situations a suggestion can be about (FR-049).
+KINDS: Final = ("new_device", "unreachable", "gone")
+MAX_ENTITY_ID_LENGTH: Final = 255
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -46,6 +50,16 @@ class Panel(TypedDict):
     name: str | None
     screen_id: str | None
     seen_at: str
+
+
+class Mark(TypedDict):
+    """A suggestion set aside: the situation, and when it was."""
+
+    kind: str
+    entity_id: str
+    marked_at: str
+    # The start of the outage that was kept: only for `unreachable`.
+    since: NotRequired[str]
 
 
 class PanelError(Exception):
@@ -93,6 +107,18 @@ def _time(value: object) -> str:
 _NUMBER = probatio.All(_whole, probatio.Range(min=1))
 _NAME = probatio.All(str, probatio.Length(min=1, max=NAME_MAX_LENGTH))
 
+_MARK = probatio.Schema(
+    {
+        probatio.Required("kind"): probatio.In(KINDS),
+        probatio.Required("entity_id"): probatio.All(
+            str, probatio.Length(min=1, max=MAX_ENTITY_ID_LENGTH)
+        ),
+        probatio.Required("marked_at"): _time,
+        probatio.Optional("since"): _time,
+    },
+    extra=probatio.REMOVE_EXTRA,
+)
+
 _PANEL = probatio.Schema(
     {
         probatio.Required("id"): probatio.All(str, probatio.Match(PANEL_ID)),
@@ -113,13 +139,12 @@ def _stamp(moment: datetime) -> str:
     return moment.isoformat(timespec="seconds")
 
 
-def _read(data: object) -> tuple[list[Panel], int, dict[str, Any]]:
-    """Read the panels the file holds, and leave out what cannot be read.
+def _read(data: object) -> tuple[list[Panel], int, dict[str, list[Mark]]]:
+    """Read the panels and the marks the file holds, and leave out what cannot be read.
 
-    A panel says itself again within 30 seconds, so a line that does not make sense is
-    not worth stopping Zellige for (A-20): it is said in the log, and goes at the
-    next write.
-    The marks of the suggestions are another lot's: they are kept as they were read.
+    A panel says itself again within 30 seconds, and a mark is a choice the
+    administrator can make again, so a line that does not make sense is not worth
+    stopping Zellige for (A-20): it is said in the log, and goes at the next write.
     """
     if not isinstance(data, Mapping):
         _LOGGER.warning("The saved panels cannot be read: the file is no document")
@@ -142,8 +167,24 @@ def _read(data: object) -> tuple[list[Panel], int, dict[str, Any]]:
     highest = max((panel["number"] for panel in panels), default=0)
     if type(counter) is not int or counter <= highest:
         counter = highest + 1
-    marks = data.get("suggestions")
-    return panels, counter, dict(marks) if isinstance(marks, Mapping) else {}
+    return panels, counter, _read_marks(data.get("suggestions"))
+
+
+def _read_marks(data: object) -> dict[str, list[Mark]]:
+    marks: dict[str, list[Mark]] = {}
+    for screen_id, items in data.items() if isinstance(data, Mapping) else ():
+        if not isinstance(items, list):
+            _LOGGER.warning("The saved marks of a screen cannot be read")
+            continue
+        kept: list[Mark] = []
+        for item in items:
+            try:
+                kept.append(_MARK(item))
+            except probatio.Invalid as err:
+                _LOGGER.warning("A saved mark cannot be read: %s", err)
+        if kept:
+            marks[screen_id] = kept
+    return marks
 
 
 class Memory:
@@ -158,11 +199,11 @@ class Memory:
         self._store = _store(hass)
         self._panels: list[Panel] = []
         self._next_number = 1
-        # The marks of the suggestions live in the same file: kept as they are read.
-        self._suggestions: dict[str, Any] = {}
+        self._marks: dict[str, list[Mark]] = {}
         self._loaded = False
         self._write_planned = False
         self._listeners: set[Callable[[], None]] = set()
+        self._mark_listeners: set[Callable[[], None]] = set()
         # Moves with every signal that is taken into account, whether or not it changed
         # what is shown: whoever follows the panels sends the time again on its beat.
         self.heard = 0
@@ -171,6 +212,14 @@ class Memory:
     def panels(self) -> list[Panel]:
         """Return the panels, in the order of their arrival."""
         return [Panel(**panel) for panel in self._panels]
+
+    @property
+    def marks(self) -> dict[str, list[Mark]]:
+        """Return the marks of each screen, in the order they were made."""
+        return {
+            screen_id: [Mark(**mark) for mark in marks]
+            for screen_id, marks in self._marks.items()
+        }
 
     async def async_load(self) -> None:
         """Read the file, once per run.
@@ -181,7 +230,7 @@ class Memory:
         if self._loaded:
             return
         if (data := await self._store.async_load()) is not None:
-            panels, self._next_number, self._suggestions = _read(data)
+            panels, self._next_number, self._marks = _read(data)
             now = dt_util.utcnow()
             self._panels = [
                 panel for panel in panels if now - _when(panel) < FORGET_AFTER
@@ -240,6 +289,79 @@ class Memory:
         self._touch()
         self.async_notify()
 
+    @callback
+    def async_mark(
+        self, screen_id: str, kind: str, entity_id: str, since: str | None
+    ) -> None:
+        """Set a suggestion aside; once more, for the same outage, changes nothing."""
+        marks = self._marks.setdefault(screen_id, [])
+        mark = Mark(kind=kind, entity_id=entity_id, marked_at=_stamp(dt_util.utcnow()))
+        if since is not None:
+            mark["since"] = since
+        for index, known in enumerate(marks):
+            if (known["kind"], known["entity_id"]) == (kind, entity_id):
+                if known.get("since") == since:
+                    return
+                marks[index] = mark
+                break
+        else:
+            marks.append(mark)
+        self._touch()
+        self._notify_marks()
+
+    @callback
+    def async_unmark(self, screen_id: str, kind: str, entity_id: str) -> None:
+        """Take a suggestion back. A suggestion that is not set aside stays as it is."""
+        marks = self._marks.get(screen_id, [])
+        kept = [m for m in marks if (m["kind"], m["entity_id"]) != (kind, entity_id)]
+        if len(kept) == len(marks):
+            return
+        self._set_marks(screen_id, kept)
+        self._touch()
+        self._notify_marks()
+
+    def mark_of(self, screen_id: str, kind: str, entity_id: str) -> Mark | None:
+        """Return the mark of a suggestion, if it is set aside."""
+        return next(
+            (
+                Mark(**mark)
+                for mark in self._marks.get(screen_id, [])
+                if (mark["kind"], mark["entity_id"]) == (kind, entity_id)
+            ),
+            None,
+        )
+
+    @callback
+    def async_keep_marks(self, live: Collection[tuple[str, str, str]]) -> None:
+        """Forget the marks whose situation is no more: it may come back (FR-051).
+
+        Nobody is told: the answer this goes with already leaves them out.
+        """
+        for screen_id, marks in list(self._marks.items()):
+            kept = [m for m in marks if (screen_id, m["kind"], m["entity_id"]) in live]
+            if len(kept) != len(marks):
+                self._set_marks(screen_id, kept)
+                self._touch()
+
+    @callback
+    def async_keep_screens(self, screen_ids: Collection[str]) -> None:
+        """Forget the marks of the screens that are gone."""
+        for screen_id in list(self._marks):
+            if screen_id not in screen_ids:
+                del self._marks[screen_id]
+                self._touch()
+
+    @callback
+    def async_listen_marks(self, listener: Callable[[], None]) -> CALLBACK_TYPE:
+        """Call `listener` when a mark is made or taken back, until unsubscribed."""
+        self._mark_listeners.add(listener)
+
+        @callback
+        def unsubscribe() -> None:
+            self._mark_listeners.discard(listener)
+
+        return unsubscribe
+
     async def async_remove(self) -> None:
         """Delete the file and the write that is waiting for it, and forget all."""
         await self._store.async_remove()
@@ -249,10 +371,11 @@ class Memory:
     def _reset(self) -> None:
         self._panels = []
         self._next_number = 1
-        self._suggestions = {}
+        self._marks = {}
         self._loaded = False
         self._write_planned = False
         self.async_notify()
+        self._notify_marks()
 
     @callback
     def async_listen(self, listener: Callable[[], None]) -> CALLBACK_TYPE:
@@ -270,6 +393,17 @@ class Memory:
         """Tell the listeners to send what they follow again."""
         for listener in list(self._listeners):
             listener()
+
+    @callback
+    def _notify_marks(self) -> None:
+        for listener in list(self._mark_listeners):
+            listener()
+
+    def _set_marks(self, screen_id: str, marks: list[Mark]) -> None:
+        if marks:
+            self._marks[screen_id] = marks
+        else:
+            self._marks.pop(screen_id, None)
 
     def _find(self, panel_id: str) -> Panel | None:
         return next((panel for panel in self._panels if panel["id"] == panel_id), None)
@@ -301,7 +435,7 @@ class Memory:
         return {
             "panels": self.panels,
             "next_number": self._next_number,
-            "suggestions": self._suggestions,
+            "suggestions": self.marks,
         }
 
 

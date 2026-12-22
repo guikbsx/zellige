@@ -8,6 +8,10 @@ import { CATALOG_SUBSCRIBE, type Catalog } from '@zellige/shared/websocket/catal
 import { LAYOUT_SUBSCRIBE, type LayoutEvent } from '@zellige/shared/websocket/layout-subscribe';
 import { PANELS_SUBSCRIBE, type PanelsEvent } from '@zellige/shared/websocket/panels-subscribe';
 import { ROOMS_SUBSCRIBE } from '@zellige/shared/websocket/rooms-subscribe';
+import {
+  SUGGESTIONS_SUBSCRIBE,
+  type SuggestionsEvent,
+} from '@zellige/shared/websocket/suggestions-subscribe';
 
 import type { PanelsState } from '../panels/presence';
 
@@ -22,6 +26,8 @@ export interface EditorState {
    * does not have to know of them; absent until the first event.
    */
   panels?: PanelsState | undefined;
+  /** What the server suggests for the screens, and what was set aside; absent until it says. */
+  suggestions?: SuggestionsEvent | undefined;
   /** False from the moment Home Assistant says the connection is down. */
   connected: boolean;
 }
@@ -59,6 +65,12 @@ export class EditorStore {
     this.set('panels', { panels: { ...event, received: Date.now() } }),
   );
 
+  // Administrators only, like the panels: the server refuses it to anyone else.
+  private readonly suggestionsFeed = new Subscription<SuggestionsEvent>(
+    SUGGESTIONS_SUBSCRIBE,
+    (suggestions) => this.set('suggestions', { suggestions }),
+  );
+
   /** `changed` is told what moved, after the state was replaced. */
   constructor(private readonly changed: (what: keyof EditorState) => void) {}
 
@@ -71,6 +83,7 @@ export class EditorStore {
     this.roomsFeed.update(hass);
     this.catalogFeed.update(hass);
     this.panelsFeed.update(hass);
+    this.suggestionsFeed.update(hass);
   }
 
   /** When the element leaves the page. */
@@ -80,6 +93,7 @@ export class EditorStore {
     this.roomsFeed.stop();
     this.catalogFeed.stop();
     this.panelsFeed.stop();
+    this.suggestionsFeed.stop();
   }
 
   private set(what: keyof EditorState, next: Partial<EditorState>) {
