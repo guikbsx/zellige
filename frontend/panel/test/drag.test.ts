@@ -80,7 +80,9 @@ describe('the drag with a mouse', () => {
 
     target.dispatchEvent(pointer('pointermove', 'mouse', 100 + MOUSE_DISTANCE, 100));
     expect(calls.start).toHaveBeenCalledOnce();
-    expect(calls.start).toHaveBeenCalledWith(3, { x: 104, y: 100 });
+    // The tile is grabbed where the press was, then follows the pointer to where it is.
+    expect(calls.start).toHaveBeenCalledWith(3, { x: 100, y: 100 });
+    expect(calls.move).toHaveBeenCalledWith({ x: 104, y: 100 });
   });
 
   it('follows the pointer, and drops where it is released', () => {
@@ -372,6 +374,33 @@ describe('the drag in the open screen', () => {
     expect(server.writes).toHaveLength(1);
     expect(parts(panel).stage.shadowRoot!.querySelector('.ghost')).toBeNull();
     expect(parts(panel).root.querySelector('zellige-ed-move')).toBeNull();
+  });
+
+  it('follows a pointer that goes fast: the tile is grabbed where it was pressed, not where the drag started', async () => {
+    const panel = await opened([[tile('light.desk', 0, 0, 'small')]]);
+    const source = hit(panel, 0);
+    // One cell and a gutter to the right, in a single move: more than the distance to start.
+    source.dispatchEvent(pointer('pointerdown', 'mouse', 69, 149));
+    source.dispatchEvent(pointer('pointermove', 'mouse', 69 + 114, 149));
+    source.dispatchEvent(pointer('pointerup', 'mouse', 69 + 114, 149));
+    await settle(panel);
+
+    expect(lastWrite().pages[0]!.tiles[0]).toMatchObject({ col: 1, row: 0 });
+  });
+
+  it('follows the pointer when the preview is shown smaller than 480 px, as on a phone', async () => {
+    const panel = await opened([[tile('light.desk', 0, 0, 'small')]]);
+    // Half size: a cell and a gutter are 57 px of the window.
+    parts(panel).stage.shadowRoot!.querySelector('.stage')!.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, width: 240, height: 240 }) as DOMRect;
+    const source = hit(panel, 0);
+
+    source.dispatchEvent(pointer('pointerdown', 'mouse', 35, 75));
+    source.dispatchEvent(pointer('pointermove', 'mouse', 35 + 57, 75 + 114));
+    source.dispatchEvent(pointer('pointerup', 'mouse', 35 + 57, 75 + 114));
+    await settle(panel);
+
+    expect(lastWrite().pages[0]!.tiles[0]).toMatchObject({ col: 1, row: 2 });
   });
 
   it('swaps two tiles of the same size, and says so', async () => {

@@ -33,6 +33,7 @@ interface Press {
   id: number;
   index: number;
   from: Point;
+  last: Point;
   touch: boolean;
   timer: ReturnType<typeof setTimeout> | undefined;
 }
@@ -97,6 +98,7 @@ export class DragGesture {
       id: event.pointerId,
       index,
       from: pointOf(event),
+      last: pointOf(event),
       touch,
       timer: undefined,
     };
@@ -109,6 +111,7 @@ export class DragGesture {
     const { press } = this;
     if (!press || event.pointerId !== press.id) return;
     const at = pointOf(event);
+    press.last = at;
     if (this.armed) {
       event.preventDefault();
       this.handlers.move(at);
@@ -120,7 +123,7 @@ export class DragGesture {
       if (far > TOUCH_DISTANCE) this.end();
       return;
     }
-    if (far >= MOUSE_DISTANCE) this.arm(press, at);
+    if (far >= MOUSE_DISTANCE) this.arm(press);
   };
 
   private readonly up = (event: PointerEvent) => {
@@ -168,7 +171,7 @@ export class DragGesture {
     this.handlers.cancel();
   };
 
-  private arm(press: Press, at: Point = press.from) {
+  private arm(press: Press) {
     if (this.press !== press || this.armed) return;
     this.armed = true;
     clearTimeout(press.timer);
@@ -178,7 +181,11 @@ export class DragGesture {
       // A pointer that is gone, or a page that has no capture: the drag goes on without it.
     }
     document.addEventListener('keydown', this.key);
-    this.handlers.start(press.index, at);
+    // The tile is grabbed where the press was, and then follows the pointer to where it is.
+    this.handlers.start(press.index, press.from);
+    if (press.last.x !== press.from.x || press.last.y !== press.from.y) {
+      this.handlers.move(press.last);
+    }
   }
 
   private end() {

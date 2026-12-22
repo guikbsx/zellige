@@ -49,6 +49,10 @@ export class ZelligeEdMove extends LitElement {
       :host {
         display: block;
       }
+      .btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
       h2 {
         margin: 0 0 12px;
         font-size: 15px;
