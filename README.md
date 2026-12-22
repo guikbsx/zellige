@@ -2,7 +2,7 @@
 
 Des tableaux de bord en carreaux pour les écrans muraux Home Assistant.
 
-> **En construction.** Rien n'est encore installable.
+> **Version 0.1.** La première version installable. L'éditeur et le mur ont été essayés dans un Home Assistant de développement, pas encore sur un vrai panneau mural.
 
 Zellige est une intégration personnalisée pour [Home Assistant](https://www.home-assistant.io/). Elle remplace les cartes libres par une grille fixe de carreaux, pensée pour les petits écrans tactiles posés au mur. Chaque carreau a une taille, et sa taille décide de ce qu'on peut y faire : un appui, un état, une jauge.
 
@@ -21,7 +21,7 @@ Version minimale : Home Assistant 2026.12.3.
 <!-- ha-marketplace:exclude-start -->
 ## Installation
 
-Aucune version n'est encore publiée. À la première :
+Zellige n'est pas encore dans le catalogue de la Marketplace (HACS) : il s'ajoute comme dépôt personnalisé.
 
 1. Dans la Marketplace de Home Assistant, ajouter `https://github.com/guikbsx/zellige` comme dépôt personnalisé, de type intégration.
 2. Installer « Zellige Dashboard », puis redémarrer Home Assistant.
@@ -48,7 +48,7 @@ Une branche par changement, une pull request vers `main`. La documentation et le
 
 ## Où en est le projet
 
-Les maquettes sont dessinées, le socle est fait, l'affichage mural et l'éditeur sont codés, en attente d'un essai sur un vrai panneau et dans un vrai Home Assistant. Le travail est piloté par des spécifications ([Spec Kit](https://github.com/github/spec-kit)).
+Les maquettes sont dessinées, le socle est fait, l'affichage mural et l'éditeur sont codés et essayés dans un Home Assistant de développement. Il reste l'essai sur un vrai panneau mural et sur un vrai téléphone. Le travail est piloté par des spécifications ([Spec Kit](https://github.com/github/spec-kit)).
 
 - [`AGENTS.md`](AGENTS.md) : l'architecture, les règles à ne pas enfreindre et les conventions du dépôt.
 - [`docs/produit/`](docs/produit/) : ce qu'est Zellige, décision par décision, et la forme du carreau de chaque domaine d'entité.
