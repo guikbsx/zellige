@@ -21,7 +21,8 @@ class Touch extends AsyncDirective {
 
   override update(part: ElementPart, [gestures]: [() => Partial<Gestures>]) {
     this.element = part.element as HTMLElement;
-    this.listen();
+    // Drawn again after it was dropped (a late answer, say): nothing would give it back.
+    if (this.isConnected) this.listen();
     return this.render(gestures);
   }
 

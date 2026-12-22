@@ -4,7 +4,7 @@ The shape is in specs/002-wall-display/data-model.md. It is checked the same way
 when an editor saves it and when it is read back from `.storage` (A-20).
 """
 
-from typing import Any, Final, NotRequired, TypedDict
+from typing import Any, Final, NotRequired, TypedDict, cast
 
 from homeassistant.core import split_entity_id
 from homeassistant.helpers import config_validation as cv
@@ -187,9 +187,28 @@ def validate(data: object, domains: Domains) -> Layout:
 def load(data: object, domains: Domains) -> tuple[Layout, list[probatio.Invalid]]:
     """Read a saved document, leaving out the tiles that cannot be shown.
 
-    Their places stay empty. A document whose shape is wrong raises.
+    Their places stay empty. A document whose shape is wrong raises. A delay saved
+    before the cap existed is brought down to it: refusing it would stop the setup.
     """
-    return _check(data, domains)
+    return _check(_capped(data), domains)
+
+
+def _capped(data: object) -> object:
+    """Return the document with every delay above the cap brought down to it."""
+    screens = data.get("screens") if isinstance(data, dict) else None
+    if not isinstance(screens, list):
+        return data
+    return {
+        **cast("dict[str, Any]", data),
+        "screens": [
+            {**screen, "sleep_after": MAX_SLEEP_AFTER}
+            if isinstance(screen, dict)
+            and type(screen.get("sleep_after")) is int
+            and screen["sleep_after"] > MAX_SLEEP_AFTER
+            else screen
+            for screen in screens
+        ],
+    }
 
 
 def _check(data: object, domains: Domains) -> tuple[Layout, list[probatio.Invalid]]:

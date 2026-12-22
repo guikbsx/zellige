@@ -118,6 +118,8 @@ export class ZelligeTile extends LitElement {
   }
 
   protected override updated() {
+    // Taken out of the page and drawn once more: no interval to start for nobody.
+    if (!this.isConnected) return;
     const ticking = !!this.tile && this.shown().view.ticking === true;
     if (ticking && !this.counter) {
       this.counter = setInterval(() => this.requestUpdate(), 1000);
@@ -155,6 +157,9 @@ export class ZelligeTile extends LitElement {
   private stopListening() {
     this.stoppers.forEach((stop) => stop());
     this.stoppers = [];
+    // A finger that was down will not be heard lifting: nothing stays pressed.
+    this.pressed = false;
+    this.poked = false;
   }
 
   protected override render() {
