@@ -1,5 +1,5 @@
 // A Home Assistant that answers the commands of Zellige as the integration does, for the tests
-// of the editor: the feeds (`layout`, `rooms`, `catalog`, `panels`) and the writes of a screen,
+// of the editor: the feeds (`layout`, `rooms`, `catalog`, `panels`, `suggestions`) and the writes of a screen,
 // with the revision that only the server moves; and the panels, with their name and their end.
 import { vi } from 'vitest';
 
@@ -7,6 +7,7 @@ import type { Hass, HassConnection } from '@zellige/shared/hass';
 import type { Layout, Rooms, Screen, Unreadable } from '@zellige/shared/layout';
 import type { Catalog } from '@zellige/shared/websocket/catalog-subscribe';
 import type { PanelsEvent, WallPanel } from '@zellige/shared/websocket/panels-subscribe';
+import type { SuggestionsEvent } from '@zellige/shared/websocket/suggestions-subscribe';
 
 export const NO_ROOMS: Rooms = {
   areas: [],
@@ -57,7 +58,8 @@ type Feed =
   | 'zellige/layout/subscribe'
   | 'zellige/rooms/subscribe'
   | 'zellige/catalog/subscribe'
-  | 'zellige/panels/subscribe';
+  | 'zellige/panels/subscribe'
+  | 'zellige/suggestions/subscribe';
 
 /** A panel as the server keeps it, with the defaults of one that has just arrived. */
 export const panelOf = (id: string, number: number, extra: Partial<WallPanel> = {}): WallPanel => ({
@@ -68,6 +70,10 @@ export const panelOf = (id: string, number: number, extra: Partial<WallPanel> = 
   seen_at: '2026-12-22T09:40:00+00:00',
   ...extra,
 });
+
+const KIND_ORDER = ['new_device', 'unreachable', 'gone'];
+const byKind = (one: { kind: string }, other: { kind: string }) =>
+  KIND_ORDER.indexOf(one.kind) - KIND_ORDER.indexOf(other.kind);
 
 export class FakeZellige {
   layout: Layout;
@@ -80,6 +86,9 @@ export class FakeZellige {
 
   /** The panels the server knows, and its time. */
   panels: PanelsEvent = { now: '2026-12-22T09:40:00+00:00', panels: [] };
+
+  /** What the server suggests, and what the administrator set aside. */
+  suggestions: SuggestionsEvent = { suggestions: [], ignored: [] };
 
   /** Whether an account without administrator rights exists. */
   hasNonAdmin = true;
@@ -131,6 +140,7 @@ export class FakeZellige {
       };
     }
     if (type === 'zellige/panels/subscribe') return this.panels;
+    if (type === 'zellige/suggestions/subscribe') return this.suggestions;
     return type === 'zellige/rooms/subscribe' ? this.rooms : this.catalog;
   }
 
@@ -138,6 +148,12 @@ export class FakeZellige {
   setPanels(panels: WallPanel[], now = this.panels.now) {
     this.panels = { now, panels };
     this.push('zellige/panels/subscribe');
+  }
+
+  /** The server has other suggestions, and tells those who follow them. */
+  setSuggestions(suggestions: SuggestionsEvent) {
+    this.suggestions = suggestions;
+    this.push('zellige/suggestions/subscribe');
   }
 
   /** How many listeners follow a feed. */
@@ -170,6 +186,12 @@ export class FakeZellige {
     if (message.type === 'zellige/panels/forget') {
       return this.changePanels(message.panel_id as string, () => undefined);
     }
+    if (
+      message.type === 'zellige/suggestions/ignore' ||
+      message.type === 'zellige/suggestions/restore'
+    ) {
+      return this.mark(message);
+    }
     if (message.type !== 'zellige/screens/save') throw { code: 'unknown_command' };
     const screen = message.screen as Screen;
     const stored = this.layout.screens.find((other) => other.id === screen.id);
@@ -184,6 +206,28 @@ export class FakeZellige {
     });
     return { rev };
   });
+
+  /** « Ignorer » moves a card to the ones set aside, « Reprendre en compte » moves it back. */
+  private mark(message: Record<string, unknown>) {
+    const { suggestions, ignored } = this.suggestions;
+    const same = (one: { screen_id: string; kind: string; entity_id: string }) =>
+      one.screen_id === message.screen_id &&
+      one.kind === message.kind &&
+      one.entity_id === message.entity_id;
+    const ignoring = message.type === 'zellige/suggestions/ignore';
+    const found = (ignoring ? suggestions : ignored).find(same);
+    if (found) {
+      this.setSuggestions({
+        suggestions: ignoring
+          ? suggestions.filter((one) => !same(one))
+          : [...suggestions, found].sort(byKind),
+        ignored: ignoring
+          ? [...ignored, { ...found, marked_at: '2026-12-22T09:40:00+00:00' }]
+          : ignored.filter((one) => !same(one)),
+      });
+    }
+    return null;
+  }
 
   private changePanels(id: string, change: (panel: WallPanel) => WallPanel | undefined) {
     if (!this.panels.panels.some((panel) => panel.id === id)) throw { code: 'not_found' };

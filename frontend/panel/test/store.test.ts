@@ -12,6 +12,7 @@ const FEEDS = [
   'zellige/layout/subscribe',
   'zellige/panels/subscribe',
   'zellige/rooms/subscribe',
+  'zellige/suggestions/subscribe',
 ];
 
 const settle = () => vi.advanceTimersByTimeAsync(0);
@@ -39,7 +40,7 @@ describe('the state of the page', () => {
     });
   });
 
-  it('asks for the screens, the rooms, the devices and the panels once it has a connection', async () => {
+  it('asks for the screens, the rooms, the devices, the panels and the suggestions once it has a connection', async () => {
     const server = new FakeZellige();
     const { store } = follow();
 
