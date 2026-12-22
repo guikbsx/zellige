@@ -74,6 +74,9 @@ Pour la migration : `script/examples --legacy` écrit le fichier d'une version 1
 | `remind_lights: false` puis attendre la veille | l'heure, sans point de couleur ni nombre de lumières |
 | Ouvrir `/zellige_wall/<id d'un écran>` | le mur s'ouvre sur cet écran ; recharger `/zellige_wall` ouvre l'écran que ce navigateur avait retenu |
 | Ouvrir `/zellige_wall/inconnu` | l'écran d'attente |
+| **(T054)** Sur `/zellige_wall/<id>`, ouvrir les outils du navigateur, choisir le contexte de l'iframe de la page (le menu « top » de la console), puis taper `document.querySelector('zellige-wall').route` | `{ prefix: "/zellige_wall", path: "/<id>" }` : Home Assistant transmet le sous-chemin, l'adresse en `/` est la bonne. Si `path` est vide, ou si le mur ne s'est pas ouvert sur l'écran demandé, Home Assistant ne le transmet pas : passer à la ligne suivante |
+| **(T054)** Ouvrir `/zellige_wall?screen=<id d'un écran>` | le mur s'ouvre sur cet écran, sans rien écrire (`localStorage.getItem('zellige.wall.screen')` garde sa valeur) : le repli marche. Le mur lit déjà les deux adresses ; ce que l'essai décide est celle que l'éditeur écrira (lot 7) et celle qu'on retire de [names.md](./contracts/names.md) |
+| **(T054)** Toujours dans la console de l'iframe, `window.open(location.origin + '/zellige_wall/<id>', '_blank', 'width=480,height=480')` | une fenêtre de 480 × 480 s'ouvre sur le mur de cet écran, à l'origine de Home Assistant |
 | Charger `--legacy` (un document 1.1) | le mur montre les mêmes écrans qu'avant, page commune, lumières toujours montrées |
 | Une fois, à la main : construire le mur d'avant le lot 4 (commit précédent), le servir à la place du nouveau, l'ouvrir sur un document 1.2 | aucune erreur, page commune, lumières montrées |
 
