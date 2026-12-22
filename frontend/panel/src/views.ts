@@ -1,7 +1,4 @@
-// The route table of the editor. One paragraph by route, so that the lot that fills a route
-// changes its own paragraph and nothing else (plan.md, « Ce que peut avancer en même temps »):
-// it imports its element and takes `soon` out of its route. Every route that is not filled in
-// yet shows a plain sentence and the way back.
+// The route table of the editor. One paragraph by route: each view takes what it reads.
 import { html, type TemplateResult } from 'lit';
 
 import type { Hass, Localize } from '@zellige/shared/hass';

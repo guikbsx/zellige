@@ -152,6 +152,7 @@ export const TEXT_VALUES = {
   editor_suggest_pending_many: ['count'],
   editor_suggest_new_since: ['ago'],
   editor_suggest_place: ['page', 'size'],
+  editor_suggest_place_end: ['page', 'size'],
   editor_suggest_unreachable: ['ago', 'page'],
   editor_suggest_gone: ['page'],
   editor_suggest_target: ['name'],

@@ -278,7 +278,7 @@ export class ZelligeEdSuggest extends LitElement {
       lines = [
         one.since ? this.text('editor_suggest_new_since', { ago: this.ago(one.since) }) : '',
         place
-          ? this.text('editor_suggest_place', {
+          ? this.text(place.spot ? 'editor_suggest_place' : 'editor_suggest_place_end', {
               size: this.text(sizeWord(size)).toLowerCase(),
               page: this.pageName(screen, place.page),
             })
