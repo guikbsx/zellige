@@ -56,12 +56,18 @@ def test_one_minimum_version() -> None:
     assert named == [minimum]
 
 
-def test_the_font_files_are_found_where_the_wall_is_served() -> None:
-    """The built wall asks for its fonts where the integration serves its folder."""
-    config = read("frontend/wall/vite.config.ts")
+@pytest.mark.parametrize(
+    ("surface", "entry_name"),
+    [("wall", "WALL_ENTRY"), ("panel", "PANEL_ENTRY")],
+)
+def test_the_font_files_are_found_where_the_surface_is_served(
+    surface: str, entry_name: str
+) -> None:
+    """A built surface asks for its fonts where the integration serves its folder."""
+    config = read(f"frontend/{surface}/vite.config.ts")
     constants = read("custom_components/zellige/const.py")
     static = re.search(r'STATIC_URL: Final = f"/api/\{DOMAIN\}(/[a-z]+)"', constants)
-    entry = re.search(r'WALL_ENTRY: Final = "([a-z]+)/', constants)
+    entry = re.search(rf'{entry_name}: Final = "([a-z]+)/', constants)
     base = re.search(r"base: '([^']+)'", config)
 
     assert static
