@@ -6,6 +6,7 @@ import { css, html, LitElement, nothing } from 'lit';
 
 import type { Hass, Localize } from '@zellige/shared/hass';
 import { type PlainKey, sayer } from '@zellige/shared/strings';
+import type { NewScreen } from '@zellige/shared/layout';
 import { createScreen } from '@zellige/shared/websocket/screens-create';
 import { getProposal, type Proposal } from '@zellige/shared/websocket/proposal-get';
 
@@ -15,6 +16,7 @@ import { go } from '../route';
 import { draftOf, type Draft, needsConfirmation } from '../store/draft';
 import type { EditorState } from '../store/store';
 import { editorStyles } from '../styles';
+import { emptyScreen, type Empty } from './empty';
 import { type Generate, windowStyles } from './new-screen';
 import './new-screen';
 import './proposal';
@@ -160,6 +162,9 @@ export class ZelligeEdCreate extends LitElement {
             .localize=${this.localize}
             .catalog=${this.state?.catalog}
             .layout=${this.state?.layout}
+            .busy=${this.busy}
+            .failure=${this.failure}
+            @zellige-ed-new-empty=${this.onEmpty}
             @zellige-ed-new-generate=${this.onGenerate}
             @zellige-ed-new-cancel=${this.leave}
           ></zellige-ed-new-screen>`;
@@ -300,14 +305,25 @@ export class ZelligeEdCreate extends LitElement {
   };
 
   private readonly validate = () => {
-    const { hass, draft } = this;
-    if (!hass || !draft || this.busy) return;
+    if (this.draft) this.write(this.draft.screen, () => this.toList());
+  };
+
+  // The empty screen is written at once, and the editor opens on it.
+  private readonly onEmpty = (event: Event) => {
+    this.write(emptyScreen((event as CustomEvent<Empty>).detail), (id) =>
+      go(this, { view: 'screen', id }),
+    );
+  };
+
+  private write(screen: NewScreen, then: (id: string) => void) {
+    const { hass } = this;
+    if (!hass || this.busy) return;
     this.busy = true;
     this.failure = undefined;
     const request = this.requests;
-    createScreen(hass, draft.screen).then(
-      () => {
-        if (request === this.requests) this.toList();
+    createScreen(hass, screen).then(
+      ({ id }) => {
+        if (request === this.requests) then(id);
       },
       (error: { code?: string }) => {
         if (request !== this.requests) return;
@@ -315,7 +331,7 @@ export class ZelligeEdCreate extends LitElement {
         this.failure = errorKey(error?.code);
       },
     );
-  };
+  }
 
   private readonly cancelProposal = () => {
     if (this.busy) return;

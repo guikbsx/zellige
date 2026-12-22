@@ -5,7 +5,7 @@ import { css, html, LitElement, nothing } from 'lit';
 
 import { DOMAINS, domainOf } from '@zellige/shared/domains';
 import type { Localize } from '@zellige/shared/hass';
-import type { Screen, Size, Tile } from '@zellige/shared/layout';
+import type { Screen, Size } from '@zellige/shared/layout';
 import { sayer } from '@zellige/shared/strings';
 
 import {
@@ -17,8 +17,9 @@ import {
   type AskPlan,
   type DirectPlan,
 } from '../place';
+import { isRef, tileFor, whereIs } from '../pickers/refs';
 import { editorStyles } from '../styles';
-import { appendPage, appendTile, patchTile, placedEntities } from './edits';
+import { appendPage, appendTile, patchTile } from './edits';
 import { lostWord, sizeWord } from './words';
 
 export type Plan = AddPlan | { kind: 'placed'; page: number };
@@ -31,10 +32,9 @@ function shapeOf(entityId: string): { allowed: Size[]; proposed: Size } {
     : { allowed: ['small'], proposed: 'small' };
 }
 
+/** `entityId` is an entity, or `LIGHTS_OFF` for the tile that has none (pickers/refs.ts). */
 export function planFor(screen: Screen, current: number, entityId: string): Plan {
-  const page = screen.pages.findIndex((one) =>
-    one.tiles.some((tile) => tile.entity_id === entityId),
-  );
+  const page = screen.pages.findIndex((one) => one.tiles.some((tile) => isRef(tile, entityId)));
   if (page >= 0) return { kind: 'placed', page };
   const { allowed, proposed } = shapeOf(entityId);
   return planAdd(
@@ -45,36 +45,36 @@ export function planFor(screen: Screen, current: number, entityId: string): Plan
   );
 }
 
-const newTile = (entityId: string, size: Size, spot: { col: number; row: number }): Tile => ({
-  ...spot,
-  size,
-  kind: 'entity',
-  entity_id: entityId,
-});
-
 /** The screen once the device is where `choice` says; the screen itself is left as it was. */
 export function applyAdd(
   screen: Screen,
   entityId: string,
   choice: DirectPlan | AddOption | undefined,
 ): Screen {
-  if (!choice || placedEntities(screen).has(entityId)) return screen;
+  if (
+    !choice ||
+    whereIs(
+      screen.pages.map((one) => one.tiles),
+      entityId,
+    )
+  )
+    return screen;
   switch (choice.kind) {
     case 'direct':
     case 'page':
-      return appendTile(screen, choice.page, newTile(entityId, choice.size, choice.spot));
+      return appendTile(screen, choice.page, tileFor(entityId, choice.size, choice.spot));
     case 'shrink':
       return appendTile(
         patchTile(screen, choice.page, choice.tile, { size: choice.to }),
         choice.page,
-        newTile(entityId, choice.size, choice.spot),
+        tileFor(entityId, choice.size, choice.spot),
       );
     case 'new_page': {
       const grown = appendPage(screen);
       return appendTile(
         grown,
         grown.pages.length - 1,
-        newTile(entityId, choice.size, { col: 0, row: 0 }),
+        tileFor(entityId, choice.size, { col: 0, row: 0 }),
       );
     }
   }
