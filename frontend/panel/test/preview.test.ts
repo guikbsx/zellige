@@ -1,85 +1,35 @@
 // @vitest-environment happy-dom
-// The tab draws, for now, the first screen it is sent, as the wall does and read-only: the
-// drawing it will use to show the screens being edited, measured in its script (tasks.md, T013).
+// The drawing of a screen in the editor: the page the wall draws, in the mode of the screen,
+// read-only (tasks.md, T013 and T065).
 import './setup';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ZelligeTile } from '@zellige/shared/draw/tile';
-import type { Hass, HassConnection } from '@zellige/shared/hass';
-import type { Layout, Rooms, Screen } from '@zellige/shared/layout';
 
-import { ZelligePanel } from '../src/zellige-panel';
+import { ZelligeEdPreview } from '../src/preview';
+import { FakeZellige, layoutOf, NO_ROOMS, screenOf } from './fake-zellige';
 
-const SALON: Screen = {
-  id: 'salon',
-  name: 'Salon',
-  area_id: null,
-  mode: 'dark',
-  sleep_after: null,
-  header: { temperature: null, humidity: null, third: null },
-  pages: [
-    {
-      tiles: [
-        { col: 0, row: 0, size: 'small', kind: 'entity', entity_id: 'light.desk' },
-        { col: 1, row: 0, size: 'medium', kind: 'entity', entity_id: 'switch.plug' },
-      ],
-    },
-  ],
-};
+const server = new FakeZellige();
 
-const LAYOUT: Layout = {
-  screens: [SALON, { ...SALON, id: 'cuisine', name: 'Cuisine' }],
-  home: { weather: null, tiles: [] },
-  settings: { color: '#FFE14D', icons: 'zellige' },
-};
-
-const ROOMS: Rooms = {
-  areas: [],
-  lights: [],
-  openings: [],
-  safety: [],
-  alarms: [],
-  cleaners: [],
-  persons: [],
-  weather: [],
-};
-
-/** A connection that answers `subscribeMessage` as the integration would. */
-function connected(layout: Layout | undefined) {
-  const subscribed: string[] = [];
-  const unsubscribe = vi.fn();
-  const connection = {
-    subscribeMessage: vi.fn(
-      async (callback: (event: unknown) => void, message: { type: string }) => {
-        subscribed.push(message.type);
-        if (message.type === 'zellige/layout/subscribe' && layout) callback({ layout, wall: null });
-        if (message.type === 'zellige/rooms/subscribe') callback(ROOMS);
-        return unsubscribe;
-      },
-    ),
-  } as unknown as HassConnection;
-  const callService = vi.fn(async () => {});
-  const hass: Hass = {
-    connected: true,
-    connection,
-    callService,
-    states: {
-      'light.desk': { entity_id: 'light.desk', state: 'on', attributes: { brightness: 128 } },
-      'switch.plug': { entity_id: 'switch.plug', state: 'off', attributes: {} },
-    },
-    formatEntityState: (state) => `word ${state.state}`,
-  };
-  return { hass, callService, subscribed, unsubscribe };
+async function mount(properties: Partial<ZelligeEdPreview>) {
+  const preview = document.createElement('zellige-ed-preview') as ZelligeEdPreview;
+  Object.assign(preview, { hass: server.hass(), rooms: NO_ROOMS }, properties);
+  document.body.append(preview);
+  await settle(preview);
+  return preview;
 }
 
-async function settle(panel: ZelligePanel) {
-  for (let turn = 0; turn < 4; turn += 1) {
+async function settle(preview: ZelligeEdPreview) {
+  for (let turn = 0; turn < 3; turn += 1) {
     await new Promise((resolve) => setTimeout(resolve));
-    await panel.updateComplete;
+    await preview.updateComplete;
   }
 }
 
-async function mount(hass: Hass) {
+const tiles = (preview: ZelligeEdPreview) =>
+  Array.from(preview.shadowRoot!.querySelectorAll<ZelligeTile>('zellige-tile'));
+
+beforeEach(() => {
   vi.stubGlobal(
     'ResizeObserver',
     class {
@@ -87,74 +37,133 @@ async function mount(hass: Hass) {
       disconnect() {}
     },
   );
-  vi.stubGlobal('matchMedia', () => ({ matches: true }));
-  const panel = document.createElement('zellige-panel') as ZelligePanel;
-  panel.hass = hass;
-  document.body.append(panel);
-  await settle(panel);
-  return panel;
-}
-
-const page = (panel: ZelligePanel) => panel.shadowRoot!.querySelector('zellige-page');
-const tiles = (panel: ZelligePanel) =>
-  Array.from(panel.shadowRoot!.querySelectorAll<ZelligeTile>('zellige-tile'));
-
-beforeEach(() => {
-  document.body.replaceChildren();
 });
 
 afterEach(() => {
   document.body.replaceChildren();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   vi.useRealTimers();
 });
 
-describe('the preview of the tab', () => {
-  it('asks for the screens and the rooms', async () => {
-    const { hass, subscribed } = connected(LAYOUT);
+describe('the preview of a screen', () => {
+  it('draws the first page of the screen, with its name and its tiles, read-only', async () => {
+    const salon = screenOf('salon', 'Salon', { mode: 'dark' });
+    const preview = await mount({ layout: layoutOf(salon), screen: salon });
 
-    await mount(hass);
-
-    expect(subscribed.sort()).toEqual(['zellige/layout/subscribe', 'zellige/rooms/subscribe']);
-  });
-
-  it('draws the first screen it is sent, page by page, read-only', async () => {
-    const { hass } = connected(LAYOUT);
-
-    const panel = await mount(hass);
-
-    expect(page(panel)).not.toBeNull();
-    expect(
-      panel.shadowRoot!.querySelector('zellige-page')!.querySelector('header h1')!.textContent,
-    ).toBe('Salon');
-    expect(tiles(panel)).toHaveLength(2);
-    for (const tile of tiles(panel)) {
+    expect(preview.shadowRoot!.querySelector('zellige-page header h1')!.textContent).toBe('Salon');
+    expect(tiles(preview)).toHaveLength(2);
+    for (const tile of tiles(preview)) {
       expect(tile.readonly).toBe(true);
       expect(tile.shadowRoot!.querySelector('button')).toBeNull();
     }
   });
 
-  it('draws nothing while it has no screen', async () => {
-    const { hass } = connected({ ...LAYOUT, screens: [] });
+  it('draws the page it is asked for', async () => {
+    const salon = screenOf('salon', 'Salon', {
+      pages: [
+        { tiles: [{ col: 0, row: 0, size: 'small', kind: 'entity', entity_id: 'light.desk' }] },
+        { tiles: [] },
+      ],
+    });
 
-    const panel = await mount(hass);
+    const preview = await mount({ layout: layoutOf(salon), screen: salon, index: 1 });
 
-    expect(page(panel)).toBeNull();
+    expect(tiles(preview)).toHaveLength(0);
   });
 
-  it('paints the page with the colours of the screen', async () => {
-    const { hass } = connected(LAYOUT);
+  it('draws nothing while it has no screen or no layout', async () => {
+    const preview = await mount({});
 
-    const panel = await mount(hass);
-    const room = panel.shadowRoot!.querySelector<HTMLElement>('.preview')!;
+    expect(preview.shadowRoot!.querySelector('zellige-page')).toBeNull();
+  });
 
-    expect(room.style.getPropertyValue('--paper')).toBe('#111210');
-    expect(room.style.getPropertyValue('--accent')).not.toBe('');
+  it.each([
+    ['dark', '#111210'],
+    ['light', '#f1f2ee'],
+  ] as const)('is %s when the screen is, whatever the editor is', async (mode, paper) => {
+    const screen = screenOf('salon', 'Salon', { mode });
+    const preview = await mount({ layout: layoutOf(screen), screen });
+
+    const frame = preview.shadowRoot!.querySelector<HTMLElement>('.frame')!;
+
+    expect(frame.style.getPropertyValue('--paper')).toBe(paper);
+  });
+
+  it('follows the sun for a screen in auto mode', async () => {
+    const screen = screenOf('salon', 'Salon', { mode: 'auto' });
+    const night = server.hass({
+      states: {
+        ...server.hass().states,
+        'sun.sun': { entity_id: 'sun.sun', state: 'below_horizon', attributes: {} },
+      },
+    });
+
+    const preview = await mount({ layout: layoutOf(screen), screen, hass: night });
+
+    expect(
+      preview.shadowRoot!.querySelector<HTMLElement>('.frame')!.style.getPropertyValue('--paper'),
+    ).toBe('#111210');
+  });
+
+  it('takes the colour of the installation', async () => {
+    const screen = screenOf('salon', 'Salon', { mode: 'light' });
+    const layout = layoutOf(screen);
+    layout.settings.color = '#1B2A6B';
+
+    const preview = await mount({ layout, screen });
+
+    expect(
+      preview.shadowRoot!.querySelector<HTMLElement>('.frame')!.style.getPropertyValue('--accent'),
+    ).toBe('#1B2A6B');
+  });
+
+  it('is scaled to the room it is given, and is not an interface of its own', async () => {
+    const screen = screenOf('salon', 'Salon');
+    const preview = document.createElement('zellige-ed-preview') as ZelligeEdPreview;
+    vi.spyOn(preview, 'getBoundingClientRect').mockReturnValue({ width: 240 } as DOMRect);
+    let resize = () => {};
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          resize = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    Object.assign(preview, { hass: server.hass(), layout: layoutOf(screen), screen });
+    document.body.append(preview);
+    await settle(preview);
+
+    resize();
+    await settle(preview);
+
+    const page = preview.shadowRoot!.querySelector<HTMLElement>('.page')!;
+    expect(page.style.transform).toBe('scale(0.5)');
+    expect(preview.shadowRoot!.querySelector('.frame')!.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('stops watching its size when it leaves the page', async () => {
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect = disconnect;
+      },
+    );
+    const preview = await mount({});
+
+    preview.remove();
+
+    expect(disconnect).toHaveBeenCalledOnce();
   });
 
   it('never commands a device, whatever is done to what it draws', async () => {
-    const { hass, callService } = connected(LAYOUT);
-    const panel = await mount(hass);
+    const screen = screenOf('salon', 'Salon');
+    const preview = await mount({ layout: layoutOf(screen), screen });
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     const down = (target: Element, type: string) => {
       const event = new Event(type, { bubbles: true, composed: true });
@@ -162,7 +171,7 @@ describe('the preview of the tab', () => {
       target.dispatchEvent(event);
     };
 
-    for (const tile of tiles(panel)) {
+    for (const tile of tiles(preview)) {
       for (const target of [tile, ...Array.from(tile.shadowRoot!.querySelectorAll('*'))]) {
         down(target, 'pointerdown');
         vi.advanceTimersByTime(600);
@@ -171,16 +180,7 @@ describe('the preview of the tab', () => {
       }
     }
 
-    expect(callService).not.toHaveBeenCalled();
-  });
-
-  it('lets go of what it asked for when it leaves the page', async () => {
-    const { hass, unsubscribe } = connected(LAYOUT);
-    const panel = await mount(hass);
-
-    panel.remove();
-    await new Promise((resolve) => setTimeout(resolve));
-
-    expect(unsubscribe).toHaveBeenCalledTimes(2);
+    expect(server.callService).not.toHaveBeenCalled();
+    expect(server.callWS).not.toHaveBeenCalled();
   });
 });

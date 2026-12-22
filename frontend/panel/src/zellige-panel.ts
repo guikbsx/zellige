@@ -1,24 +1,27 @@
 import { css, html, LitElement, nothing, type PropertyValues } from 'lit';
 
-import { clockText } from '@zellige/shared/draw/clock';
 import { installFont } from '@zellige/shared/draw/font';
-import '@zellige/shared/draw/page';
-import { pagesOf } from '@zellige/shared/draw/pages';
-import { pageStyles } from '@zellige/shared/draw/styles';
 import type { Hass, Localize, PanelInfo } from '@zellige/shared/hass';
 import { setIcons } from '@zellige/shared/icons';
-import type { Layout, Rooms, Screen } from '@zellige/shared/layout';
 import { loadStrings, sayer, type PlainKey } from '@zellige/shared/strings';
-import { Subscription } from '@zellige/shared/subscription';
-import { DEFAULT_COLOR, isDark, themeTokens } from '@zellige/shared/theme';
+import { DEFAULT_COLOR } from '@zellige/shared/theme';
 import { haDarkMode } from '@zellige/shared/theme/ha-mode';
-import { LAYOUT_SUBSCRIBE, type LayoutEvent } from '@zellige/shared/websocket/layout-subscribe';
-import { ROOMS_SUBSCRIBE } from '@zellige/shared/websocket/rooms-subscribe';
 
 import { browserName } from './browser';
+import { textLanguage } from './language';
+import { GO, targetOf, type Route } from './route';
+import { Saver, type Target } from './saving';
+import { RETRY } from './status';
+import { EditorStore } from './store/store';
+import { editorStyles } from './styles';
+import { editorTokens, styleOf } from './tokens';
+import { viewOf } from './views';
 
-// Chrome 67 has no toggleAttribute, which Lit calls for `?attr` bindings: none
-// of those here.
+const sameTarget = (a: Target | undefined, b: Target | undefined) =>
+  JSON.stringify(a) === JSON.stringify(b);
+
+// Chrome 67 has no toggleAttribute, which Lit calls for `?attr` bindings: none of those here
+// (the editor itself is built for Chrome 100, but what it shares with the wall is not).
 export class ZelligePanel extends LitElement {
   static override properties = {
     hass: { attribute: false },
@@ -26,36 +29,36 @@ export class ZelligePanel extends LitElement {
     panel: { attribute: false },
     localize: { state: true },
     size: { state: true },
-    layout: { state: true },
-    rooms: { state: true },
+    route: { state: true },
+    revision: { state: true },
+    unreadableSeen: { state: true },
   };
 
   static override styles = [
-    pageStyles,
+    editorStyles,
     css`
       :host {
-        /* Neutral colours: the Citron theme arrives with the wall display. */
-        --background: #f5f5f5;
-        --foreground: #212121;
         display: block;
+      }
+      .root {
         box-sizing: border-box;
         min-height: 100vh;
-        padding: 16px;
-        background: var(--background);
-        color: var(--foreground);
+        padding: 16px 24px 24px;
+        background: var(--ed-bg);
+        color: var(--ed-text);
         color-scheme: light;
-        font-family: system-ui, Roboto, sans-serif;
+        font-family: Onest, system-ui, Roboto, sans-serif;
       }
-      :host([dark]) {
-        --background: #111111;
-        --foreground: #e1e1e1;
+      :host([dark]) .root {
         color-scheme: dark;
       }
-      .top {
+      .bar {
         display: flex;
         align-items: center;
+        min-height: 48px;
+        margin-bottom: 8px;
       }
-      button {
+      .menu {
         width: 48px;
         height: 48px;
         margin: 0 8px 0 -12px;
@@ -63,44 +66,66 @@ export class ZelligePanel extends LitElement {
         border: 0;
         border-radius: 50%;
         background: none;
-        color: inherit;
         cursor: pointer;
       }
-      /* The page drawn below styles every h1 of this tree: this one takes its own back. */
-      .top h1 {
-        margin: 0;
-        overflow: visible;
-        text-overflow: clip;
-        white-space: normal;
-        font-size: 24px;
-        font-weight: 500;
-        letter-spacing: normal;
-        line-height: 48px;
+      .bar zellige-ed-status {
+        margin-left: auto;
       }
-      p {
-        line-height: 1.5;
+      .banner {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 16px;
+        margin-bottom: 16px;
+        padding: 12px 16px;
+        border-radius: 12px;
+        background: var(--ed-notice-bg);
+        color: var(--ed-notice-text);
+      }
+      .banner p {
+        flex: 1 1 280px;
+        margin: 0;
+        line-height: 1.4;
+      }
+      .banner strong {
+        display: block;
+      }
+      .banner button {
+        min-height: 36px;
+        padding: 0 14px;
+        border: 1px solid currentColor;
+        border-radius: 8px;
+        background: none;
+        color: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      /* What the page held when the connection went stays in sight, but is not for touching. */
+      main.offline {
+        opacity: 0.55;
+      }
+      footer {
+        margin-top: 32px;
+        color: var(--ed-muted);
+        font-size: 12px;
+      }
+      dl {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 24px;
+        margin: 0;
+      }
+      dl div {
+        display: flex;
+        gap: 6px;
       }
       dt {
-        margin-top: 12px;
-        font-size: 14px;
-        font-weight: 500;
+        font-weight: 600;
       }
       dd {
         margin: 0;
-        line-height: 1.5;
         /* A user agent is one long line. */
         word-break: break-word;
-      }
-      /* The drawing the screens are edited on: a page of 480 × 480, as the wall draws it. */
-      .preview {
-        position: relative;
-        width: 480px;
-        height: 480px;
-        margin-top: 24px;
-        overflow: hidden;
-        background: var(--paper);
-        color: var(--ink);
-        font-family: Onest, system-ui, Roboto, sans-serif;
       }
     `,
   ];
@@ -115,21 +140,36 @@ export class ZelligePanel extends LitElement {
 
   declare private size: string | undefined;
 
-  declare private layout: Layout | undefined;
+  declare private route: Route;
 
-  declare private rooms: Rooms | undefined;
+  /** Moves with every change of what is being written, so that the views are drawn again. */
+  declare private revision: number;
 
-  private readonly layoutFeed = new Subscription<LayoutEvent>(LAYOUT_SUBSCRIBE, (event) => {
-    this.layout = event.layout;
+  /** The screen the notice of the unreadable tiles was dismissed on, until it is left. */
+  declare private unreadableSeen: string | undefined;
+
+  private readonly store = new EditorStore((what) => {
+    // The saver compares what it holds with what the server sent last.
+    if (what === 'layout') this.saver.observe();
+    this.requestUpdate();
   });
 
-  private readonly roomsFeed = new Subscription<Rooms>(ROOMS_SUBSCRIBE, (rooms) => {
-    this.rooms = rooms;
-  });
+  private readonly saver = new Saver(
+    () => {
+      this.revision += 1;
+    },
+    () => this.store.state.layout,
+  );
 
   private language: string | undefined;
 
   private resizes: ResizeObserver | undefined;
+
+  constructor() {
+    super();
+    this.route = { view: 'list' };
+    this.revision = 0;
+  }
 
   override connectedCallback() {
     super.connectedCallback();
@@ -137,24 +177,25 @@ export class ZelligePanel extends LitElement {
     // Also reports the size once, as soon as the panel is laid out.
     this.resizes = new ResizeObserver(() => this.measure());
     this.resizes.observe(this);
+    this.addEventListener(GO, this.onGo);
+    this.addEventListener(RETRY, this.onRetry);
   }
 
   override disconnectedCallback() {
     this.resizes?.disconnect();
-    this.layoutFeed.stop();
-    this.roomsFeed.stop();
+    this.removeEventListener(GO, this.onGo);
+    this.removeEventListener(RETRY, this.onRetry);
+    this.store.stop();
     super.disconnectedCallback();
   }
 
   protected override willUpdate(changed: PropertyValues) {
     if (changed.has('hass')) {
-      this.layoutFeed.update(this.hass);
-      this.roomsFeed.update(this.hass);
+      this.store.update(this.hass);
+      this.saver.update(this.hass);
       void this.loadTexts();
     }
-    if (changed.has('hass') || changed.has('layout')) {
-      setIcons(this.layout?.settings.icons ?? 'zellige', this.hass);
-    }
+    setIcons(this.store.state.layout?.settings.icons ?? 'zellige', this.hass);
   }
 
   protected override updated() {
@@ -164,49 +205,94 @@ export class ZelligePanel extends LitElement {
       this.removeAttribute('dark');
     }
     if (this.hass?.language) {
-      document.documentElement.lang = this.hass.language;
+      document.documentElement.lang = textLanguage(this.hass.language);
     }
   }
 
   protected override render() {
-    return html`
-      <div class="top">
-        ${this.narrow ? this.renderMenuButton() : ''}
-        <h1>${this.text('title')}</h1>
-      </div>
-      <p>${this.text('installed')}</p>
-      <dl>
-        ${this.renderLine('version', this.panel?.config?.version)}
-        ${this.renderLine('browser', browserName(navigator.userAgent))}
-        ${this.renderLine('size', this.size)}
-      </dl>
-      ${this.renderPreview()}
-    `;
+    const state = this.store.state;
+    const target = targetOf(this.route);
+    const tokens = editorTokens(
+      haDarkMode(this.hass),
+      state.layout?.settings.color || DEFAULT_COLOR,
+    );
+    return html`<div class="root" style=${styleOf(tokens)}>
+      ${this.narrow || target ? this.renderBar(target) : nothing}
+      ${state.connected ? nothing : this.renderOffline()}
+      ${target ? this.renderConflict(target) : nothing}
+      ${target ? this.renderUnreadable(target) : nothing}
+      <main class=${state.connected ? '' : 'offline'}>
+        ${viewOf(this.route, {
+          hass: this.hass,
+          localize: this.localize,
+          state,
+          saver: this.saver,
+          revision: this.revision,
+        })}
+      </main>
+      <footer>
+        <dl>
+          ${this.renderLine('editor_common_version', this.panel?.config?.version)}
+          ${this.renderLine('editor_common_browser', browserName(navigator.userAgent))}
+          ${this.renderLine('editor_common_size', this.size)}
+        </dl>
+      </footer>
+    </div>`;
   }
 
-  // Provisional: the first screen as the wall draws it, to weigh the drawing in the script of
-  // the editor. The preview of the screen being edited replaces it.
-  private renderPreview() {
-    const screen: Screen | undefined = this.layout?.screens[0];
-    const page = screen && pagesOf(this.layout!, screen, screen)[0];
-    if (!screen || !page) return nothing;
-    const tokens = themeTokens(
-      isDark(screen.mode, this.hass?.states),
-      this.layout!.settings.color || DEFAULT_COLOR,
-    );
-    const style = Object.entries(tokens)
-      .map(([name, value]) => `${name}:${value}`)
-      .join(';');
-    return html`<div class="preview" style=${style}>
-      <zellige-page
-        .hass=${this.hass}
-        .localize=${this.localize}
-        .rooms=${this.rooms}
-        .screens=${this.layout!.screens}
-        .page=${page}
-        .head=${{ name: screen.name, phrase: '', time: clockText(this.hass, new Date()) }}
-        .readonly=${true}
-      ></zellige-page>
+  private renderBar(target: Target | undefined) {
+    return html`<div class="bar">
+      ${this.narrow ? this.renderMenuButton() : nothing}
+      ${
+        target
+          ? html`<zellige-ed-status
+              .status=${this.saver.status(target)}
+              .localize=${this.localize}
+            ></zellige-ed-status>`
+          : nothing
+      }
+    </div>`;
+  }
+
+  private renderOffline() {
+    return html`<div class="banner" role="alert">
+      <p>
+        <strong>${this.text('editor_common_offline')}</strong>
+        ${this.text('editor_common_offline_hint')}
+      </p>
+    </div>`;
+  }
+
+  private renderConflict(target: Target) {
+    if (this.saver.status(target).state !== 'conflict') return nothing;
+    return html`<div class="banner" role="alert">
+      <p>
+        <strong>${this.text('editor_common_conflict')}</strong>
+        ${this.text('editor_common_conflict_hint')}
+      </p>
+      <button type="button" @click=${() => this.reload(target)}>
+        ${this.text('editor_common_reload')}
+      </button>
+    </div>`;
+  }
+
+  // Said once when a screen is opened, and before the first write that removes them (R20).
+  private renderUnreadable(target: Target) {
+    if (target.kind !== 'screen') return nothing;
+    const { id } = target;
+    const count = this.store.state.unreadable?.screens[id] ?? 0;
+    if (count === 0 || this.unreadableSeen === id) return nothing;
+    return html`<div class="banner" role="status">
+      <p>
+        ${
+          count === 1
+            ? this.text('editor_common_unreadable_one', { count })
+            : this.text('editor_common_unreadable_many', { count })
+        }
+      </p>
+      <button type="button" @click=${() => (this.unreadableSeen = id)}>
+        ${this.text('editor_common_understood')}
+      </button>
     </div>`;
   }
 
@@ -217,19 +303,24 @@ export class ZelligePanel extends LitElement {
     </div>`;
   }
 
-  private measure() {
-    const { width, height } = this.getBoundingClientRect();
-    this.size = `${Math.round(width)} × ${Math.round(height)} px`;
-  }
-
   private renderMenuButton() {
     return html`
-      <button type="button" aria-label=${this.text('menu')} @click=${this.openSidebar}>
+      <button
+        class="menu"
+        type="button"
+        aria-label=${this.text('editor_common_menu')}
+        @click=${this.openSidebar}
+      >
         <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor">
           <path stroke-width="2" d="M3 6h18M3 12h18M3 18h18" />
         </svg>
       </button>
     `;
+  }
+
+  private measure() {
+    const { width, height } = this.getBoundingClientRect();
+    this.size = `${Math.round(width)} × ${Math.round(height)} px`;
   }
 
   private readonly text = sayer(() => this.localize);
@@ -246,6 +337,34 @@ export class ZelligePanel extends LitElement {
     if (this.language === language) {
       this.localize = localize;
     }
+  }
+
+  private readonly onGo = (event: Event) => {
+    event.stopPropagation();
+    this.show((event as CustomEvent<Route>).detail);
+  };
+
+  private readonly onRetry = (event: Event) => {
+    event.stopPropagation();
+    const target = targetOf(this.route);
+    if (target) this.saver.retry(target);
+  };
+
+  private show(route: Route) {
+    const before = targetOf(this.route);
+    const after = targetOf(route);
+    if (!sameTarget(before, after)) {
+      if (before) this.saver.close(before);
+      this.unreadableSeen = undefined;
+      // A screen that is not there cannot be opened: the list is where to go.
+      if (after && !this.saver.open(after)) route = { view: 'list' };
+    }
+    this.route = route;
+  }
+
+  private reload(target: Target) {
+    // The screen is gone: what is left to show is the list.
+    if (!this.saver.reload(target)) this.show({ view: 'list' });
   }
 
   // Home Assistant passes this event on, out of the iframe.

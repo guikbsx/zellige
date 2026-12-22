@@ -1,0 +1,146 @@
+// One page of a screen as the wall draws it, read-only, in the mode of the screen, at the size
+// its place gives it. It is the drawing of the wall itself (constitution III): nothing here
+// reads or changes a device, the tiles are drawn and no more.
+import { css, html, LitElement, nothing } from 'lit';
+
+import { clockText, lightsPhrase, measuresOf, openBadge } from '@zellige/shared/draw/header';
+import '@zellige/shared/draw/page';
+import type { PageHead } from '@zellige/shared/draw/page';
+import type { WallPage } from '@zellige/shared/draw/pages';
+import { pageStyles } from '@zellige/shared/draw/styles';
+import type { Hass, Localize } from '@zellige/shared/hass';
+import type { Layout, Rooms, Screen } from '@zellige/shared/layout';
+import { sayer } from '@zellige/shared/strings';
+import { DEFAULT_COLOR, isDark, themeTokens } from '@zellige/shared/theme';
+
+import { styleOf } from './tokens';
+
+/** What a page is drawn at, in pixels: the wall's panels are 480 across. */
+const PAGE = 480;
+
+/** The scale before the first measure, and where nothing can be measured. */
+const FIRST_SCALE = 0.42;
+
+export class ZelligeEdPreview extends LitElement {
+  static override properties = {
+    hass: { attribute: false },
+    localize: { attribute: false },
+    rooms: { attribute: false },
+    layout: { attribute: false },
+    screen: { attribute: false },
+    index: { attribute: false },
+    scale: { state: true },
+  };
+
+  // `zellige-page` draws in this tree, which therefore adopts what it is drawn with.
+  static override styles = [
+    pageStyles,
+    css`
+      :host {
+        display: block;
+      }
+      .frame {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 1 / 1;
+        overflow: hidden;
+        border-radius: 12px;
+        background: var(--paper);
+        color: var(--ink);
+        pointer-events: none;
+      }
+      .page {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: ${PAGE}px;
+        height: ${PAGE}px;
+        transform-origin: 0 0;
+        font-family: Onest, system-ui, Roboto, sans-serif;
+      }
+    `,
+  ];
+
+  declare hass?: Hass;
+
+  declare localize?: Localize;
+
+  declare rooms?: Rooms;
+
+  declare layout?: Layout;
+
+  declare screen?: Screen;
+
+  /** Which page of the screen, from 0. */
+  declare index?: number;
+
+  declare private scale: number;
+
+  private resizes: ResizeObserver | undefined;
+
+  private readonly text = sayer(() => this.localize);
+
+  constructor() {
+    super();
+    this.scale = FIRST_SCALE;
+  }
+
+  override connectedCallback() {
+    super.connectedCallback();
+    this.resizes = new ResizeObserver(() => this.measure());
+    this.resizes.observe(this);
+  }
+
+  override disconnectedCallback() {
+    this.resizes?.disconnect();
+    super.disconnectedCallback();
+  }
+
+  protected override render() {
+    const { screen, layout } = this;
+    if (!screen || !layout) return nothing;
+    const at = this.index ?? 0;
+    const page: WallPage = {
+      key: `${screen.id}:${at}`,
+      kind: 'screen',
+      screen,
+      tiles: screen.pages[at]?.tiles ?? [],
+    };
+    const tokens = themeTokens(
+      isDark(screen.mode, this.hass?.states),
+      layout.settings.color || DEFAULT_COLOR,
+    );
+    const head: PageHead = {
+      name: screen.name,
+      phrase: lightsPhrase(this.hass?.states, this.rooms, screen.area_id, this.text),
+      time: clockText(this.hass, new Date()),
+      extras: {
+        measures: measuresOf(this.hass, screen.header),
+        badge: openBadge(this.hass?.states, this.rooms, screen.area_id, this.text),
+      },
+    };
+    return html`<div class="frame" aria-hidden="true" style=${styleOf(tokens)}>
+      <div class="page" style="transform:scale(${this.scale})">
+        <zellige-page
+          .hass=${this.hass}
+          .localize=${this.localize}
+          .rooms=${this.rooms}
+          .screens=${layout.screens}
+          .page=${page}
+          .head=${head}
+          .readonly=${true}
+        ></zellige-page>
+      </div>
+    </div>`;
+  }
+
+  private measure() {
+    const { width } = this.getBoundingClientRect();
+    if (width > 0) this.scale = width / PAGE;
+  }
+}
+
+// The same file can be loaded twice on one page (B-11).
+if (!customElements.get('zellige-ed-preview')) {
+  customElements.define('zellige-ed-preview', ZelligeEdPreview);
+}
