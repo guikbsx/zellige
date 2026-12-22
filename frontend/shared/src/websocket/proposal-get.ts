@@ -1,6 +1,7 @@
 // Twin of custom_components/zellige/websocket/proposal_get.py. Administrators only.
 import type { Hass } from '../hass';
-import type { Mode, Page } from '../layout';
+import type { NewScreen } from '../layout';
+import { call } from './call';
 
 /** What the editor writes a sentence for; the server sends no text. */
 export type ReasonCode =
@@ -23,17 +24,15 @@ export interface Reason {
 /** How much of the last 30 days the sizes come from. */
 export type HistoryCoverage = 'complete' | 'partial' | 'none';
 
-/** A screen that does not exist yet: it has neither an `id` nor a `rev`. */
-export interface ProposedScreen {
-  name: string;
+/**
+ * A screen that does not exist yet, as `zellige/screens/create` takes it: the proposal
+ * always has a room, and its own "Home" page is empty.
+ */
+export type ProposedScreen = NewScreen & {
   area_id: string;
-  mode: Mode;
-  sleep_after: number | null;
   remind_lights: boolean;
-  header: { temperature: string | null; humidity: string | null; third: string | null };
-  pages: Page[];
   home: null;
-}
+};
 
 export interface Proposal {
   screen: ProposedScreen;
@@ -53,6 +52,6 @@ export type ProposalErrorCode = 'not_found' | 'empty_area';
  * The screen a room would make, from how its devices were used. Nothing is kept.
  * Rejects with `{ code }` of a `ProposalErrorCode` when there is no proposal.
  */
-export async function getProposal(hass: Hass, areaId: string): Promise<Proposal | undefined> {
-  return hass.callWS?.<Proposal>({ type: 'zellige/proposal/get', area_id: areaId });
+export function getProposal(hass: Hass, areaId: string): Promise<Proposal> {
+  return call(hass, { type: 'zellige/proposal/get', area_id: areaId });
 }

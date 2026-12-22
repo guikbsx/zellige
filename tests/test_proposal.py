@@ -6,7 +6,7 @@ from homeassistant.core import HomeAssistant
 import pytest
 from pytest_homeassistant.components.recorder.common import async_wait_recording_done
 
-from custom_components.zellige import domains, layout, proposal
+from custom_components.zellige import domains, edit, layout, proposal
 from custom_components.zellige.domains import Domains
 from custom_components.zellige.proposal import Proposal, ProposalError
 
@@ -124,15 +124,9 @@ async def test_twelve_devices_make_two_pages(
         "script.movie",
         "scene.evening",
     ]
-    # A proposal is a document the wall can read, tile for tile. The two fields of
-    # version 1.2 are the writing lot's to check: this schema does not know them yet.
-    screen = {
-        key: value
-        for key, value in result["screen"].items()
-        if key not in ("remind_lights", "home")
-    }
-    document = layout.validate({"screens": [{"id": "salon", **screen}]}, table)
-    assert [len(page["tiles"]) for page in document["screens"][0]["pages"]] == [
+    # What `zellige/screens/create` takes as it is, tile for tile.
+    created = edit.create(layout.empty(), dict(result["screen"]), table)
+    assert [len(page["tiles"]) for page in created.layout["screens"][0]["pages"]] == [
         len(page) for page in pages
     ]
 

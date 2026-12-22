@@ -22,8 +22,8 @@ describe('the proposal of a room', () => {
     await expect(getProposal(hass, 'cellar')).rejects.toEqual({ code: 'empty_area' });
   });
 
-  it('has nothing to say before Home Assistant is there', async () => {
-    expect(await getProposal({}, 'living_room')).toBeUndefined();
+  it('rejects at once before Home Assistant is there', async () => {
+    await expect(getProposal({}, 'living_room')).rejects.toThrow('No connection');
   });
 
   it('follows the catalog with the name of the command', () => {
