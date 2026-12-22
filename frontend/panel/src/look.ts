@@ -69,6 +69,21 @@ export const pageBarStyles = css`
   header.top .btn {
     min-height: 44px;
   }
+  /* The name keeps at least a few letters of room: when the buttons crowd it, the button for
+     the wall goes to the next line, not the name into a column. */
+  header.top h1 {
+    flex: 0 1 auto;
+    min-width: 6ch;
+  }
+  @media (max-width: 640px) {
+    header.top {
+      margin-bottom: 16px;
+    }
+    header.top .wall {
+      order: 2;
+      flex: 1 1 100%;
+    }
+  }
 `;
 
 /** Rows grouped on a ground of their own, one line between two of them. */
@@ -87,7 +102,8 @@ export const rowStyles = css`
     border-radius: 16px;
     background: var(--ed-surface);
   }
-  .rows > * + * {
+  /* Weightier than the rule of a button, which draws no border of its own. */
+  .rows > :not(:first-child) {
     border-top: 1px solid var(--ed-hairline);
   }
   .line {

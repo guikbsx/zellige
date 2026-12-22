@@ -9,6 +9,7 @@ import { formatOf } from '@zellige/shared/formats';
 import type { Hass, Localize } from '@zellige/shared/hass';
 import type { Layout, PlacedTile, Rooms, Screen, Tile } from '@zellige/shared/layout';
 import { sayer } from '@zellige/shared/strings';
+import { isDark } from '@zellige/shared/theme';
 
 import { DragGesture, type DragHandlers, type Point } from '../drag';
 import { keyAction, neighbour } from '../keys';
@@ -72,8 +73,9 @@ export class ZelligeEdStage extends LitElement {
       .hit:hover {
         background: rgba(128, 128, 128, 0.14);
       }
+      /* The ink of the page drawn, not of the editor: a light page in a dark editor is light. */
       .hit[aria-pressed='true'] {
-        outline: 3px solid var(--ed-text);
+        outline: 3px solid var(--ed-ring, var(--ed-text));
         outline-offset: 2px;
       }
       .hit.lifted {
@@ -276,7 +278,8 @@ export class ZelligeEdStage extends LitElement {
     const tiles = tilesOf(screen, page);
     const { ghost, target, lifted } = this;
     const box = this.page;
-    return html`<div class="stage">
+    const ring = isDark(screen.mode, this.hass?.states) ? '#f4f4ee' : '#111210';
+    return html`<div class="stage" style="--ed-ring:${ring}">
       <zellige-ed-preview
         .hass=${this.hass}
         .localize=${this.localize}

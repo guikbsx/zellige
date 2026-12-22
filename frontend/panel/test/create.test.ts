@@ -289,6 +289,16 @@ describe('what cannot be generated', () => {
     expect(words(root(window).querySelector('.placed'))).toBe('This room has no device to place.');
   });
 
+  it('says why when the only free room has no device', async () => {
+    const window = await mount({
+      catalog: { areas: [{ id: 'cave', name: 'Cave' }], entities: [], sensors: [] },
+      layout: layoutOf(),
+    });
+
+    expect(create(window).disabled).toBe(true);
+    expect(words(root(window).querySelector('.placed'))).toBe('This room has no device to place.');
+  });
+
   it('asks for nothing when the button is touched without a room', async () => {
     const window = await mount({
       catalog: { ...HOUSE, entities: HOUSE.entities.filter((one) => one.area_id !== 'bureau') },

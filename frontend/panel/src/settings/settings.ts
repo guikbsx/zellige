@@ -125,9 +125,24 @@ export class ZelligeEdScreenSettings extends LitElement {
         font: inherit;
         text-align: right;
       }
-      .line select {
+      /* The arrow of the list is the one of the rows: it does not take the touch. */
+      .choose {
+        position: relative;
+        display: flex;
+        flex: 1 1 10ch;
+        min-width: 0;
+      }
+      .line .choose select {
+        appearance: none;
+        padding: 0 26px 0 8px;
         cursor: pointer;
         text-align-last: right;
+      }
+      .choose .chevron {
+        position: absolute;
+        top: 13px;
+        right: 0;
+        pointer-events: none;
       }
       .line input[type='text']:focus,
       .line select:focus {
@@ -173,7 +188,7 @@ export class ZelligeEdScreenSettings extends LitElement {
         opacity: 0;
         cursor: pointer;
       }
-      .face {
+      .pill .face {
         display: flex;
         align-items: center;
         justify-content: center;
@@ -185,11 +200,11 @@ export class ZelligeEdScreenSettings extends LitElement {
         font-size: 14px;
         font-weight: 600;
       }
-      input:checked + .face {
+      .pill input:checked + .face {
         background: var(--ed-line);
         color: var(--ed-text);
       }
-      input:focus-visible + .face {
+      .pill input:focus-visible + .face {
         outline: 2px solid var(--ed-text);
         outline-offset: 2px;
       }
@@ -207,7 +222,7 @@ export class ZelligeEdScreenSettings extends LitElement {
         accent-color: var(--ed-accent-edge);
       }
       @media ${unsafeCSS(TOUCH_QUERY)} {
-        .face {
+        .pill .face {
           min-height: 44px;
         }
         .remind {
@@ -442,10 +457,12 @@ export class ZelligeEdScreenSettings extends LitElement {
         </div>
         <div class="line">
           <label for="room">${this.text('editor_settings_room')}</label>
-          <select id="room" name="room" @change=${this.onRoom}>
-            ${this.options(options)}
-          </select>
-          <span class="chevron" aria-hidden="true">${iconSvg('ui-chevron')}</span>
+          <span class="choose">
+            <select id="room" name="room" @change=${this.onRoom}>
+              ${this.options(options)}
+            </select>
+            <span class="chevron" aria-hidden="true">${iconSvg('ui-chevron')}</span>
+          </span>
         </div>`,
     );
   }

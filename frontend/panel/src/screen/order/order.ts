@@ -227,6 +227,8 @@ export class ZelligeEdOrder extends LitElement {
       .places summary {
         color: var(--ed-muted);
         font-size: 13px;
+        text-decoration: underline dotted;
+        text-underline-offset: 3px;
       }
       .places p {
         margin: 4px 0 0;
@@ -272,20 +274,6 @@ export class ZelligeEdOrder extends LitElement {
       @media (max-width: ${unsafeCSS(PHONE_WIDTH)}px) {
         :host {
           --ed-bar-h: ${BAR_HEIGHT}px;
-        }
-        header.top {
-          margin-bottom: 16px;
-        }
-        header.top h1 {
-          flex: 1 1 8ch;
-          min-width: 8ch;
-        }
-        header.top .spacer {
-          display: none;
-        }
-        .wall {
-          order: 2;
-          flex: 1 1 100%;
         }
         .previews {
           padding: 8px;

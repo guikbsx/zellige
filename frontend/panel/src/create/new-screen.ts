@@ -301,7 +301,10 @@ export class ZelligeEdNewScreen extends LitElement {
   protected override render() {
     const choices = this.catalog && this.layout && roomChoices(this.catalog, this.layout);
     const free = choices?.free ?? [];
-    const room = free.find((one) => one.id === this.area) ?? free.find((one) => one.devices > 0);
+    // With no room that has a device, the first one is chosen all the same: it says why the
+    // button is greyed.
+    const room =
+      free.find((one) => one.id === this.area) ?? free.find((one) => one.devices > 0) ?? free[0];
     // With no room to start from, the empty screen is all there is.
     const none = choices !== undefined && free.length === 0;
     const start = none ? 'empty' : (this.start ?? 'room');

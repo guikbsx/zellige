@@ -214,22 +214,6 @@ export class ZelligeEdScreen extends LitElement {
         :host {
           --ed-bar-h: ${BAR_HEIGHT}px;
         }
-        header.top {
-          margin-bottom: 16px;
-        }
-        /* The name keeps at least a few letters of room: when the buttons crowd it, the
-           button for the wall goes to the next line, not the name into a column. */
-        header.top h1 {
-          flex: 1 1 8ch;
-          min-width: 8ch;
-        }
-        header.top .spacer {
-          display: none;
-        }
-        .wall {
-          order: 2;
-          flex: 1 1 100%;
-        }
         .zones {
           grid-template-columns: minmax(0, 1fr);
           gap: 12px;
