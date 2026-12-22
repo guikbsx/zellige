@@ -24,6 +24,7 @@ export class ZelligeEdStage extends LitElement {
     screen: { attribute: false },
     index: { attribute: false },
     mode: { attribute: false },
+    home: { attribute: false },
     selected: { attribute: false },
     names: { attribute: false },
     moving: { attribute: false },
@@ -115,6 +116,9 @@ export class ZelligeEdStage extends LitElement {
 
   /** Light or dark, as the toggle of the editor asks; nothing: the mode of the screen. */
   declare mode?: Mode | undefined;
+
+  /** The page is the page « Maison » of the screen (see `zellige-ed-preview`). */
+  declare home?: { weather: string | null } | undefined;
 
   /** The tile in front, by its place in the page. */
   declare selected?: number | undefined;
@@ -250,6 +254,7 @@ export class ZelligeEdStage extends LitElement {
         .layout=${this.layout}
         .screen=${shown}
         .index=${page}
+        .home=${this.home}
       ></zellige-ed-preview>
       <div class="layer" @keydown=${this.onKey}>
         ${tiles.map(
