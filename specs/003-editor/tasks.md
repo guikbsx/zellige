@@ -292,16 +292,16 @@ Les conflits de fond sont rares. Quelques fichiers reçoivent une ligne de plusi
 
 **Visible à la fin** : le panneau « Réglages » d'un écran et ses trois actions.
 
-- [ ] T116 [P] [US5] Tester `frontend/panel/test/settings.test.ts` : le mode (clair, sombre, auto, sans choix de thème), la veille (30 s, 1 min, 5 min, « Jamais », « Personnalisé » gardé tel quel), « Rappeler les lumières allumées », l'en-tête (température, humidité, troisième mesure parmi les capteurs de la pièce d'abord, chaque choix peut rester vide, batterie et signal jamais proposés), nom unique de 1 à 100 caractères, changer de pièce ne déplace aucun carreau (FR-040 à FR-042 ; maquette ED-5)
-- [ ] T117 [US5] Écrire `frontend/panel/src/settings/` : le panneau de réglages, enregistré sans bouton
-- [ ] T118 [P] [US3] Tester la suppression : la confirmation dit ce qui est perdu et ce qui ne l'est pas, rien n'est supprimé avant « Supprimer l'écran », ses carreaux de la page « Maison » commune et des pages propres sont retirés, un panneau qui le montrait revient à l'écran d'attente (FR-022 ; maquette ED-12)
-- [ ] T119 [US3] Écrire `frontend/panel/src/settings/delete.ts` (`screens/delete`)
-- [ ] T120 [P] [US3] Tester « Dupliquer l'écran » : « Salon (copie) » proposé, nom unique, mêmes pages, carreaux, mesures, mode et veille, sans panneau (FR-021)
-- [ ] T121 [US3] Écrire `frontend/panel/src/settings/duplicate.ts` (`screens/create`)
-- [ ] T122 [P] [US3] Tester « Régénérer depuis la pièce » : proposition d'abord, validée elle remplace seulement le contenu des pages, nom, pièce, mode, veille, en-tête et page « Maison » inchangés, « Annuler » laisse l'écran tel quel, absent pour un écran sans pièce (FR-020)
-- [ ] T123 [US3] Écrire `frontend/panel/src/settings/regenerate.ts` : la proposition du lot 6, appliquée par `screens/save`
-- [ ] T124 [P] [US5] Écrire les textes `editor_settings_*`, `editor_delete_*`, `editor_regenerate_*`
-- [ ] T125 Mesurer le poids ; regarder (quickstart.md, lot 9)
+- [X] T116 [P] [US5] Tester `frontend/panel/test/settings.test.ts` : le mode (clair, sombre, auto, sans choix de thème), la veille (30 s, 1 min, 5 min, « Jamais », « Personnalisé » gardé tel quel), « Rappeler les lumières allumées », l'en-tête (température, humidité, troisième mesure parmi les capteurs de la pièce d'abord, chaque choix peut rester vide, batterie et signal jamais proposés), nom unique de 1 à 100 caractères, changer de pièce ne déplace aucun carreau (FR-040 à FR-042 ; maquette ED-5)
+- [X] T117 [US5] Écrire `frontend/panel/src/settings/` : le panneau de réglages, enregistré sans bouton
+- [X] T118 [P] [US3] Tester la suppression : la confirmation dit ce qui est perdu et ce qui ne l'est pas, rien n'est supprimé avant « Supprimer l'écran », ses carreaux de la page « Maison » commune et des pages propres sont retirés, un panneau qui le montrait revient à l'écran d'attente (FR-022 ; maquette ED-12) — le retour du panneau est le comportement du mur (lots 2 et 4, `wall/test/route.test.ts`) ; vu en essai avec un faux Home Assistant, il revient au choix d'un écran quand il en reste d'autres (R90)
+- [X] T119 [US3] Écrire `frontend/panel/src/settings/delete.ts` (`screens/delete`)
+- [X] T120 [P] [US3] Tester « Dupliquer l'écran » : « Salon (copie) » proposé, nom unique, mêmes pages, carreaux, mesures, mode et veille, sans panneau (FR-021)
+- [X] T121 [US3] Écrire `frontend/panel/src/settings/duplicate.ts` (`screens/create`)
+- [X] T122 [P] [US3] Tester « Régénérer depuis la pièce » : proposition d'abord, validée elle remplace seulement le contenu des pages, nom, pièce, mode, veille, en-tête et page « Maison » inchangés, « Annuler » laisse l'écran tel quel, absent pour un écran sans pièce (FR-020)
+- [X] T123 [US3] Écrire `frontend/panel/src/settings/regenerate.ts` : la proposition du lot 6, appliquée par `screens/save`
+- [X] T124 [P] [US5] Écrire les textes `editor_settings_*`, `editor_delete_*`, `editor_regenerate_*`
+- [ ] T125 Mesurer le poids ; regarder (quickstart.md, lot 9) — **Reste ouvert** : le poids est mesuré (R90) ; le regarder est fait sur une copie construite servie sur 127.0.0.1 avec un faux Home Assistant (R90), mais pas sur le Home Assistant de développement : l'essai « supprimer l'écran, le panneau qui le montrait revient à l'écran d'attente » et la suite des essais sur un vrai mur demandent l'instance partagée
 
 ---
 
@@ -364,7 +364,7 @@ Les conflits de fond sont rares. Quelques fichiers reçoivent une ligne de plusi
 - [X] T146 [US8] Écrire `frontend/wall/src/presence.ts` et le démarrer depuis `zellige-wall.ts`
 - [X] T147 [P] [US8] Tester le guide `frontend/panel/test/panels.test.ts` : les quatre étapes, l'étape du compte qui dit s'il existe un compte sans droits (`accounts/summary`) et renvoie vers les personnes de Home Assistant sinon, l'adresse unique du mur avec « Copier », l'attente qui nomme l'écran du panneau sans rechargement, « Plus tard » ; le nom « Panneau 1 » proposé et renommable (FR-046, FR-048 ; maquette ED-10)
 - [X] T148 [US8] Écrire `frontend/panel/src/panels/` : le guide, la présence « En ligne · vu il y a 12 s », « Hors ligne depuis 2 h », « Aucun panneau », « 2 panneaux en ligne », calculés avec `now` du serveur (FR-047)
-- [ ] T149 [US8] Montrer la présence sur la carte de la liste (`frontend/panel/src/list/`) et dans les réglages d'un écran (`frontend/panel/src/settings/`, une ligne ; le lot 9 ou le lot 12, celui qui fusionne en second, l'ajoute) (FR-047) — **Reste ouvert** : la carte de la liste dit l'état du panneau (fait, lot 12) ; la ligne des réglages d'un écran reste à poser, `settings/` n'existe pas encore dans `main` : l'élément `zellige-ed-presence` est prêt (`.panels`, `.localize`, `.screenId`), le lot 9 ajoute la ligne (R70)
+- [X] T149 [US8] Montrer la présence sur la carte de la liste (`frontend/panel/src/list/`) et dans les réglages d'un écran (`frontend/panel/src/settings/`, une ligne ; le lot 9 ou le lot 12, celui qui fusionne en second, l'ajoute) (FR-047) — la carte de la liste dit l'état du panneau (lot 12) ; la ligne des réglages d'un écran est posée par le lot 9 (`zellige-ed-presence` avec `.panels`, `.localize`, `.screenId`, et « Brancher un panneau » dessous : R90)
 - [X] T150 [P] [US8] Écrire les textes `editor_panels_*`
 - [ ] T151 Mesurer le poids ; ajouter les noms à `contracts/names.md` ; regarder (quickstart.md, lot 12) — **Reste ouvert** : poids mesuré, noms ajoutés, éditeur et mur construits regardés sur 127.0.0.1 avec un faux Home Assistant (R70) ; reste le scénario à deux navigateurs sur le Home Assistant d'essai (quickstart.md, lot 12)
 - [ ] T152 (panneau) Essayer sur une vraie tablette : le signal, la coupure, le rechargement en veille après une mise à jour
