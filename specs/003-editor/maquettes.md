@@ -37,7 +37,7 @@ Les quinze maquettes de l'éditeur, ED-1 à ED-15, ont été validées. Elles ne
 
 ## Relecture du lot 15 (T172, SC-014)
 
-Le 2026-12-22, chaque maquette a été relue contre ce qui est écrit **et contre l'éditeur construit** : les textes de chaque maquette ont été comparés un à un au catalogue de textes (`fr.json`), puis les écrans qui prêtaient à doute (ED-3, ED-5, ED-9) ont été regardés côte à côte dans un navigateur. Ce n'est pas la relecture d'un vrai panneau ni d'un vrai Home Assistant : voir « Ce que seule la personne… » dans [quickstart.md](./quickstart.md).
+Le 2026-12-22, chaque maquette a été relue contre ce qui est écrit **et contre l'éditeur construit** : les textes de chaque maquette ont été comparés un à un au catalogue de textes (`fr.json`), puis les écrans qui prêtaient à doute (ED-3, ED-5, ED-9) ont été regardés côte à côte dans un navigateur, avec un faux serveur. Ce n'est pas la relecture d'un vrai panneau ni d'un vrai Home Assistant : voir « Ce que seule la personne… » dans [quickstart.md](./quickstart.md).
 
 Trois mots : **couvert** (la maquette et l'éditeur disent la même chose), **couvert autrement** (la fonction est là, sous une autre forme ou avec d'autres mots), **pas couvert** (absent, avec la raison : **décision** écrite, ou **oubli**). Les noms et les chiffres des maquettes (Salon, Cuisine, Interrupteur du salon, les pourcentages) sont des exemples : aucun n'est comparé.
 
@@ -55,7 +55,7 @@ Trois mots : **couvert** (la maquette et l'éditeur disent la même chose), **co
 | **ED-10** Brancher | Les quatre étapes (compte, écran à afficher, adresse, attente), la mise à jour dès que le panneau se connecte | Le compte n'est ni nommé ni créé : l'éditeur dit seulement s'il en existe un sans droits d'administration (**décision**, FR-047) ; une adresse pour tous les panneaux, le panneau choisit son écran (R15) | | |
 | **ED-11** Vide | « Aucun écran mural pour l'instant », « Créer mon premier écran », les trois étapes | | | |
 | **ED-12** Fenêtres | Les quatre fenêtres (scène ou action, icône, suppression, régénération) | La suppression dit « le panneau X devra choisir un autre écran » (le mur revient à « Choisis un écran », R90) ; le choix d'icône offre les 275 icônes avec une recherche, la maquette en montre vingt | | |
-| **ED-13** Sombre | Le thème sombre de Home Assistant, lu par `hass.themes.darkMode` avec repli (lot 14) | | | |
+| **ED-13** Sombre | Le thème sombre de Home Assistant, lu par `hass.themes.darkMode` avec repli (lot 14) : testé (`contrast.test.ts`, `domains-text.test.ts`), pas vu dans un vrai Home Assistant | | | |
 | **ED-14** Téléphone, liste | La liste en une colonne | | | |
 | **ED-15** Téléphone, éditeur | L'aperçu réduit, la feuille de la cellule, la barre du bas avec ses deux pastilles, l'appui long qui déplace | La phrase d'aide dit « Touche une cellule pour la régler, appuie longuement pour la déplacer », plus courte que celle de la maquette | | |
 
