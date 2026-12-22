@@ -90,9 +90,10 @@ const DEVICES = states(
   entity('binary_sensor.window', 'on'),
   entity('binary_sensor.door', 'off'),
   entity('weather.home', 'partlycloudy', { temperature: 12 }),
+  entity('weather.garden', 'sunny', { temperature: 6 }),
 );
 
-async function panel(document: Layout, extra: Hass = {}) {
+async function panel(document: Layout, extra: Hass = {}, chosen = 'living') {
   const feeds: Record<string, (event: unknown) => void> = {};
   const { hass, callService } = fakeHass(DEVICES, {
     language: 'en',
@@ -107,7 +108,7 @@ async function panel(document: Layout, extra: Hass = {}) {
     },
     ...extra,
   });
-  localStorage.setItem(KEY, 'living');
+  localStorage.setItem(KEY, chosen);
   const wall = new ZelligeWall();
   wall.hass = hass;
   globalThis.document.body.append(wall);
@@ -452,6 +453,77 @@ describe('the page « Maison »', () => {
 
     expect(room.querySelector('.word')!.textContent).toBe('Room not found');
     expect(room.querySelector('.tile')!.classList).toContain('unavailable');
+  });
+});
+
+describe('the page « Maison » of a screen that has one of its own', () => {
+  const OWN: Layout['home'] = {
+    weather: 'weather.garden',
+    tiles: [place(0, 0, 'screen', { screen_id: 'kitchen' }), place(2, 0, 'lights_off')],
+  };
+  const withOwn = async (own: Screen['home'] = OWN) => {
+    const wall = await panel(layout([{ ...LIVING, home: own }, KITCHEN]));
+    await wall.dragged(-200);
+    await wall.dragged(-200);
+    return wall;
+  };
+
+  it('shows it in place of the shared one', async () => {
+    const wall = await withOwn({
+      weather: null,
+      tiles: [place(0, 0, 'lights_off'), place(1, 0, 'screen', { screen_id: 'kitchen' })],
+    });
+
+    const names = wall
+      .tilesOf(wall.front())
+      .map((one) => one.shadowRoot!.querySelector('.name')!.textContent);
+
+    expect(wall.pages()).toHaveLength(3);
+    expect(names).toEqual(['All lights off', 'Kitchen']);
+  });
+
+  it('gives the weather of that page to its header', async () => {
+    const wall = await withOwn();
+
+    expect(wall.front().querySelector('.pill.weather')!.textContent!.trim()).toBe('6°');
+  });
+
+  it('looks for the first weather of the house when it chooses none', async () => {
+    const wall = await withOwn({ ...OWN, weather: null });
+
+    expect(wall.front().querySelector('.pill.weather')!.textContent!.trim()).toBe('12°');
+  });
+
+  it('is the page of this screen only: the others keep the shared one', async () => {
+    const other = await panel(layout([{ ...LIVING, home: OWN }, KITCHEN]), {}, 'kitchen');
+    await other.dragged(-200);
+
+    const names = other
+      .tilesOf(other.front())
+      .map((one) => one.shadowRoot!.querySelector('.name')!.textContent);
+
+    expect(names).toEqual(['Living room', 'All lights off']);
+    expect(other.front().querySelector('.pill.weather')!.textContent!.trim()).toBe('12°');
+  });
+
+  it('is not there when it is empty', async () => {
+    const wall = await panel(layout([{ ...LIVING, home: { weather: null, tiles: [] } }, KITCHEN]));
+
+    expect(wall.pages()).toHaveLength(2);
+  });
+
+  it('hides the room of the screen, and is not there when that is all it has', async () => {
+    const wall = await panel(
+      layout([
+        {
+          ...LIVING,
+          home: { weather: null, tiles: [place(0, 0, 'screen', { screen_id: 'living' })] },
+        },
+        KITCHEN,
+      ]),
+    );
+
+    expect(wall.pages()).toHaveLength(2);
   });
 });
 

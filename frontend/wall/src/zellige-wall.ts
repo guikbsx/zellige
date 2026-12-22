@@ -291,7 +291,11 @@ export class ZelligeWall extends LitElement {
             third: null,
           })[0]?.value
         : undefined,
-      lights: rooms ? lightsWord(lightsOn(this.hass?.states, rooms, scope).length, this.text) : '',
+      // A screen that does not want the reminder says only the time, the date and the temperature.
+      lights:
+        rooms && own?.remind_lights !== false
+          ? lightsWord(lightsOn(this.hass?.states, rooms, scope).length, this.text)
+          : '',
       shield: !this.sleep.asleep,
       unshield: this.unshield,
     });
@@ -392,7 +396,7 @@ export class ZelligeWall extends LitElement {
             extras: {
               alert,
               back: this.backTo(own),
-              weather: weatherOf(this.hass, this.layout!.home.weather ?? this.rooms?.weather[0]),
+              weather: weatherOf(this.hass, page.weather ?? this.rooms?.weather[0]),
             },
           }
         : {
