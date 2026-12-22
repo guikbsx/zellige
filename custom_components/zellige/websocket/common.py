@@ -7,7 +7,7 @@ from typing import Any
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 
-from .. import edit
+from .. import edit, memory
 from ..const import DOMAIN
 from ..storage import Screens
 
@@ -50,3 +50,18 @@ async def write(
         return
     await screens.async_save(made.layout, made.rewritten)
     connection.send_result(msg["id"], made.result)
+
+
+@callback
+def remember(
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+    change: Callable[[], None],
+) -> None:
+    """Make a change to the panels, and answer with nothing or why it is refused."""
+    try:
+        change()
+    except memory.PanelError as err:
+        connection.send_error(msg["id"], err.code, err.message)
+        return
+    connection.send_result(msg["id"])
