@@ -106,6 +106,32 @@ async def _snapshot(api: Api) -> tuple[dict[str, dict[str, Any]], list[dict[str,
     return entries, await api.call("config/device_registry/list")
 
 
+def find_entry(
+    entries: dict[str, dict[str, Any]], devices: list[dict[str, Any]], item: Item
+) -> dict[str, Any] | None:
+    """Return the entry of an item made by a flow, whatever id it was given.
+
+    A helper made next to a demo device takes the name of the device and of its room in
+    its id: if an earlier run renamed or moved the device, the id is not the one the
+    table expects, but the helper is the template entity of that device with that name.
+    """
+    if item.entity_id in entries:
+        return entries[item.entity_id]
+    device = next((d for d in devices if d["name"] == item.device), None)
+    if device is None:
+        return None
+    return next(
+        (
+            entry
+            for entry in entries.values()
+            if entry["platform"] == "template"
+            and entry["device_id"] == device["id"]
+            and entry["original_name"] == item.name
+        ),
+        None,
+    )
+
+
 async def make_rooms(api: Api) -> dict[str, str]:
     """Make the floors and the rooms, or find them; return the room ids by name."""
     floors = {
@@ -210,9 +236,8 @@ async def make_with_flows(
     entries, devices = await _snapshot(api)
     assets = str(config / "www" / "zellige-dev")
     for item in items:
-        if (
-            item.how in ("demo", "helper", "config", "ghost")
-            or item.entity_id in entries
+        if item.how in ("demo", "helper", "config", "ghost") or find_entry(
+            entries, devices, item
         ):
             continue
         device_id = None
@@ -228,16 +253,43 @@ async def make_with_flows(
             problems.append(f"{item.entity_id}: {err}")
 
 
-async def wait_for(api: Api, wanted: Iterable[str]) -> dict[str, dict[str, Any]]:
-    """Wait until the registry holds what the entries made; return it."""
+def _arrived(
+    entries: dict[str, dict[str, Any]], devices: list[dict[str, Any]], item: Item
+) -> bool:
+    if item.how == "template" and item.device:
+        return find_entry(entries, devices, item) is not None
+    return all(entity in entries for entity in rich_house.entity_ids(item))
+
+
+async def wait_for(api: Api, items: Iterable[Item]) -> None:
+    """Wait until the registry holds what the flows made."""
     loop = asyncio.get_running_loop()
     deadline = loop.time() + ARRIVAL
-    wanted = set(wanted)
-    while True:
-        entries, _devices = await _snapshot(api)
-        if wanted <= set(entries) or loop.time() > deadline:
-            return entries
+    wanted = [item for item in items if item.how not in ("demo", "ghost")]
+    while loop.time() < deadline:
+        entries, devices = await _snapshot(api)
+        if all(_arrived(entries, devices, item) for item in wanted):
+            return
         await asyncio.sleep(0.5)
+
+
+async def align(api: Api, items: Iterable[Item], problems: Problems) -> None:
+    """Give the helpers of the demo devices the id the table expects."""
+    entries, devices = await _snapshot(api)
+    for item in items:
+        if item.how != "template" or not item.device:
+            continue
+        entry = find_entry(entries, devices, item)
+        if entry is None or entry["entity_id"] == item.entity_id:
+            continue
+        try:
+            await api.call(
+                "config/entity_registry/update",
+                entity_id=entry["entity_id"],
+                new_entity_id=item.entity_id,
+            )
+        except RuntimeError as err:
+            problems.append(f"{item.entity_id}: {err}")
 
 
 async def place(
@@ -337,12 +389,13 @@ async def make(
     await make_with_flows(
         http, api, address, access, config, rich_house.ITEMS, problems
     )
-    await wait_for(api, rich_house.made_entity_ids())
     # What `configuration.yaml` did not load yet cannot be placed: said once above.
     waiting_domains = {line.partition(":")[0] for line in waiting}
     ready = [
         item for item in rich_house.EVERYTHING if item.domain not in waiting_domains
     ]
+    await wait_for(api, ready)
+    await align(api, rich_house.ITEMS, problems)
     await place(api, ready, rooms, problems)
     await settle(api, ready, problems)
     await map_vacuum(api, rooms[rich_house.BIG_ROOM], problems)

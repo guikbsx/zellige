@@ -741,3 +741,34 @@ def test_a_silent_device_is_not_made_by_a_flow() -> None:
 
     assert silent == {item.entity_id for item in EVERYTHING if item.unavailable}
     assert not silent & set(made_entity_ids())
+
+
+def _template_entry(entity_id: str, name: str, device_id: str) -> dict[str, Any]:
+    return {
+        **_entry(entity_id, device_id),
+        "platform": "template",
+        "original_name": name,
+    }
+
+
+async def test_a_helper_of_a_renamed_demo_device_is_found_and_given_its_id() -> None:
+    """An earlier run moved the device: the helper has another id, the same name."""
+    item = next(i for i in ITEMS if i.device and i.how == "template")
+    device = {"id": "device-1", "name": item.device}
+    odd = f"{item.domain}.chambre_autre_nom_{item.name.lower().replace(' ', '_')}"
+    entry = _template_entry(odd, item.name, "device-1")
+    api = FakeApi([], [device], [entry])
+    entries = {entry["entity_id"]: entry}
+    problems = load_rich.Problems()
+
+    assert load_rich.find_entry(entries, [device], item) is entry
+    assert load_rich.find_entry({}, [device], item) is None
+    assert load_rich.find_entry(entries, [], item) is None
+
+    await load_rich.align(api, [item], problems)
+    await load_rich.wait_for(api, [item])
+
+    assert not problems
+    assert [
+        data for command, data in api.sent if command == "config/entity_registry/update"
+    ] == [{"entity_id": odd, "new_entity_id": item.entity_id}]
