@@ -1,0 +1,58 @@
+name: Release
+
+# Publishing a GitHub release attaches the archive that HACS installs (C-21). The tag of the
+# release names the version: v0.1.0 or 0.1.0, written into the manifest of the archive only.
+on:
+  release:
+    types: [published]
+
+permissions: {}
+
+jobs:
+  # Building runs the code of every build tool and its dependencies. This job has no write
+  # access, so none of that code gets near a token that can change the repository (C-23).
+  archive:
+    name: Build the archive
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read # read the repository, nothing else
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          # A cache is something another workflow could have filled: what goes into a
+          # release is installed fresh.
+          package-manager-cache: false
+      - run: script/setup frontend
+      # The same script as continuous integration: build, pack, then check the archive.
+      - run: script/archive "$RELEASE_TAG"
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: archive
+          path: zellige.zip
+          if-no-files-found: error
+          retention-days: 1
+
+  # The only job that can write. It runs no code of the repository, only the GitHub CLI.
+  upload:
+    name: Attach the archive to the release
+    needs: archive
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # attach a file to the release
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: archive
+      # --clobber: running the workflow again after a failure replaces the file.
+      - run: gh release upload "$RELEASE_TAG" zellige.zip --repo "$GITHUB_REPOSITORY" --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
