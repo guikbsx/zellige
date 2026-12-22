@@ -9,8 +9,9 @@ export default defineConfig(
   },
   {
     // Chrome 67, the oldest browser targeted, has none of these (research.md, R12). The build
-    // lowers the syntax, not the methods.
-    files: ['**/src/**/*.ts'],
+    // lowers the syntax, not the methods. The wall runs the shared code on that browser: both
+    // are held to it. The editor, compiled for Chrome 100, is not (research.md, R4).
+    files: ['wall/src/**/*.ts', 'shared/src/**/*.ts'],
     rules: {
       'no-restricted-syntax': [
         'error',
@@ -40,11 +41,17 @@ export default defineConfig(
     },
   },
   {
-    // What `npm run check:built` reads back: the built files must parse as ES2019 and must not
-    // use `globalThis`, which the oldest wall panels (Chrome 67) do not have.
-    files: ['**/static/**/*.js'],
+    // What `npm run check:built` reads back. The wall must parse as ES2019 and must not use
+    // `globalThis`, which the oldest wall panels (Chrome 67) do not have.
+    files: ['**/static/wall/**/*.js'],
     languageOptions: { ecmaVersion: 2019, sourceType: 'module' },
     linterOptions: { noInlineConfig: true },
     rules: { 'no-restricted-globals': ['error', 'globalThis'] },
+  },
+  {
+    // The editor is built for Chrome 100: ES2022.
+    files: ['**/static/panel/**/*.js'],
+    languageOptions: { ecmaVersion: 2022, sourceType: 'module' },
+    linterOptions: { noInlineConfig: true },
   },
 );

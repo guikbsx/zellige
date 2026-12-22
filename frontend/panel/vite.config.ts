@@ -1,14 +1,26 @@
 import { defineConfig } from 'vite';
 
+import { fontLicence } from '../scripts/fonts.mjs';
+import { surfaceTexts } from '../scripts/strings-plugin.mjs';
+
 const outDir = decodeURIComponent(
   new URL('../../custom_components/zellige/static/panel/', import.meta.url).pathname,
 );
 
 export default defineConfig({
-  // Chrome 67, the oldest browser targeted, has no globalThis (B-34).
-  define: { globalThis: 'window' },
+  // The editor shows its own texts and the words of the tiles it draws. The last six keys are
+  // those of the empty tab, until the shell of the editor replaces them.
+  plugins: [
+    fontLicence(),
+    surfaceTexts(['editor_', 'wall_', 'title', 'installed', 'menu', 'version', 'browser', 'size']),
+  ],
+  // Where the integration serves this folder (STATIC_URL and PANEL_ENTRY in const.py): the
+  // font files are found there.
+  base: '/api/zellige/static/panel/',
   build: {
-    target: 'chrome67',
+    // Only an administrator opens the editor, from a computer or a recent phone: Chrome 100,
+    // and the floors that Home Assistant keeps for Safari and Firefox (research.md, R4).
+    target: ['chrome100', 'safari15.4', 'firefox98'],
     outDir,
     emptyOutDir: true,
     modulePreload: false,

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { checkSize } from './check-size.mjs';
+import { checkSize, warnSize } from './check-size.mjs';
 
 let directory;
 
@@ -89,5 +89,54 @@ describe('checkSize', () => {
 
   it('refuses a package with nothing to measure', () => {
     expect(checkSize(directory)).toHaveLength(1);
+  });
+});
+
+describe('warnSize', () => {
+  it('says nothing of scripts up to 90 kB', () => {
+    file('panel/zellige-panel.js.gz', 90_000);
+
+    expect(warnSize(directory)).toEqual([]);
+  });
+
+  it('warns of scripts past 90 kB without refusing them', () => {
+    file('panel/zellige-panel.js.gz', 70_000);
+    file('panel/chunk.js.gz', 20_001);
+
+    const [warning, ...others] = warnSize(directory);
+
+    expect(others).toEqual([]);
+    expect(warning).toContain('Scripts of panel weigh 90001 bytes');
+    expect(warning.indexOf('zellige-panel.js.gz')).toBeLessThan(warning.indexOf('chunk.js.gz'));
+    expect(checkSize(directory)).toEqual([]);
+  });
+
+  it('warns of the surface that is heavy and not of the other', () => {
+    file('panel/zellige-panel.js.gz', 10_000);
+    file('wall/zellige-wall.js.gz', 95_000);
+
+    const warnings = warnSize(directory);
+
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('Scripts of wall');
+  });
+
+  it('does not count a font as a script', () => {
+    file('panel/zellige-panel.js.gz', 10_000);
+    file('panel/font.woff2', 95_000);
+
+    expect(warnSize(directory)).toEqual([]);
+  });
+});
+
+describe('the budget of the editor', () => {
+  it('holds on its own, beside a lighter wall', () => {
+    file('panel/zellige-panel.js.gz', 100_001);
+    file('wall/zellige-wall.js.gz', 60_000);
+
+    const problems = checkSize(directory);
+
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain('Scripts of panel');
   });
 });
