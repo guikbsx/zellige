@@ -2,7 +2,7 @@
 
 Des tableaux de bord en carreaux pour les écrans muraux Home Assistant.
 
-> **Version 0.2.** Trois formats d'écran et un format adaptatif, et une couleur par écran. L'éditeur et le mur ont été essayés dans un Home Assistant de développement, pas encore sur un vrai panneau mural.
+> **Version 0.3.** Des écrans plus simples, sur le mur comme dans l'éditeur, pour voir d'un coup d'œil ce qui est allumé. L'éditeur et le mur ont été essayés dans un Home Assistant de développement, pas encore sur un vrai panneau mural.
 
 Zellige est une intégration personnalisée pour [Home Assistant](https://www.home-assistant.io/). Elle remplace les cartes libres par une grille fixe de carreaux, pensée pour les écrans tactiles posés au mur. Chaque carreau a une taille, et sa taille décide de ce qu'on peut y faire : un appui, un état, une jauge.
 
@@ -12,7 +12,7 @@ Zellige ajoute un onglet « Zellige » dans la barre latérale de Home Assistant
 
 L'éditeur demande un navigateur récent : Chrome 100, Safari 15.4 ou Firefox 98 et plus. Le mur, lui, s'ouvre sur les navigateurs embarqués de 2018 (Chrome 67).
 
-L'affichage mural est une page de Home Assistant à l'adresse `/zellige_wall`, absente de la barre latérale et ouverte à tous les comptes : une tablette au mur ou un interrupteur à écran l'ouvre avec un compte sans droits d'administrateur, par l'application compagnon ou un navigateur en mode kiosque. Au premier affichage, le panneau propose les écrans et se souvient de son choix ; on peut aussi le brancher depuis l'éditeur (« Brancher un panneau »). `/zellige_wall/<identifiant de l'écran>` (ou `/zellige_wall?screen=<identifiant de l'écran>`) ouvre un écran précis sans rien enregistrer : c'est ce que fait « Voir sur le panneau ». Les écrans d'exemple de `script/examples` servent à essayer le tout dans le Home Assistant de développement ; avec `--formats`, il y en a aussi un en portrait, un en paysage et un adaptatif.
+L'affichage mural est une page de Home Assistant à l'adresse `/zellige_wall`, absente de la barre latérale et ouverte à tous les comptes : une tablette au mur ou un interrupteur à écran l'ouvre avec un compte sans droits d'administrateur, par l'application compagnon ou un navigateur en mode kiosque. Au premier affichage, le panneau propose les écrans et se souvient de son choix ; on peut aussi le brancher depuis l'éditeur (« Brancher un panneau »). `/zellige_wall/<identifiant de l'écran>` (ou `/zellige_wall?screen=<identifiant de l'écran>`) ouvre un écran précis sans rien enregistrer : c'est ce que fait « Voir sur le panneau ». Sur la page d'une pièce, l'en-tête montre la température et l'heure ; l'humidité n'y apparaît que sous 35 % ou au-dessus de 65 %, et le CO₂ au-dessus de 1 000 ppm. Les écrans d'exemple de `script/examples` servent à essayer le tout dans le Home Assistant de développement ; avec `--formats`, il y en a aussi un en portrait, un en paysage et un adaptatif.
 
 ### Les formats d'écran (à partir de la version 0.2.0)
 
@@ -43,6 +43,7 @@ L'application Android peut servir d'écran d'accueil et garder l'écran allumé 
 
 Les écrans sont enregistrés dans le dossier `.storage` de Home Assistant.
 
+- **De la 0.3.0 à la 0.2.0.** La forme des écrans enregistrés n'a pas changé : rien à perdre, rien à faire.
 - **De la 0.2.0 à la 0.1.0.** Une installation qui n'a utilisé ni format autre que le carré, ni couleur d'écran, ni page « Maison » d'un autre format revient sans rien perdre et sans rien faire. Sinon, la 0.1.0 refuse le document : le mur et l'éditeur ne s'ouvrent plus. Rien n'est effacé, et repasser en 0.2.0 retrouve tout.
 - **Attention :** le message que la 0.1.0 affiche alors (« Les écrans Zellige enregistrés sont illisibles ») propose entre autres de supprimer Zellige. **Ne pas le faire** : cela efface vos écrans.
 - **Vers une version sans l'éditeur**, ce n'est pas pris en charge : il faut restaurer une sauvegarde de Home Assistant faite avant la mise à jour.
