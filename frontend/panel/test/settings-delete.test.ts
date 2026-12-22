@@ -53,9 +53,7 @@ describe('the question before deleting a screen', () => {
     expect(question).toContain(
       'The 2 tiles that lead to this screen will be removed from the Home page and from the other screens.',
     );
-    expect(question).toContain(
-      'The panel Kitchen wall will show that no screen is assigned to it.',
-    );
+    expect(question).toContain('The panel Kitchen wall will have to be given another screen.');
     expect(question).toContain('Your devices are not touched.');
   });
 
