@@ -6,7 +6,7 @@ import logging
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryError
+from homeassistant.exceptions import ConfigEntryError, UnsupportedStorageVersionError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
@@ -52,6 +52,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZelligeConfigEntry) -> N
     screens = hass.data[storage.SCREENS]
     try:
         await screens.async_load()
+    except UnsupportedStorageVersionError as err:
+        _LOGGER.error("The saved screens cannot be read: %s", err)  # noqa: TRY400
+        raise ConfigEntryError(
+            translation_domain=DOMAIN, translation_key="storage_too_new"
+        ) from err
     except probatio.Invalid as err:
         _LOGGER.error("The saved screens cannot be read: %s", err)  # noqa: TRY400
         raise ConfigEntryError(

@@ -15,9 +15,15 @@
     "./subscription": "./src/subscription.ts",
     "./theme": "./src/theme/citron.ts",
     "./theme/ha-mode": "./src/theme/ha-mode.ts",
+    "./websocket/accounts-summary": "./src/websocket/accounts-summary.ts",
+    "./websocket/home-save": "./src/websocket/home-save.ts",
     "./websocket/icons-get": "./src/websocket/icons-get.ts",
     "./websocket/layout-save": "./src/websocket/layout-save.ts",
     "./websocket/layout-subscribe": "./src/websocket/layout-subscribe.ts",
-    "./websocket/rooms-subscribe": "./src/websocket/rooms-subscribe.ts"
+    "./websocket/rooms-subscribe": "./src/websocket/rooms-subscribe.ts",
+    "./websocket/screens-create": "./src/websocket/screens-create.ts",
+    "./websocket/screens-delete": "./src/websocket/screens-delete.ts",
+    "./websocket/screens-save": "./src/websocket/screens-save.ts",
+    "./websocket/settings-save": "./src/websocket/settings-save.ts"
   }
 }
