@@ -270,15 +270,15 @@ Les conflits de fond sont rares. Quelques fichiers reçoivent une ligne de plusi
 
 **Visible à la fin** : les onglets de pages, l'onglet « Maison » avec ses deux modes.
 
-- [ ] T107 [P] [US4] Tester `frontend/panel/test/pages.test.ts` : « + Page » jusqu'à cinq puis grisé avec la raison, suppression avec confirmation donnant le nombre de carreaux, ses appareils retournent dans « Pas encore placés », la dernière page ne se supprime pas, l'ordre par glisser d'onglet et au clavier (FR-036)
-- [ ] T108 [US4] Écrire `frontend/panel/src/screen/pages/` : onglets, ajout, suppression, ordre
-- [ ] T109 [P] [US4] Tester la page « Maison » : « Pièces et scènes » (« Sur cette page », « Masquée sur cet écran », « Pas encore placées »), pièces petites ou moyennes seulement, la mention « Une cellule de pièce ouvre la page de cette pièce », une pièce sans écran « Sans écran » non posable avec « Créer son écran », la page pleine refusée avec sa phrase, la météo choisie (FR-037, FR-038 ; maquette ED-9)
-- [ ] T110 [US4] Écrire `frontend/panel/src/screen/home/` : la liste, la page, la météo, par `screens/save` quand elle est propre et `home/save` quand elle est commune
-- [ ] T111 [P] [US4] Tester « Commune » et « Propre à cet écran » : la phrase et la liste « Affichée sur » ; le passage à « propre » copie la commune ; le retour demande une confirmation et perd la page propre ; l'en-tête dit « N autres écrans » (FR-039)
-- [ ] T112 [US4] Brancher les choix commune/propre, la confirmation et l'en-tête de la page « Maison »
-- [ ] T113 [P] [US4] Dire dans les réglages d'un carreau « Tout éteindre » ce qu'il éteint : toute la maison sur la page « Maison », la pièce ailleurs (FR-035)
-- [ ] T114 Mesurer le poids ; mettre à jour `contracts/names.md`
-- [ ] T115 Regarder (quickstart.md, lot 8)
+- [X] T107 [P] [US4] Tester `frontend/panel/test/pages.test.ts` : « + Page » jusqu'à cinq puis grisé avec la raison, suppression avec confirmation donnant le nombre de carreaux, ses appareils retournent dans « Pas encore placés », la dernière page ne se supprime pas, l'ordre par glisser d'onglet et au clavier (FR-036)
+- [X] T108 [US4] Écrire `frontend/panel/src/screen/pages/` : onglets, ajout, suppression, ordre
+- [X] T109 [P] [US4] Tester la page « Maison » : « Pièces et scènes » (« Sur cette page », « Masquée sur cet écran », « Pas encore placées »), pièces petites ou moyennes seulement, la mention « Une cellule de pièce ouvre la page de cette pièce », une pièce sans écran « Sans écran » non posable avec « Créer son écran », la page pleine refusée avec sa phrase, la météo choisie (FR-037, FR-038 ; maquette ED-9)
+- [X] T110 [US4] Écrire `frontend/panel/src/screen/home/` : la liste, la page, la météo, par `screens/save` quand elle est propre et `home/save` quand elle est commune
+- [X] T111 [P] [US4] Tester « Commune » et « Propre à cet écran » : la phrase et la liste « Affichée sur » ; le passage à « propre » copie la commune ; le retour demande une confirmation et perd la page propre ; l'en-tête dit « N autres écrans » (FR-039)
+- [X] T112 [US4] Brancher les choix commune/propre, la confirmation et l'en-tête de la page « Maison »
+- [X] T113 [P] [US4] Dire dans les réglages d'un carreau « Tout éteindre » ce qu'il éteint : toute la maison sur la page « Maison », la pièce ailleurs (FR-035)
+- [X] T114 Mesurer le poids ; mettre à jour `contracts/names.md`
+- [ ] T115 Regarder (quickstart.md, lot 8) — **laissée ouverte** (elle demande le Home Assistant d'essai partagé, qu'on ne touche pas) ; ce qui a pu être vu dans un navigateur sur l'éditeur construit, sans Home Assistant, est dit en R80
 
 ---
 
@@ -292,16 +292,16 @@ Les conflits de fond sont rares. Quelques fichiers reçoivent une ligne de plusi
 
 **Visible à la fin** : le panneau « Réglages » d'un écran et ses trois actions.
 
-- [ ] T116 [P] [US5] Tester `frontend/panel/test/settings.test.ts` : le mode (clair, sombre, auto, sans choix de thème), la veille (30 s, 1 min, 5 min, « Jamais », « Personnalisé » gardé tel quel), « Rappeler les lumières allumées », l'en-tête (température, humidité, troisième mesure parmi les capteurs de la pièce d'abord, chaque choix peut rester vide, batterie et signal jamais proposés), nom unique de 1 à 100 caractères, changer de pièce ne déplace aucun carreau (FR-040 à FR-042 ; maquette ED-5)
-- [ ] T117 [US5] Écrire `frontend/panel/src/settings/` : le panneau de réglages, enregistré sans bouton
-- [ ] T118 [P] [US3] Tester la suppression : la confirmation dit ce qui est perdu et ce qui ne l'est pas, rien n'est supprimé avant « Supprimer l'écran », ses carreaux de la page « Maison » commune et des pages propres sont retirés, un panneau qui le montrait revient à l'écran d'attente (FR-022 ; maquette ED-12)
-- [ ] T119 [US3] Écrire `frontend/panel/src/settings/delete.ts` (`screens/delete`)
-- [ ] T120 [P] [US3] Tester « Dupliquer l'écran » : « Salon (copie) » proposé, nom unique, mêmes pages, carreaux, mesures, mode et veille, sans panneau (FR-021)
-- [ ] T121 [US3] Écrire `frontend/panel/src/settings/duplicate.ts` (`screens/create`)
-- [ ] T122 [P] [US3] Tester « Régénérer depuis la pièce » : proposition d'abord, validée elle remplace seulement le contenu des pages, nom, pièce, mode, veille, en-tête et page « Maison » inchangés, « Annuler » laisse l'écran tel quel, absent pour un écran sans pièce (FR-020)
-- [ ] T123 [US3] Écrire `frontend/panel/src/settings/regenerate.ts` : la proposition du lot 6, appliquée par `screens/save`
-- [ ] T124 [P] [US5] Écrire les textes `editor_settings_*`, `editor_delete_*`, `editor_regenerate_*`
-- [ ] T125 Mesurer le poids ; regarder (quickstart.md, lot 9)
+- [X] T116 [P] [US5] Tester `frontend/panel/test/settings.test.ts` : le mode (clair, sombre, auto, sans choix de thème), la veille (30 s, 1 min, 5 min, « Jamais », « Personnalisé » gardé tel quel), « Rappeler les lumières allumées », l'en-tête (température, humidité, troisième mesure parmi les capteurs de la pièce d'abord, chaque choix peut rester vide, batterie et signal jamais proposés), nom unique de 1 à 100 caractères, changer de pièce ne déplace aucun carreau (FR-040 à FR-042 ; maquette ED-5)
+- [X] T117 [US5] Écrire `frontend/panel/src/settings/` : le panneau de réglages, enregistré sans bouton
+- [X] T118 [P] [US3] Tester la suppression : la confirmation dit ce qui est perdu et ce qui ne l'est pas, rien n'est supprimé avant « Supprimer l'écran », ses carreaux de la page « Maison » commune et des pages propres sont retirés, un panneau qui le montrait revient à l'écran d'attente (FR-022 ; maquette ED-12) — le retour du panneau est le comportement du mur (lots 2 et 4, `wall/test/route.test.ts`) ; vu en essai avec un faux Home Assistant, il revient au choix d'un écran quand il en reste d'autres (R90)
+- [X] T119 [US3] Écrire `frontend/panel/src/settings/delete.ts` (`screens/delete`)
+- [X] T120 [P] [US3] Tester « Dupliquer l'écran » : « Salon (copie) » proposé, nom unique, mêmes pages, carreaux, mesures, mode et veille, sans panneau (FR-021)
+- [X] T121 [US3] Écrire `frontend/panel/src/settings/duplicate.ts` (`screens/create`)
+- [X] T122 [P] [US3] Tester « Régénérer depuis la pièce » : proposition d'abord, validée elle remplace seulement le contenu des pages, nom, pièce, mode, veille, en-tête et page « Maison » inchangés, « Annuler » laisse l'écran tel quel, absent pour un écran sans pièce (FR-020)
+- [X] T123 [US3] Écrire `frontend/panel/src/settings/regenerate.ts` : la proposition du lot 6, appliquée par `screens/save`
+- [X] T124 [P] [US5] Écrire les textes `editor_settings_*`, `editor_delete_*`, `editor_regenerate_*`
+- [ ] T125 Mesurer le poids ; regarder (quickstart.md, lot 9) — **Reste ouvert** : le poids est mesuré (R90) ; le regarder est fait sur une copie construite servie sur 127.0.0.1 avec un faux Home Assistant (R90), mais pas sur le Home Assistant de développement : l'essai « supprimer l'écran, le panneau qui le montrait revient à l'écran d'attente » et la suite des essais sur un vrai mur demandent l'instance partagée
 
 ---
 
@@ -334,14 +334,14 @@ Les conflits de fond sont rares. Quelques fichiers reçoivent une ligne de plusi
 
 **Visible à la fin** : « Écran vide », « Scène ou action », « Appareils d'autres pièces ».
 
-- [ ] T132 [P] [US7] Tester `frontend/panel/test/empty-screen.test.ts` : un nom et au besoin une pièce, une page vide, sans pièce « Appareils d'autres pièces » sert de liste (FR-014)
-- [ ] T133 [US7] Écrire l'écran vide dans `frontend/panel/src/create/empty.ts` (`screens/create`)
-- [ ] T134 [P] [US7] Tester le choix « Scène ou action » : deux onglets, recherche, nom, pièce, « + », « Déjà sur Salon 1 » marqué et non reposable, « Tout éteindre » seulement avec une pièce ou sur la page « Maison » (FR-033, FR-035 ; maquette ED-12)
-- [ ] T135 [US7] Écrire `frontend/panel/src/pickers/scene-action.ts`
-- [ ] T136 [P] [US7] Tester « Appareils d'autres pièces » : niveaux 1 et 2 avec leur pièce, jamais le niveau 3, un domaine sans carreau jamais, un appareil déjà posé → l'éditeur le dit et propose de le montrer (FR-034, FR-030, FR-032)
-- [ ] T137 [US7] Écrire `frontend/panel/src/pickers/device.ts`
-- [ ] T138 [P] [US7] Écrire les textes `editor_pick_*`, `editor_empty_*`
-- [ ] T139 Mesurer le poids ; regarder (quickstart.md, lot 11)
+- [X] T132 [P] [US7] Tester `frontend/panel/test/empty-screen.test.ts` : un nom et au besoin une pièce, une page vide, sans pièce « Appareils d'autres pièces » sert de liste (FR-014)
+- [X] T133 [US7] Écrire l'écran vide dans `frontend/panel/src/create/empty.ts` (`screens/create`)
+- [X] T134 [P] [US7] Tester le choix « Scène ou action » : deux onglets, recherche, nom, pièce, « + », « Déjà sur Salon 1 » marqué et non reposable, « Tout éteindre » seulement avec une pièce ou sur la page « Maison » (FR-033, FR-035 ; maquette ED-12)
+- [X] T135 [US7] Écrire `frontend/panel/src/pickers/scene-action.ts`
+- [X] T136 [P] [US7] Tester « Appareils d'autres pièces » : niveaux 1 et 2 avec leur pièce, jamais le niveau 3, un domaine sans carreau jamais, un appareil déjà posé → l'éditeur le dit et propose de le montrer (FR-034, FR-030, FR-032)
+- [X] T137 [US7] Écrire `frontend/panel/src/pickers/device.ts`
+- [X] T138 [P] [US7] Écrire les textes `editor_pick_*`, `editor_empty_*`
+- [X] T139 Mesurer le poids ; regarder (quickstart.md, lot 11)
 
 ---
 
@@ -364,7 +364,7 @@ Les conflits de fond sont rares. Quelques fichiers reçoivent une ligne de plusi
 - [X] T146 [US8] Écrire `frontend/wall/src/presence.ts` et le démarrer depuis `zellige-wall.ts`
 - [X] T147 [P] [US8] Tester le guide `frontend/panel/test/panels.test.ts` : les quatre étapes, l'étape du compte qui dit s'il existe un compte sans droits (`accounts/summary`) et renvoie vers les personnes de Home Assistant sinon, l'adresse unique du mur avec « Copier », l'attente qui nomme l'écran du panneau sans rechargement, « Plus tard » ; le nom « Panneau 1 » proposé et renommable (FR-046, FR-048 ; maquette ED-10)
 - [X] T148 [US8] Écrire `frontend/panel/src/panels/` : le guide, la présence « En ligne · vu il y a 12 s », « Hors ligne depuis 2 h », « Aucun panneau », « 2 panneaux en ligne », calculés avec `now` du serveur (FR-047)
-- [ ] T149 [US8] Montrer la présence sur la carte de la liste (`frontend/panel/src/list/`) et dans les réglages d'un écran (`frontend/panel/src/settings/`, une ligne ; le lot 9 ou le lot 12, celui qui fusionne en second, l'ajoute) (FR-047) — **Reste ouvert** : la carte de la liste dit l'état du panneau (fait, lot 12) ; la ligne des réglages d'un écran reste à poser, `settings/` n'existe pas encore dans `main` : l'élément `zellige-ed-presence` est prêt (`.panels`, `.localize`, `.screenId`), le lot 9 ajoute la ligne (R70)
+- [X] T149 [US8] Montrer la présence sur la carte de la liste (`frontend/panel/src/list/`) et dans les réglages d'un écran (`frontend/panel/src/settings/`, une ligne ; le lot 9 ou le lot 12, celui qui fusionne en second, l'ajoute) (FR-047) — la carte de la liste dit l'état du panneau (lot 12) ; la ligne des réglages d'un écran est posée par le lot 9 (`zellige-ed-presence` avec `.panels`, `.localize`, `.screenId`, et « Brancher un panneau » dessous : R90)
 - [X] T150 [P] [US8] Écrire les textes `editor_panels_*`
 - [ ] T151 Mesurer le poids ; ajouter les noms à `contracts/names.md` ; regarder (quickstart.md, lot 12) — **Reste ouvert** : poids mesuré, noms ajoutés, éditeur et mur construits regardés sur 127.0.0.1 avec un faux Home Assistant (R70) ; reste le scénario à deux navigateurs sur le Home Assistant d'essai (quickstart.md, lot 12)
 - [ ] T152 (panneau) Essayer sur une vraie tablette : le signal, la coupure, le rechargement en veille après une mise à jour

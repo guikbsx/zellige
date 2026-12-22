@@ -3,10 +3,17 @@
 // reads or changes a device, the tiles are drawn and no more.
 import { css, html, LitElement, nothing } from 'lit';
 
-import { clockText, lightsPhrase, measuresOf, openBadge } from '@zellige/shared/draw/header';
+import {
+  clockText,
+  homePhrase,
+  lightsPhrase,
+  measuresOf,
+  openBadge,
+  weatherOf,
+} from '@zellige/shared/draw/header';
 import '@zellige/shared/draw/page';
 import type { PageDots, PageHead } from '@zellige/shared/draw/page';
-import type { WallPage } from '@zellige/shared/draw/pages';
+import { homePageOf, type WallPage } from '@zellige/shared/draw/pages';
 import { pageStyles } from '@zellige/shared/draw/styles';
 import type { Hass, Localize } from '@zellige/shared/hass';
 import type { Layout, Rooms, Screen } from '@zellige/shared/layout';
@@ -29,6 +36,7 @@ export class ZelligeEdPreview extends LitElement {
     layout: { attribute: false },
     screen: { attribute: false },
     index: { attribute: false },
+    home: { attribute: false },
     scale: { state: true },
   };
 
@@ -74,6 +82,12 @@ export class ZelligeEdPreview extends LitElement {
   /** Which page of the screen, from 0. */
   declare index?: number;
 
+  /**
+   * Draws the page « Maison » of the screen instead of one of its pages: the tiles are those of
+   * the page `index` of `screen`, the weather is the one the page chose.
+   */
+  declare home?: { weather: string | null } | undefined;
+
   declare private scale: number;
 
   private resizes: ResizeObserver | undefined;
@@ -100,27 +114,41 @@ export class ZelligeEdPreview extends LitElement {
     const { screen, layout } = this;
     if (!screen || !layout) return nothing;
     const at = this.index ?? 0;
-    const page: WallPage = {
-      key: `${screen.id}:${at}`,
-      kind: 'screen',
-      screen,
-      tiles: screen.pages[at]?.tiles ?? [],
-    };
+    const tiles = screen.pages[at]?.tiles ?? [];
+    const { home } = this;
+    const page: WallPage = home
+      ? homePageOf(screen, { weather: home.weather, tiles })
+      : { key: `${screen.id}:${at}`, kind: 'screen', screen, tiles };
     const tokens = themeTokens(
       isDark(screen.mode, this.hass?.states),
       layout.settings.color || DEFAULT_COLOR,
     );
-    const head: PageHead = {
-      name: screen.name,
-      phrase: lightsPhrase(this.hass?.states, this.rooms, screen.area_id, this.text),
-      time: clockText(this.hass, new Date()),
-      extras: {
-        measures: measuresOf(this.hass, screen.header),
-        badge: openBadge(this.hass?.states, this.rooms, screen.area_id, this.text),
-      },
-    };
+    const time = clockText(this.hass, new Date());
+    const head: PageHead = home
+      ? {
+          name: this.text('wall_home'),
+          phrase: homePhrase(this.hass, this.rooms, this.text),
+          time,
+          extras: {
+            weather: weatherOf(this.hass, home.weather ?? this.rooms?.weather[0]),
+            back: {
+              name: screen.name,
+              label: this.text('wall_back_to', { name: screen.name }),
+              go: () => undefined,
+            },
+          },
+        }
+      : {
+          name: screen.name,
+          phrase: lightsPhrase(this.hass?.states, this.rooms, screen.area_id, this.text),
+          time,
+          extras: {
+            measures: measuresOf(this.hass, screen.header),
+            badge: openBadge(this.hass?.states, this.rooms, screen.area_id, this.text),
+          },
+        };
     // Where the page stands among the others, as the dots at the foot of the wall say it.
-    const count = screen.pages.length;
+    const count = home ? 1 : screen.pages.length;
     const dots: PageDots | undefined =
       count > 1
         ? { count, index: at, label: this.text('wall_page_of', { page: at + 1, total: count }) }
