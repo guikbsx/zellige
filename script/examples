@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Fill the Home Assistant of script/develop, which must be running, with two rooms of
 # screens and two test accounts. `--color '#3366FF'` and `--icons home_assistant` change the
-# look of the installation.
+# look of the installation. `--no-screens` saves none, `--legacy` and `--unreadable` write
+# the file of an old or damaged document, which Home Assistant reads when it restarts.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 exec uv run --locked python script/load_examples.py "$@"
