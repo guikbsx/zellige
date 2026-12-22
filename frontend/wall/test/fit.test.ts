@@ -148,17 +148,14 @@ describe('the room a layout leaves to a figure', () => {
     expect(roomOf(flat(50, 'margin-left:8px;margin-right:20px'))).toBe(128);
   });
 
-  it('leaves what stands at the right of a large tile its room', () => {
+  it('is the width of a large tile, with as much room on each side of the figure', () => {
     const layer = document.createElement('span');
     layer.className = 'layer';
-    layer.innerHTML =
-      '<span class="what" style="right:15px">Intensity</span>' +
-      '<span class="figure" style="left:14px">71 %</span>';
+    layer.innerHTML = '<span class="figure" style="left:16px">71 %</span>';
     document.body.append(layer);
     Object.defineProperty(layer, 'clientWidth', { value: 216 });
-    Object.defineProperty(layer.querySelector('.what'), 'offsetWidth', { value: 50 });
 
-    expect(roomOf(layer.querySelector<HTMLElement>('.figure')!)).toBe(216 - 14 - (50 + 15 + 6));
+    expect(roomOf(layer.querySelector<HTMLElement>('.figure')!)).toBe(216 - 16 - 16);
   });
 
   it('is nothing for a figure that is not in a layout', () => {

@@ -21,15 +21,18 @@ import { percent } from './templates/light';
 import { room } from './templates/room';
 import type { Figure, View } from './templates/types';
 
-// The inner height of a large tile, and what stays filled at zero to hold the
-// handle (FR-008).
+// The inner height of a large tile, what stays filled at zero to hold the handle
+// (FR-008), and what stays above a full gauge for its name (specs/005, FR-005).
 const HEIGHT = 216;
 const REST = 30;
+const HEAD = 66;
 
-// The fill travels above the part that stays filled: dragged, it keeps pace
-// with the finger.
-const climb = (from: number, by: number, height: number) =>
-  Math.min(1, Math.max(0, from + (by * height) / (height - REST)));
+/** How far the top of the fill travels on a tile of this height inside. */
+const course = (inner: number) => inner - HEAD - REST;
+
+// Dragged, the fill keeps pace with the finger along that course.
+const climb = (from: number, by: number, inner: number) =>
+  Math.min(1, Math.max(0, from + (by * inner) / course(inner)));
 
 export class ZelligeTile extends LitElement {
   readonly icons = new IconFollower(this);
@@ -268,28 +271,29 @@ export class ZelligeTile extends LitElement {
     const value = this.gaugeValue(view);
     const lit = value > 0 && (view.active || this.drag !== undefined);
     const inner = this.inner ?? HEIGHT;
-    const height = gauge ? Math.round(REST + (inner - REST) * value) : 0;
+    const height = gauge ? Math.round(REST + course(inner) * value) : 0;
     const figure = dragged ?? view.figure ?? gauge?.figure(gauge.value);
-    const layer = () =>
-      html`<span class=${lit ? 'layer' : 'layer off'}>
+    const written = figure ? this.renderFigure(figure) : '';
+    const layer = lit ? 'layer' : 'layer off';
+    const chevron = view.chevron ? this.renderChevron() : '';
+    // The figure is drawn twice, on the tile and on the fill, each in the ink that reads
+    // there. The name is above the course of the fill: once is enough.
+    return html`<div class="face" aria-hidden="true">
+      <span class=${layer}>
         <span class="head">
           ${this.renderCircle(shown)}
           <span class="label"
             ><span class="name">${name}</span><span class="word">${word}</span></span
           >
         </span>
-        <span class="what">${gauge?.label}</span>
-        ${figure ? this.renderFigure(figure) : ''}
-      </span>`;
-    const chevron = view.chevron ? this.renderChevron() : '';
-    return html`<div class="face" aria-hidden="true">
-      ${layer()}
+        ${written}
+      </span>
       ${
         gauge
           ? html`<span class=${lit ? 'fill lit' : 'fill'} style="height:${height}px">
-                <span class="hatch"></span>${layer()}
+                <span class=${layer}>${written}</span>
               </span>
-              <span class="handle" style="bottom:${height - 13}px"></span>`
+              <span class="handle" style="bottom:${height - 15}px"></span>`
           : ''
       }
       ${chevron}

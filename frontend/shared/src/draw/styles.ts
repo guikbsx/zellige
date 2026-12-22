@@ -387,8 +387,8 @@ export const tileStyles = css`
     color: var(--sub);
   }
 
-  /* A large tile is drawn twice: once on the tile, once on the fill, in the
-     colours that read on it. */
+  /* The figure of a large tile is drawn twice: once on the tile, once on the fill,
+     in the colours that read there. */
   /* --inner: a large tile stretched by the gutter of its page (geometry.ts). */
   .layer {
     position: absolute;
@@ -414,29 +414,25 @@ export const tileStyles = css`
   .head .name {
     font-size: 17px;
   }
-  .what {
-    position: absolute;
-    right: 15px;
-    bottom: 17px;
-    font-size: 12px;
-    font-weight: 600;
-  }
   /* The figures sit as far from the bottom as the circle does from the top. */
   .layer .figure {
     position: absolute;
-    left: 14px;
+    left: 16px;
     bottom: 16px;
     margin: 0;
-    font-size: calc(68px * var(--fit, 1));
+    font-size: calc(52px * var(--fit, 1));
     line-height: 0.8;
-    letter-spacing: calc(-3.5px * var(--fit, 1));
+    letter-spacing: calc(-1.5px * var(--fit, 1));
   }
   .layer .figure small {
-    font-size: calc(25px * var(--fit, 1));
+    font-size: calc(24px * var(--fit, 1));
     color: inherit;
   }
   .layer.off .figure {
     color: var(--off-num);
+  }
+  .tile.lit .layer .figure {
+    color: inherit;
   }
   /* Too long even at the smallest size: two lines, then an ellipsis. */
   .figure.wrapped,
@@ -455,34 +451,14 @@ export const tileStyles = css`
     right: 0;
     bottom: 0;
     overflow: hidden;
-    transition: color 0.4s;
-  }
-  /* Fixed in size and anchored at the bottom: the stripes stay still as the
-     fill moves. */
-  .hatch {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: var(--inner, 216px);
-    background: repeating-linear-gradient(-55deg, var(--hatch-a) 0 7px, var(--hatch-b) 7px 9px);
+    background: var(--line);
+    transition:
+      background-color 0.4s,
+      color 0.4s;
   }
   .fill.lit {
+    background: var(--accent);
     color: var(--on-accent);
-  }
-  .fill.lit .hatch {
-    background: repeating-linear-gradient(
-      -55deg,
-      var(--accent) 0 7px,
-      var(--accent-stripe) 7px 9px
-    );
-  }
-  .fill.lit .word {
-    color: var(--on-accent-sub);
-  }
-  .fill.lit .circle.on {
-    border: 1.5px solid var(--on-accent);
-    background-color: transparent;
   }
   .handle {
     position: absolute;
@@ -491,7 +467,7 @@ export const tileStyles = css`
     height: 5px;
     border-radius: 3px;
     background: var(--ink);
-    opacity: 0.32;
+    opacity: 0.6;
   }
   .fill.lit + .handle {
     background: var(--on-accent);

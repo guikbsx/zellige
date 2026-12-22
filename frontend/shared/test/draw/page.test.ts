@@ -272,8 +272,8 @@ describe('a page of another format', () => {
     await tile.updateComplete;
 
     expect(inside(tile).getAttribute('style')).toBe('--inner:226px');
-    // Half of what stands above the band that stays filled.
-    expect(tile.shadowRoot!.querySelector<HTMLElement>('.fill')!.style.height).toBe('128px');
+    // Half of the course between the band that stays filled and the line of the name.
+    expect(tile.shadowRoot!.querySelector<HTMLElement>('.fill')!.style.height).toBe('95px');
   });
 
   it('fits its figures again when its place changes, and only then', async () => {

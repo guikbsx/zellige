@@ -43,28 +43,13 @@
                         Hvac
                       <span class="word">
                         word heat
-                  <span class="what">
-                    Setpoint
                   <span class="figure">
                     20 unit
-                <span class="fill lit" style="height:116px">
-                  <span class="hatch">
+                <span class="fill lit" style="height:86px">
                   <span class="layer">
-                    <span class="head">
-                      <span class="circle on">
-                        <svg viewBox="0 0 24 24">
-                          <circle cx="12" cy="12" r="9.5">
-                          <path d="63:c6fcb3cc">
-                      <span class="label">
-                        <span class="name">
-                          Hvac
-                        <span class="word">
-                          word heat
-                    <span class="what">
-                      Setpoint
                     <span class="figure">
                       20 unit
-                <span class="handle" style="bottom:103px">
+                <span class="handle" style="bottom:71px">
               <button aria-label="Hvac, word heat, 20 unit" class="main" type="button">
               <button aria-label="Hvac: Turn off" class="hit" type="button">
         <zellige-tile style="grid-column:3 / span 1;grid-row:1 / span 1">

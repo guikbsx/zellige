@@ -57,33 +57,17 @@
                         Plafonnier
                       <span class="word">
                         word on
-                  <span class="what">
-                    Brightness
                   <span class="figure">
                     50
                     <small>
                       %
-                <span class="fill lit" style="height:123px">
-                  <span class="hatch">
+                <span class="fill lit" style="height:90px">
                   <span class="layer">
-                    <span class="head">
-                      <span class="circle on">
-                        <svg viewBox="0 0 24 24">
-                          <path d="7:bed05dba">
-                          <path d="8:cd350d5a">
-                          <path d="54:1ced8354">
-                      <span class="label">
-                        <span class="name">
-                          Plafonnier
-                        <span class="word">
-                          word on
-                    <span class="what">
-                      Brightness
                     <span class="figure">
                       50
                       <small>
                         %
-                <span class="handle" style="bottom:110px">
+                <span class="handle" style="bottom:75px">
               <button aria-label="Plafonnier, word on, 50 %" aria-pressed="true" class="main" type="button">
               <button aria-label="Plafonnier: Turn off" class="hit" type="button">
         <zellige-tile style="grid-column:3 / span 2;grid-row:1 / span 1">
@@ -350,33 +334,17 @@
                         Télévision
                       <span class="word">
                         word playing
-                  <span class="what">
-                    Volume
                   <span class="figure">
                     30
                     <small>
                       %
-                <span class="fill lit" style="height:86px">
-                  <span class="hatch">
+                <span class="fill lit" style="height:66px">
                   <span class="layer">
-                    <span class="head">
-                      <span class="circle on">
-                        <svg viewBox="0 0 24 24">
-                          <rect height="18" rx="2.5" width="12" x="6" y="3">
-                          <circle cx="12" cy="14" r="3">
-                          <path d="11:d01a04e2">
-                      <span class="label">
-                        <span class="name">
-                          Télévision
-                        <span class="word">
-                          word playing
-                    <span class="what">
-                      Volume
                     <span class="figure">
                       30
                       <small>
                         %
-                <span class="handle" style="bottom:73px">
+                <span class="handle" style="bottom:51px">
               <button aria-label="Télévision, word playing" class="main" type="button">
               <button aria-label="Télévision: Turn off" class="hit" type="button">
         <zellige-tile style="grid-column:3 / span 2;grid-row:1 / span 1">
@@ -546,30 +514,13 @@
                         Volume
                       <span class="word">
                         word 5
-                  <span class="what">
-                    Value
                   <span class="figure">
                     word 5
-                <span class="fill" style="height:123px">
-                  <span class="hatch">
+                <span class="fill" style="height:90px">
                   <span class="layer off">
-                    <span class="head">
-                      <span class="circle">
-                        <svg viewBox="0 0 24 24">
-                          <path d="14:13655e54">
-                          <path d="15:477b5648">
-                          <path d="11:d2dc57f5">
-                          <path d="12:e286dd09">
-                      <span class="label">
-                        <span class="name">
-                          Volume
-                        <span class="word">
-                          word 5
-                    <span class="what">
-                      Value
                     <span class="figure">
                       word 5
-                <span class="handle" style="bottom:110px">
+                <span class="handle" style="bottom:75px">
               <button aria-label="Volume, word 5" class="main" type="button">
               <button aria-label="Volume: Adjust" class="hit" type="button">
         <zellige-tile style="grid-column:3 / span 2;grid-row:1 / span 1">

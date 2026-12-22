@@ -210,7 +210,7 @@ describe('zellige-tile', () => {
     pointer(main, 'pointermove', 50, 94);
     await element.updateComplete;
 
-    expect(read('.figure')).toBe('77 %');
+    expect(read('.figure')).toBe('86 %');
     expect(callService).not.toHaveBeenCalled();
 
     pointer(main, 'pointerup', 50, 94);
@@ -218,9 +218,9 @@ describe('zellige-tile', () => {
     expect(callService).toHaveBeenCalledTimes(1);
     expect(callService.mock.calls[0]).toContainEqual({
       entity_id: 'light.desk',
-      brightness_pct: 77,
+      brightness_pct: 86,
     });
-    expect(read('.figure')).toBe('77 %');
+    expect(read('.figure')).toBe('86 %');
   });
 
   const LAMP_OFF = { ...DESK, state: 'off', attributes: { ...DESK.attributes, brightness: null } };
@@ -443,4 +443,104 @@ describe('the line of state (specs/005, FR-003)', () => {
   it('is hidden by the style of the tile', () => {
     expect(ZelligeTile.styles.cssText).toMatch(/\.tile\.quiet \.word \{[^}]*display: none;/);
   });
+});
+
+describe('the gauge of a large tile (specs/005, FR-005, FR-006)', () => {
+  const lamp = (brightness: number) => ({
+    ...DESK,
+    attributes: { ...DESK.attributes, brightness },
+  });
+  async function gauge(state: ReturnType<typeof entity>, inner?: number) {
+    const mounted = await mount(fakeHass(states(state)).hass, tile(state.entity_id, { size: 'large' }));
+    if (inner) {
+      mounted.element.inner = inner;
+      await mounted.element.updateComplete;
+    }
+    const height = () =>
+      Number.parseFloat(mounted.root.querySelector<HTMLElement>('.fill')!.style.height);
+    const handle = () =>
+      Number.parseFloat(mounted.root.querySelector<HTMLElement>('.handle')!.style.bottom);
+    return { ...mounted, height, handle };
+  }
+
+  it('stops under the line of the name when full: 66 px of the 216 stay above', async () => {
+    const { height, handle } = await gauge(lamp(255));
+
+    expect(height()).toBe(150);
+    expect(handle()).toBe(135);
+  });
+
+  it('keeps its grey band and its handle at the bottom when at zero', async () => {
+    const { root, height, handle } = await gauge({ ...DESK, state: 'off' });
+
+    expect(height()).toBe(30);
+    expect(handle()).toBe(15);
+    expect(root.querySelector('.fill')!.classList).not.toContain('lit');
+  });
+
+  it('stops under the name on a tile stretched by the gutters too', async () => {
+    expect((await gauge(lamp(255), 226)).height()).toBe(160);
+  });
+
+  it('has no stripes and no word under its figure', async () => {
+    const { root } = await gauge(lamp(153));
+
+    expect(root.querySelector('.hatch')).toBeNull();
+    expect(root.querySelector('.what')).toBeNull();
+    expect(ZelligeTile.styles.cssText).not.toContain('repeating-linear-gradient');
+  });
+
+  it('writes the name once: the fill never comes over it', async () => {
+    const { root } = await gauge(lamp(255));
+
+    expect(root.querySelectorAll('.name')).toHaveLength(1);
+    expect(root.querySelector('.fill .name')).toBeNull();
+  });
+
+  it('keeps the handle under the finger, along the shortened course', async () => {
+    const { element, main, handle } = await gauge(lamp(51));
+    const from = handle();
+
+    pointer(main, 'pointerdown', 50, 200);
+    // 24 px of slop, then 60 px of climb on a tile of 218.
+    pointer(main, 'pointermove', 50, 116);
+    await element.updateComplete;
+
+    expect(handle() - from).toBeGreaterThanOrEqual(58);
+    expect(handle() - from).toBeLessThanOrEqual(61);
+  });
+
+  it.each([
+    ['garage', 'cover.garage', { device_class: 'garage', supported_features: 15 }, 'open_cover'],
+    ['gate', 'cover.gate', { device_class: 'gate', supported_features: 15 }, 'open_cover'],
+    ['valve', 'valve.garden', { supported_features: 15 }, 'open_valve'],
+  ])(
+    'opens a closed %s only once its handle is at the top of the course',
+    async (_what, id, attributes, service) => {
+      const closed = entity(id, 'closed', { ...attributes, current_position: 0 });
+      const { hass, callService } = fakeHass(states(closed));
+      const { element, root, main } = await mount(hass, tile(id, { size: 'large' }));
+      const handle = () =>
+        Number.parseFloat(root.querySelector<HTMLElement>('.handle')!.style.bottom);
+      const push = async (by: number, lift = true) => {
+        pointer(main, 'pointerdown', 50, 300);
+        pointer(main, 'pointermove', 50, 300 - by);
+        await element.updateComplete;
+        if (lift) pointer(main, 'pointerup', 50, 300 - by);
+      };
+
+      // Just short of the top: the handle has not reached it, and nothing is asked.
+      await push(140, false);
+      expect(handle()).toBeLessThan(135);
+      pointer(main, 'pointerup', 50, 160);
+      expect(callService).not.toHaveBeenCalled();
+
+      await push(146, false);
+      expect(handle()).toBe(135);
+      pointer(main, 'pointerup', 50, 154);
+
+      expect(callService).toHaveBeenCalledTimes(1);
+      expect(callService.mock.calls[0]).toContain(service);
+    },
+  );
 });

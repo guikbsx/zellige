@@ -49,33 +49,17 @@
                         Plafonnier
                       <span class="word">
                         word on
-                  <span class="what">
-                    Brightness
                   <span class="figure">
                     50
                     <small>
                       %
-                <span class="fill lit" style="height:123px">
-                  <span class="hatch">
+                <span class="fill lit" style="height:90px">
                   <span class="layer">
-                    <span class="head">
-                      <span class="circle on">
-                        <svg viewBox="0 0 24 24">
-                          <path d="7:bed05dba">
-                          <path d="8:cd350d5a">
-                          <path d="54:1ced8354">
-                      <span class="label">
-                        <span class="name">
-                          Plafonnier
-                        <span class="word">
-                          word on
-                    <span class="what">
-                      Brightness
                     <span class="figure">
                       50
                       <small>
                         %
-                <span class="handle" style="bottom:110px">
+                <span class="handle" style="bottom:75px">
               <button aria-label="Plafonnier, word on, 50 %" aria-pressed="true" class="main" type="button">
               <button aria-label="Plafonnier: Turn off" class="hit" type="button">
         <zellige-tile style="grid-column:3 / span 2;grid-row:1 / span 1">
