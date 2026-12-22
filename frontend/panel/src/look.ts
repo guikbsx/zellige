@@ -73,7 +73,7 @@ export const pageBarStyles = css`
      the wall goes to the next line, not the name into a column. */
   header.top h1 {
     flex: 0 1 auto;
-    min-width: 6ch;
+    min-width: 3ch;
   }
   @media (max-width: 640px) {
     header.top {

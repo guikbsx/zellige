@@ -170,9 +170,11 @@ export class ZelligeEdProposal extends LitElement {
         margin: 0;
         color: var(--ed-notice-text);
       }
+      /* A page of its own size, not one stretched to the width of the window. */
       .pages {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 420px));
+        justify-content: center;
         align-items: start;
         gap: 24px;
         margin-bottom: 24px;
@@ -185,8 +187,11 @@ export class ZelligeEdProposal extends LitElement {
         justify-self: center;
         width: min(340px, 100%);
       }
+      /* Framed, so that a dark page stands out of a dark editor. */
       zellige-ed-preview {
         --ed-frame-radius: 16px;
+        border-radius: 16px;
+        box-shadow: 0 0 0 1px var(--ed-line);
       }
       figcaption {
         display: flex;

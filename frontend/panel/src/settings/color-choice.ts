@@ -228,6 +228,15 @@ export const colorStyles = css`
     justify-content: flex-end;
     gap: 6px;
   }
+  /* A phone: two rows of five, rather than one that breaks where it can. */
+  @media (max-width: 480px) {
+    .swatches {
+      display: grid;
+      flex-basis: 100%;
+      grid-template-columns: repeat(5, 1fr);
+      justify-items: center;
+    }
+  }
   .swatch {
     position: relative;
     display: flex;

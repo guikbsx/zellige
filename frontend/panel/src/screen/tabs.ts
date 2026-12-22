@@ -42,20 +42,21 @@ export class ZelligeEdTabs extends LitElement {
       }
       .set {
         display: flex;
-        flex-wrap: wrap;
         justify-content: center;
-        gap: 4px;
+        gap: 2px;
         max-width: 100%;
         box-sizing: border-box;
         padding: 4px;
         border-radius: 14px;
         background: var(--ed-surface);
       }
+      /* The « + » stays at the end of the row: it is the tabs that wrap, when they must. */
       .tabs {
         display: flex;
         flex-wrap: wrap;
         justify-content: center;
-        gap: 4px;
+        gap: 2px;
+        min-width: 0;
       }
       button {
         display: inline-flex;
@@ -71,6 +72,13 @@ export class ZelligeEdTabs extends LitElement {
         font-size: 14px;
         font-weight: 600;
         cursor: pointer;
+      }
+      /* Five pages, « Home » and « + » on the row of a phone. */
+      @media (max-width: 480px) {
+        button {
+          min-width: 40px;
+          padding: 0 10px;
+        }
       }
       button:disabled {
         opacity: 0.5;
