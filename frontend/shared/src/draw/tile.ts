@@ -44,6 +44,7 @@ export class ZelligeTile extends LitElement {
     target: { attribute: false },
     rooms: { attribute: false },
     scope: { attribute: false },
+    room: { attribute: false },
     readonly: { attribute: false },
     inner: { attribute: false },
     drag: { state: true },
@@ -73,6 +74,9 @@ export class ZelligeTile extends LitElement {
 
   /** Where the tile stands, for what « Tout éteindre » turns off. */
   declare scope?: Scope | undefined;
+
+  /** The name of the room of its page, which its devices need not repeat. */
+  declare room?: string | undefined;
 
   /**
    * Drawn and nothing more: no gesture is heard, no command is sent and no full screen is
@@ -344,6 +348,7 @@ export class ZelligeTile extends LitElement {
       commands: this.readonly ? NOTHING_ON_ITS_WAY : this.commands!,
       level: this.level,
       localize: this.localize,
+      room: this.room,
     });
   }
 

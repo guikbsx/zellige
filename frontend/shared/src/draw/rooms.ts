@@ -5,6 +5,10 @@ import type { Rooms } from '../layout';
 /** Where a tile stands: in a room, or on the page of the whole house. */
 export type Scope = { kind: 'house' } | { kind: 'room'; area: string | null };
 
+/** The name of a room, once the rooms have arrived; none for a screen without an area. */
+export const roomName = (rooms: Rooms | undefined, areaId: string | null | undefined) =>
+  rooms?.areas.find((area) => area.id === areaId)?.name;
+
 /** The lights of a scope that are on. A room without an area has none. */
 export function lightsOn(states: States | undefined, rooms: Rooms | undefined, scope: Scope) {
   if (!rooms || (scope.kind === 'room' && scope.area === null)) return [];

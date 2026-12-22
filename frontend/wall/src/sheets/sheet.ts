@@ -11,7 +11,7 @@ import { sayer } from '@zellige/shared/strings';
 
 import type { Command, Commands, Pending } from '../commands';
 import { Spring } from '@zellige/shared/draw/motion';
-import type { Scope } from '@zellige/shared/draw/rooms';
+import { roomName, type Scope } from '@zellige/shared/draw/rooms';
 import { type Shown, shownDevice } from '@zellige/shared/draw/shown';
 import { percent } from '@zellige/shared/draw/templates/light';
 import type {
@@ -640,6 +640,7 @@ export class ZelligeSheet extends LitElement {
       commands: this.commands!,
       level: this.level,
       localize: this.localize,
+      room: this.scope?.kind === 'room' ? roomName(this.rooms, this.scope.area) : undefined,
       extra: {
         data: this.data,
         area,

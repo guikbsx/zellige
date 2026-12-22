@@ -12,7 +12,7 @@ import { type Geometry, geometryOf, gridStyle, largeHeight } from './geometry';
 import { type Extras, fitHeader, header } from './header';
 import { listen } from './gestures';
 import { keyOf, type WallPage } from './pages';
-import type { Scope } from './rooms';
+import { roomName, type Scope } from './rooms';
 import { lightsOffKey } from './templates/lights-off';
 import type { ZelligeTile } from './tile';
 import './tile';
@@ -216,6 +216,8 @@ export class ZelligePage extends LitElement {
     const device = tile.kind === 'entity';
     const sender = this.readonly ? undefined : this.commands;
     const key = pendingKey(page, tile);
+    const room =
+      device && page.kind === 'screen' ? roomName(this.rooms, page.screen.area_id) : undefined;
     return html`<zellige-tile
       style="grid-column:${tile.col + 1} / span ${cols};grid-row:${tile.row + 1} / span ${rows}"
       .inner=${tile.size === 'large' ? largeHeight(box.gapY) : undefined}
@@ -233,6 +235,7 @@ export class ZelligePage extends LitElement {
       }
       .rooms=${device ? undefined : this.rooms}
       .scope=${tile.kind === 'lights_off' ? scopeOf(page) : undefined}
+      .room=${room}
     ></zellige-tile>`;
   }
 }
