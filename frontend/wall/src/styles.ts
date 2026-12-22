@@ -130,7 +130,7 @@ export const wallStyles = css`
     position: absolute;
     left: 17px;
     top: 97px;
-    width: 446px;
+    right: 17px;
     bottom: 17px;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
@@ -145,8 +145,10 @@ export const wallStyles = css`
     justify-content: space-between;
     box-sizing: border-box;
     width: 100%;
+    /* A tablet is wider than a name needs. */
+    max-width: 640px;
     height: 64px;
-    margin: 0 0 10px;
+    margin: 0 auto 10px;
     padding: 0 22px;
     border: 0;
     border-radius: 22px;

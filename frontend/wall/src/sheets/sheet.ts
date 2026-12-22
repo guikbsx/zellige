@@ -32,7 +32,7 @@ import { sheetStyles } from './styles';
 import './keypad';
 import './push';
 
-/** Where the tile stands on the page of 480 × 480. */
+/** Where the tile stands, in the measures of the full screen. */
 export interface Frame {
   x: number;
   y: number;
@@ -40,6 +40,17 @@ export interface Frame {
   height: number;
   radius: number;
 }
+
+/** On a page bigger than the full screen: the page, whose top left stands `x`, `y` before it. */
+export interface Around {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** The corners of the full screen at rest, when the page shows around it. */
+const CARD = 28;
 
 const PAGE = 480;
 
@@ -67,6 +78,15 @@ export class ZelligeSheet extends LitElement {
     pending: { attribute: false },
     localize: { attribute: false },
     from: { attribute: false },
+    around: {
+      attribute: false,
+      // A holder works it out anew at each drawing: only a change of place counts.
+      hasChanged: (next?: Around, before?: Around) =>
+        next?.x !== before?.x ||
+        next?.y !== before?.y ||
+        next?.width !== before?.width ||
+        next?.height !== before?.height,
+    },
     rooms: { attribute: false },
     scope: { attribute: false },
     drag: { state: true },
@@ -85,6 +105,8 @@ export class ZelligeSheet extends LitElement {
   declare localize?: Localize | undefined;
 
   declare from?: Frame;
+
+  declare around?: Around | undefined;
 
   declare rooms?: Rooms | undefined;
 
@@ -190,9 +212,11 @@ export class ZelligeSheet extends LitElement {
     this.refreshing = every;
   }
 
-  protected override updated() {
+  protected override updated(changed: PropertyValues) {
     // Closed, and drawn once more by something late: no interval to start for nobody.
     if (!this.isConnected) return;
+    // A page that changes size writes the styles again: the shape is put back where it is.
+    if (changed.has('around')) this.paint();
     this.refresh(this.refreshEvery);
     this.tick(this.ticking);
   }
@@ -233,42 +257,52 @@ export class ZelligeSheet extends LitElement {
     // Its room is known even of a device that no longer answers.
     const state = this.hass?.states?.[this.tile.entity_id];
     const room = state && this.hass!.formatEntityName?.(state, [{ type: 'area' }]);
-    return html`<div class="sheet" role="dialog" aria-label=${name}>
-      <div class="backdrop"></div>
-      <div class="content">
-        <header>
-          <button
-            type="button"
-            class="round"
-            aria-label=${this.text('wall_close')}
-            ${touch(() => ({ tap: () => this.close() }))}
-          >
-            ${icon('ui-close')}
-          </button>
-          <div class="titles">
-            <h1>${name}</h1>
-            <span class="state">${[room, shown.word].filter(Boolean).join(' · ')}</span>
+    const { around } = this;
+    // The shape takes the whole page, so that it can start in a tile that stands around the
+    // full screen; its content stays in the square of the full screen.
+    const stage = around
+      ? `left:${-around.x}px;top:${-around.y}px;right:auto;bottom:auto;width:${around.width}px;height:${around.height}px`
+      : nothing;
+    const square = around
+      ? `left:${around.x}px;top:${around.y}px;right:auto;bottom:auto;width:${PAGE}px;height:${PAGE}px`
+      : nothing;
+    return html`${around ? html`<div class="veil" style=${stage}></div>` : nothing}
+      <div class="sheet" role="dialog" aria-label=${name} style=${stage}>
+        <div class="backdrop" style=${square}></div>
+        <div class="content" style=${square}>
+          <header>
+            <button
+              type="button"
+              class="round"
+              aria-label=${this.text('wall_close')}
+              ${touch(() => ({ tap: () => this.close() }))}
+            >
+              ${icon('ui-close')}
+            </button>
+            <div class="titles">
+              <h1>${name}</h1>
+              <span class="state">${[room, shown.word].filter(Boolean).join(' · ')}</span>
+            </div>
+            ${power && !bare && !view.action ? this.renderPower(shown, 'round') : nothing}
+          </header>
+          <div class="body">
+            ${
+              controls.keypad
+                ? this.renderKeypad(controls)
+                : html`${
+                    controls.push
+                      ? this.renderPush(controls.push)
+                      : gauge
+                        ? this.renderGauge(shown, gauge)
+                        : controls.picture
+                          ? this.renderPicture(controls.picture)
+                          : nothing
+                  }${side ? this.renderSide(controls) : nothing}`
+            }
+            ${bare ? this.renderPower(shown, 'card power') : nothing}
           </div>
-          ${power && !bare && !view.action ? this.renderPower(shown, 'round') : nothing}
-        </header>
-        <div class="body">
-          ${
-            controls.keypad
-              ? this.renderKeypad(controls)
-              : html`${
-                  controls.push
-                    ? this.renderPush(controls.push)
-                    : gauge
-                      ? this.renderGauge(shown, gauge)
-                      : controls.picture
-                        ? this.renderPicture(controls.picture)
-                        : nothing
-                }${side ? this.renderSide(controls) : nothing}`
-          }
-          ${bare ? this.renderPower(shown, 'card power') : nothing}
         </div>
-      </div>
-    </div>`;
+      </div>`;
   }
 
   private renderPower({ name, view }: Shown, look: string) {
@@ -561,11 +595,8 @@ export class ZelligeSheet extends LitElement {
     if (!sheet || !from) return;
     const at = this.morph.value;
     const left = 1 - within(at);
-    const { x, y, width, height, radius } = from;
-    sheet.style.clipPath =
-      left < 0.001
-        ? ''
-        : `inset(${y * left}px ${(PAGE - x - width) * left}px ${(PAGE - y - height) * left}px ${x * left}px round ${radius * left}px)`;
+    const { x, y, width, height } = from;
+    sheet.style.clipPath = this.clip(left, from);
     // The first and last frames cross-fade with the tile.
     sheet.style.opacity = at >= 1 ? '' : String(within(at / 0.15));
     // The shape keeps the tile's colour for most of the way, then turns into the page.
@@ -576,10 +607,28 @@ export class ZelligeSheet extends LitElement {
     // of the heating, a mode of the alarm, a key of the pad. The spring takes about 0.3 s.
     content.style.pointerEvents = at < READY ? 'none' : '';
     content.style.transformOrigin = `${x + width / 2}px ${y + height / 2}px`;
+    const veil = root.querySelector<HTMLElement>('.veil');
+    if (veil) veil.style.opacity = String(within(at));
     // The spring overshoots a little: this is where the bounce shows.
     content.style.transform = at === 1 ? '' : `scale(${0.9 + 0.1 * at})`;
     this.style.pointerEvents = this.closing ? 'none' : '';
     if (this.closing && at === 0) this.dispatchEvent(new CustomEvent('zellige-closed'));
+  }
+
+  // From the tile, `left` of the way still to go, to the full screen: the whole box, or the
+  // square of 480 in the middle of the page around it.
+  private clip(left: number, { x, y, width, height, radius }: Frame) {
+    const { around } = this;
+    const rest = around ? CARD : 0;
+    if (left < 0.001 && !around) return '';
+    const ax = around?.x ?? 0;
+    const ay = around?.y ?? 0;
+    const wide = around?.width ?? PAGE;
+    const high = around?.height ?? PAGE;
+    const top = ay + y * left;
+    const right = wide - ax - PAGE + (PAGE - x - width) * left;
+    const bottom = high - ay - PAGE + (PAGE - y - height) * left;
+    return `inset(${top}px ${right}px ${bottom}px ${ax + x * left}px round ${rest + (radius - rest) * left}px)`;
   }
 
   private shown(): Shown {
