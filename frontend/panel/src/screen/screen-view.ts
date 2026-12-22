@@ -32,7 +32,6 @@ import { PHONE_WIDTH, PhoneLayout } from '../phone/layout';
 import '../phone/sheet';
 import { isFree, resizeTile, type AddOption, type Spot } from '../place';
 import { go } from '../route';
-import '../soon';
 import type { Saver, Target } from '../saving';
 import { edited, type Draft } from '../store/draft';
 import type { EditorState } from '../store/store';
@@ -64,6 +63,7 @@ import './preview';
 import { removeAt, restore } from './remove';
 import './remove';
 import './move-panel';
+import { orderView } from './order/order';
 import {
   landing,
   outcomeOf,
@@ -538,24 +538,10 @@ export class ZelligeEdScreen extends LitElement {
   // The shared page is written through a copy of its own, kept while it is the one in front.
   private syncShared() {
     const { saver } = this;
+    // An adaptive screen has its own view, which holds the shared page itself (order/order.ts).
+    if (saver?.current<Screen>(this.target)?.format === 'adaptive') return;
     if (this.home && !saver?.current<Screen>(this.target)?.home) saver?.open(SHARED);
     else saver?.close(SHARED);
-  }
-
-  // The whole view is that of the order. Until it is in the page, the sentence of what is not
-  // there yet shows in its place, with the way back.
-  private renderOrder() {
-    return html`<zellige-ed-order
-      .hass=${this.hass}
-      .localize=${this.localize}
-      .state=${this.state}
-      .saver=${this.saver}
-      .revision=${this.revision}
-      .screenId=${this.screenId}
-      .draft=${this.draft}
-      .suggesting=${this.suggesting}
-      ><zellige-ed-soon .localize=${this.localize}></zellige-ed-soon
-    ></zellige-ed-order>`;
   }
 
   protected override render() {
@@ -563,7 +549,7 @@ export class ZelligeEdScreen extends LitElement {
     if (!screen) return html`<p>${this.text('editor_common_loading')}</p>`;
     // An adaptive screen is ordered, not placed: it has its own view (specs/004-screen-formats).
     const format = formatOf(screen);
-    if (format === 'adaptive') return this.renderOrder();
+    if (format === 'adaptive') return orderView(this);
     const names = this.names(screen);
     // The tabs are those of the screen, the views below them those of the page in front.
     const real = (this.home && this.saver?.current<Screen>(this.target)) || screen;

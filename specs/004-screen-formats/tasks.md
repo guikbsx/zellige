@@ -61,10 +61,10 @@ Histoires 1, 4, 5 et 6. Prêts : `FORMATS`, `GRIDS`, `formatOf`, `convertTiles`,
 
 Histoire 3. Prêts : `ADAPTIVE_PLACES`, `placesOf`, `unplaced` (ce qu'on écrit n'a ni colonne ni rangée), `windowsOf`, `geometryOf`.
 
-- [ ] T030 [US3] La vue d'un écran adaptatif : ses pages en liste ordonnée, qu'on réordonne au doigt, à la souris et au clavier ; ajouter, retirer, changer la taille et le nom, dans la limite de 60 places
-- [ ] T031 [US3] L'aperçu à trois largeurs (téléphone, tablette, ordinateur), avec ses pages à balayer
-- [ ] T032 [US5] La même vue pour la page « Maison » adaptative (`saveHome(…, 'adaptive')`)
-- [ ] T033 [US3] Une suggestion s'ajoute à la fin de sa page (`place` sans colonne ni rangée)
+- [x] T030 [US3] La vue d'un écran adaptatif : ses pages en liste ordonnée, qu'on réordonne au doigt, à la souris et au clavier ; ajouter, retirer, changer la taille et le nom, dans la limite de 60 places
+- [x] T031 [US3] L'aperçu à trois largeurs (téléphone, tablette, ordinateur), avec ses pages à balayer
+- [x] T032 [US5] La même vue pour la page « Maison » adaptative (`saveHome(…, 'adaptive')`)
+- [x] T033 [US3] Une suggestion s'ajoute à la fin de sa page (`place` sans colonne ni rangée)
 
 ## Lot D : le mode d'emploi
 

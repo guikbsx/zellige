@@ -161,11 +161,12 @@ export interface Extras {
 /**
  * The name gives way first: smaller, then the measures lose their round pad
  * (specification, story 7). Measured on the page, since only the browser knows how
- * wide a name is; redone only when what is written changes.
+ * wide a name is; redone only when what is written changes, or when `again` asks for it:
+ * the page has taken another width, or the header was not laid out when it was measured.
  */
-export function fitHeader(header: HTMLElement) {
+export function fitHeader(header: HTMLElement, again = false) {
   const written = header.textContent ?? '';
-  if (header.dataset.written === written) return;
+  if (!again && header.dataset.written === written) return;
   header.dataset.written = written;
   const name = header.querySelector<HTMLElement>('h1');
   if (!name) return;
