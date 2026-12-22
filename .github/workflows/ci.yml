@@ -51,6 +51,23 @@ jobs:
       - run: script/setup frontend
       - run: script/check frontend
 
+  # A release cannot be tried without publishing one: this packs and checks the same archive,
+  # under a made-up version, so that the release workflow only has to attach it (C-22).
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: script/setup frontend
+      - run: script/archive 0.0.0-ci
+
   workflows:
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -17,6 +17,8 @@ Ces noms sont ceux que la protection de `main` rend obligatoires. Les changer de
 
 L'intégration continue appelle les mêmes scripts : une seule définition par contrôle (FR-029). Seuls `hassfest` et `hacs` passent par leur action officielle.
 
+Le job `archive` de `ci.yml` n'est pas l'un des six : il fabrique et vérifie à chaque pull request l'archive de release (C-22), avec le même script que le workflow `release.yml`. La protection de `main` ne l'exige pas.
+
 ## Quand ils tournent
 
 - Sur chaque pull request et chaque changement de `main` : les six.
