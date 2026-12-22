@@ -366,7 +366,9 @@ describe('a lit, a switched off and an action tile (specs/005, FR-001, FR-002)',
 
   it('writes a lit tile in the ink of the colour, its circle inverted', () => {
     const css = ZelligeTile.styles.cssText;
-    expect(css).toMatch(/\.tile\.lit \{[^}]*background: var\(--accent\);[^}]*color: var\(--on-accent\);/);
+    expect(css).toMatch(
+      /\.tile\.lit \{[^}]*background: var\(--accent\);[^}]*color: var\(--on-accent\);/,
+    );
     expect(css).toMatch(
       /\.tile\.lit \.circle\.on \{[^}]*background-color: var\(--on-accent\);[^}]*color: var\(--accent\);/,
     );
@@ -426,7 +428,8 @@ describe('the line of state (specs/005, FR-003)', () => {
     ['weather.home', 'sunny'],
     ['alarm_control_panel.home', 'disarmed'],
   ])('stays when it teaches something: %s %s', async (id, state) => {
-    expect((await drawn(entity(id, state))).quiet).toBe(false);
+    // Small: no figure beside it to say the same.
+    expect((await drawn(entity(id, state), 'small')).quiet).toBe(false);
   });
 
   it('comes back while a command is on its way', async () => {
@@ -440,6 +443,15 @@ describe('the line of state (specs/005, FR-003)', () => {
     expect(root.querySelector('.tile')!.classList).not.toContain('quiet');
   });
 
+  it.each([
+    ['a mode', entity('select.mode', 'calm')],
+    ['a time of day', entity('time.wake', '07:30:00')],
+  ])('is not written twice beside the same words in large: %s', async (_what, state) => {
+    expect((await drawn(state)).quiet).toBe(true);
+    // A small tile has no figure: its line is all it has.
+    expect((await drawn(state, 'small')).quiet).toBe(false);
+  });
+
   it('is hidden by the style of the tile', () => {
     expect(ZelligeTile.styles.cssText).toMatch(/\.tile\.quiet \.word \{[^}]*display: none;/);
   });
@@ -451,7 +463,10 @@ describe('the gauge of a large tile (specs/005, FR-005, FR-006)', () => {
     attributes: { ...DESK.attributes, brightness },
   });
   async function gauge(state: ReturnType<typeof entity>, inner?: number) {
-    const mounted = await mount(fakeHass(states(state)).hass, tile(state.entity_id, { size: 'large' }));
+    const mounted = await mount(
+      fakeHass(states(state)).hass,
+      tile(state.entity_id, { size: 'large' }),
+    );
     if (inner) {
       mounted.element.inner = inner;
       await mounted.element.updateComplete;

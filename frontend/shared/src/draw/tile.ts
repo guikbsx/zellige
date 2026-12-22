@@ -34,6 +34,8 @@ const course = (inner: number) => inner - HEAD - REST;
 const climb = (from: number, by: number, inner: number) =>
   Math.min(1, Math.max(0, from + (by * inner) / course(inner)));
 
+const same = (one: string, other: string) => one.replace(/\s/g, '') === other.replace(/\s/g, '');
+
 export class ZelligeTile extends LitElement {
   readonly icons = new IconFollower(this);
 
@@ -211,6 +213,12 @@ export class ZelligeTile extends LitElement {
     // A lit tile is filled with the colour. A large gauge stays neutral above its fill, which
     // says how much.
     const lit = on && !(large && view.gauge);
+    // A medium tile does not write twice what its figure says in large.
+    const echoed =
+      this.tile.size === 'medium' &&
+      !!view.figure &&
+      !!(view.active || view.reading) &&
+      same(word, `${view.figure.value}${view.figure.unit}`);
     const figure = view.gauge && this.drag !== undefined ? view.gauge.figure(this.drag) : undefined;
     const spoken = [
       name,
@@ -228,7 +236,7 @@ export class ZelligeTile extends LitElement {
       view.chevron ? 'nav' : '',
       view.plain ? 'plain' : '',
       view.alert ? 'alert' : '',
-      view.quiet ? 'quiet' : '',
+      view.quiet || echoed ? 'quiet' : '',
       this.pressed ? 'pressed' : '',
       this.poked ? 'poked' : '',
     ].join(' ');

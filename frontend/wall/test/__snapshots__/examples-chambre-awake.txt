@@ -293,7 +293,7 @@
               <button aria-label="Sonnette: Run" class="hit" type="button">
         <zellige-tile style="grid-column:3 / span 2;grid-row:3 / span 1">
           #shadow
-            <div class="tile medium         ">
+            <div class="tile medium       quiet  ">
               <div aria-hidden="true" class="face">
                 <span class="top">
                   <span class="circle">
