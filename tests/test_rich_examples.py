@@ -1,6 +1,7 @@
 """The rich house of `script/examples --rich` and the past of `script/history`."""
 
 from collections import Counter
+from datetime import datetime
 import json
 import os
 from pathlib import Path
@@ -477,6 +478,21 @@ def test_the_past_is_ordered_and_ends_in_the_state_the_house_is_made_in() -> Non
             assert history[-1][1] == "unavailable"
         elif item.state is not None:
             assert history[-1][1] == item.state[0], item.entity_id
+
+
+def test_a_change_of_a_few_minutes_ago_stays_before_the_state_of_the_house() -> None:
+    """Whatever the hour of the day the history is written at."""
+    item = next(item for item in EVERYTHING if item.entity_id == "climate.ecobee")
+    evening = datetime(2026, 12, 22, 20, tzinfo=PARIS).timestamp()
+    changed = rich_history.build([item], PARIS, evening)[item.entity_id][-2][0]
+
+    # Between two and five minutes after a change of the day.
+    rows = rich_history.build([item], PARIS, changed + 200)[item.entity_id]
+
+    moments = [moment for moment, _state, _attributes in rows]
+    assert changed in moments
+    assert moments == sorted(moments)
+    assert rows[-1][1] == item.state[0]
 
 
 def test_a_device_that_came_lately_and_one_that_went_silent() -> None:
