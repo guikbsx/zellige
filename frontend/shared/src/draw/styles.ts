@@ -154,10 +154,12 @@ export const pageStyles = css`
     font-size: 26px;
     letter-spacing: -0.8px;
   }
-  header[data-fit='flat'] .side > * + * {
+  header[data-fit='flat'] .side > * + *,
+  header[data-fit='tight'] .side > * + * {
     margin-left: 6px;
   }
-  header[data-fit='flat'] .measure .pad {
+  header[data-fit='flat'] .measure .pad,
+  header[data-fit='tight'] .measure .pad {
     width: auto;
     height: auto;
     margin-right: 3px;
@@ -178,6 +180,13 @@ export const pageStyles = css`
   }
   .pill.back svg {
     margin: 0 4px 0 -4px;
+  }
+  /* The last step: the arrow alone, whose label still says where it goes. */
+  header[data-fit='tight'] .back {
+    font-size: 0;
+  }
+  header[data-fit='tight'] .back svg {
+    margin: 0;
   }
   .grid {
     position: absolute;
