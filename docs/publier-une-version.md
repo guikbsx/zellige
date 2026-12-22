@@ -8,7 +8,7 @@ Cette page suit les décisions d'[AGENTS.md](../AGENTS.md) et n'en prend aucune.
 
 1. **Les contrôles de `main` sont verts**, y compris le contrôle `archive`, qui fabrique et vérifie à chaque pull request l'archive que la release attachera.
 2. **La version minimale de Home Assistant passe à la version stable du jour**, jamais en dessous de 2026.11. Elle s'écrit pareil à trois endroits : `hacs.json`, `pyproject.toml` (avec les dépendances de développement qui la suivent, notées dans ce fichier) et le README. Le test `tests/test_repository.py` refuse qu'elles diffèrent. Une seule pull request.
-3. **Les images de marque sont définitives.** Les huit images de `custom_components/zellige/brand/` sont provisoires : elles se dessinent avec vous avant la première version.
+3. **Les images de marque sont définitives.** La mosaïque, choisie le 2026-12-22 : les huit images de `custom_components/zellige/brand/`, et le dessin de l'icône dans [marque.svg](produit/marque.svg).
 4. **Le README dit que c'est installable.** Il dit encore « En construction. Rien n'est encore installable. » et « Aucune version n'est encore publiée. À la première : » : à corriger dans la même pull request.
 5. **Vous décidez si l'essai sur un vrai panneau passe avant.** Trois décisions en dépendent (voir [questions ouvertes](architecture/questions-ouvertes.md)) ; elles peuvent changer d'après cet essai.
 6. **Les réglages du dépôt sur GitHub.** Les « releases immuables » doivent rester désactivées : le fichier est attaché après la publication, et elles l'interdiraient.
