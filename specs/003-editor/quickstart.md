@@ -224,6 +224,8 @@ Pour la migration : `script/examples --legacy` écrit le fichier d'une version 1
 | 11 | Changer « Luminosité » depuis une automatisation | le mur s'assombrit ; les réglages disent que ce n'est pas la luminosité du matériel |
 | 11 | Fermer le mur | « Veille » et « Page affichée » deviennent indisponibles |
 
+**Vu dans un vrai Home Assistant (T175, 2026-12-22)** : toutes les lignes sauf « Aucun écran ». Le nom de l'appareil est dans la langue du serveur (« Screen Salon » quand Home Assistant est en anglais et l'éditeur en français : voir R140 et R150). « Luminosité » à 40 donne un voile de 0,21 sur le mur, qui reste lisible ; à 100 il disparaît. « Ouvrir l'appareil » (réglages d'un écran) mène à la page de l'appareil. Le retour du niveau après un redémarrage n'a pas été regardé ici (R140 l'a vu).
+
 ## Vérifier
 
 ```bash
@@ -249,9 +251,24 @@ Prises au lot 15, le 2026-12-22, sur un ordinateur de développement (puce Apple
 | SC-012 : requêtes vers Internet à l'ouverture et à l'usage | aucune | **aucune** : le navigateur n'a demandé que le script, les deux fichiers de textes et la police, tous servis par la page ; `check:built` vérifie de plus qu'aucun fichier construit ne contient d'adresse `http(s)://` | liste des requêtes du navigateur ; `npm run check:built` |
 | SC-012 : aucun texte brut ni message technique à l'écran | aucun | **tenu** pour toutes les vues, dans les deux langues : `every-view-text.test.ts` (liste avec et sans écran, création, écran et page « Maison », réglages de l'écran, installation, panneaux, suggestions, perte de connexion) et `domains-text.test.ts` (les 33 gabarits) ; les erreurs du serveur passent par une table de phrases (`errors.ts`) | vitest |
 
+### Mesures de T175 : un vrai Home Assistant, l'éditeur et le mur dans deux onglets
+
+Prises le 2026-12-22 (Home Assistant 2026.12.3, Chrome 156, même machine, boucle locale, volet du navigateur d'essai parfois caché). Ce sont des ordres de grandeur : ils disent « très loin de la limite », pas « la limite sera tenue sur une vraie tablette en Wi-Fi ».
+
+| Critère | Limite | Résultat | Mesuré avec |
+| --- | --- | --- | --- |
+| SC-003 : « Enregistré » après un geste | 1 s | **de 6 à 54 ms** | l'éditeur, compte administrateur, sur `localhost:8123` |
+| SC-003 : le mur suit un geste | 2 s | **de 3 à 6 ms** après le clic (changer la taille d'un carreau, le mode, le nom affiché, la couleur de l'installation) | le mur, compte sans droits, sur `127.0.0.1:8123` |
+| SC-002 de bout en bout : de « Générer l'écran » à la proposition | 3 s | **57 ms** (Cuisine, 17 appareils) ; 36 ms pour régénérer le Salon | l'éditeur, vrai Home Assistant |
+| `zellige/catalog/subscribe`, `zellige/proposal/get` | — | **2 ms** et **de 9 à 18 ms** | console WebSocket |
+| Un panneau « hors ligne » | 3 minutes de silence | **« Hors ligne depuis 2 min » 116 s après le départ du mur** ; « 2 panneaux en ligne » avec deux murs ouverts | éditeur et deux onglets de mur |
+| SC-008, FR-059 : un redémarrage de Home Assistant | tout retrouvé | **identique** : cinq écrans (`rev`, pages, cellules), « Maison », panneau et son nom, marques « Ignorer » et « Garder », version 1.2 du fichier ; le mur retrouve son écran seul, sans rechargement puis après un rechargement à froid | `config/.storage/zellige.layout` et `zellige.editor` avant et après (un petit script de comparaison), les deux onglets |
+
+Non comparables : le Salon et la couleur de l'installation, que la personne a modifiés dans l'éditeur pendant l'essai. L'éditeur n'a envoyé aucun appel de service (0 sur 186 messages WebSocket pendant l'essai des suggestions).
+
 ### Ce qui n'est pas mesuré
 
-- **SC-003** (l'enregistrement et le suivi du mur, 1 s et 2 s) : il faut un vrai Home Assistant avec l'éditeur dans un navigateur et un mur dans l'autre. Reste **ouvert** (T175). Ce lot ne l'a pas mesuré, pas même la part de l'éditeur (le lot 7 l'avait fait avec un faux serveur, R50).
+- **SC-003** (l'enregistrement et le suivi du mur, 1 s et 2 s) : **mesuré à T175** (voir plus haut) sur la même machine ; pas mesuré sur un vrai réseau, avec une vraie tablette.
 - **SC-002 de bout en bout**, du clic au mur qui montre l'écran : non mesuré. Les deux parts prises ici (le serveur, la page) s'additionnent à moins d'une seconde dans tous les cas, mais leur somme n'est pas une mesure.
 - **Le poids du mur après l'extraction du dessin** (cible de 0,5 ko de plus au lot 1, qui n'avait pas été tenue : +1,4 ko, R26) : non remesuré ici, il faudrait reconstruire le mur d'avant l'éditeur.
 - Le poids de l'éditeur et sa fluidité sur un vrai téléphone, et le temps d'ouverture sur la ligne réelle d'un Home Assistant : seul un vrai appareil le dit (voir plus bas).
