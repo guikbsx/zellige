@@ -7,12 +7,18 @@ import type { Say } from '@zellige/shared/strings';
 import { nameOfPanel } from '../panels/presence';
 import type { EditorState } from '../store/store';
 
-/** How many tiles, on the shared « Home » page and on the other screens, lead to this one. */
+/**
+ * How many tiles, on the shared « Home » page of each format and on the other screens, lead to
+ * this one.
+ */
 export function leadingTiles(layout: Layout, id: string): number {
   const leads = (tiles: Tile[]) =>
     tiles.filter((tile) => tile.kind === 'screen' && tile.screen_id === id).length;
   return (
-    leads(layout.home.tiles) +
+    [layout.home, ...Object.values(layout.home.formats ?? {})].reduce(
+      (sum, page) => sum + leads(page.tiles),
+      0,
+    ) +
     layout.screens
       .filter((other) => other.id !== id)
       .reduce(

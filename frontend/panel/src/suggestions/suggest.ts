@@ -5,6 +5,7 @@
 // to a screen (FR-006). Nothing here commands a device.
 import { css, html, LitElement, nothing } from 'lit';
 
+import { ADAPTIVE_PLACES, formatOf, placesOf } from '@zellige/shared/formats';
 import type { Hass, Localize } from '@zellige/shared/hass';
 import type { Screen, Size, Tile } from '@zellige/shared/layout';
 import { sayer, type PlainKey, type ValuedKey } from '@zellige/shared/strings';
@@ -16,6 +17,7 @@ import type {
   SuggestionsEvent,
 } from '@zellige/shared/websocket/suggestions-subscribe';
 
+import { gridOf } from '../format';
 import { agoText } from '../panels/presence';
 import { tileFor, whereIs } from '../pickers/refs';
 import { firstFree, type Spot } from '../place';
@@ -36,10 +38,19 @@ export interface Aim {
 export const waiting = (event: SuggestionsEvent | undefined, screenId?: string): Suggestion[] =>
   (event?.suggestions ?? []).filter((one) => !screenId || one.screen_id === screenId);
 
-/** The first free place of a size, from the first page: the server's answer on the stored copy. */
-export function placeFor(screen: Screen, size: Size): { page: number; spot: Spot } | undefined {
+/**
+ * The first free place of a size, from the first page: the server's answer on the stored copy.
+ * On an adaptive screen, the end of the first page with room for it, which has no place.
+ */
+export function placeFor(screen: Screen, size: Size): { page: number; spot?: Spot } | undefined {
+  const adaptive = formatOf(screen) === 'adaptive';
   for (let page = 0; page < screen.pages.length; page += 1) {
-    const spot = firstFree(tilesOf(screen, page), size);
+    const tiles = tilesOf(screen, page);
+    if (adaptive) {
+      if (placesOf([...tiles, { size }]) <= ADAPTIVE_PLACES) return { page };
+      continue;
+    }
+    const spot = firstFree(gridOf(screen), tiles, size);
     if (spot) return { page, spot };
   }
   return undefined;

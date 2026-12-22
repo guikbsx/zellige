@@ -4,6 +4,8 @@
 // here sends a command (constitution III; SC-005).
 import { css, html, LitElement, nothing } from 'lit';
 
+import { geometryOf, type Geometry } from '@zellige/shared/draw/geometry';
+import { formatOf } from '@zellige/shared/formats';
 import type { Hass, Localize } from '@zellige/shared/hass';
 import type { Layout, Mode, PlacedTile, Rooms, Screen, Tile } from '@zellige/shared/layout';
 import { sayer } from '@zellige/shared/strings';
@@ -13,7 +15,7 @@ import { keyAction, neighbour } from '../keys';
 import '../preview';
 import { editorStyles } from '../styles';
 import { tilesOf } from './edits';
-import { boxOf, CELL, cellAt, cornerOf, extentOf, PAGE, styleOfBox } from './grid';
+import { boxOf, CELL, cellAt, cornerOf, extentOf, styleOfBox } from './grid';
 import type { Target } from './moves';
 
 export class ZelligeEdStage extends LitElement {
@@ -174,6 +176,7 @@ export class ZelligeEdStage extends LitElement {
   }
 
   protected override updated() {
+    this.fit();
     const layer = this.renderRoot.querySelector<HTMLElement>('.layer');
     if (layer === this.host) return;
     this.gesture?.disconnect();
@@ -199,17 +202,34 @@ export class ZelligeEdStage extends LitElement {
     return tilesOf(this.screen, this.index ?? 0);
   }
 
-  /** A point of the window, in pixels of the page of 480 (the preview is shown at any scale). */
+  /** The page of the format of the screen, as the preview below draws it. */
+  private get page(): Geometry {
+    return geometryOf(formatOf(this.screen));
+  }
+
+  // A wider page is shown wider, a taller one no taller than the window holds: the column of
+  // the preview is otherwise the width of the square one.
+  private fit() {
+    const { format, width, height } = this.page;
+    this.style.maxWidth =
+      format === 'square'
+        ? ''
+        : width > height
+          ? `${width}px`
+          : `min(${width}px, max(280px, calc((100vh - 220px) * ${(width / height).toFixed(3)})))`;
+  }
+
+  /** A point of the window, in pixels of the page (the preview is shown at any scale). */
   private pageAt(at: Point): Point {
     const box = this.renderRoot.querySelector('.stage')!.getBoundingClientRect();
-    const scale = box.width > 0 ? box.width / PAGE : 1;
+    const scale = box.width > 0 ? box.width / this.page.width : 1;
     return { x: (at.x - box.left) / scale, y: (at.y - box.top) / scale };
   }
 
   private dragStart(index: number, at: Point) {
     const tile = this.tiles[index];
     if (!tile) return;
-    const corner = cornerOf(tile);
+    const corner = cornerOf(this.page, tile);
     const here = this.pageAt(at);
     this.grabbed = { x: here.x - corner.x, y: here.y - corner.y };
     this.ghost = { index, left: corner.x, top: corner.y, size: tile.size };
@@ -242,7 +262,7 @@ export class ZelligeEdStage extends LitElement {
   private tell(phase: 'start' | 'over' | 'drop' | 'cancel', index: number, client?: Point) {
     const { ghost } = this;
     const anchor = ghost
-      ? cellAt(ghost.left + CELL / 2, ghost.top + CELL / 2, ghost.size)
+      ? cellAt(this.page, ghost.left + CELL / 2, ghost.top + CELL / 2, ghost.size)
       : undefined;
     this.dispatchEvent(
       new CustomEvent('zellige-ed-drag', {
@@ -261,6 +281,7 @@ export class ZelligeEdStage extends LitElement {
     const shown = this.mode ? { ...screen, mode: this.mode } : screen;
     const tiles = tilesOf(screen, page);
     const { ghost, target, lifted } = this;
+    const box = this.page;
     return html`<div class="stage">
       <zellige-ed-preview
         .hass=${this.hass}
@@ -278,7 +299,7 @@ export class ZelligeEdStage extends LitElement {
               class="hit ${lifted?.page === page && lifted.index === at ? 'lifted' : ''}"
               type="button"
               data-index=${at}
-              style=${styleOfBox(boxOf(tile, tile.size))}
+              style=${styleOfBox(boxOf(box, tile, tile.size))}
               aria-label=${this.text('editor_screen_select', { name: this.names?.[at] ?? '' })}
               aria-pressed=${this.selected === at ? 'true' : 'false'}
               aria-keyshortcuts="M"
@@ -289,7 +310,7 @@ export class ZelligeEdStage extends LitElement {
           target && target.page === page
             ? html`<div
                 class="target ${target.ok ? '' : 'refused'} ${target.dashed ? 'dashed' : ''}"
-                style=${styleOfBox(boxOf(target.spot, target.size))}
+                style=${styleOfBox(boxOf(box, target.spot, target.size))}
               ></div>`
             : nothing
         }
@@ -297,7 +318,7 @@ export class ZelligeEdStage extends LitElement {
           ghost
             ? html`<div
                 class="ghost"
-                style=${ghostStyle(ghost.left, ghost.top, extentOf(ghost.size))}
+                style=${ghostStyle(box, ghost.left, ghost.top, extentOf(box, ghost.size))}
               ></div>`
             : nothing
         }
@@ -338,11 +359,13 @@ export class ZelligeEdStage extends LitElement {
 }
 
 const ghostStyle = (
+  page: Geometry,
   left: number,
   top: number,
   { width, height }: { width: number; height: number },
 ) =>
-  `left:${(left / PAGE) * 100}%;top:${(top / PAGE) * 100}%;width:${(width / PAGE) * 100}%;height:${(height / PAGE) * 100}%`;
+  `left:${(left / page.width) * 100}%;top:${(top / page.height) * 100}%;` +
+  `width:${(width / page.width) * 100}%;height:${(height / page.height) * 100}%`;
 
 if (!customElements.get('zellige-ed-stage')) {
   customElements.define('zellige-ed-stage', ZelligeEdStage);

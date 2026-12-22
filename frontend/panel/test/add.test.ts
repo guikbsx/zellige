@@ -3,6 +3,7 @@
 // the first free place in the size proposed; with no place, the window « page full » offers
 // three ways out, and says what each costs.
 import './setup';
+import { GRIDS } from '@zellige/shared/formats';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import type { Screen, Tile } from '@zellige/shared/layout';
@@ -11,6 +12,8 @@ import { freeCells } from '../src/place';
 import { applyAdd, planFor, ZelligeEdPageFull, type PageFullInput } from '../src/screen/add';
 import { homeAssistantLocalize } from '../../shared/test/localize';
 import { screenOf } from './fake-zellige';
+
+const SQUARE = GRIDS.square;
 
 const tile = (id: string, col: number, row: number, size: Tile['size']): Tile => ({
   col,
@@ -87,7 +90,7 @@ describe('where a device goes', () => {
 
   it('asks when the page has no place, with the way out of each kind', () => {
     const screen = screenWith(crowded(), smalls(10, 20));
-    expect(freeCells(crowded())).toBe(0);
+    expect(freeCells(SQUARE, crowded())).toBe(0);
 
     const plan = planFor(screen, 0, 'light.new');
 
@@ -132,7 +135,7 @@ describe('where a device goes', () => {
       row: 1,
     });
     expect(next.pages[0]!.tiles).toHaveLength(crowded().length + 1);
-    expect(freeCells(next.pages[0]!.tiles)).toBe(0);
+    expect(freeCells(SQUARE, next.pages[0]!.tiles)).toBe(0);
   });
 
   it('starts a new page for the device', () => {

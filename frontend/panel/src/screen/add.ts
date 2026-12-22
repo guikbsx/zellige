@@ -8,15 +8,8 @@ import type { Localize } from '@zellige/shared/hass';
 import type { Screen, Size } from '@zellige/shared/layout';
 import { sayer } from '@zellige/shared/strings';
 
-import {
-  COLUMNS,
-  planAdd,
-  ROWS,
-  type AddOption,
-  type AddPlan,
-  type AskPlan,
-  type DirectPlan,
-} from '../place';
+import { gridOf } from '../format';
+import { planAdd, type AddOption, type AddPlan, type AskPlan, type DirectPlan } from '../place';
 import { isRef, tileFor, whereIs } from '../pickers/refs';
 import { editorStyles } from '../styles';
 import { appendPage, appendTile, patchTile } from './edits';
@@ -38,6 +31,7 @@ export function planFor(screen: Screen, current: number, entityId: string, size?
   if (page >= 0) return { kind: 'placed', page };
   const { allowed, proposed } = shapeOf(entityId);
   return planAdd(
+    gridOf(screen),
     screen.pages.map((one) => one.tiles),
     current,
     allowed,
@@ -90,6 +84,8 @@ export interface PageFullInput {
   page: number;
   /** What each tile of the open page is called. */
   tileNames: string[];
+  /** How many places a page of the screen holds: the twelve of a square one when not said. */
+  places?: number;
 }
 
 export class ZelligeEdPageFull extends LitElement {
@@ -209,7 +205,7 @@ export class ZelligeEdPageFull extends LitElement {
     const { options } = input.plan;
     const body =
       input.plan.free === 0
-        ? this.text('editor_place_full_all', { count: COLUMNS * ROWS, page, name: input.name })
+        ? this.text('editor_place_full_all', { count: input.places ?? 12, page, name: input.name })
         : this.text('editor_place_full_size', { page, name: input.name });
     return html`<div
       class="box"

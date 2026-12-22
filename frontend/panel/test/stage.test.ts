@@ -5,6 +5,7 @@
 import './setup';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { geometryOf } from '@zellige/shared/draw/geometry';
 import type { PlacedTile, Screen } from '@zellige/shared/layout';
 
 import { boxOf, styleOfBox } from '../src/screen/grid';
@@ -91,7 +92,8 @@ describe('the preview of an open screen', () => {
     const stage = await mount();
 
     TILES.forEach((tile, at) => {
-      expect(hits(stage)[at]!.getAttribute('style')).toBe(styleOfBox(boxOf(tile, tile.size)));
+      const box = boxOf(geometryOf('square'), tile, tile.size);
+      expect(hits(stage)[at]!.getAttribute('style')).toBe(styleOfBox(box));
     });
   });
 

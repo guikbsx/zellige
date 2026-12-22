@@ -2,8 +2,16 @@
 // the page, which is drawn at once; then the whole object is sent, against the revision that was
 // read, one write at a time. What comes meanwhile goes in one write after it. Nothing is ever
 // sent over a connection that is down, and nothing is kept for later (FR-008).
+import { homeTilesOf } from '@zellige/shared/formats';
 import type { Hass } from '@zellige/shared/hass';
-import type { HomePage, Layout, Screen, Settings } from '@zellige/shared/layout';
+import type {
+  Format,
+  HomePage,
+  Layout,
+  Screen,
+  Settings,
+  SharedHome,
+} from '@zellige/shared/layout';
 import { saveHome } from '@zellige/shared/websocket/home-save';
 import { saveScreen } from '@zellige/shared/websocket/screens-save';
 import { saveSettings } from '@zellige/shared/websocket/settings-save';
@@ -37,6 +45,8 @@ interface Slot {
   stale: boolean;
   /** Moves with each outage: an answer of an older one is not heard. */
   era: number;
+  /** On the shared « Maison »: the formats whose tiles changed and are still to be written. */
+  formats: Set<Format>;
 }
 
 const keyOf = (target: Target) => (target.kind === 'screen' ? `screen:${target.id}` : target.kind);
@@ -61,13 +71,17 @@ function withoutRev<T extends object>(doc: T): Omit<T, 'rev'> {
   return rest;
 }
 
-function send(hass: Hass, slot: Slot) {
+/** `format` names the page of « Maison » that is written; the square one carries the weather. */
+function send(hass: Hass, slot: Slot, format: Format) {
   const { target, copy, rev } = slot;
   switch (target.kind) {
     case 'screen':
       return saveScreen(hass, rev, copy as Screen);
-    case 'home':
-      return saveHome(hass, rev, withoutRev(copy as HomePage));
+    case 'home': {
+      const home = copy as SharedHome;
+      const page = { weather: home.weather, tiles: homeTilesOf(home, format) };
+      return saveHome(hass, rev, page, format);
+    }
     case 'settings':
       return saveSettings(hass, rev, withoutRev(copy as Settings));
   }
@@ -100,6 +114,7 @@ export class Saver {
       slot.sending = false;
       slot.dirty = false;
       slot.code = undefined;
+      slot.formats.clear();
       if (online) {
         // What the server has now is not known until its next message: nothing is written on it.
         slot.state = 'saved';
@@ -153,6 +168,7 @@ export class Saver {
       code: undefined,
       stale: false,
       era: 0,
+      formats: new Set(),
     });
     return true;
   }
@@ -184,12 +200,14 @@ export class Saver {
   /**
    * A gesture: `change` takes the copy and gives the next one. Says whether it was accepted;
    * it is not when nothing can be written (no connection, a change elsewhere, nothing open).
+   * `format`: the gesture changed the tiles of the « Maison » of that format.
    */
-  edit<T extends Doc>(target: Target, change: (copy: T) => T): boolean {
+  edit<T extends Doc>(target: Target, change: (copy: T) => T, format?: Format): boolean {
     const slot = this.slots.get(keyOf(target));
     if (!slot || !this.hass || !this.online || slot.stale || slot.state === 'conflict') {
       return false;
     }
+    if (format) slot.formats.add(format);
     slot.copy = change(slot.copy as T);
     slot.code = undefined;
     slot.state = 'saving';
@@ -221,6 +239,7 @@ export class Saver {
     slot.era += 1;
     slot.sending = false;
     slot.stale = false;
+    slot.formats.clear();
     if (!this.adopt(slot)) {
       this.slots.delete(keyOf(target));
       this.changed();
@@ -239,11 +258,14 @@ export class Saver {
     return true;
   }
 
+  // One page of « Maison » by write: the server takes one format at a time.
   private write(slot: Slot) {
     slot.sending = true;
     slot.dirty = false;
     const { era } = slot;
-    send(this.hass!, slot).then(
+    const [format = 'square'] = slot.formats;
+    const changed = slot.formats.delete(format);
+    send(this.hass!, slot, format).then(
       ({ rev }) => {
         if (era !== slot.era) return;
         slot.sending = false;
@@ -253,7 +275,7 @@ export class Saver {
           // Somebody else wrote right after, or took it away: nothing more goes on top of it.
           slot.dirty = false;
           slot.state = 'conflict';
-        } else if (slot.dirty) {
+        } else if (slot.dirty || slot.formats.size > 0) {
           this.write(slot);
           return;
         } else {
@@ -265,6 +287,7 @@ export class Saver {
         if (era !== slot.era) return;
         slot.sending = false;
         slot.dirty = false;
+        if (changed) slot.formats.add(format);
         const code = (error as { code?: unknown } | undefined)?.code;
         if (code === 'conflict' || code === 'not_found') {
           slot.state = 'conflict';

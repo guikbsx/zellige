@@ -6,6 +6,7 @@ import { css, html, LitElement, nothing } from 'lit';
 import { live } from 'lit/directives/live.js';
 
 import { IconFollower } from '@zellige/shared/draw/icon-follower';
+import { GRIDS, type Grid } from '@zellige/shared/formats';
 import type { Hass, Localize } from '@zellige/shared/hass';
 import type { Screen, Tile } from '@zellige/shared/layout';
 import { sayer } from '@zellige/shared/strings';
@@ -29,6 +30,7 @@ export class ZelligeEdTile extends LitElement {
     again: { attribute: false },
     home: { attribute: false },
     compact: { attribute: false },
+    grid: { attribute: false },
   };
 
   static override styles = [
@@ -147,6 +149,9 @@ export class ZelligeEdTile extends LitElement {
   /** The tile is shown in the sheet of a phone: shorter, with the way to remove it on top. */
   declare compact?: boolean;
 
+  /** The grid of the page: the square one when not said. */
+  declare grid?: Grid;
+
   readonly icons = new IconFollower(this);
 
   private readonly text = sayer(() => this.localize);
@@ -159,7 +164,7 @@ export class ZelligeEdTile extends LitElement {
     }
     const tiles = this.tiles!;
     const index = this.index!;
-    const options = sizeOptions(tiles, index, allowedSizes(tile));
+    const options = sizeOptions(this.grid ?? GRIDS.square, tiles, index, allowedSizes(tile));
     const names = tiles.map((one) =>
       labelOf(one, {
         hass: this.hass,

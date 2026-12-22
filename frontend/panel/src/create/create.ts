@@ -278,7 +278,7 @@ export class ZelligeEdCreate extends LitElement {
     this.stage = 'loading';
     this.failed = undefined;
     const request = (this.requests += 1);
-    getProposal(hass, asked.areaId).then(
+    getProposal(hass, asked.areaId, asked.format).then(
       (proposal) => {
         if (request !== this.requests) return;
         this.draft = draftOf({ ...proposal.screen, mode: asked.mode });
