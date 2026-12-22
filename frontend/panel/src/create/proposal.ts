@@ -1,0 +1,500 @@
+// The proposal of a room (US1, FR-016, FR-018, FR-019, FR-057; mockup ED-8): the pages as the
+// wall would show them, how the sizes were chosen, one reason by tile. It shows a draft and
+// writes nothing: « Validate » only asks the page that holds the draft to create it.
+import { css, html, LitElement, nothing, svg, type TemplateResult } from 'lit';
+
+import { nameOf } from '@zellige/shared/draw/shown';
+import type { Hass, Localize } from '@zellige/shared/hass';
+import type { Layout, NewScreen, Rooms, Size, Tile } from '@zellige/shared/layout';
+import { type PlainKey, sayer } from '@zellige/shared/strings';
+import type { Catalog } from '@zellige/shared/websocket/catalog-subscribe';
+import type { HistoryCoverage, Proposal } from '@zellige/shared/websocket/proposal-get';
+
+import '../preview';
+import { editorStyles } from '../styles';
+import { reasonText } from './reasons';
+
+export const VALIDATE = 'zellige-ed-proposal-validate';
+export const CANCEL = 'zellige-ed-proposal-cancel';
+
+/** The rows of « Why these sizes » before « See all ». */
+const FIRST_ROWS = 5;
+
+/** Places on a page: four columns by three rows. */
+const PLACES = 12;
+
+const CELLS: Record<Size, number> = { small: 1, medium: 2, large: 4 };
+
+const SIZE_TEXT: Record<Size, PlainKey> = {
+  large: 'editor_create_size_large',
+  medium: 'editor_create_size_medium',
+  small: 'editor_create_size_small',
+};
+
+const SIZE_HINT: Record<Size, PlainKey> = {
+  large: 'editor_create_size_large_hint',
+  medium: 'editor_create_size_medium_hint',
+  small: 'editor_create_size_small_hint',
+};
+
+const SIZES: Size[] = ['large', 'medium', 'small'];
+
+const HISTORY: Record<HistoryCoverage, PlainKey> = {
+  complete: 'editor_create_history_complete',
+  partial: 'editor_create_history_partial',
+  none: 'editor_create_history_none',
+};
+
+/** The size as a mockup draws it: a two by two grid, the cells it takes filled in. */
+function glyph(size: Size): TemplateResult {
+  const filled = CELLS[size];
+  return html`<svg class="glyph" viewBox="0 0 22 22" width="22" height="22" aria-hidden="true">
+    ${[0, 1, 2, 3].map((cell) => {
+      const on = cell < filled;
+      return svg`<rect
+        x=${(cell % 2) * 12}
+        y=${Math.floor(cell / 2) * 12}
+        width="10"
+        height="10"
+        rx="2"
+        fill="currentColor"
+        opacity=${on ? 1 : 0.2}
+        ?data-filled=${on}
+      ></rect>`;
+    })}
+  </svg>`;
+}
+
+interface Row {
+  ref: string;
+  name: string;
+  size: Size;
+  sentence: string;
+}
+
+export class ZelligeEdProposal extends LitElement {
+  static override properties = {
+    hass: { attribute: false },
+    localize: { attribute: false },
+    rooms: { attribute: false },
+    layout: { attribute: false },
+    catalog: { attribute: false },
+    proposal: { attribute: false },
+    screen: { attribute: false },
+    areaName: { attribute: false },
+    busy: { type: Boolean },
+    failure: { attribute: false },
+    all: { state: true },
+  };
+
+  static override styles = [
+    editorStyles,
+    css`
+      :host {
+        display: block;
+        padding: 16px 24px 32px;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 20px;
+      }
+      .back {
+        display: grid;
+        width: 40px;
+        height: 40px;
+        place-items: center;
+        border: 0;
+        border-radius: 50%;
+        background: none;
+        cursor: pointer;
+      }
+      h1 {
+        margin: 0;
+        font-size: 28px;
+        font-weight: 700;
+      }
+      .badge {
+        padding: 2px 10px;
+        border-radius: 999px;
+        background: var(--ed-accent);
+        color: var(--ed-on-accent);
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .choices {
+        display: flex;
+        gap: 8px;
+        margin-left: auto;
+      }
+      .btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      .failure {
+        margin: 0 0 16px;
+        padding: 10px 14px;
+        border: 1px solid var(--ed-danger);
+        border-radius: 10px;
+        color: var(--ed-danger);
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(260px, 2fr) minmax(320px, 3fr);
+        gap: 24px;
+        align-items: start;
+      }
+      @media (max-width: 800px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+      }
+      section {
+        margin-bottom: 16px;
+        padding: 16px 20px;
+        border: 1px solid var(--ed-line);
+        border-radius: 16px;
+        background: var(--ed-surface);
+      }
+      section h2 {
+        margin: 0 0 8px;
+        font-size: 18px;
+        font-weight: 700;
+      }
+      section p {
+        margin: 0 0 8px;
+        color: var(--ed-muted);
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      .summary p:last-child,
+      .after p {
+        margin-bottom: 0;
+      }
+      dl {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 8px 12px;
+        margin: 0 0 12px;
+        font-size: 14px;
+      }
+      dt {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 600;
+      }
+      dd {
+        margin: 0;
+        color: var(--ed-muted);
+      }
+      .glyph {
+        flex: none;
+      }
+      .unplaced {
+        border-color: var(--ed-notice-line, var(--ed-line));
+      }
+      .pages {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 16px;
+        margin-bottom: 16px;
+      }
+      figure {
+        margin: 0;
+      }
+      figcaption {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2px 8px;
+        margin-top: 8px;
+        font-size: 14px;
+      }
+      figcaption span {
+        color: var(--ed-muted);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+      }
+      td {
+        padding: 6px 8px 6px 0;
+        border-top: 1px solid var(--ed-line);
+        vertical-align: middle;
+      }
+      td:first-child {
+        width: 28px;
+      }
+      td.size {
+        white-space: nowrap;
+        color: var(--ed-muted);
+      }
+      .more {
+        margin-top: 8px;
+      }
+    `,
+  ];
+
+  declare hass?: Hass;
+
+  declare localize?: Localize;
+
+  declare rooms?: Rooms;
+
+  declare layout?: Layout;
+
+  declare catalog?: Catalog;
+
+  /** What the server proposed: the reasons, what did not fit, how good the history was. */
+  declare proposal?: Proposal;
+
+  /** The draft: the proposal with what was chosen, and later with what was retouched. */
+  declare screen?: NewScreen;
+
+  declare areaName?: string;
+
+  /** The creation is on its way. */
+  declare busy: boolean;
+
+  /** The text of what went wrong with the creation, when something did. */
+  declare failure?: PlainKey | undefined;
+
+  declare private all: boolean;
+
+  private readonly text = sayer(() => this.localize);
+
+  constructor() {
+    super();
+    this.busy = false;
+    this.all = false;
+  }
+
+  protected override render() {
+    const { proposal, screen } = this;
+    if (!proposal || !screen) return nothing;
+    return html`<header>
+        <button
+          class="back"
+          type="button"
+          aria-label=${this.text('editor_common_back')}
+          ?disabled=${this.busy}
+          @click=${this.cancel}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="22"
+            height="22"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+          >
+            <path
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M15 5l-7 7 7 7"
+            />
+          </svg>
+        </button>
+        <h1>${screen.name}</h1>
+        <span class="badge">${this.text('editor_create_proposal')}</span>
+        <div class="choices">
+          <button class="btn" type="button" ?disabled=${this.busy} @click=${this.cancel}>
+            ${this.text('editor_create_cancel')}
+          </button>
+          ${this.renderTouchUp()}
+          <button
+            class="btn primary"
+            type="button"
+            ?disabled=${this.busy || this.hass?.connected === false}
+            @click=${this.validate}
+          >
+            ${this.busy ? this.text('editor_common_saving') : this.text('editor_create_validate')}
+          </button>
+        </div>
+      </header>
+      ${
+        this.failure
+          ? html`<p class="failure" role="alert">${this.text(this.failure)}</p>`
+          : nothing
+      }
+      <div class="layout">
+        <div class="left">
+          ${this.renderSummary(proposal)} ${this.renderHow(proposal)} ${this.renderAfter()}
+          ${this.renderUnplaced(proposal)}
+        </div>
+        <div class="right">${this.renderPages(screen)} ${this.renderWhy(proposal, screen)}</div>
+      </div>`;
+  }
+
+  /**
+   * Where « Touch up first » goes: the editor of the grid (tasks.md, lot 7) puts its button
+   * here, between « Cancel » and « Validate », and takes the draft held by the page of the
+   * creation (`create.ts`) to the editor of the screen. Until then there is nothing.
+   */
+  protected renderTouchUp(): TemplateResult | typeof nothing {
+    return nothing;
+  }
+
+  private renderSummary({ summary }: Proposal) {
+    const devices =
+      summary.devices === 1
+        ? this.text('editor_create_devices_one', { count: 1 })
+        : this.text('editor_create_devices_many', { count: summary.devices });
+    const pages =
+      summary.pages === 1
+        ? this.text('editor_list_pages_one', { count: 1 })
+        : this.text('editor_list_pages_many', { count: summary.pages });
+    return html`<section class="summary">
+      <h2>${devices}, ${pages}</h2>
+      <p>${this.text('editor_create_intro', { name: this.areaName ?? this.screen?.name ?? '' })}</p>
+    </section>`;
+  }
+
+  private renderHow({ history }: Proposal) {
+    return html`<section class="how">
+      <h2>${this.text('editor_create_sizes_title')}</h2>
+      <dl>
+        ${SIZES.map(
+          (size) =>
+            html`<dt>${glyph(size)} ${this.text(SIZE_TEXT[size])}</dt>
+              <dd>${this.text(SIZE_HINT[size])}</dd>`,
+        )}
+      </dl>
+      <p class="history">${this.text(HISTORY[history])}</p>
+    </section>`;
+  }
+
+  private renderAfter() {
+    return html`<section class="after">
+      <h2>${this.text('editor_create_after_title')}</h2>
+      <p>${this.text('editor_create_after_hint')}</p>
+    </section>`;
+  }
+
+  private renderUnplaced({ unplaced }: Proposal) {
+    if (unplaced.length === 0) return nothing;
+    const names = unplaced.map((entityId) => this.nameOfRef(entityId)).join(', ');
+    return html`<section class="unplaced">
+      <p>
+        ${
+          unplaced.length === 1
+            ? this.text('editor_create_unplaced_one', { count: 1, names })
+            : this.text('editor_create_unplaced_many', { count: unplaced.length, names })
+        }
+      </p>
+    </section>`;
+  }
+
+  private renderPages(screen: NewScreen) {
+    // The previews draw a screen that has an identifier: the draft has none until it is created.
+    const drawn = { ...screen, id: 'proposal' };
+    return html`<div class="pages">
+      ${screen.pages.map((page, index) => {
+        const used = page.tiles.reduce((sum, tile) => sum + CELLS[tile.size], 0);
+        return html`<figure>
+          <zellige-ed-preview
+            .hass=${this.hass}
+            .localize=${this.localize}
+            .rooms=${this.rooms}
+            .layout=${this.layout}
+            .screen=${drawn}
+            .index=${index}
+          ></zellige-ed-preview>
+          <figcaption>
+            <strong>${screen.name} ${index + 1}</strong>
+            <span>${this.pageCaption(page.tiles.length, PLACES - used)}</span>
+          </figcaption>
+        </figure>`;
+      })}
+    </div>`;
+  }
+
+  private pageCaption(tiles: number, free: number) {
+    const count =
+      tiles === 1
+        ? this.text('editor_create_page_tiles_one', { count: 1 })
+        : this.text('editor_create_page_tiles_many', { count: tiles });
+    if (free <= 0) return `${count}, ${this.text('editor_create_page_full')}`;
+    const places =
+      free === 1
+        ? this.text('editor_create_page_free_one', { count: 1 })
+        : this.text('editor_create_page_free_many', { count: free });
+    return `${count}, ${places}`;
+  }
+
+  private rowsOf({ reasons }: Proposal, screen: NewScreen): Row[] {
+    const tiles = screen.pages.flatMap((page) => page.tiles);
+    const found: Row[] = [];
+    for (const reason of reasons) {
+      const tile: Tile | undefined = tiles.find((one) =>
+        reason.ref === 'lights_off' ? one.kind === 'lights_off' : one.entity_id === reason.ref,
+      );
+      // A reason whose tile left the draft says nothing about it.
+      if (!tile) continue;
+      found.push({
+        ref: reason.ref,
+        name: this.nameOfRef(reason.ref),
+        size: tile.size,
+        sentence: reasonText(this.text, reason),
+      });
+    }
+    return found;
+  }
+
+  private renderWhy(proposal: Proposal, screen: NewScreen) {
+    const rows = this.rowsOf(proposal, screen);
+    const shown = this.all ? rows : rows.slice(0, FIRST_ROWS);
+    return html`<section class="why">
+      <h2>${this.text('editor_create_why_title')}</h2>
+      <table>
+        <tbody>
+          ${shown.map(
+            (row) =>
+              html`<tr>
+                <td>${glyph(row.size)}</td>
+                <td>${row.name}</td>
+                <td class="size">${this.text(SIZE_TEXT[row.size])}</td>
+                <td>${row.sentence}</td>
+              </tr>`,
+          )}
+        </tbody>
+      </table>
+      ${
+        rows.length > FIRST_ROWS
+          ? html`<button class="btn more" type="button" @click=${() => (this.all = !this.all)}>
+              ${
+                this.all
+                  ? this.text('editor_create_why_less')
+                  : this.text('editor_create_why_all', { count: rows.length })
+              }
+            </button>`
+          : nothing
+      }
+    </section>`;
+  }
+
+  /** What Home Assistant calls the device, else the registry, else the id. */
+  private nameOfRef(ref: string): string {
+    if (ref === 'lights_off') return this.text('wall_lights_off');
+    const state = this.hass?.states?.[ref];
+    if (this.hass && state) return nameOf(this.hass, state);
+    const registered = this.catalog?.entities.find((entity) => entity.entity_id === ref)?.name;
+    return registered || ref.split('.')[1]!.replace(/_/g, ' ');
+  }
+
+  private readonly cancel = () => {
+    if (!this.busy) this.dispatchEvent(new CustomEvent(CANCEL));
+  };
+
+  private readonly validate = () => {
+    if (!this.busy && this.hass?.connected !== false) this.dispatchEvent(new CustomEvent(VALIDATE));
+  };
+}
+
+if (!customElements.get('zellige-ed-proposal')) {
+  customElements.define('zellige-ed-proposal', ZelligeEdProposal);
+}

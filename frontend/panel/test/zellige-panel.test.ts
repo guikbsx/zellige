@@ -350,7 +350,6 @@ describe('what the editor follows (FR-008, B-19)', () => {
 
 describe('the routes', () => {
   it.each([
-    ['New screen', { view: 'create' }],
     ['Settings', { view: 'settings' }],
     ['See the addresses', { view: 'panels' }],
   ])('opens a view for « %s », which says it is not there yet, with a way back', async (label) => {
