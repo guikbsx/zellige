@@ -189,7 +189,7 @@ Un écran en forme de [document](#le-document-des-écrans-version-12) auquel s'a
 | Champ | Sens |
 | --- | --- |
 | `screen_id`, `kind`, `entity_id` | quel écran, laquelle des trois situations, quel appareil. |
-| `since` | pour `new_device`, la date où l'appareil est arrivé dans la pièce (`added`) ; pour `unreachable`, le début de la panne ; pour `gone`, la date du constat. |
+| `since` | pour `new_device`, la date où l'appareil est arrivé dans la pièce (`added`) ; pour `unreachable`, le début de la panne ; pour `gone`, `null` (le serveur ne garde rien : il ne sait pas depuis quand ; research.md, R110). |
 | `size`, `sizes` | pour `new_device` : la taille proposée et les autres qui tiennent. |
 | `place` | pour `new_device` : `{ "page": 0, "col": 2, "row": 1 }`, la première place libre de cette taille, ou `null` s'il n'y en a plus (la fenêtre « page pleine » s'ouvre alors, FR-028). |
 
@@ -197,9 +197,9 @@ Les trois situations :
 
 - `new_device` : un appareil de niveau 1 est dans la pièce de l'écran et sur aucune de ses pages. Pas pour un écran sans pièce (histoire 9, scénario 11).
 - `unreachable` : un carreau dont l'état est `unavailable` depuis plus de trois jours. Le début de la panne vient de l'historique ; à défaut, de `last_changed` de l'état, qui repart à zéro quand Home Assistant redémarre (la suggestion peut alors arriver trois jours plus tard).
-- `gone` : un carreau dont l'entité n'existe plus dans Home Assistant, ou n'est plus dans la pièce de l'écran. Un écran sans pièce n'a que la première moitié de cette règle.
+- `gone` : un carreau dont l'entité n'existe plus dans Home Assistant (plus d'état, et plus d'entrée au registre ou une entrée désactivée), ou dont l'entité a une pièce différente de celle de l'écran. Une entité qui n'est dans aucune pièce n'est pas signalée pour cela. Un écran sans pièce n'a que la première moitié de cette règle.
 
-Une suggestion qui porte une marque de `zellige.editor` (même `kind`, même `entity_id`, même `since` pour la panne) est rendue à part, dans `ignored`.
+Une suggestion qui porte une marque de `zellige.editor` (même `kind`, même `entity_id` ; pour une panne, une panne qui n'a pas commencé après la marque) est rendue à part, dans `ignored`. Rien n'est calculé, ni aucune marque effacée, tant que Home Assistant n'est pas en marche.
 
 ## Ce que le panneau garde, et dit
 
