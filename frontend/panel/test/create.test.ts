@@ -171,13 +171,12 @@ describe('the window', () => {
     expect(radio(window, 'start', 'empty').checked).toBe(false);
   });
 
-  it('keeps the empty screen out of reach until it is written, and says so', async () => {
+  it('lets the empty screen be chosen, and says what it is', async () => {
     const window = await mount();
 
     const empty = radio(window, 'start', 'empty');
-    expect(empty.disabled).toBe(true);
-    expect(labelOf(empty)).toContain('Empty screen');
-    expect(labelOf(empty)).toContain('This part of the editor is not available yet.');
+    expect(empty.disabled).toBe(false);
+    expect(labelOf(empty)).toBe('Empty screen A blank page that you fill yourself.');
   });
 
   it('lists the rooms without a screen, each with its devices', async () => {
@@ -364,7 +363,9 @@ describe('what cannot be generated', () => {
     expect(room.disabled).toBe(true);
     expect(labelOf(room)).toContain('Home Assistant has no room yet.');
     expect(radios(window, 'room')).toEqual([]);
-    expect((button(window, 'Generate the screen') as HTMLButtonElement).disabled).toBe(true);
+    // Nothing to generate from: the empty screen is the start that is offered.
+    expect(radio(window, 'start', 'empty').checked).toBe(true);
+    expect(button(window, 'Generate the screen')).toBeUndefined();
   });
 
   it('says that every room has its screen, and greys « From a room »', async () => {
@@ -378,7 +379,8 @@ describe('what cannot be generated', () => {
     expect(radios(window, 'room')).toEqual([]);
     // The sentence above says it for all of them: no list to repeat.
     expect(root(window).querySelector('.taken')).toBeNull();
-    expect((button(window, 'Generate the screen') as HTMLButtonElement).disabled).toBe(true);
+    expect(radio(window, 'start', 'empty').checked).toBe(true);
+    expect(button(window, 'Generate the screen')).toBeUndefined();
   });
 
   it('waits for the catalog without saying there is no room', async () => {
