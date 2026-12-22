@@ -95,7 +95,7 @@ describe('the format in the window « New screen »', () => {
     radio(panel, 'room', 'salon').click();
     await choose(panel, 'portrait');
 
-    press(windowOf(panel), 'Create the screen');
+    press(windowOf(panel), 'See the proposal');
     await settle(panel);
 
     expect(server.writes.find((write) => write.type === 'zellige/proposal/get')).toMatchObject({
@@ -132,7 +132,7 @@ describe('the format in the window « New screen »', () => {
     radio(panel, 'room', 'salon').click();
     await choose(panel, 'adaptive');
 
-    press(windowOf(panel), 'Create the screen');
+    press(windowOf(panel), 'See the proposal');
     await settle(panel);
 
     const captions = Array.from(proposalOf(panel).querySelectorAll('figcaption'), (one) =>

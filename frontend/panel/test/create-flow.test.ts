@@ -60,7 +60,7 @@ async function pick(panel: ZelligePanel, room: string) {
 async function proposed() {
   const { server, panel } = await openWindow();
   await pick(panel, 'salon');
-  press(windowOf(panel), 'Create the screen');
+  press(windowOf(panel), 'See the proposal');
   await settle(panel);
   return { server, panel };
 }
@@ -110,7 +110,7 @@ describe('opening the window', () => {
       Array.from(windowOf(panel).querySelectorAll('input[name="room"]'), (one) =>
         one.getAttribute('value'),
       ),
-    ).toEqual(['bureau', 'cave', 'entree', 'salon']);
+    ).toEqual(['bureau', 'entree', 'salon']);
   });
 
   it('goes back to the list by the cross', async () => {
@@ -145,7 +145,7 @@ describe('generating', () => {
     const { panel } = await openWindow(server);
     await pick(panel, 'salon');
 
-    press(windowOf(panel), 'Create the screen');
+    press(windowOf(panel), 'See the proposal');
     await settle(panel);
 
     expect(server.writes).toEqual([{ type: 'zellige/proposal/get', area_id: 'salon' }]);
@@ -174,7 +174,7 @@ describe('generating', () => {
     const { panel } = await openWindow(server);
     await pick(panel, 'salon');
 
-    press(windowOf(panel), 'Create the screen');
+    press(windowOf(panel), 'See the proposal');
     await settle(panel);
 
     expect(words(view(panel).shadowRoot!.querySelector('[role="alert"]'))).toBe(
@@ -200,7 +200,7 @@ describe('generating', () => {
     const { panel } = await openWindow(server);
     await pick(panel, 'salon');
 
-    press(windowOf(panel), 'Create the screen');
+    press(windowOf(panel), 'See the proposal');
     await settle(panel);
 
     expect(words(view(panel).shadowRoot!.querySelector('[role="alert"]'))).toBe(sentence);
@@ -212,7 +212,7 @@ describe('generating', () => {
     server.proposals.set('salon', { code: 'empty_area' });
     const { panel } = await openWindow(server);
     await pick(panel, 'salon');
-    press(windowOf(panel), 'Create the screen');
+    press(windowOf(panel), 'See the proposal');
     await settle(panel);
 
     press(view(panel).shadowRoot!, 'Cancel');
@@ -230,7 +230,7 @@ describe('generating', () => {
     });
     const { panel } = await openWindow(server);
     await pick(panel, 'salon');
-    press(windowOf(panel), 'Create the screen');
+    press(windowOf(panel), 'See the proposal');
     await settle(panel);
 
     press(view(panel).shadowRoot!, 'Cancel');

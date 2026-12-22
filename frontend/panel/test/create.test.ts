@@ -176,7 +176,6 @@ describe('the window', () => {
 
     expect(radios(window, 'room').map(labelOf)).toEqual([
       'Bureau 4 devices',
-      'Cave 0 devices',
       'Entrée 2 devices',
       'Salon 4 devices',
     ]);
@@ -191,26 +190,16 @@ describe('the window', () => {
     const window = await mount({ catalog, layout: layoutOf() });
 
     expect(radios(window, 'room').map(labelOf)).toEqual(['Loft 1 device']);
-    expect(words(create(window))).toBe('Create the screen with 1 device');
+    expect(words(create(window))).toBe('See the proposal with 1 device');
   });
 
-  it('names the rooms that have their screen already', async () => {
+  it('offers neither a room that has its screen nor one with nothing to place', async () => {
     const window = await mount();
 
-    expect(words(root(window).querySelector('.taken'))).toBe('Cuisine already has its screen.');
-  });
-
-  it('names several rooms in one sentence', async () => {
-    const layout = layoutOf(
-      screenOf('salon', 'Salon', { area_id: 'salon' }),
-      screenOf('bureau', 'Bureau', { area_id: 'bureau' }),
-      screenOf('cuisine', 'Cuisine', { area_id: 'cuisine' }),
-    );
-    const window = await mount({ layout });
-
-    expect(words(root(window).querySelector('.taken'))).toBe(
-      'Bureau, Cuisine, and Salon already have their screens.',
-    );
+    const offered = radios(window, 'room').map((input) => (input as HTMLInputElement).value);
+    expect(offered).not.toContain('cuisine');
+    expect(offered).not.toContain('cave');
+    expect(words(root(window))).not.toContain('already has');
   });
 
   it('starts on the first room that has a device', async () => {
@@ -231,11 +220,11 @@ describe('the window', () => {
 
   it('says on the button how many devices the screen will have', async () => {
     const window = await mount();
-    expect(words(create(window))).toBe('Create the screen with 4 devices');
+    expect(words(create(window))).toBe('See the proposal with 4 devices');
 
     await choose(window, 'room', 'entree');
 
-    expect(words(create(window))).toBe('Create the screen with 2 devices');
+    expect(words(create(window))).toBe('See the proposal with 2 devices');
   });
 
   it('asks for the room and the format that were chosen', async () => {
@@ -279,36 +268,16 @@ describe('what cannot be generated', () => {
   const create = (window: ZelligeEdNewScreen) =>
     root(window).querySelector<HTMLButtonElement>('.create')!;
 
-  it('greys the button for a room without a device, and says why', async () => {
-    const window = await mount();
-    await choose(window, 'room', 'cave');
-
-    expect(radio(window, 'room', 'cave').checked).toBe(true);
-    expect(create(window).disabled).toBe(true);
-    expect(words(create(window))).toBe('Create the screen');
-    expect(words(root(window).querySelector('.placed'))).toBe('This room has no device to place.');
-  });
-
-  it('says why when the only free room has no device', async () => {
+  it('starts on the empty screen, and says why, when the only free room has no device', async () => {
     const window = await mount({
       catalog: { areas: [{ id: 'cave', name: 'Cave' }], entities: [], sensors: [] },
       layout: layoutOf(),
     });
 
-    expect(create(window).disabled).toBe(true);
-    expect(words(root(window).querySelector('.placed'))).toBe('This room has no device to place.');
-  });
-
-  it('asks for nothing when the button is touched without a room', async () => {
-    const window = await mount({
-      catalog: { ...HOUSE, entities: HOUSE.entities.filter((one) => one.area_id !== 'bureau') },
-    });
-    await choose(window, 'room', 'cave');
-    const generated = listen<unknown>(window, 'zellige-ed-new-generate');
-
-    create(window).click();
-
-    expect(generated).toEqual([]);
+    expect(words(root(window).querySelector('.stuck'))).toBe(
+      'No room without a screen has a device to place.',
+    );
+    expect(radios(window, 'room')).toEqual([]);
   });
 
   it('starts on the empty screen, and says why, when Home Assistant has no room', async () => {
@@ -329,8 +298,6 @@ describe('what cannot be generated', () => {
 
     expect(words(root(window).querySelector('.stuck'))).toBe('Every room already has its screen.');
     expect(radios(window, 'room')).toEqual([]);
-    // The sentence above says it for all of them: no list to repeat.
-    expect(root(window).querySelector('.taken')).toBeNull();
     expect(root(window).querySelector('input[name="name"]')).not.toBeNull();
   });
 
@@ -360,26 +327,13 @@ describe('in French', () => {
     ]);
     expect(radios(window, 'room').map(labelOf)).toEqual([
       'Bureau 4 appareils',
-      'Cave 0 appareil',
       'Entrée 2 appareils',
       'Salon 4 appareils',
     ]);
-    expect(words(root(window).querySelector('.taken'))).toBe('Cuisine a déjà son écran.');
-    expect(words(root(window).querySelector('.create'))).toBe("Créer l'écran avec 4 appareils");
+    expect(words(root(window).querySelector('.create'))).toBe(
+      'Voir la proposition avec 4 appareils',
+    );
     expect(words(root(window).querySelector('.other'))).toBe("Ou partir d'un écran vide");
-  });
-
-  it('puts every room of the house in the language of the list', async () => {
-    const layout = layoutOf(
-      screenOf('salon', 'Salon', { area_id: 'salon' }),
-      screenOf('bureau', 'Bureau', { area_id: 'bureau' }),
-      screenOf('cuisine', 'Cuisine', { area_id: 'cuisine' }),
-    );
-    const window = await mount({ language: 'fr', layout });
-
-    expect(words(root(window).querySelector('.taken'))).toBe(
-      'Bureau, Cuisine et Salon ont déjà leur écran.',
-    );
   });
 });
 
