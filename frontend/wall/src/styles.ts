@@ -5,6 +5,7 @@ import { css } from 'lit';
 import { pageStyles } from '@zellige/shared/draw/styles';
 
 import { alertStyles } from './alert';
+import { veilStyles } from './dimming';
 import { sleepStyles } from './sleep';
 
 export const wallStyles = css`
@@ -200,4 +201,5 @@ export const wallStyles = css`
   }
   ${alertStyles}
   ${sleepStyles}
+  ${veilStyles}
 `;

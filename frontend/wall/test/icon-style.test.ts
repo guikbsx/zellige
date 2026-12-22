@@ -44,8 +44,10 @@ describe('the style of the icons', () => {
     const main = await wall.part(0, 'svg');
 
     expect(main.innerHTML).toContain('<path');
-    // Nothing but the signal of the panel.
-    expect(callWS.mock.calls.map((call) => call[0].type)).toEqual(['zellige/panels/ping']);
+    // Nothing but the signals of the panel: one with no page, one when the screens have come.
+    expect(new Set(callWS.mock.calls.map((call) => call[0].type))).toEqual(
+      new Set(['zellige/panels/ping']),
+    );
   });
 
   it('draws the icons of Home Assistant when the installation chose them, asking for the ones in sight', async () => {
