@@ -120,6 +120,16 @@ export class ZelligeEdHomeList extends LitElement {
       ${this.section('editor_screen_on_page', placed)}
       ${hidden.length > 0 ? this.section('editor_home_hidden', hidden) : nothing}
       ${this.section('editor_home_unplaced', this.unplaced(home))}
+      <div class="picks">
+        <button
+          class="others"
+          type="button"
+          data-picker="scene"
+          @click=${() => this.fire('zellige-ed-picker', { kind: 'scene' })}
+        >
+          ${this.text('editor_scene_title')}
+        </button>
+      </div>
       ${this.full ? html`<p class="full" role="alert">${this.text('editor_home_full', { name: this.full })}</p>` : nothing}`;
   }
 
@@ -220,6 +230,11 @@ export class ZelligeEdHomeList extends LitElement {
     );
     if (tile) this.fire('zellige-ed-home-add', { tile });
     else this.full = line.name;
+  }
+
+  /** Said by the screen when what a choice put on the page found no place. */
+  refuse(name: string) {
+    this.full = name;
   }
 
   private fire(type: string, detail: unknown) {

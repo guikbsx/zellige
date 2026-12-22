@@ -10,6 +10,7 @@ import type { Tile } from '@zellige/shared/layout';
 
 import {
   acceptHomeSaves,
+  AREAS,
   home,
   houseOf,
   lastHomeWrite,
@@ -22,6 +23,7 @@ import {
 import {
   cleanScreenTests,
   click,
+  entity,
   hit,
   inside,
   open,
@@ -166,6 +168,106 @@ describe('the list « Rooms and scenes »', () => {
   });
 });
 
+describe('the choice « Scene or action »', () => {
+  const CHOICES = {
+    ...AREAS,
+    entities: [
+      ...AREAS.entities,
+      entity('scene.movie', 'Movie night', 'living'),
+      entity('script.tidy', 'Tidy up', 'kitchen'),
+    ],
+  };
+  const picker = (panel: Parameters<typeof list>[0]) =>
+    inside(parts(panel).root, 'zellige-ed-scene-action').shadowRoot!;
+  const plus = (panel: Parameters<typeof list>[0], name: string) =>
+    picker(panel).querySelector<HTMLButtonElement>(`.plus[aria-label="Add ${name}"]`)!;
+  const open = async (layout = houseOf()) => {
+    const panel = await openHome(layout, CHOICES);
+    await click(panel, inside(list(panel), '[data-picker="scene"]'));
+    return panel;
+  };
+
+  it('is the button at the bottom of the list, and opens the same window as elsewhere', async () => {
+    const panel = await open();
+
+    expect(words(inside(list(panel), '[data-picker="scene"]'))).toBe('Scene or action');
+    expect(words(inside(picker(panel), 'h2'))).toBe('Scene or action');
+    expect(parts(panel).root.querySelector('zellige-ed-device-picker')).toBeNull();
+  });
+
+  it('puts a scene on the shared page, small, and keeps the window open for the next one', async () => {
+    const panel = await open();
+
+    await click(panel, plus(panel, 'Movie night'));
+
+    const written = lastHomeWrite();
+    expect(written.home.tiles.at(-1)).toMatchObject({
+      kind: 'entity',
+      entity_id: 'scene.movie',
+      size: 'small',
+    });
+    expect(rowNames(panel, 'On this page')).toEqual(['Cuisine', 'Evening', 'Movie night']);
+    expect(picker(panel)).toBeTruthy();
+    expect(server.writes.filter((write) => write.type === 'zellige/screens/save')).toEqual([]);
+  });
+
+  it('marks what is already on the page, « Already on Home »', async () => {
+    const panel = await open();
+
+    expect(words(picker(panel))).toContain('Already on Home');
+    expect(plus(panel, 'Evening')).toBeNull();
+  });
+
+  it('offers « All lights off » with the actions, once, and never a Salon page for it', async () => {
+    const panel = await open();
+    const actions = Array.from(
+      picker(panel).querySelectorAll<HTMLButtonElement>('[role="tab"]'),
+    ).find((one) => one.textContent!.trim() === 'Actions')!;
+    await click(panel, actions);
+
+    await click(panel, plus(panel, 'All lights off'));
+
+    expect(lastHomeWrite().home.tiles.at(-1)).toMatchObject({ kind: 'lights_off', size: 'small' });
+    expect(plus(panel, 'All lights off')).toBeNull();
+    expect(words(picker(panel))).toContain('Already on Home');
+  });
+
+  it('writes the own page of the screen, not the shared one, when the screen has its own', async () => {
+    const own = home([room('cuisine', 0, 0)]);
+    const panel = await open(houseOf(undefined, { home: own }));
+
+    await click(panel, plus(panel, 'Movie night'));
+
+    expect(server.writes.filter((write) => write.type === 'zellige/home/save')).toEqual([]);
+    const written = server.writes.find((write) => write.type === 'zellige/screens/save')!;
+    expect((written.screen as { home: { tiles: Tile[] } }).home.tiles).toHaveLength(2);
+  });
+
+  it('closes on a full page and says why in the list, writing nothing', async () => {
+    const full = Array.from({ length: 12 }, (_, at) =>
+      tile(`scene.s${at}`, at % 4, Math.floor(at / 4), 'small'),
+    );
+    const panel = await open(houseOf(home(full)));
+
+    await click(panel, plus(panel, 'Movie night'));
+
+    expect(server.writes).toEqual([]);
+    expect(parts(panel).root.querySelector('zellige-ed-scene-action')).toBeNull();
+    expect(words(list(panel))).toContain(
+      'The Home page is full. Remove a tile or make one smaller to add Movie night.',
+    );
+    expect(parts(panel).root.querySelector('zellige-ed-page-full')).toBeNull();
+  });
+
+  it('never commands a device', async () => {
+    const panel = await open();
+
+    await click(panel, plus(panel, 'Movie night'));
+
+    expect(server.callService).not.toHaveBeenCalled();
+  });
+});
+
 describe('the weather of the header', () => {
   it('is chosen among those of the house, the first being taken when none is chosen', async () => {
     const panel = await openHome();
@@ -214,7 +316,7 @@ describe('« Turn everything off » (FR-035)', () => {
   it('says on the page Home that it turns off every light of the house', async () => {
     const panel = await openHome(houseOf(home([lightsOff])));
 
-    await click(panel, inside(rowOf(panel, 'Shortcut'), '.row'));
+    await click(panel, inside(rowOf(panel, 'All lights off'), '.row'));
 
     expect(words(parts(panel).tile)).toContain('Turns off every light of the house.');
   });

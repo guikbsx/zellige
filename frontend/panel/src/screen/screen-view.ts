@@ -27,8 +27,17 @@ import './add';
 import { defaultIcon, labelOf, type Names } from './devices';
 import './devices';
 import { appendTile, patchTile, tilesOf } from './edits';
-import { asScreen, editHome, editTiles, SHARED, sharedBy, shownHome } from './home/home';
+import {
+  asScreen,
+  editHome,
+  editTiles,
+  homeTileFor,
+  SHARED,
+  sharedBy,
+  shownHome,
+} from './home/home';
 import './home/list';
+import type { ZelligeEdHomeList } from './home/list';
 import './home/settings';
 import { addPage, canAddPage, movePage, removePage } from './pages/pages';
 import './preview';
@@ -581,7 +590,9 @@ export class ZelligeEdScreen extends LitElement {
       localize: this.localize,
       catalog: this.state?.catalog,
       pages: screen.pages.map((one) => one.tiles),
-      labels: screen.pages.map((_, at) => this.pageLabel(screen, at)),
+      labels: this.home
+        ? [this.text('wall_home')]
+        : screen.pages.map((_, at) => this.pageLabel(screen, at)),
     };
     return kind === 'scene'
       ? html`<zellige-ed-scene-action
@@ -590,7 +601,7 @@ export class ZelligeEdScreen extends LitElement {
           .catalog=${props.catalog}
           .pages=${props.pages}
           .labels=${props.labels}
-          .lightsOff=${screen.area_id !== null}
+          .lightsOff=${this.home || screen.area_id !== null}
         ></zellige-ed-scene-action>`
       : html`<zellige-ed-device-picker
           .hass=${props.hass}
@@ -865,13 +876,34 @@ export class ZelligeEdScreen extends LitElement {
 
   // Asked by the list of the tab « Maison », and by whatever else places a tile on that page.
   private readonly onHomeAdd = (event: CustomEvent<{ tile: Tile }>) => {
-    if (!this.home) return;
-    const { tile } = event.detail;
+    if (this.home) this.placeOnHome(event.detail.tile);
+  };
+
+  private placeOnHome(tile: Tile) {
     const at = this.screen ? tilesOf(this.screen, 0).length : 0;
     const placed = (screen: Screen) =>
       isFree(tilesOf(screen, 0), tile, tile.size) ? appendTile(screen, 0, tile) : screen;
     if (this.change(placed)) this.picked = { page: 0, index: at };
-  };
+  }
+
+  // The choice « Scene or action » on the page « Maison »: one page of twelve places, never full
+  // of questions. When it is full the choice closes, and the list says so.
+  private addToHome(screen: Screen, ref: string) {
+    const tiles = tilesOf(screen, 0);
+    const at = whereIs([tiles], ref);
+    if (at) {
+      this.picked = at;
+      return;
+    }
+    const tile = homeTileFor(tiles, ref);
+    if (tile) {
+      this.placeOnHome(tile);
+      return;
+    }
+    this.choosing = undefined;
+    const name = labelOf(tileFor(ref, 'small', { col: 0, row: 0 }), this.names(screen));
+    this.renderRoot.querySelector<ZelligeEdHomeList>('zellige-ed-home-list')?.refuse(name);
+  }
 
   // To an own page: a copy of the shared one, from which the two part. Back: the own page goes.
   private readonly onHomeMode = (event: CustomEvent<{ own: boolean }>) => {
@@ -961,6 +993,10 @@ export class ZelligeEdScreen extends LitElement {
     const screen = this.screen;
     if (!screen) return;
     const { entityId } = event.detail;
+    if (this.home) {
+      this.addToHome(screen, entityId);
+      return;
+    }
     const plan = planFor(screen, this.page, entityId);
     if (plan.kind === 'placed') {
       this.page = plan.page;

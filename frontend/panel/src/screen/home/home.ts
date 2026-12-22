@@ -3,8 +3,10 @@
 // as a page of the screen, which it gets by showing the page as the only page of a copy of the
 // screen; a gesture on it is written on the screen when the page is its own, on the shared page
 // when it is not.
+import { DOMAINS, domainOf } from '@zellige/shared/domains';
 import type { HomePage, Screen, Size, Tile } from '@zellige/shared/layout';
 
+import { LIGHTS_OFF } from '../../pickers/refs';
 import { largestFit } from '../../place';
 import type { Saver, Target } from '../../saving';
 
@@ -67,6 +69,18 @@ export function newHomeTile(
 ): Tile | undefined {
   const fit = largestFit(tiles, allowed, proposed);
   return fit ? { ...fit.spot, size: fit.size, ...what } : undefined;
+}
+
+/** The tile that « + » in the choice « Scene or action » puts on the page, when a place is left. */
+export function homeTileFor(tiles: Tile[], ref: string): Tile | undefined {
+  if (ref === LIGHTS_OFF) return newHomeTile(tiles, { kind: 'lights_off' }, ['small'], 'small');
+  const domain = DOMAINS[domainOf(ref)];
+  return newHomeTile(
+    tiles,
+    { kind: 'entity', entity_id: ref },
+    domain?.sizes ?? ['small'],
+    domain?.proposed ?? 'small',
+  );
 }
 
 /** The screens that show the shared page, this one first: those that have no page of their own. */
