@@ -2,6 +2,7 @@
 // in the words of the domain. A size whose neighbouring places are not free is greyed, with
 // the reason; picking it does nothing, and nothing is ever moved to make room.
 import { css, html, LitElement, nothing } from 'lit';
+import { live } from 'lit/directives/live.js';
 
 import type { Hass, Localize } from '@zellige/shared/hass';
 import type { Size, Tile } from '@zellige/shared/layout';
@@ -20,6 +21,8 @@ export class ZelligeEdSize extends LitElement {
     options: { attribute: false },
     /** What the tile that is in the way is called, by its place in the page. */
     names: { attribute: false },
+    /** Moves when a gesture was refused: the choice goes back to what is saved. */
+    again: { attribute: false },
   };
 
   static override styles = [
@@ -102,6 +105,8 @@ export class ZelligeEdSize extends LitElement {
 
   declare names?: string[];
 
+  declare again?: number;
+
   private readonly text = sayer(() => this.localize);
 
   protected override render() {
@@ -123,7 +128,7 @@ export class ZelligeEdSize extends LitElement {
         type="radio"
         name="size"
         .value=${size}
-        .checked=${on}
+        .checked=${live(on)}
         ?disabled=${!option.fits}
         @change=${() => this.pick(size)}
       />

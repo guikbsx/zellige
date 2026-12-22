@@ -57,6 +57,7 @@ export class ZelligeEdScreen extends LitElement {
     choosingIcon: { state: true },
     asking: { state: true },
     removed: { state: true },
+    refused: { state: true },
   };
 
   static override styles = [
@@ -173,12 +174,16 @@ export class ZelligeEdScreen extends LitElement {
 
   declare private removed: Removed | undefined;
 
+  /** Counts the gestures that the saver refused, so the fields go back to what is saved. */
+  declare private refused: number;
+
   private readonly text = sayer(() => this.localize);
 
   constructor() {
     super();
     this.page = 0;
     this.choosingIcon = false;
+    this.refused = 0;
   }
 
   private get target(): Target {
@@ -200,7 +205,9 @@ export class ZelligeEdScreen extends LitElement {
 
   /** A gesture: the saver writes it, or refuses it (no connection, a change elsewhere). */
   private change(next: (screen: Screen) => Screen): boolean {
-    return this.saver?.edit<Screen>(this.target, next) ?? false;
+    const done = this.saver?.edit<Screen>(this.target, next) ?? false;
+    if (!done) this.refused += 1;
+    return done;
   }
 
   override connectedCallback() {
@@ -317,6 +324,7 @@ export class ZelligeEdScreen extends LitElement {
           .screens=${names.screens}
           .tiles=${selected}
           .index=${this.picked?.index ?? -1}
+          .again=${this.refused}
         ></zellige-ed-tile>
       </div>
       ${this.choosingIcon && this.picked ? this.renderIconPicker(screen) : nothing}

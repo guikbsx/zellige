@@ -3,6 +3,7 @@
 // page. It changes nothing itself: each gesture goes up as an event, and the screen turns it
 // into a change of the page (`zellige-ed-patch`, `-resize`, `-icon`, `-remove`).
 import { css, html, LitElement, nothing } from 'lit';
+import { live } from 'lit/directives/live.js';
 
 import { IconFollower } from '@zellige/shared/draw/icon-follower';
 import type { Hass, Localize } from '@zellige/shared/hass';
@@ -25,6 +26,7 @@ export class ZelligeEdTile extends LitElement {
     screens: { attribute: false },
     tiles: { attribute: false },
     index: { attribute: false },
+    again: { attribute: false },
   };
 
   static override styles = [
@@ -124,6 +126,9 @@ export class ZelligeEdTile extends LitElement {
 
   declare index?: number;
 
+  /** Moves when a gesture was refused: the fields go back to what is saved. */
+  declare again?: number;
+
   readonly icons = new IconFollower(this);
 
   private readonly text = sayer(() => this.localize);
@@ -160,7 +165,7 @@ export class ZelligeEdTile extends LitElement {
               <span>${this.text('editor_tile_name')}</span>
               <input
                 type="text"
-                .value=${tile.name ?? ''}
+                .value=${live(tile.name ?? '')}
                 placeholder=${home}
                 maxlength="100"
                 @change=${(event: Event) => this.rename((event.target as HTMLInputElement).value)}
@@ -174,6 +179,7 @@ export class ZelligeEdTile extends LitElement {
         .tile=${tile}
         .options=${options}
         .names=${names}
+        .again=${this.again}
       ></zellige-ed-size>
       <p class="hint">${this.text(pressWord(tile))}</p>
       <div class="field">

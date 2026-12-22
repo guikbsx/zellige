@@ -440,6 +440,24 @@ describe('the gestures', () => {
     expect(parts(panel).root.querySelector('zellige-ed-icon-picker')).toBeNull();
   });
 
+  it('show the mode of the moment on the toggle of a screen in automatic mode', async () => {
+    const panel = await open({ ...salon(), mode: 'auto' });
+    panel.hass = hass({
+      states: {
+        ...STATES_NAMED,
+        'sun.sun': state('sun.sun', 'Sun', 'below_horizon'),
+      },
+    });
+    await settle(panel);
+
+    const pressed = Array.from(
+      parts(panel).root.querySelectorAll<HTMLButtonElement>('.look button'),
+    ).map((button) => button.getAttribute('aria-pressed'));
+
+    expect(pressed).toEqual(['false', 'true']);
+    expect(server.writes).toEqual([]);
+  });
+
   it('do not change the screen when the mode of the preview is toggled', async () => {
     const panel = await open();
 
@@ -619,6 +637,8 @@ describe('what the gestures never do', () => {
     await type(panel, input, 'Elsewhere', 'change');
 
     expect(server.writes).toEqual([]);
+    // What is shown is what is saved: the refused name does not stay in the field.
+    expect(inside<HTMLInputElement>(parts(panel).tile, 'input[type="text"]').value).toBe('');
     expect(words(panel.shadowRoot!)).toContain('This screen changed elsewhere');
   });
 });
