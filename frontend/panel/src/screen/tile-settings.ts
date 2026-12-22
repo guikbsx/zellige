@@ -28,6 +28,7 @@ export class ZelligeEdTile extends LitElement {
     index: { attribute: false },
     again: { attribute: false },
     home: { attribute: false },
+    compact: { attribute: false },
   };
 
   static override styles = [
@@ -56,9 +57,7 @@ export class ZelligeEdTile extends LitElement {
         min-width: 0;
       }
       .device strong {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        overflow-wrap: anywhere;
       }
       .device span {
         color: var(--ed-muted);
@@ -111,6 +110,18 @@ export class ZelligeEdTile extends LitElement {
       .remove {
         color: var(--ed-danger);
       }
+      /* In the sheet of a phone: the device and « Remove » on one line, then the size. */
+      .head {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+      }
+      .head .device {
+        flex: 1;
+      }
+      .head .remove {
+        flex: none;
+      }
     `,
   ];
 
@@ -132,6 +143,9 @@ export class ZelligeEdTile extends LitElement {
 
   /** The tiles are those of the page « Maison »: what « Tout éteindre » turns off depends on it. */
   declare home?: boolean;
+
+  /** The tile is shown in the sheet of a phone: shorter, with the way to remove it on top. */
+  declare compact?: boolean;
 
   readonly icons = new IconFollower(this);
 
@@ -158,32 +172,38 @@ export class ZelligeEdTile extends LitElement {
     const word = domainWord(tile);
     const icon = tile.icon ?? defaultIcon(this.hass, tile);
     const iconText = iconWord(icon);
-    return html`<h2>${this.text('editor_tile_title')}</h2>
-      <div class="device">
-        <strong>${names[index]}</strong>
-        <span>${tile.entity_id ?? (word ? this.text(word) : '')}</span>
-      </div>
-      ${
-        tile.kind === 'entity'
-          ? html`<label class="field">
-              <span>${this.text('editor_tile_name')}</span>
-              <input
-                type="text"
-                .value=${live(tile.name ?? '')}
-                placeholder=${home}
-                maxlength="100"
-                @change=${(event: Event) => this.rename((event.target as HTMLInputElement).value)}
-              />
-              <p class="hint">${this.text('editor_tile_name_hint')}</p>
-            </label>`
-          : nothing
-      }
-      <zellige-ed-size
+    const device = html`<div class="device">
+      <strong>${names[index]}</strong>
+      <span>${tile.entity_id ?? (word ? this.text(word) : '')}</span>
+    </div>`;
+    const remove = html`<button
+      class="btn remove"
+      type="button"
+      @click=${() => this.ask('zellige-ed-remove')}
+    >
+      ${this.text('editor_tile_remove')}
+    </button>`;
+    const name =
+      tile.kind === 'entity'
+        ? html`<label class="field">
+            <span>${this.text('editor_tile_name')}</span>
+            <input
+              type="text"
+              .value=${live(tile.name ?? '')}
+              placeholder=${home}
+              maxlength="100"
+              @change=${(event: Event) => this.rename((event.target as HTMLInputElement).value)}
+            />
+            <p class="hint">${this.text('editor_tile_name_hint')}</p>
+          </label>`
+        : nothing;
+    const size = html`<zellige-ed-size
         .localize=${this.localize}
         .tile=${tile}
         .options=${options}
         .names=${names}
         .again=${this.again}
+        .compact=${this.compact}
       ></zellige-ed-size>
       <p class="hint">${this.text(pressWord(tile))}</p>
       ${
@@ -192,23 +212,30 @@ export class ZelligeEdTile extends LitElement {
               ${this.text(this.home ? 'editor_home_off_house' : 'editor_home_off_room')}
             </p>`
           : nothing
-      }
-      <div class="field">
-        <span>${this.text('editor_tile_icon')}</span>
-        <div class="icon">
-          ${iconSvg(icon)}
-          <span class="icon-name">${iconText ? this.text(iconText) : icon}</span>
-          <button class="btn change" type="button" @click=${() => this.ask('zellige-ed-icon')}>
-            ${this.text('editor_tile_icon_change')}
-          </button>
-        </div>
+      }`;
+    const looks = html`<div class="field">
+      <span>${this.text('editor_tile_icon')}</span>
+      <div class="icon">
+        ${iconSvg(icon)}
+        <span class="icon-name">${iconText ? this.text(iconText) : icon}</span>
+        <button class="btn change" type="button" @click=${() => this.ask('zellige-ed-icon')}>
+          ${this.text('editor_tile_icon_change')}
+        </button>
       </div>
-      <button class="btn move" type="button" @click=${() => this.ask('zellige-ed-move-start')}>
-        ${this.text('editor_drag_start')}
-      </button>
-      <button class="btn remove" type="button" @click=${() => this.ask('zellige-ed-remove')}>
-        ${this.text('editor_tile_remove')}
-      </button>`;
+    </div>`;
+    const move = html`<button
+      class="btn move"
+      type="button"
+      @click=${() => this.ask('zellige-ed-move-start')}
+    >
+      ${this.text('editor_drag_start')}
+    </button>`;
+    // The sheet of a phone has the title of its own and gives the first line to what the tile is.
+    return this.compact
+      ? html`<div class="head">${device} ${remove}</div>
+          ${size} ${name} ${looks} ${move}`
+      : html`<h2>${this.text('editor_tile_title')}</h2>
+          ${device} ${name} ${size} ${looks} ${move} ${remove}`;
   }
 
   private rename(value: string) {

@@ -1,7 +1,7 @@
 // The window « New screen » (US1, FR-013; mockup ED-2): where to start from, which room, which
 // mode, and what will be placed. It asks for a proposal and creates nothing. The theme is not
 // asked: Zellige has one.
-import { css, html, LitElement, nothing, type TemplateResult } from 'lit';
+import { css, html, LitElement, nothing, unsafeCSS, type TemplateResult } from 'lit';
 
 import type { Hass, Localize } from '@zellige/shared/hass';
 import type { Layout, Mode } from '@zellige/shared/layout';
@@ -12,6 +12,7 @@ import { textLanguage } from '../language';
 import { editorStyles } from '../styles';
 import { EMPTY, nameTaken, type Empty } from './empty';
 import { placedIn, placedWords, roomChoices, type Room } from './rooms';
+import { TOUCH_QUERY } from '../phone/layout';
 
 /** What the window asks for when « Generate the screen » is touched. */
 export interface Generate {
@@ -88,8 +89,8 @@ export class ZelligeEdNewScreen extends LitElement {
       }
       .close {
         display: grid;
-        width: 40px;
-        height: 40px;
+        width: 44px;
+        height: 44px;
         place-items: center;
         border: 0;
         border-radius: 50%;
@@ -178,6 +179,14 @@ export class ZelligeEdNewScreen extends LitElement {
       .room .count {
         font-size: 13px;
         opacity: 0.8;
+      }
+      @media ${unsafeCSS(TOUCH_QUERY)} {
+        .room .face,
+        .mode .face {
+          display: flex;
+          align-items: center;
+          min-height: 44px;
+        }
       }
       .field {
         display: block;

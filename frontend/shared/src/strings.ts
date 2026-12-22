@@ -142,6 +142,8 @@ export const TEXT_VALUES = {
   editor_suggest_ignored_many: ['count'],
   editor_reason_adjusted_often: ['count'],
   editor_reason_large_limit: ['count'],
+  editor_phone_devices_count: ['count'],
+  editor_phone_suggestions_count: ['count'],
   wall_connection_last: ['time'],
   wall_page_of: ['page', 'total'],
   wall_back_to: ['name'],

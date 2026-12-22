@@ -104,8 +104,8 @@ export class ZelligeEdProposal extends LitElement {
       }
       .back {
         display: grid;
-        width: 40px;
-        height: 40px;
+        width: 44px;
+        height: 44px;
         place-items: center;
         border: 0;
         border-radius: 50%;
@@ -149,7 +149,12 @@ export class ZelligeEdProposal extends LitElement {
       }
       @media (max-width: 800px) {
         .layout {
-          grid-template-columns: 1fr;
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      @media (max-width: 640px) {
+        :host {
+          padding: 8px 0 24px;
         }
       }
       section {

@@ -112,11 +112,9 @@ export class ZelligeEdList extends LitElement {
       }
       h2 {
         margin: 4px 0 4px;
-        overflow: hidden;
+        overflow-wrap: anywhere;
         font-size: 20px;
         font-weight: 700;
-        text-overflow: ellipsis;
-        white-space: nowrap;
       }
       .meta {
         margin: 0 0 4px;

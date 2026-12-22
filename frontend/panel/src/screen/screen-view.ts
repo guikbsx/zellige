@@ -2,7 +2,7 @@
 // preview in the middle, the settings of the tile in front on the right. Each gesture changes
 // the copy of the screen that the saver holds (saving.ts) and is written on the spot; the
 // wall follows what is saved. Nothing here ever commands a device (FR-002).
-import { css, html, LitElement, nothing } from 'lit';
+import { css, html, LitElement, nothing, unsafeCSS } from 'lit';
 
 import type { Hass, Localize } from '@zellige/shared/hass';
 import type { HomePage, Mode, NewScreen, Screen, Size, Tile } from '@zellige/shared/layout';
@@ -15,6 +15,10 @@ import '../pickers/icon';
 import '../pickers/scene-action';
 import { tileFor, whereIs } from '../pickers/refs';
 import { stepFrom, type Direction, type KeyAction } from '../keys';
+import { BAR_HEIGHT, type Section } from '../phone/bar';
+import '../phone/bar';
+import { PHONE_WIDTH, PhoneLayout } from '../phone/layout';
+import '../phone/sheet';
 import { isFree, resizeTile, type AddOption, type Spot } from '../place';
 import { go } from '../route';
 import type { Saver, Target } from '../saving';
@@ -22,11 +26,11 @@ import { edited, type Draft } from '../store/draft';
 import type { EditorState } from '../store/store';
 import { editorStyles } from '../styles';
 import { iconSvg } from '../icon';
-import { placeFor, type Aim } from '../suggestions/suggest';
+import { placeFor, waiting, type Aim } from '../suggestions/suggest';
 import '../suggestions/suggest';
 import { applyAdd, planFor, type PageFullInput } from './add';
 import './add';
-import { defaultIcon, labelOf, type Names } from './devices';
+import { defaultIcon, labelOf, listing, type Names } from './devices';
 import './devices';
 import { appendTile, patchTile, tilesOf } from './edits';
 import {
@@ -85,6 +89,15 @@ interface Picked {
   index: number;
 }
 
+/** What a move that is on says, for the panel that shows it. */
+interface MoveView {
+  heading: string;
+  now: string;
+  rule: ReturnType<typeof ruleOf>;
+  refused: boolean;
+  ready: boolean;
+}
+
 interface Asking {
   entityId: string;
   input: PageFullInput;
@@ -118,6 +131,7 @@ export class ZelligeEdScreen extends LitElement {
     refused: { state: true },
     moving: { state: true },
     announcement: { state: true },
+    section: { state: true },
   };
 
   static override styles = [
@@ -161,7 +175,9 @@ export class ZelligeEdScreen extends LitElement {
         stroke-linecap: round;
         stroke-linejoin: round;
       }
-      zellige-ed-devices[hidden] {
+      zellige-ed-devices[hidden],
+      zellige-ed-home-list[hidden],
+      .middle[hidden] {
         display: none;
       }
       .zones {
@@ -184,12 +200,14 @@ export class ZelligeEdScreen extends LitElement {
       .look {
         display: inline-flex;
         align-self: flex-start;
+        box-sizing: border-box;
         padding: 3px;
         border: 1px solid var(--ed-line);
         border-radius: 10px;
         background: var(--ed-surface);
       }
       .look button {
+        flex: 1;
         min-height: 44px;
         padding: 0 16px;
         border: 0;
@@ -209,12 +227,39 @@ export class ZelligeEdScreen extends LitElement {
         color: var(--ed-muted);
         font-size: 13px;
       }
-      @media (max-width: 1000px) {
+      /* The phone's layout (FR-054): one column, the pages on their own line, the settings of
+         the tile in the sheet and the choice of what to look at in the bar. */
+      @media (max-width: ${unsafeCSS(PHONE_WIDTH)}px) {
+        :host {
+          --ed-bar-h: ${BAR_HEIGHT}px;
+        }
+        header {
+          gap: 8px 12px;
+          margin-bottom: 8px;
+        }
+        /* The name keeps at least a few letters of room: when the buttons crowd it, the
+           button for the wall goes to the next line, not the name into a column. */
+        h1 {
+          flex: 1 1 8ch;
+          min-width: 8ch;
+          overflow-wrap: anywhere;
+        }
+        .wall {
+          order: 2;
+          flex: 1 1 auto;
+          margin-left: 0;
+        }
+        zellige-ed-tabs {
+          order: 3;
+          flex: 1 0 100%;
+        }
         .zones {
           grid-template-columns: minmax(0, 1fr);
+          gap: 12px;
+          padding-bottom: var(--ed-sheet-h, 0px);
         }
-        .middle {
-          order: -1;
+        .look {
+          align-self: center;
         }
       }
     `,
@@ -281,10 +326,16 @@ export class ZelligeEdScreen extends LitElement {
   /** What a screen reader is told about a move that has happened or was dropped. */
   declare private announcement: string;
 
+  /** What the bar of a phone has in front, when it is not the suggestions (those are a route). */
+  declare private section: Exclude<Section, 'suggestions' | 'settings'>;
+
+  private readonly layout = new PhoneLayout(this);
+
   private readonly text = sayer(() => this.localize);
 
   constructor() {
     super();
+    this.section = 'page';
     this.page = 0;
     this.home = false;
     this.choosingIcon = false;
@@ -381,6 +432,9 @@ export class ZelligeEdScreen extends LitElement {
   }
 
   override disconnectedCallback() {
+    this.sheetSizes?.disconnect();
+    this.sheetSizes = undefined;
+    this.sheetSeen = undefined;
     this.removeEventListener('zellige-ed-pick', this.onPick as EventListener);
     this.removeEventListener('zellige-ed-home-add', this.onHomeAdd as EventListener);
     this.removeEventListener('zellige-ed-page', this.onPage as EventListener);
@@ -407,6 +461,52 @@ export class ZelligeEdScreen extends LitElement {
     this.removeEventListener('keydown', this.onKeyDown);
     this.saver?.close(SHARED);
     super.disconnectedCallback();
+  }
+
+  /** The sheet of a phone covers the foot of the page: the page leaves room for it. */
+  private sheetSizes: ResizeObserver | undefined;
+
+  private sheetSeen: Element | undefined;
+
+  /** The tile in front, as of the last drawing: a new one is brought above the sheet. */
+  private frontKey = '';
+
+  private reveal = false;
+
+  protected override updated() {
+    const sheet = this.renderRoot.querySelector('zellige-ed-sheet') ?? undefined;
+    const { picked } = this;
+    const key = picked ? `${picked.page}:${picked.index}` : '';
+    const changed = key !== this.frontKey && key !== '';
+    this.frontKey = key;
+    if (sheet === this.sheetSeen) {
+      if (changed && sheet) this.bringIntoView();
+      return;
+    }
+    this.sheetSizes?.disconnect();
+    this.sheetSeen = sheet;
+    if (!sheet) {
+      this.style.removeProperty('--ed-sheet-h');
+      return;
+    }
+    // Measured once the sheet is drawn: that is when there is a height to leave room for.
+    this.reveal = changed;
+    this.sheetSizes = new ResizeObserver(() => {
+      this.style.setProperty(
+        '--ed-sheet-h',
+        `${Math.ceil(sheet.getBoundingClientRect().height)}px`,
+      );
+      if (this.reveal) {
+        this.reveal = false;
+        this.bringIntoView();
+      }
+    });
+    this.sheetSizes.observe(sheet);
+  }
+
+  private bringIntoView() {
+    const { picked } = this;
+    if (picked && picked.page === this.page) void this.stage()?.reveal(picked.index);
   }
 
   protected override willUpdate() {
@@ -443,6 +543,30 @@ export class ZelligeEdScreen extends LitElement {
     const { moving } = this;
     const suggesting = this.suggesting && !this.draft && !this.home;
     const aimed = suggesting ? this.aimed(screen) : undefined;
+    // On a phone the bar chooses what is in front: the page, the devices or the suggestions.
+    const { phone } = this.layout;
+    const pane = suggesting ? 'suggestions' : this.section;
+    const listed = phone && pane === 'devices';
+    const look = html`<div class="look" role="group" aria-label=${this.text('editor_screen_mode')}>
+      <button
+        type="button"
+        aria-pressed=${dark ? 'false' : 'true'}
+        @click=${() => {
+          this.look = 'light';
+        }}
+      >
+        ${this.text('editor_screen_mode_light')}
+      </button>
+      <button
+        type="button"
+        aria-pressed=${dark ? 'true' : 'false'}
+        @click=${() => {
+          this.look = 'dark';
+        }}
+      >
+        ${this.text('editor_screen_mode_dark')}
+      </button>
+    </div>`;
     return html`<header>
         <button class="btn back" type="button" @click=${this.back}>
           ${iconSvg('ui-back')}
@@ -468,17 +592,22 @@ export class ZelligeEdScreen extends LitElement {
             : html`<button class="btn wall" type="button" @click=${() => openWall(screen.id)}>
                   ${this.text('editor_screen_view_wall')}
                 </button>
-                <button
-                  class="btn"
-                  type="button"
-                  @click=${() => go(this, { view: 'screen-settings', id: screen.id })}
-                >
-                  ${this.text('editor_settings_open')}
-                </button>`
+                ${
+                  // The settings are in the bar of a phone.
+                  phone
+                    ? nothing
+                    : html`<button
+                        class="btn"
+                        type="button"
+                        @click=${() => go(this, { view: 'screen-settings', id: screen.id })}
+                      >
+                        ${this.text('editor_settings_open')}
+                      </button>`
+                }`
         }
       </header>
       ${
-        this.draft || this.home || suggesting
+        this.draft || this.home || suggesting || phone
           ? nothing
           : html`<zellige-ed-suggest
               .hass=${this.hass}
@@ -492,6 +621,7 @@ export class ZelligeEdScreen extends LitElement {
         ${
           shown
             ? html`<zellige-ed-home-list
+                ?hidden=${phone && !listed}
                 .hass=${this.hass}
                 .localize=${this.localize}
                 .home=${shown}
@@ -503,7 +633,7 @@ export class ZelligeEdScreen extends LitElement {
             : nothing
         }
         <zellige-ed-devices
-          ?hidden=${this.home}
+          ?hidden=${this.home || (phone && !listed)}
           .hass=${this.hass}
           .localize=${this.localize}
           .screen=${screen}
@@ -512,27 +642,8 @@ export class ZelligeEdScreen extends LitElement {
           .page=${this.page}
           .selected=${this.picked}
         ></zellige-ed-devices>
-        <div class="middle">
-          <div class="look" role="group" aria-label=${this.text('editor_screen_mode')}>
-            <button
-              type="button"
-              aria-pressed=${dark ? 'false' : 'true'}
-              @click=${() => {
-                this.look = 'light';
-              }}
-            >
-              ${this.text('editor_screen_mode_light')}
-            </button>
-            <button
-              type="button"
-              aria-pressed=${dark ? 'true' : 'false'}
-              @click=${() => {
-                this.look = 'dark';
-              }}
-            >
-              ${this.text('editor_screen_mode_dark')}
-            </button>
-          </div>
+        <div class="middle" ?hidden=${listed}>
+          ${phone ? nothing : look}
           <zellige-ed-stage
             .hass=${this.hass}
             .localize=${this.localize}
@@ -548,8 +659,9 @@ export class ZelligeEdScreen extends LitElement {
             .lifted=${moving ? { page: moving.page, index: moving.index } : undefined}
             .target=${move?.target ?? aimed?.target}
           ></zellige-ed-stage>
-          <p class="caption">${this.text('editor_screen_preview')}</p>
-          <p class="hint">${this.text('editor_screen_hint')}</p>
+          ${phone ? look : nothing}
+          ${phone ? nothing : html`<p class="caption">${this.text('editor_screen_preview')}</p>`}
+          <p class="hint">${this.text(phone ? 'editor_phone_hint' : 'editor_screen_hint')}</p>
           ${
             aimed
               ? html`<p class="hint">
@@ -577,39 +689,19 @@ export class ZelligeEdScreen extends LitElement {
           }
         </div>
         ${
-          move && moving
-            ? html`<zellige-ed-move
-                .localize=${this.localize}
-                .heading=${move.heading}
-                .now=${move.now}
-                .rule=${move.rule}
-                .refused=${move.refused}
-                .ready=${move.ready}
-                .pages=${screen.pages.length}
-                .keyboard=${moving.via === 'keyboard'}
-              ></zellige-ed-move>`
-            : suggesting
-              ? html`<zellige-ed-suggest
-                  .hass=${this.hass}
-                  .localize=${this.localize}
-                  .state=${this.state}
-                  .screen=${screen}
-                  .screenId=${this.screenId}
-                  @zellige-ed-suggest-aim=${this.onAim}
-                  @zellige-ed-suggest-remove=${this.onSuggestRemove}
-                ></zellige-ed-suggest>`
-              : html`<zellige-ed-tile
-                  .hass=${this.hass}
-                  .localize=${this.localize}
-                  .catalog=${this.state?.catalog}
-                  .screens=${names.screens}
-                  .tiles=${selected}
-                  .index=${this.picked?.index ?? -1}
-                  .again=${this.refused}
-                  .home=${this.home}
-                ></zellige-ed-tile>`
+          phone
+            ? suggesting
+              ? this.renderSuggest(screen)
+              : nothing
+            : move && moving
+              ? this.renderMove(screen, move, moving, false)
+              : suggesting
+                ? this.renderSuggest(screen)
+                : this.renderTile(selected, names)
         }
       </div>
+      ${phone && !listed && !suggesting ? this.renderSheet(screen, names, selected, move) : nothing}
+      ${phone ? this.renderBar(screen) : nothing}
       <div class="sr" role="status" aria-live="polite">${this.announcement}</div>
       ${this.choosingIcon && this.picked ? this.renderIconPicker(screen) : nothing}
       ${this.choosing ? this.renderChoice(screen, this.choosing) : nothing}
@@ -629,6 +721,93 @@ export class ZelligeEdScreen extends LitElement {
             ></zellige-ed-undo>`
           : nothing
       }`;
+  }
+
+  private renderMove(screen: Screen, move: MoveView, moving: Moving, compact: boolean) {
+    return html`<zellige-ed-move
+      .localize=${this.localize}
+      .heading=${move.heading}
+      .now=${move.now}
+      .rule=${move.rule}
+      .refused=${move.refused}
+      .ready=${move.ready}
+      .pages=${screen.pages.length}
+      .keyboard=${moving.via === 'keyboard'}
+      .compact=${compact}
+    ></zellige-ed-move>`;
+  }
+
+  private renderSuggest(screen: Screen) {
+    return html`<zellige-ed-suggest
+      .hass=${this.hass}
+      .localize=${this.localize}
+      .state=${this.state}
+      .screen=${screen}
+      .screenId=${this.screenId}
+      @zellige-ed-suggest-aim=${this.onAim}
+      @zellige-ed-suggest-remove=${this.onSuggestRemove}
+    ></zellige-ed-suggest>`;
+  }
+
+  private renderTile(selected: Tile[], names: Names, compact = false) {
+    return html`<zellige-ed-tile
+      .hass=${this.hass}
+      .localize=${this.localize}
+      .catalog=${this.state?.catalog}
+      .screens=${names.screens}
+      .tiles=${selected}
+      .index=${this.picked?.index ?? -1}
+      .again=${this.refused}
+      .home=${this.home}
+      .compact=${compact}
+    ></zellige-ed-tile>`;
+  }
+
+  // What the right column is on a computer: the move that is on, or the tile in front.
+  private renderSheet(screen: Screen, names: Names, selected: Tile[], move: MoveView | undefined) {
+    const { moving, picked } = this;
+    if (move && moving) {
+      return html`<zellige-ed-sheet
+        .localize=${this.localize}
+        .heading=${move.heading}
+        .closable=${false}
+      >
+        ${this.renderMove(screen, move, moving, moving.via === 'pointer')}
+      </zellige-ed-sheet>`;
+    }
+    const tile = picked && selected[picked.index];
+    if (!tile) return nothing;
+    return html`<zellige-ed-sheet
+      .localize=${this.localize}
+      .heading=${labelOf(tile, names)}
+      @zellige-ed-sheet-close=${this.onSheetClose}
+    >
+      ${this.renderTile(selected, names, true)}
+    </zellige-ed-sheet>`;
+  }
+
+  private renderBar(screen: Screen) {
+    const suggesting = this.suggesting && !this.draft && !this.home;
+    const unplaced = this.home
+      ? 0
+      : listing({
+          hass: this.hass,
+          screen,
+          page: this.page,
+          catalog: this.state?.catalog,
+          screens: this.state?.layout?.screens ?? [screen],
+          query: '',
+          now: Date.now(),
+          say: (key) => this.text(key),
+        }).unplaced.length;
+    return html`<zellige-ed-bar
+      .localize=${this.localize}
+      .section=${suggesting ? 'suggestions' : this.section}
+      .devices=${unplaced}
+      .suggestions=${this.draft ? 0 : waiting(this.state?.suggestions, this.screenId).length}
+      .sections=${this.draft ? ['page', 'devices'] : undefined}
+      @zellige-ed-bar=${this.onBar}
+    ></zellige-ed-bar>`;
   }
 
   /** The place in dashes: where the device that a suggestion looks at would go, and its name. */
@@ -862,7 +1041,8 @@ export class ZelligeEdScreen extends LitElement {
     const at = landing(moving, outcome);
     this.announcement = words.done;
     this.page = at.page;
-    this.picked = at;
+    // A finger that drops a tile on a phone wants to see the page, not the sheet of that tile.
+    this.picked = this.layout.phone && moving.via === 'pointer' ? undefined : at;
     if (moving.via === 'keyboard') void this.stage()?.focusTile(at.index);
   }
 
@@ -889,6 +1069,8 @@ export class ZelligeEdScreen extends LitElement {
   private readonly onPick = (event: CustomEvent<Picked>) => {
     this.page = event.detail.page;
     this.picked = event.detail;
+    // On a phone the settings of the tile are on the page, not in the list.
+    this.section = 'page';
     // The settings of the tile take the place of the suggestions.
     if (this.suggesting) go(this, { view: 'screen', id: this.screenId ?? '' });
   };
@@ -944,7 +1126,10 @@ export class ZelligeEdScreen extends LitElement {
     const at = this.screen ? tilesOf(this.screen, 0).length : 0;
     const placed = (screen: Screen) =>
       isFree(tilesOf(screen, 0), tile, tile.size) ? appendTile(screen, 0, tile) : screen;
-    if (this.change(placed)) this.picked = { page: 0, index: at };
+    if (this.change(placed)) {
+      this.picked = { page: 0, index: at };
+      this.section = 'page';
+    }
   }
 
   // The choice « Scene or action » on the page « Maison »: one page of twelve places, never full
@@ -954,6 +1139,7 @@ export class ZelligeEdScreen extends LitElement {
     const at = whereIs([tiles], ref);
     if (at) {
       this.picked = at;
+      this.section = 'page';
       return;
     }
     const tile = homeTileFor(tiles, ref);
@@ -1083,6 +1269,7 @@ export class ZelligeEdScreen extends LitElement {
     const plan = planFor(screen, this.page, entityId, size);
     if (plan.kind === 'placed') {
       this.page = plan.page;
+      this.section = 'page';
       return;
     }
     if (plan.kind === 'direct') {
@@ -1126,7 +1313,28 @@ export class ZelligeEdScreen extends LitElement {
     if (!at) return;
     this.page = at.page;
     this.picked = at;
+    this.section = 'page';
   }
+
+  // The bar of a phone: what to look at, or the settings of the screen.
+  private readonly onBar = (event: CustomEvent<{ section: Section }>) => {
+    const { section } = event.detail;
+    const id = this.screenId ?? '';
+    if (section === 'settings') {
+      go(this, { view: 'screen-settings', id });
+    } else if (section === 'suggestions') {
+      // The suggestions are those of the pages of the screen, not of the page « Maison ».
+      if (this.home) this.leave();
+      go(this, { view: 'suggestions', id });
+    } else {
+      this.section = section;
+      if (this.suggesting) go(this, { view: 'screen', id });
+    }
+  };
+
+  private readonly onSheetClose = () => {
+    this.picked = undefined;
+  };
 }
 
 if (!customElements.get('zellige-ed-screen')) {

@@ -23,6 +23,8 @@ export class ZelligeEdSize extends LitElement {
     names: { attribute: false },
     /** Moves when a gesture was refused: the choice goes back to what is saved. */
     again: { attribute: false },
+    /** Three buttons side by side and the sentence of the one in front: the sheet of a phone. */
+    compact: { attribute: false },
   };
 
   static override styles = [
@@ -92,6 +94,56 @@ export class ZelligeEdSize extends LitElement {
       .why {
         color: var(--ed-notice-text);
       }
+      .segments {
+        display: flex;
+        gap: 6px;
+      }
+      .segment {
+        position: relative;
+        flex: 1;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        min-width: 0;
+        min-height: 44px;
+        padding: 6px 4px;
+        text-align: center;
+      }
+      .segment input {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        opacity: 0;
+        cursor: inherit;
+      }
+      .segment:focus-within {
+        outline: 2px solid var(--ed-text);
+        outline-offset: 2px;
+      }
+      .segment .size {
+        overflow-wrap: anywhere;
+      }
+      .segment .dims {
+        color: var(--ed-muted);
+        font-size: 12px;
+      }
+      /* The choice that is on is the colour of the installation, as the pills of the settings:
+         the border alone is too light a mark. */
+      .segment.on {
+        background: var(--ed-accent);
+        color: var(--ed-on-accent);
+      }
+      .segment.on .dims {
+        color: inherit;
+      }
+      .sentence {
+        margin: 8px 0 0;
+        font-size: 13px;
+        line-height: 1.35;
+        color: var(--ed-muted);
+      }
     `,
   ];
 
@@ -107,14 +159,54 @@ export class ZelligeEdSize extends LitElement {
 
   declare again?: number;
 
+  declare compact?: boolean;
+
   private readonly text = sayer(() => this.localize);
 
   protected override render() {
     const { tile, options } = this;
     if (!tile || !options) return nothing;
+    if (this.compact) return this.renderCompact(tile, options);
     return html`<fieldset>
       <legend>${this.text('editor_tile_size')}</legend>
       ${options.map((option) => this.renderOption(tile, option))}
+    </fieldset>`;
+  }
+
+  // The sizes as one row of buttons, which a finger can reach; what the size does is said once,
+  // for the one in front, and why a size is not possible for each one that is not.
+  private renderCompact(tile: Tile, options: SizeOption[]) {
+    const sentence = sentenceFor(tile, tile.size);
+    return html`<fieldset>
+      <legend>${this.text('editor_tile_size')}</legend>
+      <div class="segments">
+        ${options.map((option) => {
+          const on = tile.size === option.size;
+          return html`<label class="segment ${on ? 'on' : option.fits ? '' : 'off'}">
+            <input
+              type="radio"
+              name="size"
+              .value=${option.size}
+              .checked=${live(on)}
+              ?disabled=${!option.fits}
+              @change=${() => this.pick(option.size)}
+            />
+            <span class="size">${this.text(sizeWord(option.size))}</span>
+            <span class="dims">${DIMENSIONS[option.size]}</span>
+          </label>`;
+        })}
+      </div>
+      ${sentence ? html`<p class="sentence">${this.text(sentence)}</p>` : nothing}
+      ${options
+        .filter((option) => !option.fits)
+        .map(
+          (option) =>
+            html`<p class="sentence why">
+              <strong>${this.text(sizeWord(option.size))} · ${DIMENSIONS[option.size]}</strong>
+              <br />
+              ${this.reasonOf(option)}
+            </p>`,
+        )}
     </fieldset>`;
   }
 

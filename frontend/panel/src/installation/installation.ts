@@ -209,7 +209,7 @@ export class ZelligeEdInstallation extends LitElement {
       }
       .code {
         width: 112px;
-        min-height: 40px;
+        min-height: 44px;
         padding: 0 12px;
         border: 1px solid var(--ed-line);
         border-radius: 10px;
@@ -221,7 +221,7 @@ export class ZelligeEdInstallation extends LitElement {
       }
       input[type='color'] {
         width: 48px;
-        height: 40px;
+        height: 44px;
         padding: 2px;
         border: 1px solid var(--ed-line);
         border-radius: 10px;
