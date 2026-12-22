@@ -339,6 +339,7 @@ describe('the drag in the open screen', () => {
       'A tile of another size: refused, nothing moves.',
       'A tab of another page: the tile goes there if there is room.',
     ]);
+    expect(words(side.querySelector('.note')!)).toBe('The other tiles never rearrange themselves.');
     expect(words(side.querySelector('.now')!)).toBe('Desk lamp will go to column 1, row 3.');
     expect(side.querySelector('li[aria-current="true"]')!.textContent).toContain('A free place');
     expect(server.writes).toEqual([]);

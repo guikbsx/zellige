@@ -10,6 +10,8 @@ Plus rien. Les questions 1 à 7 ont été tranchées le 2026-12-21 et sont noté
 
 Il reste un essai à faire sur un vrai panneau mural, dès qu'il y en a un : ouvrir un panneau vide sur un écran de 480 px de large, regarder ce qui s'affiche autour (barre latérale, marges) et relever la version du navigateur embarqué. Trois décisions en dépendent et pourront être revues d'après ce qu'il montre : « Affichage mural », « Module ou iframe » et « Navigateurs visés » (l'éditeur compris : il tient le même iframe). Au 2026-12-21, aucun panneau de test n'est disponible.
 
+L'éditeur ajoute, dans un vrai Home Assistant, deux vérifications qui ne remettent aucune décision en cause tant qu'elles réussissent : que Home Assistant transmette au panneau le sous-chemin `/zellige_wall/<identifiant de l'écran>` (sinon l'adresse en `?screen=<identifiant>`, déjà prévue, suffit ; tâche T054 de `specs/003-editor/tasks.md`) et que le mur suive un enregistrement de l'éditeur en moins de 2 secondes (SC-003). Le choix de la liste de huit couleurs, provisoire, est dans [decisions.md](../produit/decisions.md), « Points ouverts ».
+
 ## À trancher dans la spécification concernée
 
 ### 8. Une entrée de configuration, ou plusieurs

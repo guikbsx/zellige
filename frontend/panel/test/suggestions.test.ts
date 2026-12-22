@@ -106,15 +106,32 @@ describe('the banner of an open screen', () => {
     tell(NEW, SILENT);
     const panel = await open();
 
-    expect(words(suggestRoot(panel))).toBe('2 suggestions for this screen See');
+    expect(words(suggestRoot(panel))).toBe(
+      '2 suggestions for this screen 1 new device, 1 unreachable See',
+    );
     expect(cards(panel)).toHaveLength(0);
+  });
+
+  it('says what the count is made of, in the order of the mockup, and each kind only when it waits', async () => {
+    tell(NEW, { ...NEW, entity_id: 'light.shelf' }, GONE, { ...GONE, entity_id: 'cover.door' });
+    const panel = await open();
+
+    expect(words(suggestRoot(panel))).toBe(
+      '4 suggestions for this screen 2 new devices, 2 left the room See',
+    );
+
+    tell(SILENT, { ...SILENT, entity_id: 'switch.lamp' });
+    server.push('zellige/suggestions/subscribe');
+    await settle(panel);
+
+    expect(words(suggestRoot(panel))).toBe('2 suggestions for this screen 2 unreachable See');
   });
 
   it('counts one suggestion in the singular, and the ones of this screen only', async () => {
     tell(NEW, { ...SILENT, screen_id: 'cuisine' });
     const panel = await open();
 
-    expect(words(suggestRoot(panel))).toBe('1 suggestion for this screen See');
+    expect(words(suggestRoot(panel))).toBe('1 suggestion for this screen 1 new device See');
   });
 
   it('says nothing when there is nothing to say, nor before the server has spoken', async () => {
@@ -144,7 +161,7 @@ describe('the banner of an open screen', () => {
 
     expect(cards(panel)).toHaveLength(0);
     expect(parts(panel).root.querySelector('zellige-ed-tile')).not.toBeNull();
-    expect(words(suggestRoot(panel))).toBe('1 suggestion for this screen See');
+    expect(words(suggestRoot(panel))).toBe('1 suggestion for this screen 1 new device See');
   });
 
   it('gives the tile settings back when a tile of the preview is touched', async () => {
@@ -508,7 +525,7 @@ describe('in French', () => {
     document.body.append(element);
     await element.updateComplete;
 
-    expect(words(element.shadowRoot!)).toBe('1 suggestion pour cet écran Voir');
+    expect(words(element.shadowRoot!)).toBe('1 suggestion pour cet écran 1 nouvel appareil Voir');
 
     element.banner = false;
     await element.updateComplete;

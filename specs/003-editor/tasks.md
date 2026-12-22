@@ -114,7 +114,7 @@ Les conflits de fond sont rares. Quelques fichiers reçoivent une ligne de plusi
 - [X] T028 [P] Écrire les jumeaux TypeScript, un fichier par commande : `frontend/shared/src/websocket/screens-create.ts`, `screens-save.ts`, `screens-delete.ts`, `home-save.ts`, `settings-save.ts`, `accounts-summary.ts`, avec les types de `frontend/shared/src/layout.ts` complétés (B-16, B-17)
 - [X] T029 [P] Ajouter `--legacy`, `--unreadable` et `--no-screens` à `script/load_examples.py` et `script/examples` ([quickstart.md](./quickstart.md))
 - [X] T030 Ajouter les noms de ce lot à `contracts/names.md` s'il en manque ; vérifier le diagnostic et `script/check`
-- [ ] T031 Regarder : charger `--legacy`, redémarrer Zellige, vérifier le fichier migré dans `config/.storage/zellige.layout`, essayer `conflict` depuis une console WebSocket (quickstart.md, lot 2)
+- [ ] T031 Regarder : charger `--legacy`, redémarrer Zellige, vérifier le fichier migré dans `config/.storage/zellige.layout`, essayer `conflict` depuis une console WebSocket (quickstart.md, lot 2) — **laissée ouverte** : elle demande le Home Assistant de développement partagé (le redémarrage et le fichier de `config/.storage`), qu'aucun lot n'a touché ; la migration 1.1 vers 1.2, le refus d'un fichier trop récent et `conflict` sont testés (`tests/test_storage.py`, `tests/test_websocket_edit.py`), et T175 reprend le redémarrage avec un fichier `--legacy`
 
 ---
 
@@ -142,7 +142,7 @@ Les conflits de fond sont rares. Quelques fichiers reçoivent une ligne de plusi
 - [X] T043 [P] Écrire les jumeaux TypeScript `frontend/shared/src/websocket/catalog-subscribe.ts` et `proposal-get.ts` avec leurs types
 - [X] T044 [P] Étendre `script/load_examples.py` : des pièces avec et sans écran, des appareils de niveau 2 et 3, deux entités pour un appareil, des scènes avec et sans pièce, une pièce de douze appareils, `--large-room` (soixante-dix) (FR-060)
 - [X] T045 Mesurer la durée de `zellige/proposal/get` sur un historique de 30 jours de 12 appareils réglés souvent ; la noter dans la pull request (SC-002)
-- [ ] T046 Regarder : appeler `zellige/catalog/subscribe` et `zellige/proposal/get` depuis une console WebSocket de l'essai, avec et sans enregistreur (quickstart.md, lot 3)
+- [ ] T046 Regarder : appeler `zellige/catalog/subscribe` et `zellige/proposal/get` depuis une console WebSocket de l'essai, avec et sans enregistreur (quickstart.md, lot 3) — **laissée ouverte** : elle demande le Home Assistant de développement partagé ; les deux commandes sont testées avec et sans enregistreur (`tests/test_websocket_proposal.py`, `tests/test_websocket_catalog.py`), et leur durée est mesurée dans le harnais de tests (R27, puis « Mesures » de [quickstart.md](./quickstart.md), lot 15)
 
 ---
 
@@ -252,8 +252,8 @@ Les conflits de fond sont rares. Quelques fichiers reçoivent une ligne de plusi
 - [X] T101 [P] [US2] Tester qu'ouvrir chaque écran d'exemple de `script/example_screens.json` puis le quitter n'écrit rien, qu'un geste n'envoie que l'écran touché, et que cet écran garde les champs que l'éditeur ne montre pas (FR-059)
 - [X] T102 [P] [US2] Tester deux administrateurs : l'un enregistre, l'autre voit le bandeau et n'écrase rien, même avec l'abonnement seul (FR-007)
 - [X] T103 [P] [US2] Écrire les textes `editor_screen_*`, `editor_tile_*`, `editor_pickers_*`, `editor_drag_*`
-- [ ] T104 Mesurer le poids (script de l'éditeur, alerte à 90 ko) et l'enregistrement de bout en bout (SC-003) ; ajouter les éléments internes à `contracts/names.md`
-- [ ] T105 Regarder (quickstart.md, lot 7) : toutes les lignes, souris et clavier, mur à côté
+- [ ] T104 Mesurer le poids (script de l'éditeur, alerte à 90 ko) et l'enregistrement de bout en bout (SC-003) ; ajouter les éléments internes à `contracts/names.md` — **Reste ouvert** : le poids est mesuré (R50, puis chaque lot), les éléments internes sont dans `contracts/names.md`, et la part de l'éditeur de SC-003 est mesurée avec un faux serveur (R50) ; le bout en bout (le mur qui suit en moins de 2 s) demande un vrai Home Assistant et un mur à côté : c'est T175
+- [ ] T105 Regarder (quickstart.md, lot 7) : toutes les lignes, souris et clavier, mur à côté — **Reste ouvert** : l'éditeur construit a été regardé à la souris et au clavier sur 127.0.0.1 avec un faux Home Assistant (R50), mais pas avec le mur d'un vrai Home Assistant à côté : c'est T175
 - [ ] T106 (panneau) Essayer le glissé d'un carreau au doigt sur un vrai téléphone, page qui défile comprise : à noter à la fin de ce lot, jamais dit « fait » avant
 
 **★ L'éditeur est utilisable ici.** Les histoires 1 et 2 sont faites : une personne crée l'écran d'une pièce, le retouche, le voit sur le mur.
@@ -274,7 +274,7 @@ Les conflits de fond sont rares. Quelques fichiers reçoivent une ligne de plusi
 - [X] T108 [US4] Écrire `frontend/panel/src/screen/pages/` : onglets, ajout, suppression, ordre
 - [X] T109 [P] [US4] Tester la page « Maison » : « Pièces et scènes » (« Sur cette page », « Masquée sur cet écran », « Pas encore placées »), pièces petites ou moyennes seulement, la mention « Une cellule de pièce ouvre la page de cette pièce », une pièce sans écran « Sans écran » non posable avec « Créer son écran », la page pleine refusée avec sa phrase, la météo choisie (FR-037, FR-038 ; maquette ED-9)
 - [X] T110 [US4] Écrire `frontend/panel/src/screen/home/` : la liste, la page, la météo, par `screens/save` quand elle est propre et `home/save` quand elle est commune
-- [X] T111 [P] [US4] Tester « Commune » et « Propre à cet écran » : la phrase et la liste « Affichée sur » ; le passage à « propre » copie la commune ; le retour demande une confirmation et perd la page propre ; l'en-tête dit « N autres écrans » (FR-039)
+- [X] T111 [P] [US4] Tester « Commune » et « Propre à cet écran » : la phrase et la liste « Affichée sur » ; le passage à « propre » copie la commune ; le retour demande une confirmation et perd la page propre ; les réglages disent « N autres écrans » (FR-039 ; l'en-tête de la page est celui du mur, R130)
 - [X] T112 [US4] Brancher les choix commune/propre, la confirmation et l'en-tête de la page « Maison »
 - [X] T113 [P] [US4] Dire dans les réglages d'un carreau « Tout éteindre » ce qu'il éteint : toute la maison sur la page « Maison », la pièce ailleurs (FR-035)
 - [X] T114 Mesurer le poids ; mettre à jour `contracts/names.md`
@@ -424,12 +424,12 @@ Les conflits de fond sont rares. Quelques fichiers reçoivent une ligne de plusi
 
 **Visible à la fin** : un éditeur complet pour les histoires 1 à 10.
 
-- [ ] T170 [P] Mesurer : poids de l'éditeur et du mur, SC-002, SC-003, SC-012, SC-013 (vingt écrans, cinq cents appareils) ; noter les chiffres et la date dans `specs/003-editor/quickstart.md`, « Mesures »
-- [ ] T171 [P] Vérifier que les deux langues ont les mêmes clés `editor_` et qu'aucune n'est brute à l'écran (`tests/test_repository.py`, `frontend/shared/`)
-- [ ] T172 [P] Vérifier que les quinze maquettes sont couvertes (SC-014) en relisant [maquettes.md](./maquettes.md) contre ce qui est écrit
-- [ ] T173 [P] Mettre à jour `README.md` : l'éditeur, l'adresse du mur, le navigateur qu'il demande (Chrome 100 ou plus), et le retour à une version sans éditeur qui n'est pas pris en charge (la restauration d'une sauvegarde)
-- [ ] T174 [P] Mettre à jour `AGENTS.md` : « Où est quoi », « Commandes », ce qui est fait ; passer `specs/003-editor/spec.md` à « Implemented »
-- [ ] T175 Dérouler tout [quickstart.md](./quickstart.md) dans le Home Assistant de développement, en clair et en sombre, mur à côté, **avec un redémarrage de Home Assistant** au milieu : chaque écran, chaque réglage et chaque « Ignorer » sont retrouvés à l'identique (SC-008, FR-059)
+- [X] T170 [P] Mesurer : poids de l'éditeur et du mur, SC-002, SC-003, SC-012, SC-013 (vingt écrans, cinq cents appareils) ; noter les chiffres et la date dans `specs/003-editor/quickstart.md`, « Mesures » — fait le 2026-12-22 pour tout ce qui se mesure sans Home Assistant ; **SC-003** (le suivi du mur) ne se mesure pas sans un vrai Home Assistant et un mur à côté : il est repris en T175, et « Mesures » dit ce qui n'est pas mesuré
+- [X] T171 [P] Vérifier que les deux langues ont les mêmes clés `editor_` et qu'aucune n'est brute à l'écran (`tests/test_repository.py`, `frontend/shared/`) — les trois tests existants couvrent les clés (R130) ; `frontend/panel/test/every-view-text.test.ts` parcourt maintenant toutes les vues dans les deux langues
+- [X] T172 [P] Vérifier que les quinze maquettes sont couvertes (SC-014) en relisant [maquettes.md](./maquettes.md) contre ce qui est écrit — fait le 2026-12-22 : « Relecture du lot 15 » de [maquettes.md](./maquettes.md) ; quatre oublis corrigés (ED-3, ED-6, ED-8, ED-9), les décisions et les différences de mots sont écrites
+- [X] T173 [P] Mettre à jour `README.md` : l'éditeur, l'adresse du mur, le navigateur qu'il demande (Chrome 100 ou plus), et le retour à une version sans éditeur qui n'est pas pris en charge (la restauration d'une sauvegarde) — fait ; les mentions « En construction », « Aucune version n'est encore publiée » et la version minimale ne sont pas touchées : elles changent avec la première release, sur l'accord du mainteneur (`docs/publier-une-version.md`)
+- [X] T174 [P] Mettre à jour `AGENTS.md` : « Où est quoi », « Commandes », ce qui est fait ; passer `specs/003-editor/spec.md` à « Implemented » — fait, avec ses exceptions écrites dans l'état de la spécification : le lot 16 et les essais T175 à T179
+- [ ] T175 Dérouler tout [quickstart.md](./quickstart.md) dans le Home Assistant de développement, en clair et en sombre, mur à côté, **avec un redémarrage de Home Assistant** au milieu : chaque écran, chaque réglage et chaque « Ignorer » sont retrouvés à l'identique (SC-008, FR-059) ; **mesurer SC-003** (le mur suit en moins de 2 s) ; reprendre T017, T031, T046, T054, T055, T070, T078, T104, T105, T115, T125, T151 et T161 — **laissée ouverte** : elle demande le Home Assistant de développement partagé, qu'aucun lot n'a touché ; le déroulé et les gestes sont dans le rapport du lot 15
 - [ ] T176 (mainteneur) Faire essayer à une personne qui n'a jamais vu l'éditeur : créer l'écran d'une pièce et le voir sur le mur, sans explication, en moins de 3 minutes ; noter le temps et ce qui l'a arrêtée (SC-001)
 - [ ] T177 (mainteneur) Relire le texte des libellés des maquettes, la liste de couleurs choisie, et décider de la publication
 - [ ] T178 (mainteneur) Installer l'archive d'une release d'essai par HACS dans son propre Home Assistant, y créer ses écrans et reprendre « Regarder » en entier

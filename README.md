@@ -8,9 +8,13 @@ Zellige est une intégration personnalisée pour [Home Assistant](https://www.ho
 
 ## Usage
 
-Zellige ajoute un onglet « Zellige » dans la barre latérale de Home Assistant, réservé aux administrateurs. Pour l'instant il dit seulement que Zellige est installé et qu'aucun écran n'existe : l'éditeur vient ensuite.
+Zellige ajoute un onglet « Zellige » dans la barre latérale de Home Assistant, réservé aux administrateurs. C'est l'éditeur : on y voit la liste des écrans muraux, on crée un écran depuis une pièce (Zellige place les appareils de la pièce et propose une taille à chacun d'après l'usage des trente derniers jours) ou on part d'un écran vide, puis on retouche : taille, nom et icône de chaque cellule, ordre des pages, page « Maison », mode clair, sombre ou automatique, veille, capteurs de l'en-tête. L'éditeur propose aussi des suggestions quand un appareil rejoint ou quitte une pièce, sans jamais changer un écran de lui-même, et montre quels panneaux sont branchés. Il s'enregistre à chaque geste et fonctionne aussi sur un téléphone.
 
-L'affichage mural est une page de Home Assistant à l'adresse `/zellige_wall`, absente de la barre latérale et ouverte à tous les comptes : une tablette au mur ou un interrupteur à écran l'ouvre avec un compte sans droits d'administrateur, par l'application compagnon ou un navigateur en mode kiosque. Au premier affichage, le panneau propose les écrans et se souvient de son choix. Les écrans s'enregistrent pour l'instant par la commande `zellige/layout/save` (c'est ce que fait `script/examples`), en attendant l'éditeur.
+L'éditeur demande un navigateur récent : Chrome 100, Safari 15.4 ou Firefox 98 et plus. Le mur, lui, s'ouvre sur les navigateurs embarqués de 2018 (Chrome 67).
+
+L'affichage mural est une page de Home Assistant à l'adresse `/zellige_wall`, absente de la barre latérale et ouverte à tous les comptes : une tablette au mur ou un interrupteur à écran l'ouvre avec un compte sans droits d'administrateur, par l'application compagnon ou un navigateur en mode kiosque. Au premier affichage, le panneau propose les écrans et se souvient de son choix ; on peut aussi le brancher depuis l'éditeur (« Brancher un panneau »). `/zellige_wall/<identifiant de l'écran>` (ou `/zellige_wall?screen=<identifiant de l'écran>`) ouvre un écran précis sans rien enregistrer : c'est ce que fait « Voir sur le panneau ». Les écrans d'exemple de `script/examples` servent à essayer le tout dans le Home Assistant de développement.
+
+Les écrans sont enregistrés dans le dossier `.storage` de Home Assistant, dans un format qui change avec l'éditeur. **Revenir à une version de Zellige sans l'éditeur n'est pas pris en charge** : la version ancienne refuse ce qu'elle ne connaît pas. Pour y revenir, il faut restaurer une sauvegarde de Home Assistant faite avant la mise à jour.
 
 Version minimale : Home Assistant 2026.12.3.
 
@@ -44,7 +48,7 @@ Une branche par changement, une pull request vers `main`. La documentation et le
 
 ## Où en est le projet
 
-Les maquettes sont dessinées, le socle est fait et l'affichage mural est codé, en attente d'un essai sur un vrai panneau. Le travail est piloté par des spécifications ([Spec Kit](https://github.com/github/spec-kit)).
+Les maquettes sont dessinées, le socle est fait, l'affichage mural et l'éditeur sont codés, en attente d'un essai sur un vrai panneau et dans un vrai Home Assistant. Le travail est piloté par des spécifications ([Spec Kit](https://github.com/github/spec-kit)).
 
 - [`AGENTS.md`](AGENTS.md) : l'architecture, les règles à ne pas enfreindre et les conventions du dépôt.
 - [`docs/produit/`](docs/produit/) : ce qu'est Zellige, décision par décision, et la forme du carreau de chaque domaine d'entité.

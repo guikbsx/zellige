@@ -70,10 +70,24 @@ describe('the shared page', () => {
     ).toEqual(['Salon', 'Cuisine', 'Chambre']);
   });
 
-  it('says that the header counts the other screens', async () => {
+  it('says how many other screens there are, which the header of the page does not (R130)', async () => {
     const panel = await openHome(house());
 
     expect(words(settings(panel))).toContain('3 other screens');
+  });
+
+  it('says that each panel hides its own room, and which one is hidden here (ED-9)', async () => {
+    const panel = await openHome(house());
+
+    expect(words(settings(panel))).toContain(
+      'Each panel hides its own room. Here it is Salon: the button at the top leads back to it.',
+    );
+
+    await click(panel, mode(panel, 1));
+
+    expect(words(settings(panel))).toContain(
+      'Each panel hides its own room. Here it is Salon: the button at the top leads back to it.',
+    );
   });
 
   it('is written alone when it changes, and the screen is left as it is', async () => {
