@@ -7,6 +7,40 @@
       }
     }
   },
+  "device": {
+    "screen": {
+      "name": "Screen {name}"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "asleep": {
+        "name": "Sleep",
+        "state": {
+          "on": "Asleep",
+          "off": "Awake"
+        }
+      }
+    },
+    "number": {
+      "brightness": {
+        "name": "Brightness"
+      }
+    },
+    "sensor": {
+      "page": {
+        "name": "Page shown",
+        "state": {
+          "1": "1",
+          "2": "2",
+          "3": "3",
+          "4": "4",
+          "5": "5",
+          "home": "Home"
+        }
+      }
+    }
+  },
   "config_panel": {
     "editor_common_menu": "Open the sidebar",
     "editor_common_back": "Back",

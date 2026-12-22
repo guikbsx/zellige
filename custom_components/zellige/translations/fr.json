@@ -7,6 +7,40 @@
       }
     }
   },
+  "device": {
+    "screen": {
+      "name": "Écran {name}"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "asleep": {
+        "name": "Veille",
+        "state": {
+          "on": "En veille",
+          "off": "Éveillé"
+        }
+      }
+    },
+    "number": {
+      "brightness": {
+        "name": "Luminosité"
+      }
+    },
+    "sensor": {
+      "page": {
+        "name": "Page affichée",
+        "state": {
+          "1": "1",
+          "2": "2",
+          "3": "3",
+          "4": "4",
+          "5": "5",
+          "home": "Maison"
+        }
+      }
+    }
+  },
   "config_panel": {
     "editor_common_menu": "Ouvrir la barre latérale",
     "editor_common_back": "Retour",
