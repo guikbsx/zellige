@@ -5,7 +5,7 @@ import { css, html, LitElement, nothing } from 'lit';
 
 import { clockText, lightsPhrase, measuresOf, openBadge } from '@zellige/shared/draw/header';
 import '@zellige/shared/draw/page';
-import type { PageHead } from '@zellige/shared/draw/page';
+import type { PageDots, PageHead } from '@zellige/shared/draw/page';
 import type { WallPage } from '@zellige/shared/draw/pages';
 import { pageStyles } from '@zellige/shared/draw/styles';
 import type { Hass, Localize } from '@zellige/shared/hass';
@@ -119,6 +119,12 @@ export class ZelligeEdPreview extends LitElement {
         badge: openBadge(this.hass?.states, this.rooms, screen.area_id, this.text),
       },
     };
+    // Where the page stands among the others, as the dots at the foot of the wall say it.
+    const count = screen.pages.length;
+    const dots: PageDots | undefined =
+      count > 1
+        ? { count, index: at, label: this.text('wall_page_of', { page: at + 1, total: count }) }
+        : undefined;
     return html`<div class="frame" aria-hidden="true" style=${styleOf(tokens)}>
       <div class="page" style="transform:scale(${this.scale})">
         <zellige-page
@@ -128,6 +134,7 @@ export class ZelligeEdPreview extends LitElement {
           .screens=${layout.screens}
           .page=${page}
           .head=${head}
+          .dots=${dots}
           .readonly=${true}
         ></zellige-page>
       </div>

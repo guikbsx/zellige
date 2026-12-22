@@ -1,0 +1,812 @@
+// An open screen (FR-023 to FR-030; mockup ED-3): the devices of the room on the left, the
+// preview in the middle, the settings of the tile in front on the right. Each gesture changes
+// the copy of the screen that the saver holds (saving.ts) and is written on the spot; the
+// wall follows what is saved. Nothing here ever commands a device (FR-002).
+import { css, html, LitElement, nothing } from 'lit';
+
+import type { Hass, Localize } from '@zellige/shared/hass';
+import type { Mode, NewScreen, Screen, Tile } from '@zellige/shared/layout';
+import { openWall } from '@zellige/shared/parent';
+import { sayer } from '@zellige/shared/strings';
+import { isDark } from '@zellige/shared/theme';
+
+import '../pickers/icon';
+import { stepFrom, type Direction, type KeyAction } from '../keys';
+import { resizeTile, type AddOption, type Spot } from '../place';
+import { go } from '../route';
+import type { Saver, Target } from '../saving';
+import { edited, type Draft } from '../store/draft';
+import type { EditorState } from '../store/store';
+import { editorStyles } from '../styles';
+import { iconSvg } from '../icon';
+import { applyAdd, planFor, type PageFullInput } from './add';
+import './add';
+import { defaultIcon, labelOf, type Names } from './devices';
+import './devices';
+import { patchTile, tilesOf } from './edits';
+import './preview';
+import { removeAt, restore } from './remove';
+import './remove';
+import './move-panel';
+import {
+  landing,
+  outcomeOf,
+  ruleOf,
+  sayAny,
+  targetOf,
+  wordsOf,
+  type Moving,
+  type Outcome,
+} from './moves';
+import type { ZelligeEdStage } from './preview';
+import './tabs';
+import type { ZelligeEdTabs } from './tabs';
+import './tile-settings';
+
+/** The identifier the previews give a screen that is not created yet (as the proposal does). */
+const DRAFT_ID = 'proposal';
+
+/** The draft keeps no identifier and no version: the server gives them at the creation. */
+function withoutIdentity(screen: Screen): NewScreen {
+  const copy: Partial<Screen> = { ...screen };
+  delete copy.id;
+  delete copy.rev;
+  return copy as NewScreen;
+}
+
+/** The screen after the move, worked out again on the copy the saver holds. */
+function applied(screen: Screen, moving: Moving): Screen {
+  const outcome: Outcome = outcomeOf(screen, moving);
+  return outcome.kind === 'place' || outcome.kind === 'swap' || outcome.kind === 'page'
+    ? outcome.screen
+    : screen;
+}
+
+interface Picked {
+  page: number;
+  index: number;
+}
+
+interface Asking {
+  entityId: string;
+  input: PageFullInput;
+}
+
+interface Removed {
+  tile: Tile;
+  page: number;
+  name: string;
+}
+
+export class ZelligeEdScreen extends LitElement {
+  static override properties = {
+    hass: { attribute: false },
+    localize: { attribute: false },
+    state: { attribute: false },
+    saver: { attribute: false },
+    revision: { attribute: false },
+    screenId: { attribute: false },
+    draft: { attribute: false },
+    page: { state: true },
+    picked: { state: true },
+    look: { state: true },
+    choosingIcon: { state: true },
+    asking: { state: true },
+    removed: { state: true },
+    refused: { state: true },
+    moving: { state: true },
+    announcement: { state: true },
+  };
+
+  static override styles = [
+    editorStyles,
+    css`
+      :host {
+        display: block;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px 16px;
+        margin-bottom: 16px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 22px;
+      }
+      .back {
+        gap: 6px;
+        padding: 0 12px;
+      }
+      .wall {
+        margin-left: auto;
+      }
+      .sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      .back svg {
+        width: 18px;
+        height: 18px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.6;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .zones {
+        display: grid;
+        grid-template-columns: minmax(220px, 300px) minmax(0, 1fr) minmax(240px, 320px);
+        gap: 24px;
+        align-items: start;
+      }
+      .middle {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+      }
+      .middle > * {
+        width: 100%;
+        max-width: 480px;
+      }
+      .look {
+        display: inline-flex;
+        align-self: flex-start;
+        padding: 3px;
+        border: 1px solid var(--ed-line);
+        border-radius: 10px;
+        background: var(--ed-surface);
+      }
+      .look button {
+        min-height: 44px;
+        padding: 0 16px;
+        border: 0;
+        border-radius: 8px;
+        background: none;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .look button[aria-pressed='true'] {
+        background: var(--ed-accent);
+        color: var(--ed-on-accent);
+      }
+      .caption,
+      .hint {
+        margin: 0;
+        color: var(--ed-muted);
+        font-size: 13px;
+      }
+      @media (max-width: 1000px) {
+        .zones {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .middle {
+          order: -1;
+        }
+      }
+    `,
+  ];
+
+  declare hass?: Hass;
+
+  declare localize?: Localize;
+
+  declare state?: EditorState;
+
+  declare saver?: Saver;
+
+  /** Moves each time the saver changes: the copy it holds is read again. */
+  declare revision?: number;
+
+  /** The screen that is open. */
+  declare screenId?: string;
+
+  /**
+   * A screen that exists only in the page (« Touch up first » of a proposal): the gestures
+   * change this draft and give it back, nothing goes to the saver, nothing is written.
+   */
+  declare draft?: Draft | undefined;
+
+  /** The draft as a screen, kept as long as the draft is the same. */
+  private drawn?: { from: NewScreen; screen: Screen };
+
+  /** The page in front, from 0. */
+  declare private page: number;
+
+  declare private picked: Picked | undefined;
+
+  /** Light or dark, as the toggle says; nothing: as the screen is. */
+  declare private look: Mode | undefined;
+
+  declare private choosingIcon: boolean;
+
+  declare private asking: Asking | undefined;
+
+  declare private removed: Removed | undefined;
+
+  /** Counts the gestures that the saver refused, so the fields go back to what is saved. */
+  declare private refused: number;
+
+  /** A tile being moved, by the pointer or by the keys. */
+  declare private moving: Moving | undefined;
+
+  /** What a screen reader is told about a move that has happened or was dropped. */
+  declare private announcement: string;
+
+  private readonly text = sayer(() => this.localize);
+
+  constructor() {
+    super();
+    this.page = 0;
+    this.choosingIcon = false;
+    this.refused = 0;
+    this.announcement = '';
+  }
+
+  private get target(): Target {
+    return { kind: 'screen', id: this.screenId ?? '' };
+  }
+
+  private get screen(): Screen | undefined {
+    const { draft } = this;
+    if (!draft) return this.saver?.current<Screen>(this.target);
+    if (this.drawn?.from !== draft.screen) {
+      // The previews draw a screen that has an identifier: the draft has none until it is created.
+      this.drawn = { from: draft.screen, screen: { ...draft.screen, id: DRAFT_ID, rev: 0 } };
+    }
+    return this.drawn.screen;
+  }
+
+  private names(screen: Screen): Names {
+    return {
+      hass: this.hass,
+      catalog: this.state?.catalog,
+      screens: this.state?.layout?.screens ?? [screen],
+      say: (key) => this.text(key),
+    };
+  }
+
+  /** A gesture: the saver writes it, or refuses it (no connection, a change elsewhere). */
+  private change(next: (screen: Screen) => Screen): boolean {
+    const { draft } = this;
+    if (draft) {
+      const screen = this.screen;
+      if (!screen) return false;
+      const after = next(screen);
+      this.dispatchEvent(
+        new CustomEvent('zellige-ed-draft', {
+          detail: edited(draft, () => withoutIdentity(after)),
+          bubbles: true,
+          composed: true,
+        }),
+      );
+      return true;
+    }
+    const done = this.saver?.edit<Screen>(this.target, next) ?? false;
+    if (!done) this.refused += 1;
+    return done;
+  }
+
+  override connectedCallback() {
+    super.connectedCallback();
+    this.addEventListener('zellige-ed-pick', this.onPick as EventListener);
+    this.addEventListener('zellige-ed-page', this.onPage as EventListener);
+    this.addEventListener('zellige-ed-add', this.onAdd as EventListener);
+    this.addEventListener('zellige-ed-patch', this.onPatch as EventListener);
+    this.addEventListener('zellige-ed-resize', this.onResize as EventListener);
+    this.addEventListener('zellige-ed-remove', this.onRemove);
+    this.addEventListener('zellige-ed-icon', this.onIcon);
+    this.addEventListener('zellige-ed-icon-chosen', this.onIconChosen as EventListener);
+    this.addEventListener('zellige-ed-icon-cancel', this.onIconCancel);
+    this.addEventListener('zellige-ed-place-choose', this.onPlaceChoose as EventListener);
+    this.addEventListener('zellige-ed-place-cancel', this.onPlaceCancel);
+    this.addEventListener('zellige-ed-undo', this.onUndo);
+    this.addEventListener('zellige-ed-undo-expire', this.onUndoExpire);
+    this.addEventListener('zellige-ed-drag', this.onDrag as EventListener);
+    this.addEventListener('zellige-ed-move-start', this.onMoveStart as EventListener);
+    this.addEventListener('zellige-ed-move-key', this.onMoveKey as EventListener);
+    this.addEventListener('zellige-ed-move-step', this.onMoveStep as EventListener);
+    this.addEventListener('zellige-ed-move-page', this.onMovePage as EventListener);
+    this.addEventListener('zellige-ed-move-drop', this.onMoveDrop);
+    this.addEventListener('zellige-ed-move-cancel', this.onMoveCancel);
+    this.addEventListener('keydown', this.onKeyDown);
+  }
+
+  override disconnectedCallback() {
+    this.removeEventListener('zellige-ed-pick', this.onPick as EventListener);
+    this.removeEventListener('zellige-ed-page', this.onPage as EventListener);
+    this.removeEventListener('zellige-ed-add', this.onAdd as EventListener);
+    this.removeEventListener('zellige-ed-patch', this.onPatch as EventListener);
+    this.removeEventListener('zellige-ed-resize', this.onResize as EventListener);
+    this.removeEventListener('zellige-ed-remove', this.onRemove);
+    this.removeEventListener('zellige-ed-icon', this.onIcon);
+    this.removeEventListener('zellige-ed-icon-chosen', this.onIconChosen as EventListener);
+    this.removeEventListener('zellige-ed-icon-cancel', this.onIconCancel);
+    this.removeEventListener('zellige-ed-place-choose', this.onPlaceChoose as EventListener);
+    this.removeEventListener('zellige-ed-place-cancel', this.onPlaceCancel);
+    this.removeEventListener('zellige-ed-undo', this.onUndo);
+    this.removeEventListener('zellige-ed-undo-expire', this.onUndoExpire);
+    this.removeEventListener('zellige-ed-drag', this.onDrag as EventListener);
+    this.removeEventListener('zellige-ed-move-start', this.onMoveStart as EventListener);
+    this.removeEventListener('zellige-ed-move-key', this.onMoveKey as EventListener);
+    this.removeEventListener('zellige-ed-move-step', this.onMoveStep as EventListener);
+    this.removeEventListener('zellige-ed-move-page', this.onMovePage as EventListener);
+    this.removeEventListener('zellige-ed-move-drop', this.onMoveDrop);
+    this.removeEventListener('zellige-ed-move-cancel', this.onMoveCancel);
+    this.removeEventListener('keydown', this.onKeyDown);
+    super.disconnectedCallback();
+  }
+
+  protected override willUpdate() {
+    const screen = this.screen;
+    if (!screen) return;
+    // The page or the tile may be gone after a change from elsewhere.
+    if (this.page >= screen.pages.length) this.page = Math.max(0, screen.pages.length - 1);
+    if (this.picked && !tilesOf(screen, this.picked.page)[this.picked.index])
+      this.picked = undefined;
+    const { moving } = this;
+    if (moving && !tilesOf(screen, moving.page)[moving.index]) this.moving = undefined;
+  }
+
+  protected override render() {
+    const screen = this.screen;
+    if (!screen) return html`<p>${this.text('editor_common_loading')}</p>`;
+    const names = this.names(screen);
+    const tiles = tilesOf(screen, this.page);
+    const here = this.picked?.page === this.page ? this.picked.index : undefined;
+    const dark = this.look ? this.look === 'dark' : isDark(screen.mode, this.hass?.states);
+    const selected = this.picked ? tilesOf(screen, this.picked.page) : [];
+    const move = this.moving ? this.describeMove(screen, this.moving) : undefined;
+    const { moving } = this;
+    return html`<header>
+        <button class="btn back" type="button" @click=${this.back}>
+          ${iconSvg('ui-back')}
+          ${this.text(this.draft ? 'editor_screen_back_proposal' : 'editor_common_back')}
+        </button>
+        <h1>${screen.name}</h1>
+        <zellige-ed-tabs
+          .localize=${this.localize}
+          .labels=${screen.pages.map((_, at) => this.pageLabel(screen, at))}
+          .page=${this.page}
+          .hot=${moving?.via === 'pointer' && moving.to !== moving.page ? moving.to : undefined}
+        ></zellige-ed-tabs>
+        ${
+          this.draft
+            ? nothing
+            : html`<button class="btn wall" type="button" @click=${() => openWall(screen.id)}>
+                ${this.text('editor_screen_view_wall')}
+              </button>`
+        }
+      </header>
+      <div class="zones">
+        <zellige-ed-devices
+          .hass=${this.hass}
+          .localize=${this.localize}
+          .screen=${screen}
+          .screens=${names.screens}
+          .catalog=${this.state?.catalog}
+          .page=${this.page}
+          .selected=${this.picked}
+        ></zellige-ed-devices>
+        <div class="middle">
+          <div class="look" role="group" aria-label=${this.text('editor_screen_mode')}>
+            <button
+              type="button"
+              aria-pressed=${dark ? 'false' : 'true'}
+              @click=${() => {
+                this.look = 'light';
+              }}
+            >
+              ${this.text('editor_screen_mode_light')}
+            </button>
+            <button
+              type="button"
+              aria-pressed=${dark ? 'true' : 'false'}
+              @click=${() => {
+                this.look = 'dark';
+              }}
+            >
+              ${this.text('editor_screen_mode_dark')}
+            </button>
+          </div>
+          <zellige-ed-stage
+            .hass=${this.hass}
+            .localize=${this.localize}
+            .rooms=${this.state?.rooms}
+            .layout=${this.state?.layout}
+            .screen=${screen}
+            .index=${this.page}
+            .mode=${this.look}
+            .selected=${here}
+            .names=${tiles.map((tile) => labelOf(tile, names))}
+            .moving=${moving?.via === 'keyboard'}
+            .lifted=${moving ? { page: moving.page, index: moving.index } : undefined}
+            .target=${move?.target}
+          ></zellige-ed-stage>
+          <p class="caption">${this.text('editor_screen_preview')}</p>
+          <p class="hint">${this.text('editor_screen_hint')}</p>
+        </div>
+        ${
+          move && moving
+            ? html`<zellige-ed-move
+                .localize=${this.localize}
+                .heading=${move.heading}
+                .now=${move.now}
+                .rule=${move.rule}
+                .refused=${move.refused}
+                .ready=${move.ready}
+                .pages=${screen.pages.length}
+                .keyboard=${moving.via === 'keyboard'}
+              ></zellige-ed-move>`
+            : html`<zellige-ed-tile
+                .hass=${this.hass}
+                .localize=${this.localize}
+                .catalog=${this.state?.catalog}
+                .screens=${names.screens}
+                .tiles=${selected}
+                .index=${this.picked?.index ?? -1}
+                .again=${this.refused}
+              ></zellige-ed-tile>`
+        }
+      </div>
+      <div class="sr" role="status" aria-live="polite">${this.announcement}</div>
+      ${this.choosingIcon && this.picked ? this.renderIconPicker(screen) : nothing}
+      ${
+        this.asking
+          ? html`<zellige-ed-page-full
+              .localize=${this.localize}
+              .input=${this.asking.input}
+            ></zellige-ed-page-full>`
+          : nothing
+      }
+      ${
+        this.removed
+          ? html`<zellige-ed-undo
+              .localize=${this.localize}
+              .name=${this.removed.name}
+            ></zellige-ed-undo>`
+          : nothing
+      }`;
+  }
+
+  private renderIconPicker(screen: Screen) {
+    const tile = tilesOf(screen, this.picked!.page)[this.picked!.index]!;
+    return html`<zellige-ed-icon-picker
+      .localize=${this.localize}
+      .start=${defaultIcon(this.hass, tile)}
+      .current=${tile.icon}
+    ></zellige-ed-icon-picker>`;
+  }
+
+  private tabs(): ZelligeEdTabs | null {
+    return this.renderRoot.querySelector('zellige-ed-tabs');
+  }
+
+  private stage(): ZelligeEdStage | null {
+    return this.renderRoot.querySelector('zellige-ed-stage');
+  }
+
+  /** What a move says now: the outcome, its sentence, the target, and what the panel lights. */
+  private describeMove(screen: Screen, moving: Moving) {
+    const tile = tilesOf(screen, moving.page)[moving.index]!;
+    const names = this.names(screen);
+    const own = tilesOf(screen, moving.page);
+    const tileName = labelOf(tile, names);
+    const outcome = outcomeOf(screen, moving);
+    const words = wordsOf(
+      outcome,
+      {
+        tile: tileName,
+        other: (at) => labelOf(own[at]!, names),
+        page: (at) => this.pageLabel(screen, at),
+      },
+      moving,
+      sayAny(this.text),
+    );
+    return {
+      outcome,
+      tileName,
+      words,
+      heading: this.text('editor_drag_title', { name: tileName }),
+      now: words.now,
+      rule: ruleOf(outcome),
+      refused: outcome.kind === 'refused',
+      ready: outcome.kind === 'place' || outcome.kind === 'swap' || outcome.kind === 'page',
+      target: targetOf(moving, tile, outcome),
+    };
+  }
+
+  private readonly onDrag = (
+    event: CustomEvent<{
+      phase: 'start' | 'over' | 'drop' | 'cancel';
+      page: number;
+      index: number;
+      anchor?: Spot;
+      client?: { x: number; y: number };
+    }>,
+  ) => {
+    const { phase, page, index, anchor, client } = event.detail;
+    if (phase === 'cancel') {
+      this.endMove('editor_drag_cancelled');
+      return;
+    }
+    const screen = this.screen;
+    const tile = screen ? tilesOf(screen, page)[index] : undefined;
+    if (!tile) return;
+    const over = client ? this.tabs()?.pageAt(client.x, client.y) : undefined;
+    this.moving = {
+      page,
+      index,
+      anchor: anchor ?? { col: tile.col, row: tile.row },
+      to: over ?? page,
+      via: 'pointer',
+    };
+    if (phase === 'drop') this.commitMove();
+  };
+
+  private readonly onMoveStart = (event: CustomEvent<{ page?: number; index?: number }>) => {
+    const screen = this.screen;
+    const page = event.detail?.page ?? this.picked?.page;
+    const index = event.detail?.index ?? this.picked?.index;
+    if (!screen || page === undefined || index === undefined) return;
+    const tile = tilesOf(screen, page)[index];
+    if (!tile) return;
+    this.page = page;
+    this.picked = { page, index };
+    this.moving = {
+      page,
+      index,
+      anchor: { col: tile.col, row: tile.row },
+      to: page,
+      via: 'keyboard',
+    };
+    this.announcement = this.text('editor_drag_started', {
+      name: labelOf(tile, this.names(screen)),
+    });
+    // The keys of the move are those of the tile: the focus goes back to it.
+    void this.stage()?.focusTile(index);
+  };
+
+  private readonly onMoveKey = (event: CustomEvent<{ action: KeyAction }>) => {
+    const { action } = event.detail;
+    switch (action.kind) {
+      case 'arrow':
+        this.stepMove(action.direction);
+        break;
+      case 'page':
+        this.pageMove(action.delta);
+        break;
+      case 'drop':
+        this.commitMove();
+        break;
+      case 'cancel':
+        this.cancelMove();
+        break;
+      case 'start':
+        break;
+    }
+  };
+
+  private readonly onMoveStep = (event: CustomEvent<{ direction: Direction }>) => {
+    this.stepMove(event.detail.direction);
+  };
+
+  private readonly onMovePage = (event: CustomEvent<{ delta: 1 | -1 }>) => {
+    this.pageMove(event.detail.delta);
+  };
+
+  private readonly onMoveDrop = () => {
+    this.commitMove();
+  };
+
+  private readonly onMoveCancel = () => {
+    this.cancelMove();
+  };
+
+  // Escape ends a move that the keys started, wherever the focus is; a drag has its own.
+  private readonly onKeyDown = (event: KeyboardEvent) => {
+    if (event.key === 'Escape' && this.moving?.via === 'keyboard') {
+      event.preventDefault();
+      this.cancelMove();
+    }
+  };
+
+  private stepMove(direction: Direction) {
+    const { moving, screen } = this;
+    if (!moving || !screen) return;
+    const tile = tilesOf(screen, moving.page)[moving.index];
+    if (!tile) return;
+    // The arrows choose a place of the page of the tile: they bring a move to another page back.
+    this.page = moving.page;
+    this.moving = {
+      ...moving,
+      to: moving.page,
+      anchor: stepFrom(moving.anchor, tile.size, direction),
+    };
+  }
+
+  private pageMove(delta: 1 | -1) {
+    const { moving, screen } = this;
+    if (!moving || !screen) return;
+    const to = Math.min(Math.max(moving.to + delta, 0), screen.pages.length - 1);
+    this.page = to;
+    this.moving = { ...moving, to };
+  }
+
+  private cancelMove() {
+    const { moving } = this;
+    if (moving) this.page = moving.page;
+    this.endMove('editor_drag_cancelled');
+    if (moving) void this.stage()?.focusTile(moving.index);
+  }
+
+  /** The move ends: the tile goes where it aims, if that is allowed, and the saver writes it. */
+  private commitMove() {
+    const { moving, screen } = this;
+    if (!moving || !screen) {
+      this.endMove();
+      return;
+    }
+    const { outcome, words } = this.describeMove(screen, moving);
+    this.moving = undefined;
+    const carried = outcome.kind === 'place' || outcome.kind === 'swap' || outcome.kind === 'page';
+    const done = carried && this.change((copy) => applied(copy, moving));
+    if (!done) {
+      this.announcement = words.now;
+      this.page = moving.page;
+      return;
+    }
+    const at = landing(moving, outcome);
+    this.announcement = words.done;
+    this.page = at.page;
+    this.picked = at;
+    if (moving.via === 'keyboard') void this.stage()?.focusTile(at.index);
+  }
+
+  private endMove(announcement?: 'editor_drag_cancelled') {
+    if (!this.moving) return;
+    this.moving = undefined;
+    if (announcement) this.announcement = this.text(announcement);
+  }
+
+  private readonly back = () => {
+    if (this.draft) {
+      this.dispatchEvent(
+        new CustomEvent('zellige-ed-draft-back', { bubbles: true, composed: true }),
+      );
+      return;
+    }
+    go(this, { view: 'list' });
+  };
+
+  private pageLabel(screen: Screen, at: number) {
+    return this.text('editor_screen_page_name', { name: screen.name, number: at + 1 });
+  }
+
+  private readonly onPick = (event: CustomEvent<Picked>) => {
+    this.page = event.detail.page;
+    this.picked = event.detail;
+  };
+
+  private readonly onPage = (event: CustomEvent<{ page: number }>) => {
+    this.page = event.detail.page;
+    this.picked = undefined;
+  };
+
+  private readonly onPatch = (event: CustomEvent<Partial<Tile>>) => {
+    const at = this.picked;
+    if (at) this.change((screen) => patchTile(screen, at.page, at.index, event.detail));
+  };
+
+  private readonly onResize = (event: CustomEvent<{ size: Tile['size'] }>) => {
+    const at = this.picked;
+    const screen = this.screen;
+    if (!at || !screen) return;
+    if (!resizeTile(tilesOf(screen, at.page), at.index, event.detail.size)) return;
+    this.change((copy) => patchTile(copy, at.page, at.index, { size: event.detail.size }));
+  };
+
+  private readonly onIcon = () => {
+    this.choosingIcon = true;
+  };
+
+  private readonly onIconCancel = () => {
+    this.choosingIcon = false;
+  };
+
+  private readonly onIconChosen = (event: CustomEvent<{ icon: string | undefined }>) => {
+    const at = this.picked;
+    this.choosingIcon = false;
+    if (at)
+      this.change((screen) => patchTile(screen, at.page, at.index, { icon: event.detail.icon }));
+  };
+
+  private readonly onRemove = () => {
+    const at = this.picked;
+    const screen = this.screen;
+    if (!at || !screen) return;
+    const tile = tilesOf(screen, at.page)[at.index];
+    if (!tile) return;
+    const name = labelOf(tile, this.names(screen));
+    if (!this.change((copy) => removeAt(copy, at.page, at.index).screen)) return;
+    this.removed = { tile, page: at.page, name };
+    this.picked = undefined;
+  };
+
+  private readonly onUndo = () => {
+    const back = this.removed;
+    this.removed = undefined;
+    if (!back) return;
+    this.change((screen) => restore(screen, back.page, back.tile) ?? screen);
+  };
+
+  private readonly onUndoExpire = () => {
+    this.removed = undefined;
+  };
+
+  private readonly onAdd = (event: CustomEvent<{ entityId: string }>) => {
+    const screen = this.screen;
+    if (!screen) return;
+    const { entityId } = event.detail;
+    const plan = planFor(screen, this.page, entityId);
+    if (plan.kind === 'placed') {
+      this.page = plan.page;
+      return;
+    }
+    if (plan.kind === 'direct') {
+      this.place(entityId, plan);
+      return;
+    }
+    const names = this.names(screen);
+    const tile: Tile = { col: 0, row: 0, size: 'small', kind: 'entity', entity_id: entityId };
+    this.asking = {
+      entityId,
+      input: {
+        plan,
+        name: labelOf(tile, names),
+        pages: screen.pages.map((_, at) => this.pageLabel(screen, at)),
+        page: this.page,
+        tileNames: tilesOf(screen, this.page).map((one) => labelOf(one, names)),
+      },
+    };
+  };
+
+  private readonly onPlaceChoose = (event: CustomEvent<{ option: AddOption }>) => {
+    const asked = this.asking;
+    this.asking = undefined;
+    if (asked) this.place(asked.entityId, event.detail.option);
+  };
+
+  private readonly onPlaceCancel = () => {
+    this.asking = undefined;
+  };
+
+  // The device goes where `choice` says; the tile it becomes is the one in front.
+  private place(entityId: string, choice: Parameters<typeof applyAdd>[2]) {
+    const screen = this.screen;
+    if (!screen || !choice) return;
+    const next = applyAdd(screen, entityId, choice);
+    if (!this.change((copy) => applyAdd(copy, entityId, choice))) return;
+    const page = next.pages.findIndex((one) =>
+      one.tiles.some((tile) => tile.entity_id === entityId),
+    );
+    if (page < 0) return;
+    this.page = page;
+    this.picked = {
+      page,
+      index: next.pages[page]!.tiles.findIndex((tile) => tile.entity_id === entityId),
+    };
+  }
+}
+
+if (!customElements.get('zellige-ed-screen')) {
+  customElements.define('zellige-ed-screen', ZelligeEdScreen);
+}

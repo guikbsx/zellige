@@ -26,3 +26,21 @@ export function screenInAddress(): string | null {
   }
   return new URLSearchParams(search).get('screen') || null;
 }
+
+const WALL_PATH = '/zellige_wall';
+
+/**
+ * The address that opens the wall on one screen (research.md, R15). To check on the test
+ * instance (T054): if Home Assistant does not pass the sub-path of a panel on, this is the one
+ * line to change, to `${WALL_PATH}?screen=${encodeURIComponent(screenId)}`, which the wall reads too.
+ */
+export const wallAddress = (screenId: string): string =>
+  `${WALL_PATH}/${encodeURIComponent(screenId)}`;
+
+/**
+ * « See on the panel »: the wall on a screen, in a window the size of the panel. It opens in the
+ * page of Home Assistant that holds the editor, and it signals nothing and writes nothing.
+ */
+export function openWall(screenId: string): void {
+  window.open(wallAddress(screenId), 'zellige-wall', 'popup,width=480,height=480');
+}

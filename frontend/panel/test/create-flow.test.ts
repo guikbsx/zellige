@@ -449,6 +449,106 @@ describe('leaving a draft that was touched (FR-017)', () => {
   });
 });
 
+describe('touching the proposal up first (tasks.md, T099; FR-016, FR-017)', () => {
+  const editor = (panel: ZelligePanel) => inside(panel, 'zellige-ed-screen')!;
+  const hit = (panel: ZelligePanel, at: number) =>
+    editor(panel)
+      .shadowRoot!.querySelector('zellige-ed-stage')!
+      .shadowRoot!.querySelectorAll<HTMLButtonElement>('.layer button')[at]!;
+
+  const touchedUp = async () => {
+    const { server, panel } = await proposed();
+    press(proposalOf(panel), 'Touch up first');
+    await settle(panel);
+    return { server, panel };
+  };
+
+  it('opens the editor of the screen on the draft, with nothing written', async () => {
+    const { server, panel } = await touchedUp();
+
+    expect(editor(panel)).not.toBeNull();
+    const root = editor(panel).shadowRoot!;
+    expect(words(root.querySelector('h1'))).toBe('Salon');
+    expect(words(root.querySelector('.back'))).toBe('Back to the proposal');
+    expect(hit(panel, 0).getAttribute('aria-label')).toBe('Adjust Ceiling light');
+    expect(server.commands).toEqual(['zellige/proposal/get']);
+  });
+
+  it('does not offer « See on the panel »: the screen is not saved yet', async () => {
+    const { panel } = await touchedUp();
+
+    expect(editor(panel).shadowRoot!.querySelector('.wall')).toBeNull();
+  });
+
+  it('comes back to the proposal, with nothing asked when nothing was touched', async () => {
+    const { panel } = await touchedUp();
+
+    (editor(panel).shadowRoot!.querySelector('.back') as HTMLButtonElement).click();
+    await settle(panel);
+    press(proposalOf(panel), 'Cancel');
+    await settle(panel);
+
+    expect(view(panel).localName).toBe('zellige-ed-list');
+  });
+
+  it('changes the draft by a gesture, and keeps it where it is: sent to nobody', async () => {
+    const { server, panel } = await touchedUp();
+    hit(panel, 0).click();
+    await settle(panel);
+    const remove = editor(panel)
+      .shadowRoot!.querySelector('zellige-ed-tile')!
+      .shadowRoot!.querySelector<HTMLButtonElement>('.remove')!;
+
+    remove.click();
+    await settle(panel);
+
+    expect((view(panel) as ZelligeEdCreate).draft!.changed).toBe(true);
+    expect(server.commands).toEqual(['zellige/proposal/get']);
+    expect(
+      editor(panel)
+        .shadowRoot!.querySelector('zellige-ed-stage')!
+        .shadowRoot!.querySelectorAll('.layer button'),
+    ).toHaveLength(7);
+  });
+
+  it('asks before leaving once a gesture changed the draft, and sends what was retouched', async () => {
+    const { server, panel } = await touchedUp();
+    hit(panel, 0).click();
+    await settle(panel);
+    editor(panel)
+      .shadowRoot!.querySelector('zellige-ed-tile')!
+      .shadowRoot!.querySelector<HTMLButtonElement>('.remove')!
+      .click();
+    await settle(panel);
+
+    (editor(panel).shadowRoot!.querySelector('.back') as HTMLButtonElement).click();
+    await settle(panel);
+    press(proposalOf(panel), 'Cancel');
+    await settle(panel);
+    expect(view(panel).shadowRoot!.querySelector('.leave')).not.toBeNull();
+    press(view(panel).shadowRoot!.querySelector('.leave')!, 'Keep editing');
+    await settle(panel);
+    press(proposalOf(panel), 'Validate');
+    await settle(panel);
+
+    const created = server.writes.filter((write) => write.type === 'zellige/screens/create');
+    expect(created).toHaveLength(1);
+    const sent = created[0]!.screen as Screen;
+    expect(sent.pages[0]!.tiles.map((tile) => tile.entity_id)).not.toContain('light.ceiling');
+    expect(sent).not.toHaveProperty('id');
+    expect(sent).not.toHaveProperty('rev');
+    expect(view(panel).localName).toBe('zellige-ed-list');
+  });
+
+  it('commands no device', async () => {
+    const { server, panel } = await touchedUp();
+    hit(panel, 1).click();
+    await settle(panel);
+
+    expect(server.callService).not.toHaveBeenCalled();
+  });
+});
+
 describe('what the creation never does', () => {
   it('commands no device, from the window to the list', async () => {
     const { server, panel } = await proposed();

@@ -26,6 +26,13 @@ export function iconName(domain: string, deviceClass?: string): string {
 
 export const hasIcon = (name: string) => `../icons/${name}.svg` in FILES;
 
+/** The icons to choose from: all of Zellige's, but the drawings of its own interface. */
+export const iconNames = (): string[] =>
+  Object.keys(FILES)
+    .map((path) => path.slice('../icons/'.length, -'.svg'.length))
+    .filter((name) => !name.startsWith('ui-'))
+    .sort();
+
 const FILE = (name: string) => FILES[`../icons/${name}.svg`] ?? FILES[`../icons/${FALLBACK}.svg`]!;
 
 function drawing(name: string): string {
