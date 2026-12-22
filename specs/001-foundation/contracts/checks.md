@@ -41,10 +41,15 @@ Trois limites connues :
 
 Le contrôle `frontend` construit l'interface, puis additionne les copies `.gz` de `custom_components/zellige/static/`. 1 ko vaut 1 000 octets.
 
-| Mesure | Maximum |
-| --- | --- |
-| Tous les fichiers | 200 ko |
-| Fichiers `.js` | 100 ko |
+Le budget se mesure par surface : le mur et l'éditeur se téléchargent chacun à part, avec ce que les deux partagent.
+
+| Mesure | Mur | Éditeur |
+| --- | --- | --- |
+| Tous les fichiers | 200 ko | 260 ko |
+| Fichiers `.js` | 100 ko | 160 ko |
+| Avertissement, sans échec | 90 ko de `.js` | 144 ko de `.js` |
+
+Le mur tourne sur des panneaux lents : il garde le budget d'origine. L'éditeur est ouvert par un administrateur sur un ordinateur ou un téléphone ; son budget a été relevé le 2026-12-22 avec le mainteneur (`specs/003-editor/research.md`, R3).
 
 En cas de dépassement, le message donne le poids, la limite et les fichiers les plus lourds.
 

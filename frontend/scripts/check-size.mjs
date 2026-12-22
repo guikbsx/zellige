@@ -7,9 +7,17 @@ import { pathToFileURL } from 'node:url';
 
 import { COMPRESSIBLE, STATIC_DIR } from './compress.mjs';
 
-const BUDGETS = [
-  { name: 'All files', limit: 200_000, counts: () => true },
-  { name: 'Scripts', limit: 100_000, counts: (path) => path.endsWith('.js.gz') },
+// The wall runs on slow panels, so it keeps the tight budget. The editor is opened by an
+// administrator on a computer or a phone: its budget is larger (maintainer's accord of
+// 2026-12-22, specs/003-editor/research.md, R3).
+const WALL_LIMITS = { all: 200_000, scripts: 100_000 };
+const LIMITS = { panel: { all: 260_000, scripts: 160_000 } };
+
+const limitsOf = (surface) => LIMITS[surface] ?? WALL_LIMITS;
+
+const budgetsOf = (surface) => [
+  { name: 'All files', limit: limitsOf(surface).all, counts: () => true },
+  { name: 'Scripts', limit: limitsOf(surface).scripts, counts: (path) => path.endsWith('.js.gz') },
 ];
 
 const downloaded = (name) =>
@@ -51,7 +59,7 @@ export function checkSize(directory) {
     return [`No file in ${directory}: build the interface first.`];
   }
   return surfaces.flatMap(({ surface, own }) =>
-    BUDGETS.flatMap(({ name, limit, counts }) => {
+    budgetsOf(surface).flatMap(({ name, limit, counts }) => {
       const counted = own.filter((file) => counts(file.path));
       const weight = weighed(counted);
       if (weight <= limit) return [];
@@ -63,18 +71,18 @@ export function checkSize(directory) {
   );
 }
 
-/** Scripts past this weight are not refused yet, but a slow panel will feel them (research.md, R3). */
-export const WARN_AT = 90_000;
+/** Scripts past nine tenths of their limit are not refused yet, but say that it is close (R3). */
+export const warnAt = (surface) => limitsOf(surface).scripts * 0.9;
 
 /** What to say, without failing, about the surfaces whose scripts are getting heavy. */
 export function warnSize(directory) {
   return surfacesOf(directory).flatMap(({ surface, own }) => {
     const scripts = own.filter((file) => file.path.endsWith('.js.gz'));
     const weight = weighed(scripts);
-    if (weight <= WARN_AT) return [];
+    if (weight <= warnAt(surface)) return [];
     return [
-      `Scripts of ${surface || 'the interface'} weigh ${weight} bytes, past ${WARN_AT}: ` +
-        `the limit is ${BUDGETS[1].limit}. Heaviest:\n${heaviest(scripts)}`,
+      `Scripts of ${surface || 'the interface'} weigh ${weight} bytes, past ${warnAt(surface)}: ` +
+        `the limit is ${limitsOf(surface).scripts}. Heaviest:\n${heaviest(scripts)}`,
     ];
   });
 }
