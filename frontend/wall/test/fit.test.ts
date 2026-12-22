@@ -120,33 +120,32 @@ describe('drawing a figure', () => {
 });
 
 describe('the room a layout leaves to a figure', () => {
-  /** A medium tile: the figure at the right of a label, at the foot of the face. */
-  function flat(name: number) {
+  /** A medium tile: the figure across from the circle, the name on a line of its own. */
+  function flat(name: number, margins = 'margin-left:8px') {
     const face = document.createElement('div');
     face.className = 'face';
-    face.style.padding = '11px 14px 11px 11px';
+    face.style.padding = '11px';
     face.innerHTML =
-      '<span class="left"><span class="circle"></span><span class="label"><span class="name">N</span></span></span>' +
-      '<span class="figure" style="margin-left:8px">Calm</span>';
+      `<span class="top"><span class="circle"></span><span class="figure" style="${margins}">Calm</span></span>` +
+      '<span class="label"><span class="name">N</span></span>';
     document.body.append(face);
     Object.defineProperty(face, 'clientWidth', { value: 218 });
-    Object.defineProperty(face.querySelector('.circle'), 'offsetWidth', { value: 36 });
+    Object.defineProperty(face.querySelector('.circle'), 'offsetWidth', { value: 40 });
     Object.defineProperty(face.querySelector('.name'), 'scrollWidth', { value: name });
     return face.querySelector<HTMLElement>('.figure')!;
   }
 
-  it('is what is left of the face once the name has what it needs', () => {
-    // 218 − 25 of padding − 50 for the name − 8 of margin.
-    expect(roomOf(flat(50))).toBe(135);
+  it('is what is left of the face beside the circle', () => {
+    // 218 − 22 of padding − 40 for the circle − 8 of margin.
+    expect(roomOf(flat(50))).toBe(148);
   });
 
-  it('keeps a part of the tile at most for the name, which is cut after that', () => {
-    // 218 − 25 − 40 % of 193 − 8.
-    expect(roomOf(flat(400))).toBeCloseTo(193 - 77.2 - 8, 5);
+  it('is the same however long the name is, which has a line of its own', () => {
+    expect(roomOf(flat(400))).toBe(148);
   });
 
-  it('keeps the room of the circle for a name shorter than it', () => {
-    expect(roomOf(flat(10))).toBe(218 - 25 - 36 - 8);
+  it('leaves the chevron in the corner its room', () => {
+    expect(roomOf(flat(50, 'margin-left:8px;margin-right:20px'))).toBe(128);
   });
 
   it('leaves what stands at the right of a large tile its room', () => {
@@ -207,7 +206,7 @@ describe('the figure of a tile', () => {
   });
 
   it('is fitted once the tile is drawn', async () => {
-    // "word " and 37 letters: 420 px at full size, for a room of 149.
+    // "word " and 37 letters: 420 px at full size, for a room of 152.
     const { figure } = await mount(LONG);
 
     expect(figure().style.getPropertyValue('--fit')).toBe(String(FLOOR));

@@ -287,3 +287,89 @@ describe('zellige-tile', () => {
     expect(read('.name')).toBe('All lights off');
   });
 });
+
+describe('a lit, a switched off and an action tile (specs/005, FR-001, FR-002)', () => {
+  const drawn = async (devices: Parameters<typeof states>, shown: Tile) => {
+    const { root } = await mount(fakeHass(states(...devices)).hass, shown);
+    return {
+      tile: root.querySelector('.tile')!.classList,
+      circle: root.querySelector('.circle')!.classList,
+    };
+  };
+  const OFF = { ...DESK, state: 'off', attributes: { supported_color_modes: ['brightness'] } };
+
+  it.each<Size>(['small', 'medium'])('fills a lit %s tile with the colour', async (size) => {
+    const { tile: classes, circle } = await drawn([DESK], tile('light.desk', { size }));
+
+    expect(classes).toContain('lit');
+    expect(classes).not.toContain('off');
+    expect(circle).toContain('on');
+  });
+
+  it('leaves a large gauge neutral above its fill: the circle says it is on', async () => {
+    const { tile: classes, circle } = await drawn([DESK], tile('light.desk', { size: 'large' }));
+
+    expect(classes).not.toContain('lit');
+    expect(classes).not.toContain('off');
+    expect(circle).toContain('on');
+  });
+
+  it('fills a lit large tile that has no gauge', async () => {
+    const plug = entity('switch.fan', 'on');
+    const { tile: classes } = await drawn([plug], tile('switch.fan', { size: 'large' }));
+
+    expect(classes).toContain('lit');
+  });
+
+  it.each<Size>(['small', 'medium', 'large'])(
+    'dims the name of a %s light that is off, its circle an outline',
+    async (size) => {
+      const { tile: classes, circle } = await drawn([OFF], tile('light.desk', { size }));
+
+      expect(classes).toContain('off');
+      expect(classes).not.toContain('lit');
+      expect(circle).not.toContain('on');
+    },
+  );
+
+  it.each([
+    ['a scene', entity('scene.movie', 'unknown'), tile('scene.movie')],
+    ['a button', entity('button.bell', 'unknown'), tile('button.bell', { size: 'medium' })],
+  ])('keeps %s neutral, its name plain and its circle an outline', async (_what, state, shown) => {
+    const { tile: classes, circle } = await drawn([state], shown);
+
+    expect(classes).not.toContain('lit');
+    expect(classes).not.toContain('off');
+    expect(circle).not.toContain('on');
+    expect(circle).not.toContain('go');
+  });
+
+  it('keeps « All lights off » neutral, its name plain', async () => {
+    const { tile: classes, circle } = await drawn([], {
+      col: 0,
+      row: 0,
+      size: 'small',
+      kind: 'lights_off',
+    });
+
+    expect(classes).not.toContain('off');
+    expect(circle).not.toContain('on');
+    expect(circle).not.toContain('go');
+  });
+
+  it('keeps the name of a reading plain: it is not switched off', async () => {
+    const speed = entity('select.speed', 'calm');
+    const { tile: classes } = await drawn([speed], tile('select.speed', { size: 'medium' }));
+
+    expect(classes).not.toContain('off');
+  });
+
+  it('writes a lit tile in the ink of the colour, its circle inverted', () => {
+    const css = ZelligeTile.styles.cssText;
+    expect(css).toMatch(/\.tile\.lit \{[^}]*background: var\(--accent\);[^}]*color: var\(--on-accent\);/);
+    expect(css).toMatch(
+      /\.tile\.lit \.circle\.on \{[^}]*background-color: var\(--on-accent\);[^}]*color: var\(--accent\);/,
+    );
+    expect(css).toMatch(/\.tile\.off \.name \{[^}]*color: var\(--sub\);/);
+  });
+});

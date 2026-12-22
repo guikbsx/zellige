@@ -197,6 +197,13 @@ export class ZelligeTile extends LitElement {
     const shown = this.shown();
     const { name, word, view } = shown;
     const large = this.tile.size === 'large';
+    const kind = this.tile.kind;
+    // On is what colours the circle; an action is never on.
+    const on = view.active && !view.go && kind !== 'lights_off';
+    const off = !on && !view.go && !view.reading && kind !== 'lights_off' && !shown.unavailable;
+    // A lit tile is filled with the colour. A large gauge stays neutral above its fill, which
+    // says how much.
+    const lit = on && !(large && view.gauge);
     const figure = view.gauge && this.drag !== undefined ? view.gauge.figure(this.drag) : undefined;
     const spoken = [
       name,
@@ -209,6 +216,9 @@ export class ZelligeTile extends LitElement {
       'tile',
       this.tile.size,
       shown.unavailable ? 'unavailable' : '',
+      lit ? 'lit' : '',
+      off ? 'off' : '',
+      view.chevron ? 'nav' : '',
       view.plain ? 'plain' : '',
       view.alert ? 'alert' : '',
       this.pressed ? 'pressed' : '',
@@ -238,13 +248,11 @@ export class ZelligeTile extends LitElement {
     const { name, word, view } = shown;
     const medium = this.tile!.size === 'medium';
     return html`<div class="face" aria-hidden="true">
-      <span class="left">
+      <span class="top">
         ${this.renderCircle(shown)}
-        <span class="label"
-          ><span class="name">${name}</span><span class="word">${word}</span></span
-        >
+        ${medium && (view.active || view.reading) && view.figure ? this.renderFigure(view.figure) : ''}
       </span>
-      ${medium && (view.active || view.reading) && view.figure ? this.renderFigure(view.figure) : ''}
+      <span class="label"><span class="name">${name}</span><span class="word">${word}</span></span>
       ${view.chevron ? this.renderChevron() : ''}
     </div>`;
   }
@@ -284,13 +292,9 @@ export class ZelligeTile extends LitElement {
   }
 
   private renderCircle({ icon, view }: Shown) {
-    // An action is drawn filled, a state in the accent.
-    const look =
-      this.tile!.kind === 'lights_off' || view.go
-        ? 'circle go'
-        : view.active
-          ? 'circle on'
-          : 'circle';
+    // An outline until the device is on: an action is never on.
+    const on = view.active && !view.go && this.tile!.kind !== 'lights_off';
+    const look = on ? 'circle on' : 'circle';
     return html`<span class=${look}
       ><svg viewBox="0 0 24 24">${unsafeSVG(iconBody(icon))}</svg></span
     >`;

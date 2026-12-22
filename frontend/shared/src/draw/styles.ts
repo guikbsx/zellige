@@ -211,21 +211,28 @@ export const tileStyles = css`
     height: 100%;
     overflow: hidden;
     border: 1px solid var(--edge);
-    border-radius: 20px;
+    border-radius: 22px;
     background: var(--tile);
     transition:
       transform 0.45s cubic-bezier(0.34, 1.7, 0.45, 1),
-      border-color 0.2s;
-  }
-  .tile.large {
-    border-radius: 24px;
+      border-color 0.2s,
+      background-color 0.35s,
+      color 0.35s;
   }
   .tile.pressed {
     border-color: var(--line);
     transform: scale(0.95);
     transition:
       transform 0.2s ease-out,
-      border-color 0.2s;
+      border-color 0.2s,
+      background-color 0.35s,
+      color 0.35s;
+  }
+  /* Switched on: filled with the colour, written in the ink that reads on it. */
+  .tile.lit {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
   }
   .tile.unavailable {
     opacity: 0.45;
@@ -239,19 +246,17 @@ export const tileStyles = css`
     display: flex;
     justify-content: space-between;
   }
-  .small .face {
+  .small .face,
+  .medium .face {
+    flex-direction: column;
     padding: 11px;
   }
-  .medium .face {
-    padding: 11px 14px 11px 11px;
-  }
-  .left {
+  /* The circle, and on a medium tile the figure across from it; the name below, on the
+     whole width. */
+  .top {
     display: flex;
-    flex-direction: column;
-    justify-content: space-between;
     align-items: flex-start;
-    min-width: 0;
-    max-width: 100%;
+    justify-content: space-between;
   }
   .label {
     display: block;
@@ -266,17 +271,17 @@ export const tileStyles = css`
     white-space: nowrap;
   }
   .name {
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 600;
     line-height: 1.2;
   }
   .word {
     margin-top: 1px;
-    font-size: 11.5px;
+    font-size: 13px;
     color: var(--sub);
   }
   .medium .name {
-    font-size: 13.5px;
+    font-size: 15px;
   }
   /* A small tile has the room for a second line, not for more. */
   .small .name {
@@ -291,8 +296,8 @@ export const tileStyles = css`
     align-items: center;
     justify-content: center;
     box-sizing: border-box;
-    width: 36px;
-    height: 36px;
+    width: 40px;
+    height: 40px;
     border: 1px solid var(--line);
     border-radius: 50%;
     transition:
@@ -305,6 +310,15 @@ export const tileStyles = css`
     border-color: var(--accent);
     background-color: var(--accent);
     color: var(--on-accent);
+  }
+  /* On a filled tile the circle turns inside out. */
+  .tile.lit .circle.on {
+    border-color: var(--on-accent);
+    background-color: var(--on-accent);
+    color: var(--accent);
+  }
+  .tile.off .name {
+    color: var(--sub);
   }
   .chevron {
     position: absolute;
@@ -319,22 +333,32 @@ export const tileStyles = css`
   .tile.plain.small .word {
     display: none;
   }
-  .tile.alert .word,
-  .tile.alert .fill.lit .word {
+  .tile.lit .word,
+  .tile.lit .chevron,
+  .tile.lit .figure small {
+    color: var(--on-accent-sub);
+  }
+  .tile.alert .word {
     color: var(--warn);
   }
-  .circle.go {
-    border-color: var(--ink);
-    background-color: var(--ink);
-    color: var(--tile);
+  /* The warning colour would not read on every colour of a screen: a red label does. */
+  .tile.lit.alert .word {
+    display: inline-block;
+    box-sizing: border-box;
+    max-width: 100%;
+    padding: 0 6px;
+    border-radius: 6px;
+    background: #c62828;
+    color: #ffffff;
+    vertical-align: top;
   }
   .tile.poked .circle {
     transform: scale(0.84);
     transition: transform 0.12s ease-out;
   }
   svg {
-    width: 20px;
-    height: 20px;
+    width: 22px;
+    height: 22px;
     fill: none;
     stroke: currentColor;
     stroke-width: 1.6;
@@ -343,17 +367,20 @@ export const tileStyles = css`
   }
   /* --fit is the part of its size that fit.ts leaves to a figure with little room. */
   .figure {
-    align-self: flex-end;
     flex: none;
     margin-left: 8px;
     white-space: nowrap;
-    font-size: calc(44px * var(--fit, 1));
-    font-weight: 600;
-    line-height: 0.86;
-    letter-spacing: calc(-2px * var(--fit, 1));
+    font-size: calc(36px * var(--fit, 1));
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: calc(-1px * var(--fit, 1));
+  }
+  /* The chevron stands in the corner: the figure leaves it its room. */
+  .tile.nav .figure {
+    margin-right: 20px;
   }
   .figure small {
-    font-size: calc(19px * var(--fit, 1));
+    font-size: calc(17px * var(--fit, 1));
     font-weight: 500;
     letter-spacing: 0;
     color: var(--sub);
@@ -372,21 +399,19 @@ export const tileStyles = css`
   .head {
     position: absolute;
     left: 13px;
-    right: 14px;
+    right: 13px;
     top: 13px;
     display: flex;
     align-items: center;
   }
+  .large.nav .head {
+    right: 32px;
+  }
   .head .circle {
-    width: 38px;
-    height: 38px;
     margin-right: 10px;
   }
   .head .name {
-    font-size: 15px;
-  }
-  .head .word {
-    font-size: 12.5px;
+    font-size: 17px;
   }
   .what {
     position: absolute;
@@ -490,15 +515,15 @@ export const tileStyles = css`
     border-radius: inherit;
   }
   .hit {
-    top: 7px;
-    left: 7px;
+    top: 9px;
+    left: 9px;
     width: 44px;
     height: 44px;
     border-radius: 50%;
   }
   .large .hit {
-    top: 10px;
-    left: 10px;
+    top: 11px;
+    left: 11px;
   }
   .hit.none {
     display: none;
@@ -506,6 +531,9 @@ export const tileStyles = css`
   button:focus {
     outline: 2px solid var(--ink);
     outline-offset: -3px;
+  }
+  .tile.lit button:focus {
+    outline-color: var(--on-accent);
   }
 
   @media (prefers-reduced-motion: reduce) {
