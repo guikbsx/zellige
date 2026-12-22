@@ -1,6 +1,7 @@
-// « Connect a panel » (US8, FR-046 to FR-048; mockup ED-10): four steps, then the panels the
-// editor knows. The wall has one address for every panel (R15): the panel keeps the screen that
-// is touched on it, so the screen chosen here only says what this page waits for.
+// « Connect a panel » (US8, FR-046 to FR-048; mockup ED-10; specs/005-simplified-screens,
+// FR-025): four short steps, one action forward, then the panels the editor knows, each with its
+// name and its end folded. The wall has one address for every panel (R15): the panel keeps the
+// screen that is touched on it, so the screen chosen here only says what this page waits for.
 import { css, html, LitElement, nothing, type PropertyValues } from 'lit';
 
 import type { Hass, Localize } from '@zellige/shared/hass';
@@ -49,14 +50,14 @@ export class ZelligeEdPanels extends LitElement {
         margin: 0 auto;
       }
       h1 {
-        margin: 0 0 8px;
+        margin: 8px 0 0;
         font-size: 28px;
         font-weight: 700;
       }
       h2 {
         margin: 0 0 4px;
-        font-size: 17px;
-        font-weight: 700;
+        font-size: 16px;
+        font-weight: 600;
       }
       p {
         margin: 0 0 8px;
@@ -76,23 +77,22 @@ export class ZelligeEdPanels extends LitElement {
         display: flex;
         gap: 14px;
         padding: 16px;
-        border: 1px solid var(--ed-line);
         border-radius: 16px;
         background: var(--ed-surface);
       }
       .mark {
         display: grid;
-        flex: 0 0 32px;
-        height: 32px;
+        flex: 0 0 28px;
+        height: 28px;
         place-items: center;
         border: 1px solid var(--ed-line);
         border-radius: 50%;
-        font-weight: 700;
+        font-size: 13px;
+        font-weight: 600;
       }
       .done .mark {
-        border-color: var(--ed-accent-edge);
-        background: var(--ed-accent);
-        color: var(--ed-on-accent);
+        border-color: var(--ed-saved);
+        color: var(--ed-saved);
       }
       .body {
         flex: 1 1 auto;
@@ -169,19 +169,26 @@ export class ZelligeEdPanels extends LitElement {
         list-style: none;
       }
       .known li {
-        padding: 12px 16px;
-        border: 1px solid var(--ed-line);
-        border-radius: 14px;
+        padding: 4px 16px;
+        border-radius: 16px;
         background: var(--ed-surface);
       }
-      .row {
+      .known summary {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 8px 16px;
+        gap: 4px 12px;
+        min-height: 56px;
+        cursor: pointer;
       }
-      .row > :first-child {
-        flex: 1 1 200px;
+      .known summary p {
+        margin: 0;
+      }
+      .forget {
+        margin-bottom: 12px;
+        border: 0;
+        background: none;
+        color: var(--ed-danger);
       }
       .waiting-list {
         color: var(--ed-muted);
@@ -255,13 +262,16 @@ export class ZelligeEdPanels extends LitElement {
     const arrived = panels.find((panel) => panel.id === this.arrivedId);
     return html`
       <h1>${this.text('editor_panels_title')}</h1>
-      <p>${this.text('editor_panels_intro')}</p>
       <ol class="steps">
-        ${this.renderAccount()} ${this.renderScreen(screen?.id, screens)} ${this.renderAddress()}
-        ${this.renderWaiting(screen?.name, arrived)}
+        ${this.renderAccount()} ${this.renderScreen(screen?.id, screens)}
+        ${this.renderAddress(!arrived)} ${this.renderWaiting(screen?.name, arrived)}
       </ol>
       <div class="footer">
-        <button class="btn" type="button" @click=${() => go(this, { view: 'list' })}>
+        <button
+          class=${arrived ? 'btn primary' : 'btn'}
+          type="button"
+          @click=${() => go(this, { view: 'list' })}
+        >
           ${this.text(arrived ? 'editor_panels_done' : 'editor_panels_later')}
         </button>
       </div>
@@ -325,7 +335,8 @@ export class ZelligeEdPanels extends LitElement {
     </li>`;
   }
 
-  private renderAddress() {
+  // Copying the address is the one action of the page until the panel is there.
+  private renderAddress(forward: boolean) {
     return html`<li class="step">
       <span class="mark" aria-hidden="true">3</span>
       <div class="body">
@@ -337,7 +348,11 @@ export class ZelligeEdPanels extends LitElement {
             aria-label=${this.text('editor_panels_address_title')}
             @focus=${(event: Event) => (event.target as HTMLInputElement).select()}
           />
-          <button class="btn" type="button" @click=${() => void this.copy()}>
+          <button
+            class=${forward ? 'btn primary' : 'btn'}
+            type="button"
+            @click=${() => void this.copy()}
+          >
             ${this.text(this.copied ? 'editor_panels_copied' : 'editor_panels_copy')}
           </button>
         </div>
@@ -358,16 +373,15 @@ export class ZelligeEdPanels extends LitElement {
 
   private renderWait(screenName: string | undefined) {
     return html`<div class="waiting" role="status">
-        <span class="spinner" aria-hidden="true"></span>
-        <span
-          >${
-            screenName
-              ? this.text('editor_panels_waiting_screen', { screen: screenName })
-              : this.text('editor_panels_waiting_hint')
-          }</span
-        >
-      </div>
-      ${screenName ? html`<p>${this.text('editor_panels_waiting_hint')}</p>` : nothing}`;
+      <span class="spinner" aria-hidden="true"></span>
+      <span
+        >${
+          screenName
+            ? this.text('editor_panels_waiting_screen', { screen: screenName })
+            : this.text('editor_panels_waiting_hint')
+        }</span
+      >
+    </div>`;
   }
 
   private renderArrived(panel: WallPanel) {
@@ -419,27 +433,31 @@ export class ZelligeEdPanels extends LitElement {
     const shown = this.screenName(panel);
     const name = nameOfPanel(panel, this.text);
     return html`<li>
-      <div class="row">
-        <div>
+      <details>
+        <summary>
           <zellige-ed-presence
             .localize=${this.localize}
             .panels=${this.state?.panels}
             .panelId=${panel.id}
           ></zellige-ed-presence>
           <p class="waiting-list">
-            ${shown ? this.text('editor_panels_shows', { screen: shown }) : this.text('editor_panels_shows_none')}
+            ${
+              shown
+                ? this.text('editor_panels_shows', { screen: shown })
+                : this.text('editor_panels_shows_none')
+            }
           </p>
-        </div>
+        </summary>
+        ${this.renderName(panel)}
         <button
-          class="btn"
+          class="btn forget"
           type="button"
           aria-label=${this.text('editor_panels_forget_named', { name })}
           @click=${() => void this.forget(panel)}
         >
           ${this.text('editor_panels_forget')}
         </button>
-      </div>
-      ${this.renderName(panel)}
+      </details>
     </li>`;
   }
 

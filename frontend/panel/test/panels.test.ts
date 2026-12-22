@@ -482,6 +482,15 @@ describe('the guide in four steps (FR-046)', () => {
     expect(written).not.toMatch(/\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/);
   });
 
+  it('puts one action only forward: copying the address, then « Done »', async () => {
+    const { guide, hear } = await open();
+    const forward = () => Array.from(root(guide).querySelectorAll('.btn.primary'), words);
+
+    expect(forward()).toEqual(['Copy']);
+    await hear([seen(ONE, 1, 1, { screen_id: 'salon' })]);
+    expect(forward()).toEqual(['Done']);
+  });
+
   it('closes on « Later »', async () => {
     const { guide, routes } = await open();
 
@@ -647,6 +656,8 @@ describe('the panels it knows', () => {
     ).toEqual(['Online Kitchen wall · seen 12 s ago', 'Offline for 2 h Panel 2']);
     expect(button(guide, 'Forget Kitchen wall')).toBeDefined();
     expect(button(guide, 'Forget Panel 2')).toBeDefined();
+    // Their name and their end are folded until the panel is opened.
+    expect(rows.map((row) => row.querySelector('details')!.open)).toEqual([false, false]);
   });
 
   it('forgets a panel', async () => {
