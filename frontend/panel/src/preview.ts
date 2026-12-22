@@ -6,7 +6,6 @@ import { css, html, LitElement, nothing } from 'lit';
 import {
   clockText,
   homePhrase,
-  lightsPhrase,
   measuresOf,
   openBadge,
   weatherOf,
@@ -51,7 +50,7 @@ export class ZelligeEdPreview extends LitElement {
         position: relative;
         width: 100%;
         overflow: hidden;
-        border-radius: 12px;
+        border-radius: var(--ed-frame-radius, 12px);
         background: var(--paper);
         color: var(--ink);
         pointer-events: none;
@@ -143,7 +142,7 @@ export class ZelligeEdPreview extends LitElement {
         }
       : {
           name: screen.name,
-          phrase: lightsPhrase(this.hass?.states, this.rooms, screen.area_id, this.text),
+          phrase: '',
           time,
           extras: {
             measures: measuresOf(this.hass, screen.header),

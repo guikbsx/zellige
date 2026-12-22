@@ -24,7 +24,8 @@ export class ZelligeEdStatus extends LitElement {
     css`
       :host {
         display: inline-block;
-        font-size: 14px;
+        color: var(--ed-muted);
+        font-size: 13px;
       }
       .line {
         display: inline-flex;
@@ -39,9 +40,6 @@ export class ZelligeEdStatus extends LitElement {
       }
       .saving .dot {
         animation: pulse 1s ease-in-out infinite;
-      }
-      .saved {
-        color: var(--ed-saved);
       }
       .saved .dot {
         background: var(--ed-saved);

@@ -160,9 +160,12 @@ describe('opening the settings of the installation', () => {
     const { page, panel } = await open();
 
     expect(root(page).querySelector('h1')!.textContent).toBe('Installation settings');
-    expect(words(root(page).querySelector('.scope')!)).toBe(
-      'The colour applies to the screens that have none of their own; the icon style, to every screen and wall panel.',
+    // The groups say what each choice is for: no paragraph explains them.
+    expect(Array.from(root(page).querySelectorAll('.group > h2'), (title) => words(title))).toEqual(
+      ['Default colour', 'Icon style'],
     );
+    expect(root(page).querySelectorAll('p')).toHaveLength(0);
+    expect(root(page).querySelector('.btn.primary')).toBeNull();
 
     press(root(page), 'Back');
     await settle(panel);
@@ -189,9 +192,18 @@ describe('opening the settings of the installation', () => {
     const { page } = await open(layoutOf(SALON), 'fr');
 
     expect(root(page).querySelector('h1')!.textContent).toBe("Réglages de l'installation");
-    expect(words(root(page).querySelector('.scope')!)).toBe(
-      'La couleur vaut pour les écrans qui n’ont pas la leur ; le style d’icônes, pour tous les écrans et tous les panneaux muraux.',
-    );
+    expect(words(root(page).querySelector('.group > h2')!)).toBe('Couleur par défaut');
+  });
+});
+
+describe('the way to connect a panel', () => {
+  it('is a row of its own', async () => {
+    const { page, panel } = await open();
+
+    press(root(page), 'Connect a panel');
+    await settle(panel);
+
+    expect(panel.shadowRoot!.querySelector('zellige-ed-panels')).not.toBeNull();
   });
 });
 
@@ -606,9 +618,7 @@ describe('the style of the icons', () => {
     const { page } = await open(layoutOf(SALON), 'fr');
 
     expect(words(root(page).querySelector('.icons h2')!)).toBe("Style d'icônes");
-    expect(words(root(page).querySelectorAll('.choice')[1]!.querySelector('.hint')!)).toBe(
-      "Les icônes de Home Assistant. Celle que Home Assistant n'a pas reste telle que Zellige la dessine.",
-    );
+    expect(words(root(page).querySelectorAll('.choice')[1]!)).toBe('Home Assistant');
   });
 });
 

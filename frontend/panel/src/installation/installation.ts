@@ -1,7 +1,8 @@
-// The settings of the installation (story 6, FR-043 to FR-045): the colour of Citron, for the
-// screens that have none of their own, and the style of the icons, for every screen and panel. No mockup exists for it; the page is
-// drawn like the settings of a screen (ED-5): cards, choices with an example, a preview. It
-// writes with the saver, by gestures, as every page of the editor does: no button saves.
+// The settings of the installation (story 6, FR-043 to FR-045; specs/005-simplified-screens,
+// FR-025): the colour of Citron, for the screens that have none of their own, and the style of
+// the icons, for every screen and panel, in groups like the settings of a screen, then the way to
+// connect a panel. It writes with the saver, by gestures, as every page of the editor does: no
+// button saves.
 import { css, html, LitElement } from 'lit';
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 
@@ -12,6 +13,8 @@ import type { Layout, Mode, Screen, Settings } from '@zellige/shared/layout';
 import { sayer, type PlainKey } from '@zellige/shared/strings';
 import { DEFAULT_COLOR } from '@zellige/shared/theme';
 
+import { iconStyles, iconSvg } from '../icon';
+import { iconButtonStyles, pageBarStyles, rowStyles, srStyles } from '../look';
 import '../preview';
 import { go } from '../route';
 import type { Saver, Target } from '../saving';
@@ -28,20 +31,11 @@ const EXAMPLES = ['light-bulb', 'cover-shutter', 'lock', 'plug', 'temperature', 
 interface Choice {
   style: IconStyle;
   title: PlainKey;
-  hint: PlainKey;
 }
 
 const CHOICES: Choice[] = [
-  {
-    style: 'zellige',
-    title: 'editor_install_icons_zellige',
-    hint: 'editor_install_icons_zellige_hint',
-  },
-  {
-    style: 'home_assistant',
-    title: 'editor_install_icons_home_assistant',
-    hint: 'editor_install_icons_home_assistant_hint',
-  },
+  { style: 'zellige', title: 'editor_install_icons_zellige' },
+  { style: 'home_assistant', title: 'editor_install_icons_home_assistant' },
 ];
 
 export class ZelligeEdInstallation extends LitElement {
@@ -57,42 +51,19 @@ export class ZelligeEdInstallation extends LitElement {
 
   static override styles = [
     editorStyles,
+    iconStyles,
+    iconButtonStyles,
+    srStyles,
+    pageBarStyles,
+    rowStyles,
     colorStyles,
     css`
       :host {
         display: block;
-        max-width: 880px;
       }
-      header {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 12px 16px;
-        margin-bottom: 8px;
-      }
-      h1 {
-        margin: 0;
-        font-size: 28px;
-        font-weight: 700;
-      }
-      h2 {
-        margin: 0 0 4px;
-        font-size: 18px;
-        font-weight: 700;
-      }
-      .back {
-        gap: 4px;
-        padding: 0 14px 0 8px;
-      }
-      .back svg {
-        width: 20px;
-        height: 20px;
-      }
-      .scope {
-        margin: 0 0 20px;
-        color: var(--ed-muted);
-        font-size: 14px;
-        line-height: 1.5;
+      .column {
+        max-width: 600px;
+        margin: 0 auto;
       }
       fieldset {
         min-width: 0;
@@ -103,20 +74,48 @@ export class ZelligeEdInstallation extends LitElement {
       fieldset[disabled] {
         opacity: 0.6;
       }
-      .card {
-        margin-bottom: 16px;
-        padding: 20px;
-        border: 1px solid var(--ed-line);
-        border-radius: 16px;
-        background: var(--ed-surface);
+      .color-card {
+        justify-content: center;
+        padding-top: 10px;
+        padding-bottom: 10px;
       }
-      .hint {
-        margin: 0 0 16px;
+      .color-card > .free,
+      .color-card > .warning {
+        flex-basis: 100%;
+        margin-top: 0;
+      }
+      .previews {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+        padding: 16px;
+      }
+      figure {
+        margin: 0;
+      }
+      figcaption {
+        margin-top: 8px;
         color: var(--ed-muted);
-        font-size: 14px;
-        line-height: 1.5;
+        font-size: 13px;
+        text-align: center;
+      }
+      .options {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        padding: 16px;
       }
       /* The radio is what is touched and what the keyboard reaches: the card is its face. */
+      .choice {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        min-width: 0;
+        padding: 12px;
+        border: 1px solid var(--ed-line);
+        border-radius: 14px;
+      }
       .choice input {
         position: absolute;
         inset: 0;
@@ -126,76 +125,42 @@ export class ZelligeEdInstallation extends LitElement {
         opacity: 0;
         cursor: pointer;
       }
+      .choice:has(input:checked) {
+        border-color: var(--ed-accent-edge);
+        box-shadow: 0 0 0 1px var(--ed-accent-edge);
+      }
       .choice input:focus-visible ~ .title {
         outline: 2px solid var(--ed-text);
         outline-offset: 3px;
       }
-      .previews {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 16px;
-        margin: 20px 0 0;
-      }
-      figure {
-        margin: 0;
-      }
-      figcaption {
-        margin-top: 8px;
-        color: var(--ed-muted);
-        font-size: 14px;
-        text-align: center;
-      }
-      .options {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 12px;
-      }
-      .choice {
-        position: relative;
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-        padding: 14px 16px;
-        border: 1px solid var(--ed-line);
-        border-radius: 14px;
-        background: var(--ed-bg);
-      }
-      .choice:has(input:checked) {
-        border-color: var(--ed-accent-edge);
-        box-shadow: 0 0 0 2px var(--ed-accent-edge);
-      }
       .choice .title {
-        font-size: 16px;
-        font-weight: 700;
-      }
-      .choice .hint {
-        margin: 0;
-        font-size: 13px;
+        font-size: 14px;
+        font-weight: 600;
       }
       .examples {
         display: flex;
         flex-wrap: wrap;
         gap: 10px;
-        margin-top: 4px;
-        color: var(--ed-text);
       }
       .examples svg {
-        width: 24px;
-        height: 24px;
-        fill: none;
-        stroke: currentColor;
-        stroke-width: 1.6;
-        stroke-linecap: round;
-        stroke-linejoin: round;
+        width: 22px;
+        height: 22px;
+      }
+      button.line {
+        width: 100%;
+        border: 0;
+        background: none;
+        text-align: left;
+        cursor: pointer;
       }
       .reset {
         display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 8px 16px;
+        justify-content: center;
       }
-      .reset .hint {
-        margin: 0;
+      .reset .btn {
+        border: 0;
+        background: none;
+        color: var(--ed-muted);
       }
       .btn[disabled] {
         opacity: 0.5;
@@ -208,9 +173,6 @@ export class ZelligeEdInstallation extends LitElement {
         .previews,
         .options {
           grid-template-columns: 1fr;
-        }
-        .card {
-          padding: 16px;
         }
       }
     `,
@@ -245,43 +207,49 @@ export class ZelligeEdInstallation extends LitElement {
     const open = this.state?.connected !== false && state !== 'conflict';
     const original = color === DEFAULT_COLOR && settings.icons === 'zellige';
     return html`
-      <header>
-        <button class="btn back" type="button" @click=${() => go(this, { view: 'list' })}>
-          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor">
-            <path
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              d="M15 6l-6 6 6 6"
-            />
-          </svg>
-          <span>${this.text('editor_common_back')}</span>
+      <header class="top">
+        <button
+          class="icon-btn back"
+          type="button"
+          title=${this.text('editor_common_back')}
+          @click=${() => go(this, { view: 'list' })}
+        >
+          ${iconSvg('ui-back')}<span class="sr">${this.text('editor_common_back')}</span>
         </button>
         <h1>${this.text('editor_install_title')}</h1>
+        <slot name="status"></slot>
       </header>
-      <p class="scope">${this.text('editor_color_scope')}</p>
-      <fieldset ?disabled=${!open}>
-        ${this.renderColor(settings, color)}${this.renderIcons(settings)}
-        <div class="reset">
+      <div class="column">
+        <fieldset ?disabled=${!open}>
+          ${this.renderColor(settings, color)}${this.renderIcons(settings)}
+        </fieldset>
+        <section class="group">
+          <div class="rows">
+            <button class="line panels" type="button" @click=${() => go(this, { view: 'panels' })}>
+              <span>${this.text('editor_panels_title')}</span>
+              <span class="chevron" aria-hidden="true">${iconSvg('ui-chevron')}</span>
+            </button>
+          </div>
+        </section>
+        <fieldset class="reset" ?disabled=${!open}>
           <button class="btn" type="button" ?disabled=${original} @click=${() => this.reset()}>
             ${this.text('editor_install_reset')}
           </button>
-          <p class="hint">${this.text('editor_install_reset_hint')}</p>
-        </div>
-      </fieldset>
+        </fieldset>
+      </div>
     `;
   }
 
   private renderColor(settings: Settings, color: string) {
     const layout = this.preview(settings);
-    return html`<section class="card colors">
+    return html`<section class="group colors">
       <h2>${this.text('editor_color_default_title')}</h2>
-      <p class="hint">${this.text('editor_color_default_hint')}</p>
-      ${this.choice.render(color)}
-      <div class="previews" aria-label=${this.text('editor_install_preview_title')}>
-        ${this.renderPreview(layout, 'light')}${this.renderPreview(layout, 'dark')}
+      <div class="rows">
+        <div class="line color-card">${this.choice.render(color)}</div>
+        <div class="previews" aria-label=${this.text('editor_install_preview_title')}>
+          ${this.renderPreview(layout, 'light')}${this.renderPreview(layout, 'dark')}
+        </div>
       </div>
-      <p class="hint preview-hint">${this.text('editor_install_preview_hint')}</p>
     </section>`;
   }
 
@@ -301,32 +269,36 @@ export class ZelligeEdInstallation extends LitElement {
   }
 
   private renderIcons(settings: Settings) {
-    return html`<section class="card icons">
+    return html`<section class="group icons">
       <h2>${this.text('editor_install_icons_title')}</h2>
-      <p class="hint">${this.text('editor_install_icons_hint')}</p>
-      <div class="options" role="radiogroup" aria-label=${this.text('editor_install_icons_group')}>
-        ${CHOICES.map(
-          (choice) =>
-            html`<label class="choice">
-              <input
-                type="radio"
-                name="icons"
-                .value=${choice.style}
-                .checked=${settings.icons === choice.style}
-                @change=${() => this.setStyle(choice.style)}
-              />
-              <span class="title">${this.text(choice.title)}</span>
-              <span class="hint">${this.text(choice.hint)}</span>
-              <span class="examples" aria-hidden="true">
-                ${EXAMPLES.map(
-                  (name) =>
-                    html`<svg viewBox="0 0 24 24">
-                      ${unsafeSVG(iconBodyIn(choice.style, name))}
-                    </svg>`,
-                )}
-              </span>
-            </label>`,
-        )}
+      <div class="rows">
+        <div
+          class="options"
+          role="radiogroup"
+          aria-label=${this.text('editor_install_icons_group')}
+        >
+          ${CHOICES.map(
+            (choice) =>
+              html`<label class="choice">
+                <input
+                  type="radio"
+                  name="icons"
+                  .value=${choice.style}
+                  .checked=${settings.icons === choice.style}
+                  @change=${() => this.setStyle(choice.style)}
+                />
+                <span class="title">${this.text(choice.title)}</span>
+                <span class="examples" aria-hidden="true">
+                  ${EXAMPLES.map(
+                    (name) =>
+                      html`<svg viewBox="0 0 24 24">
+                        ${unsafeSVG(iconBodyIn(choice.style, name))}
+                      </svg>`,
+                  )}
+                </span>
+              </label>`,
+          )}
+        </div>
       </div>
     </section>`;
   }

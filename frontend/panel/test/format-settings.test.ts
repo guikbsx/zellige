@@ -75,6 +75,9 @@ const frameIn = (root: ParentNode) =>
     .querySelector<ZelligeEdPreview>('zellige-ed-preview')!
     .shadowRoot!.querySelector<HTMLElement>('.frame')!;
 
+/** The preview of the open screen, behind its settings. */
+const stageOf = (panel: ZelligePanel) => page(panel).querySelector('zellige-ed-stage')!.shadowRoot!;
+
 describe('the format in the settings of a screen', () => {
   it('offers the four formats, the one of the screen chosen', async () => {
     const { panel } = await settingsOf(SALON);
@@ -154,13 +157,13 @@ describe('the format in the settings of a screen', () => {
     expect(lastSaved(server).format).toBe('square');
   });
 
-  it('shows the page of the screen as it becomes', async () => {
+  it('shows the screen in its new shape when the person goes back to it', async () => {
     const { panel } = await settingsOf(SALON);
-    expect(frameIn(page(panel)).style.aspectRatio).toBe('480 / 480');
-
     await pick(panel, 'portrait');
 
-    expect(frameIn(page(panel)).style.aspectRatio).toBe('480 / 822');
+    await press(panel, page(panel), 'Back');
+
+    expect(frameIn(stageOf(panel)).style.aspectRatio).toBe('480 / 822');
   });
 
   it('converts each page and keeps the pages, leaving the screen it was given', () => {
@@ -205,8 +208,9 @@ describe('the colour in the settings of a screen', () => {
 
   it('shows the screen in its colour, and keeps that of the installation around it', async () => {
     const { panel } = await settingsOf({ ...SALON, color: '#1B2A6B' });
+    await press(panel, page(panel), 'Back');
 
-    expect(frameIn(page(panel)).style.getPropertyValue('--accent')).toBe('#1B2A6B');
+    expect(frameIn(stageOf(panel)).style.getPropertyValue('--accent')).toBe('#1B2A6B');
     const root = panel.shadowRoot!.querySelector<HTMLElement>('.root')!;
     expect(root.style.getPropertyValue('--ed-accent')).toBe('#FFE14D');
   });
@@ -217,11 +221,10 @@ describe('the colour in the settings of a screen', () => {
     go(view(panel), { view: 'list' });
     await settle(panel);
 
-    const thumbs = Array.from(page(panel).querySelectorAll('.thumb'));
+    const thumbs = Array.from(page(panel).querySelectorAll('.shot'));
     expect(frameIn(thumbs[0]!).style.getPropertyValue('--accent')).toBe('#1B2A6B');
     expect(frameIn(thumbs[0]!).style.aspectRatio).toBe('480 / 822');
     expect(frameIn(thumbs[1]!).style.getPropertyValue('--accent')).toBe('#FFE14D');
-    expect(words(page(panel).querySelector('.card .meta'))).toBe('Portrait · Auto mode');
   });
 });
 

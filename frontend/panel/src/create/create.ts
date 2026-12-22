@@ -43,7 +43,6 @@ export class ZelligeEdCreate extends LitElement {
     draft: { attribute: false },
     stage: { state: true },
     proposal: { state: true },
-    areaName: { state: true },
     failed: { state: true },
     final: { state: true },
     failure: { state: true },
@@ -106,8 +105,6 @@ export class ZelligeEdCreate extends LitElement {
   declare private stage: Stage;
 
   declare private proposal?: Proposal;
-
-  declare private areaName?: string;
 
   /** The sentence for a proposal that could not be made. */
   declare private failed?: PlainKey | undefined;
@@ -209,7 +206,6 @@ export class ZelligeEdCreate extends LitElement {
         .catalog=${this.state?.catalog}
         .proposal=${proposal}
         .screen=${draft.screen}
-        .areaName=${this.areaName}
         .busy=${this.busy}
         .failure=${this.failure}
         @zellige-ed-proposal-validate=${this.validate}
@@ -281,11 +277,9 @@ export class ZelligeEdCreate extends LitElement {
     getProposal(hass, asked.areaId, asked.format).then(
       (proposal) => {
         if (request !== this.requests) return;
-        this.draft = draftOf({ ...proposal.screen, mode: asked.mode });
+        // The mode is not asked: the screen follows the sun until the settings say otherwise.
+        this.draft = draftOf({ ...proposal.screen, mode: 'auto' });
         this.proposal = proposal;
-        this.areaName =
-          this.state?.catalog?.areas.find((area) => area.id === asked.areaId)?.name ??
-          proposal.screen.name;
         this.failure = undefined;
         this.busy = false;
         this.leaving = false;

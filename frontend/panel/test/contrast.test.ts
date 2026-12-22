@@ -2,7 +2,7 @@
 // The reading contrast of the editor (tasks.md, T164; FR-055; mockup ED-13): every text colour
 // against every ground it is written on, 4.5 to 1 at least, in light and in dark, with the
 // colour of the installation whatever it is, and in the dark theme of Home Assistant. The
-// switch « Light / Dark » of the preview keeps saying the mode of the screen.
+// preview keeps the mode of its screen.
 import './setup';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -16,7 +16,6 @@ import { editorTokens } from '../src/tokens';
 import { layoutOf, screenOf } from './fake-zellige';
 import {
   cleanScreenTests,
-  click,
   hass,
   parts,
   resetScreenTests,
@@ -82,12 +81,12 @@ describe('the colours of the editor, pair by pair', () => {
     const named = new Set(PAIRS.flat());
 
     for (const name of named) expect(tokens[name], name).toBeDefined();
-    // The edge of the accent and the line are marks, not text: they are never in a pair.
+    // The edge of the accent and the two lines are marks, not text: they are never in a pair.
     expect(
       Object.keys(tokens)
         .filter((name) => !named.has(name))
         .sort(),
-    ).toEqual(['--ed-accent-edge', '--ed-line']);
+    ).toEqual(['--ed-accent-edge', '--ed-hairline', '--ed-line']);
   });
 });
 
@@ -152,30 +151,24 @@ describe('the dark theme of Home Assistant', () => {
     expect(failures(tokens, dark ? 'dark' : 'light')).toEqual([]);
   });
 
-  it('keeps saying the mode of the screen on the switch of the preview, not that of the editor', async () => {
+  const paper = (panel: ZelligePanel) =>
+    parts(panel)
+      .stage.shadowRoot!.querySelector('zellige-ed-preview')!
+      .shadowRoot!.querySelector<HTMLElement>('.frame')!
+      .style.getPropertyValue('--paper');
+
+  it('draws the preview in the mode of the screen, not that of the editor', async () => {
     const panel = await mounted(true, 'light');
-    const pressed = () =>
-      Array.from(parts(panel).root.querySelectorAll<HTMLButtonElement>('.look button')).map(
-        (button) => button.getAttribute('aria-pressed'),
-      );
 
     expect(panel.hasAttribute('dark')).toBe(true);
-    expect(pressed()).toEqual(['true', 'false']);
-
-    await click(panel, parts(panel).root.querySelectorAll<HTMLButtonElement>('.look button')[1]!);
-    expect(pressed()).toEqual(['false', 'true']);
-    // The editor around it stays in the theme of Home Assistant.
-    expect(panel.hasAttribute('dark')).toBe(true);
+    expect(paper(panel)).toBe('#f1f2ee');
     expect(server.writes).toEqual([]);
   });
 
   it('draws the preview of a dark screen in dark, in an editor that is light', async () => {
     const panel = await mounted(false, 'dark');
-    const pressed = Array.from(
-      parts(panel).root.querySelectorAll<HTMLButtonElement>('.look button'),
-    ).map((button) => button.getAttribute('aria-pressed'));
 
     expect(panel.hasAttribute('dark')).toBe(false);
-    expect(pressed).toEqual(['false', 'true']);
+    expect(paper(panel)).toBe('#111210');
   });
 });

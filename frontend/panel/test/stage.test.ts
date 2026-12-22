@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { geometryOf } from '@zellige/shared/draw/geometry';
 import type { PlacedTile, Screen } from '@zellige/shared/layout';
 
-import { boxOf, styleOfBox } from '../src/screen/grid';
+import { boxOf, cornersOf, styleOfBox } from '../src/screen/grid';
 import { ZelligeEdStage } from '../src/screen/preview';
 import { FakeZellige, layoutOf, NO_ROOMS, screenOf } from './fake-zellige';
 
@@ -93,8 +93,20 @@ describe('the preview of an open screen', () => {
 
     TILES.forEach((tile, at) => {
       const box = boxOf(geometryOf('square'), tile, tile.size);
-      expect(hits(stage)[at]!.getAttribute('style')).toBe(styleOfBox(box));
+      expect(hits(stage)[at]!.getAttribute('style')).toBe(
+        `${styleOfBox(box)};${cornersOf(geometryOf('square'), tile.size)}`,
+      );
     });
+  });
+
+  it('rounds each button as the wall rounds its tile, 22 px on the page', () => {
+    // A small tile is 104 px, a medium one 218 px wide: the same corner in pixels.
+    expect(cornersOf(geometryOf('square'), 'small')).toBe(
+      `border-radius:${(22 / 104) * 100}% / ${(22 / 104) * 100}%`,
+    );
+    expect(cornersOf(geometryOf('square'), 'medium')).toBe(
+      `border-radius:${(22 / 218) * 100}% / ${(22 / 104) * 100}%`,
+    );
   });
 
   it('draws the page it is asked for', async () => {
@@ -145,19 +157,7 @@ describe('the preview of an open screen', () => {
     expect(server.callWS).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ['dark', '#111210'],
-    ['light', '#f1f2ee'],
-  ] as const)('shows %s when asked to, whatever the mode of the screen', async (mode, paper) => {
-    const screen = screenOf('salon', 'Salon', { mode: mode === 'dark' ? 'light' : 'dark' });
-    const stage = await mount({ mode }, screen);
-
-    expect(frame(stage).style.getPropertyValue('--paper')).toBe(paper);
-    // The screen itself is what it was: the toggle only changes what is looked at.
-    expect(stage.screen!.mode).toBe(screen.mode);
-  });
-
-  it('shows the mode of the screen when it is asked for nothing', async () => {
+  it('shows the mode of the screen', async () => {
     const stage = await mount({}, screenOf('salon', 'Salon', { mode: 'dark' }));
 
     expect(frame(stage).style.getPropertyValue('--paper')).toBe('#111210');

@@ -1,6 +1,7 @@
 // The proposal of a room (US1, FR-016, FR-018, FR-019, FR-057; mockup ED-8): the pages as the
-// wall would show them, how the sizes were chosen, one reason by tile. It shows a draft and
-// writes nothing: « Validate » only asks the page that holds the draft to create it.
+// wall would show them and what they hold; folded under them, one reason by tile and how the
+// sizes were chosen (specs/005-simplified-screens). It shows a draft and writes nothing:
+// « Validate » only asks the page that holds the draft to create it.
 import { css, html, LitElement, nothing, svg, type TemplateResult } from 'lit';
 
 import { geometryOf } from '@zellige/shared/draw/geometry';
@@ -17,6 +18,7 @@ import { gridOf } from '../format';
 import '../preview';
 import { editorStyles } from '../styles';
 import { reasonText } from './reasons';
+import { placedIn, placedWords } from './rooms';
 
 export const VALIDATE = 'zellige-ed-proposal-validate';
 export const CANCEL = 'zellige-ed-proposal-cancel';
@@ -82,7 +84,6 @@ export class ZelligeEdProposal extends LitElement {
     catalog: { attribute: false },
     proposal: { attribute: false },
     screen: { attribute: false },
-    areaName: { attribute: false },
     busy: { type: Boolean },
     failure: { attribute: false },
     plain: { attribute: false },
@@ -94,7 +95,9 @@ export class ZelligeEdProposal extends LitElement {
     css`
       :host {
         display: block;
-        padding: 16px 24px 32px;
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 8px 0 24px;
       }
       header {
         display: flex;
@@ -121,13 +124,14 @@ export class ZelligeEdProposal extends LitElement {
       .badge {
         padding: 2px 10px;
         border-radius: 999px;
-        background: var(--ed-accent);
-        color: var(--ed-on-accent);
+        background: var(--ed-surface);
+        color: var(--ed-muted);
         font-size: 13px;
         font-weight: 600;
       }
       .choices {
         display: flex;
+        flex-wrap: wrap;
         gap: 8px;
         margin-left: auto;
       }
@@ -142,49 +146,85 @@ export class ZelligeEdProposal extends LitElement {
         border-radius: 10px;
         color: var(--ed-danger);
       }
-      .layout {
-        display: grid;
-        grid-template-columns: minmax(260px, 2fr) minmax(320px, 3fr);
-        gap: 24px;
-        align-items: start;
+      .summary {
+        margin-bottom: 20px;
       }
-      @media (max-width: 800px) {
-        .layout {
-          grid-template-columns: minmax(0, 1fr);
-        }
+      h2 {
+        margin: 0;
+        font-size: 17px;
+        font-weight: 600;
       }
-      @media (max-width: 640px) {
-        :host {
-          padding: 8px 0 24px;
-        }
-      }
-      section {
-        margin-bottom: 16px;
-        padding: 16px 20px;
-        border: 1px solid var(--ed-line);
-        border-radius: 16px;
-        background: var(--ed-surface);
-      }
-      section h2 {
-        margin: 0 0 8px;
-        font-size: 18px;
-        font-weight: 700;
-      }
-      section p {
-        margin: 0 0 8px;
+      p {
+        margin: 4px 0 0;
         color: var(--ed-muted);
         font-size: 14px;
         line-height: 1.5;
       }
-      .summary p:last-child,
-      .after p {
-        margin-bottom: 0;
+      .unplaced {
+        margin-bottom: 20px;
+        padding: 12px 16px;
+        border-radius: 12px;
+        background: var(--ed-notice-bg);
+      }
+      .unplaced p {
+        margin: 0;
+        color: var(--ed-notice-text);
+      }
+      /* A page of its own size, not one stretched to the width of the window. */
+      .pages {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 420px));
+        justify-content: center;
+        align-items: start;
+        gap: 24px;
+        margin-bottom: 24px;
+      }
+      figure {
+        margin: 0;
+      }
+      /* A portrait page is not as wide as its column: it would be twice as high as the window. */
+      figure.tall {
+        justify-self: center;
+        width: min(340px, 100%);
+      }
+      /* Framed, so that a dark page stands out of a dark editor. */
+      zellige-ed-preview {
+        --ed-frame-radius: 16px;
+        border-radius: 16px;
+        box-shadow: 0 0 0 1px var(--ed-line);
+      }
+      figcaption {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2px 8px;
+        margin-top: 8px;
+        font-size: 14px;
+      }
+      figcaption span {
+        color: var(--ed-muted);
+      }
+      .why {
+        padding: 0 16px;
+        border-radius: 16px;
+        background: var(--ed-surface);
+      }
+      .why summary {
+        display: flex;
+        align-items: center;
+        min-height: 56px;
+        cursor: pointer;
+      }
+      .why[open] {
+        padding-bottom: 16px;
+      }
+      .how {
+        margin-top: 20px;
       }
       dl {
         display: grid;
         grid-template-columns: auto 1fr;
         gap: 8px 12px;
-        margin: 0 0 12px;
+        margin: 12px 0;
         font-size: 14px;
       }
       dt {
@@ -200,34 +240,6 @@ export class ZelligeEdProposal extends LitElement {
       .glyph {
         flex: none;
       }
-      .unplaced {
-        border-color: var(--ed-notice-line, var(--ed-line));
-      }
-      .pages {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-        align-items: start;
-        gap: 16px;
-        margin-bottom: 16px;
-      }
-      figure {
-        margin: 0;
-      }
-      /* A portrait page is not as wide as its column: it would be twice as high as the window. */
-      figure.tall {
-        justify-self: center;
-        width: min(340px, 100%);
-      }
-      figcaption {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 2px 8px;
-        margin-top: 8px;
-        font-size: 14px;
-      }
-      figcaption span {
-        color: var(--ed-muted);
-      }
       table {
         width: 100%;
         border-collapse: collapse;
@@ -235,7 +247,7 @@ export class ZelligeEdProposal extends LitElement {
       }
       td {
         padding: 6px 8px 6px 0;
-        border-top: 1px solid var(--ed-line);
+        border-top: 1px solid var(--ed-hairline);
         vertical-align: middle;
       }
       td:first-child {
@@ -266,8 +278,6 @@ export class ZelligeEdProposal extends LitElement {
 
   /** The draft: the proposal with what was chosen, and later with what was retouched. */
   declare screen?: NewScreen;
-
-  declare areaName?: string;
 
   /** The creation is on its way. */
   declare busy: boolean;
@@ -337,13 +347,8 @@ export class ZelligeEdProposal extends LitElement {
           ? html`<p class="failure" role="alert">${this.text(this.failure)}</p>`
           : nothing
       }
-      <div class="layout">
-        <div class="left">
-          ${this.renderSummary(proposal)} ${this.renderHow(proposal)} ${this.renderAfter()}
-          ${this.renderUnplaced(proposal)}
-        </div>
-        <div class="right">${this.renderPages(screen)} ${this.renderWhy(proposal, screen)}</div>
-      </div>`;
+      ${this.renderSummary(proposal, screen)} ${this.renderUnplaced(proposal)}
+      ${this.renderPages(screen)} ${this.renderWhy(proposal, screen)}`;
   }
 
   /** « Touch up first »: the draft goes to the editor of the screen, and comes back (lot 7). */
@@ -362,7 +367,7 @@ export class ZelligeEdProposal extends LitElement {
     </button>`;
   }
 
-  private renderSummary({ summary }: Proposal) {
+  private renderSummary({ summary }: Proposal, screen: NewScreen) {
     const devices =
       summary.devices === 1
         ? this.text('editor_create_devices_one', { count: 1 })
@@ -371,9 +376,14 @@ export class ZelligeEdProposal extends LitElement {
       summary.pages === 1
         ? this.text('editor_list_pages_one', { count: 1 })
         : this.text('editor_list_pages_many', { count: summary.pages });
+    const { catalog } = this;
+    const what =
+      catalog && screen.area_id
+        ? placedWords(this.text, placedIn(catalog, screen.area_id)).join(', ')
+        : '';
     return html`<section class="summary">
       <h2>${devices}, ${pages}</h2>
-      <p>${this.text('editor_create_intro', { name: this.areaName ?? this.screen?.name ?? '' })}</p>
+      ${what ? html`<p>${this.text('editor_create_placed', { what })}</p>` : nothing}
     </section>`;
   }
 
@@ -388,13 +398,6 @@ export class ZelligeEdProposal extends LitElement {
         )}
       </dl>
       <p class="history">${this.text(HISTORY[history])}</p>
-    </section>`;
-  }
-
-  private renderAfter() {
-    return html`<section class="after">
-      <h2>${this.text('editor_create_after_title')}</h2>
-      <p>${this.text('editor_create_after_hint')}</p>
     </section>`;
   }
 
@@ -489,8 +492,8 @@ export class ZelligeEdProposal extends LitElement {
   private renderWhy(proposal: Proposal, screen: NewScreen) {
     const rows = this.rowsOf(proposal, screen);
     const shown = this.all ? rows : rows.slice(0, FIRST_ROWS);
-    return html`<section class="why">
-      <h2>${this.text('editor_create_why_title')}</h2>
+    return html`<details class="why">
+      <summary><h2>${this.text('editor_create_why_title')}</h2></summary>
       <table>
         <tbody>
           ${shown.map(
@@ -515,7 +518,8 @@ export class ZelligeEdProposal extends LitElement {
             </button>`
           : nothing
       }
-    </section>`;
+      ${this.renderHow(proposal)}
+    </details>`;
   }
 
   /** What Home Assistant calls the device, else the registry, else the id. */

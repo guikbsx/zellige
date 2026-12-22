@@ -9,7 +9,6 @@ import {
   clockText,
   fitHeader,
   homePhrase,
-  lightsPhrase,
   measuresOf,
   openBadge,
   weatherOf,
@@ -309,7 +308,7 @@ export class ZelligeEdOrderPreview extends LitElement {
     }
     return {
       name: screen.name,
-      phrase: lightsPhrase(this.hass?.states, this.rooms, screen.area_id, this.text),
+      phrase: '',
       time,
       extras: {
         measures: measuresOf(this.hass, screen.header),

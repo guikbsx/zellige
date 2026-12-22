@@ -7,15 +7,16 @@ import { css, html, LitElement, nothing } from 'lit';
 import { geometryOf, type Geometry } from '@zellige/shared/draw/geometry';
 import { formatOf } from '@zellige/shared/formats';
 import type { Hass, Localize } from '@zellige/shared/hass';
-import type { Layout, Mode, PlacedTile, Rooms, Screen, Tile } from '@zellige/shared/layout';
+import type { Layout, PlacedTile, Rooms, Screen, Tile } from '@zellige/shared/layout';
 import { sayer } from '@zellige/shared/strings';
+import { isDark } from '@zellige/shared/theme';
 
 import { DragGesture, type DragHandlers, type Point } from '../drag';
 import { keyAction, neighbour } from '../keys';
 import '../preview';
 import { editorStyles } from '../styles';
 import { tilesOf } from './edits';
-import { boxOf, CELL, cellAt, cornerOf, extentOf, styleOfBox } from './grid';
+import { boxOf, CELL, cellAt, cornerOf, cornersOf, extentOf, styleOfBox } from './grid';
 import type { Target } from './moves';
 
 export class ZelligeEdStage extends LitElement {
@@ -26,7 +27,6 @@ export class ZelligeEdStage extends LitElement {
     layout: { attribute: false },
     screen: { attribute: false },
     index: { attribute: false },
-    mode: { attribute: false },
     home: { attribute: false },
     selected: { attribute: false },
     names: { attribute: false },
@@ -62,7 +62,6 @@ export class ZelligeEdStage extends LitElement {
         margin: 0;
         padding: 0;
         border: 0;
-        border-radius: 5%;
         background: transparent;
         cursor: pointer;
         touch-action: manipulation;
@@ -73,8 +72,9 @@ export class ZelligeEdStage extends LitElement {
       .hit:hover {
         background: rgba(128, 128, 128, 0.14);
       }
+      /* The ink of the page drawn, not of the editor: a light page in a dark editor is light. */
       .hit[aria-pressed='true'] {
-        outline: 3px solid var(--ed-text);
+        outline: 3px solid var(--ed-ring, var(--ed-text));
         outline-offset: 2px;
       }
       .hit.lifted {
@@ -88,7 +88,6 @@ export class ZelligeEdStage extends LitElement {
       .ghost {
         position: absolute;
         box-sizing: border-box;
-        border-radius: 5%;
         pointer-events: none;
       }
       .target {
@@ -122,9 +121,6 @@ export class ZelligeEdStage extends LitElement {
 
   /** The page drawn, from 0. */
   declare index?: number;
-
-  /** Light or dark, as the toggle of the editor asks; nothing: the mode of the screen. */
-  declare mode?: Mode | undefined;
 
   /** The page is the page « Maison » of the screen (see `zellige-ed-preview`). */
   declare home?: { weather: string | null } | undefined;
@@ -277,18 +273,17 @@ export class ZelligeEdStage extends LitElement {
     const { screen } = this;
     if (!screen) return nothing;
     const page = this.index ?? 0;
-    // The toggle changes what is looked at, never the screen: a copy is drawn.
-    const shown = this.mode ? { ...screen, mode: this.mode } : screen;
     const tiles = tilesOf(screen, page);
     const { ghost, target, lifted } = this;
     const box = this.page;
-    return html`<div class="stage">
+    const ring = isDark(screen.mode, this.hass?.states) ? '#f4f4ee' : '#111210';
+    return html`<div class="stage" style="--ed-ring:${ring}">
       <zellige-ed-preview
         .hass=${this.hass}
         .localize=${this.localize}
         .rooms=${this.rooms}
         .layout=${this.layout}
-        .screen=${shown}
+        .screen=${screen}
         .index=${page}
         .home=${this.home}
       ></zellige-ed-preview>
@@ -299,7 +294,7 @@ export class ZelligeEdStage extends LitElement {
               class="hit ${lifted?.page === page && lifted.index === at ? 'lifted' : ''}"
               type="button"
               data-index=${at}
-              style=${styleOfBox(boxOf(box, tile, tile.size))}
+              style="${styleOfBox(boxOf(box, tile, tile.size))};${cornersOf(box, tile.size)}"
               aria-label=${this.text('editor_screen_select', { name: this.names?.[at] ?? '' })}
               aria-pressed=${this.selected === at ? 'true' : 'false'}
               aria-keyshortcuts="M"
@@ -310,7 +305,7 @@ export class ZelligeEdStage extends LitElement {
           target && target.page === page
             ? html`<div
                 class="target ${target.ok ? '' : 'refused'} ${target.dashed ? 'dashed' : ''}"
-                style=${styleOfBox(boxOf(box, target.spot, target.size))}
+                style="${styleOfBox(boxOf(box, target.spot, target.size))};${cornersOf(box, target.size)}"
               ></div>`
             : nothing
         }
@@ -318,7 +313,7 @@ export class ZelligeEdStage extends LitElement {
           ghost
             ? html`<div
                 class="ghost"
-                style=${ghostStyle(box, ghost.left, ghost.top, extentOf(box, ghost.size))}
+                style="${ghostStyle(box, ghost.left, ghost.top, extentOf(box, ghost.size))};${cornersOf(box, ghost.size)}"
               ></div>`
             : nothing
         }

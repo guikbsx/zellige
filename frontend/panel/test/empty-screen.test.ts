@@ -6,7 +6,7 @@ import './setup';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Hass } from '@zellige/shared/hass';
-import type { Layout, Mode, Screen } from '@zellige/shared/layout';
+import type { Layout, Screen } from '@zellige/shared/layout';
 import type { Catalog } from '@zellige/shared/websocket/catalog-subscribe';
 import { homeAssistantLocalize } from '../../shared/test/localize';
 
@@ -71,10 +71,16 @@ async function write(window: ZelligeEdNewScreen, value: string) {
   await window.updateComplete;
 }
 
-/** The window, on « Empty screen ». */
+/** The link at the foot, to the other way of starting. */
+async function other(window: ZelligeEdNewScreen) {
+  root(window).querySelector<HTMLButtonElement>('.other')!.click();
+  await window.updateComplete;
+}
+
+/** The window, on the empty screen. */
 async function empty(given: Given = {}) {
   const window = await mount(given);
-  await choose(window, 'start', 'empty');
+  if (root(window).querySelector('.other')) await other(window);
   return window;
 }
 
@@ -101,21 +107,16 @@ afterEach(() => {
 });
 
 describe('the screen that is written', () => {
-  it('is one empty page, with the name as written, no room and the mode chosen', () => {
-    expect(emptyScreen({ name: 'Garage', areaId: null, mode: 'dark', format: 'square' })).toEqual({
+  it('is one empty page, with the name as written, no room and the automatic mode', () => {
+    expect(emptyScreen({ name: 'Garage', areaId: null, format: 'square' })).toEqual({
       ...blankDraft().screen,
       name: 'Garage',
-      mode: 'dark',
+      mode: 'auto',
     });
   });
 
   it('keeps the room, and lets go of the spaces around the name', () => {
-    const screen = emptyScreen({
-      name: '  Garage  ',
-      areaId: 'salon',
-      mode: 'auto',
-      format: 'square',
-    });
+    const screen = emptyScreen({ name: '  Garage  ', areaId: 'salon', format: 'square' });
 
     expect(screen).toMatchObject({ name: 'Garage', area_id: 'salon', mode: 'auto' });
     expect(screen.pages).toEqual([{ tiles: [] }]);
@@ -123,27 +124,24 @@ describe('the screen that is written', () => {
 });
 
 describe('the window, on « Empty screen »', () => {
-  it('lets the empty screen be chosen, and asks for a name instead of a room to start from', async () => {
+  it('is reached by the link, and asks for a name instead of a room to start from', async () => {
     const window = await mount();
-    expect(radio(window, 'start', 'empty').disabled).toBe(false);
     expect(root(window).querySelector('input[name="name"]')).toBeNull();
 
-    await choose(window, 'start', 'empty');
+    await other(window);
 
-    expect(radio(window, 'start', 'empty').checked).toBe(true);
     expect(nameField(window)).not.toBeNull();
     expect(radios(window, 'room')).toEqual([]);
-    expect(button(window, 'Generate the screen')).toBeUndefined();
-    expect(button(window, 'Create the screen')).toBeDefined();
+    expect(words(button(window, 'Create the screen'))).toBe('Create the screen');
   });
 
-  it('goes back to the rooms when « From a room » is chosen again', async () => {
+  it('goes back to the rooms by the link', async () => {
     const window = await empty();
 
-    await choose(window, 'start', 'room');
+    await other(window);
 
     expect(radios(window, 'room')).not.toEqual([]);
-    expect(button(window, 'Generate the screen')).toBeDefined();
+    expect(words(button(window, 'Create the screen'))).toBe('Create the screen with 4 devices');
     expect(root(window).querySelector('input[name="name"]')).toBeNull();
   });
 
@@ -195,28 +193,26 @@ describe('the window, on « Empty screen »', () => {
     expect(button(window, 'Create the screen')!.disabled).toBe(false);
   });
 
-  it('tells what was written: the name without its spaces, the room and the mode', async () => {
+  it('tells what was written: the name without its spaces, the room and the format', async () => {
     const window = await empty();
     const asked = listen<unknown>(window, 'zellige-ed-new-empty');
     await write(window, '  Garage ');
     await choose(window, 'area', 'salon');
-    await choose(window, 'mode', 'dark');
+    await choose(window, 'format', 'portrait');
 
     button(window, 'Create the screen')!.click();
 
-    expect(asked).toEqual([
-      { name: 'Garage', areaId: 'salon', mode: 'dark' satisfies Mode, format: 'square' },
-    ]);
+    expect(asked).toEqual([{ name: 'Garage', areaId: 'salon', format: 'portrait' }]);
   });
 
-  it('writes the screen without a room when no room is chosen, in automatic mode', async () => {
+  it('writes the screen without a room when no room is chosen', async () => {
     const window = await empty();
     const asked = listen<unknown>(window, 'zellige-ed-new-empty');
     await write(window, 'Garage');
 
     button(window, 'Create the screen')!.click();
 
-    expect(asked).toEqual([{ name: 'Garage', areaId: null, mode: 'auto', format: 'square' }]);
+    expect(asked).toEqual([{ name: 'Garage', areaId: null, format: 'square' }]);
   });
 
   it('asks for nothing when « Create » is touched without a name', async () => {
@@ -245,12 +241,11 @@ describe('the window, on « Empty screen »', () => {
     expect(button(window, 'Create the screen')!.disabled).toBe(true);
   });
 
-  it('starts on the empty screen when no room can start a screen, and says why the room is greyed', async () => {
+  it('is all there is when no room can start a screen, and says why', async () => {
     const window = await mount({ catalog: { areas: [], entities: [], sensors: [] } });
 
-    expect(radio(window, 'start', 'room').disabled).toBe(true);
-    expect(radio(window, 'start', 'empty').checked).toBe(true);
-    expect(labelOf(radio(window, 'start', 'room'))).toContain('Home Assistant has no room yet.');
+    expect(words(root(window))).toContain('Home Assistant has no room yet.');
+    expect(root(window).querySelector('.other')).toBeNull();
     expect(radios(window, 'area').map(labelOf)).toEqual(['No room']);
   });
 
@@ -305,7 +300,7 @@ async function emptyWindow(fake = new FakeCreating()) {
   await settle(panel);
   press(view(panel).shadowRoot!, 'New screen');
   await settle(panel);
-  windowOf(panel).querySelector<HTMLInputElement>('input[value="empty"]')!.click();
+  windowOf(panel).querySelector<HTMLButtonElement>('.other')!.click();
   await settle(panel);
   return { fake, panel };
 }

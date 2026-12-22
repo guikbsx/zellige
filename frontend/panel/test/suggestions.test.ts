@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
-// The suggestions (tasks.md, T158; FR-006, FR-009, FR-010, FR-049 to FR-052, SC-004; mockups
-// ED-1, ED-3, ED-4): the banner of an open screen and the same count on the list, the cards with
-// their buttons, the place in dashes in the preview, what « Ignorer » and « Garder » remember,
-// and no screen that changes without a gesture.
+// The suggestions (tasks.md, T158; FR-006, FR-009, FR-010, FR-049 to FR-052, SC-004;
+// specs/005-simplified-screens, FR-020, FR-022, FR-025): the card of an open screen and the same
+// count on the list, the cards with their buttons, the place in dashes in the preview, what
+// « Ignorer » and « Garder » remember, and no screen that changes without a gesture.
 import './setup';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -89,7 +89,7 @@ const target = (panel: ZelligePanel) =>
   parts(panel).stage.shadowRoot!.querySelector<HTMLElement>('.target.dashed');
 
 async function seeSuggestions(panel: ZelligePanel) {
-  await press(panel, suggestRoot(panel), 'See');
+  await click(panel, suggestRoot(panel).querySelector('.card'));
 }
 
 beforeEach(() => {
@@ -101,14 +101,12 @@ afterEach(() => {
   tell();
 });
 
-describe('the banner of an open screen', () => {
-  it('says how many suggestions wait for this screen, with the way to see them', async () => {
+describe('the card of an open screen', () => {
+  it('says how many suggestions wait for this screen, and is the way to see them', async () => {
     tell(NEW, SILENT);
     const panel = await open();
 
-    expect(words(suggestRoot(panel))).toBe(
-      '2 suggestions for this screen 1 new device, 1 unreachable See',
-    );
+    expect(words(suggestRoot(panel))).toBe('2 suggestions 1 new device, 1 unreachable');
     expect(cards(panel)).toHaveLength(0);
   });
 
@@ -116,22 +114,20 @@ describe('the banner of an open screen', () => {
     tell(NEW, { ...NEW, entity_id: 'light.shelf' }, GONE, { ...GONE, entity_id: 'cover.door' });
     const panel = await open();
 
-    expect(words(suggestRoot(panel))).toBe(
-      '4 suggestions for this screen 2 new devices, 2 left the room See',
-    );
+    expect(words(suggestRoot(panel))).toBe('4 suggestions 2 new devices, 2 left the room');
 
     tell(SILENT, { ...SILENT, entity_id: 'switch.lamp' });
     server.push('zellige/suggestions/subscribe');
     await settle(panel);
 
-    expect(words(suggestRoot(panel))).toBe('2 suggestions for this screen 2 unreachable See');
+    expect(words(suggestRoot(panel))).toBe('2 suggestions 2 unreachable');
   });
 
   it('counts one suggestion in the singular, and the ones of this screen only', async () => {
     tell(NEW, { ...SILENT, screen_id: 'cuisine' });
     const panel = await open();
 
-    expect(words(suggestRoot(panel))).toBe('1 suggestion for this screen 1 new device See');
+    expect(words(suggestRoot(panel))).toBe('1 suggestion 1 new device');
   });
 
   it('says nothing when there is nothing to say, nor before the server has spoken', async () => {
@@ -152,16 +148,18 @@ describe('the banner of an open screen', () => {
     expect(server.writes).toEqual([]);
   });
 
-  it('closes the suggestions on the screen, with the tile settings back', async () => {
+  it('closes the suggestions on the screen, with the devices to add back', async () => {
     tell(NEW);
     const panel = await open();
     await seeSuggestions(panel);
 
-    await press(panel, suggestRoot(panel), 'Back to the screen');
+    const close = suggestRoot(panel).querySelector<HTMLButtonElement>('.close')!;
+    expect(words(close)).toBe('Back to the screen');
+    await click(panel, close);
 
     expect(cards(panel)).toHaveLength(0);
-    expect(parts(panel).root.querySelector('zellige-ed-tile')).not.toBeNull();
-    expect(words(suggestRoot(panel))).toBe('1 suggestion for this screen 1 new device See');
+    expect(inside<HTMLElement>(parts(panel).root, 'zellige-ed-devices').hidden).toBe(false);
+    expect(words(suggestRoot(panel))).toBe('1 suggestion 1 new device');
   });
 
   it('gives the tile settings back when a tile of the preview is touched', async () => {
@@ -174,7 +172,8 @@ describe('the banner of an open screen', () => {
       parts(panel).stage.shadowRoot!.querySelector<HTMLButtonElement>('.layer button'),
     );
 
-    expect(cards(panel)).toHaveLength(0);
+    // One thing at a time: the tile takes the place of the suggestions, their card included.
+    expect(parts(panel).root.querySelector('zellige-ed-suggest')).toBeNull();
     expect(parts(panel).root.querySelector('zellige-ed-tile')).not.toBeNull();
   });
 });
@@ -189,8 +188,23 @@ describe('the cards', () => {
 
     expect(words(one)).toContain('New');
     expect(words(one)).toContain('In the room for 2 d');
-    expect(words(one)).toContain('In small, on the free place of Salon 1.');
+    expect(words(one)).toContain('In small, on Salon 1.');
     expect(buttons(one)).toEqual(['Add', 'Other size', 'Ignore']);
+  });
+
+  it('put one action only forward: adding the device whose place is drawn', async () => {
+    tell(NEW, { ...NEW, entity_id: 'light.kitchen' }, SILENT);
+    const panel = await open();
+    await seeSuggestions(panel);
+    const forward = () =>
+      Array.from(suggestRoot(panel).querySelectorAll('.btn.primary'), (button) =>
+        button.closest('article')!.getAttribute('aria-label'),
+      );
+
+    expect(forward()).toEqual(['Éclairage d’angle']);
+    card(panel, 'Kitchen light').dispatchEvent(new Event('pointerenter'));
+    await settle(panel);
+    expect(forward()).toEqual(['Kitchen light']);
   });
 
   it('say what a device that no longer answers costs the screen, and offer to remove or keep', async () => {
@@ -201,7 +215,7 @@ describe('the cards', () => {
     const one = card(panel, 'Plug');
 
     expect(words(one)).toContain('No answer');
-    expect(words(one)).toContain('No answer for 3 d. The tile stays on Salon 1, greyed out.');
+    expect(words(one)).toContain('For 3 d. Greyed out on Salon 1.');
     expect(buttons(one)).toEqual(['Remove from the page', 'Keep']);
   });
 
@@ -213,9 +227,7 @@ describe('the cards', () => {
     const one = card(panel, 'Shutter');
 
     expect(words(one)).toContain('Left the room');
-    expect(words(one)).toContain(
-      'No longer in the room, or no longer exists. The tile stays on Salon 2.',
-    );
+    expect(words(one)).toContain('Still on Salon 2.');
     expect(buttons(one)).toEqual(['Remove from the page', 'Keep']);
   });
 
@@ -267,9 +279,7 @@ describe('the place in dashes', () => {
 
     await press(panel, card(panel, 'Éclairage d’angle'), 'Other size');
 
-    expect(words(card(panel, 'Éclairage d’angle'))).toContain(
-      'In medium, on the free place of Salon 1.',
-    );
+    expect(words(card(panel, 'Éclairage d’angle'))).toContain('In medium, on Salon 1.');
     expect(target(panel)!.getAttribute('style')).not.toBe(small);
   });
 
@@ -279,9 +289,7 @@ describe('the place in dashes', () => {
     await seeSuggestions(panel);
 
     expect(target(panel)).not.toBeNull();
-    expect(words(card(panel, 'Éclairage d’angle'))).toContain(
-      'In small, on the free place of Salon 2.',
-    );
+    expect(words(card(panel, 'Éclairage d’angle'))).toContain('In small, on Salon 2.');
   });
 
   it('follows the card that is looked at', async () => {
@@ -511,7 +519,7 @@ describe('the feed of the suggestions', () => {
 });
 
 describe('in French', () => {
-  it('says the banner and the buttons with the words of the mockups', async () => {
+  it('says the card and the buttons with the words of the mockups', async () => {
     const element = document.createElement('zellige-ed-suggest') as ZelligeEdSuggest;
     const french = homeAssistantLocalize('fr');
     Object.assign(element, {
@@ -525,16 +533,14 @@ describe('in French', () => {
     document.body.append(element);
     await element.updateComplete;
 
-    expect(words(element.shadowRoot!)).toBe('1 suggestion pour cet écran 1 nouvel appareil Voir');
+    expect(words(element.shadowRoot!)).toBe('1 suggestion 1 nouvel appareil');
 
     element.banner = false;
     await element.updateComplete;
 
     const one = element.shadowRoot!.querySelector('article')!;
     expect(buttons(one)).toEqual(['Ajouter', 'Autre taille', 'Ignorer']);
-    expect(words(element.shadowRoot!)).toContain(
-      "L'écran ne change jamais tout seul. Ce qui bouge dans la pièce arrive ici, et c'est toi qui décides.",
-    );
+    expect(words(one)).toContain('En petit, sur Salon 1.');
   });
 });
 
@@ -564,15 +570,13 @@ describe('on the list', () => {
     return element;
   }
 
+  // The number on the drawing of each card, and the words a screen reader says for it.
   const lines = (element: ZelligeEdList) =>
     Array.from(element.shadowRoot!.querySelectorAll('.card')).map((one) => ({
-      name: one.querySelector('h2')!.textContent,
-      suggestions: one.querySelector('.suggestions')?.textContent!.trim(),
+      name: words(one.querySelector('h2')!),
+      count: one.querySelector('.badge [aria-hidden]')?.textContent!.trim(),
+      said: one.querySelector('.badge .sr')?.textContent!.trim(),
     }));
-  const filter = (element: ZelligeEdList, label: string) =>
-    Array.from(element.shadowRoot!.querySelectorAll<HTMLButtonElement>('.filter button')).find(
-      (one) => one.textContent!.trim() === label,
-    )!;
 
   beforeEach(() => {
     vi.stubGlobal(
@@ -584,85 +588,35 @@ describe('on the list', () => {
     );
   });
 
-  it('says how many suggestions wait on each card, and « Nothing to report » on the others', async () => {
+  it('says how many suggestions wait on each card that has some, and nothing on the others', async () => {
     const element = await list(layoutOf(SALON, CUISINE, CHAMBRE), {
       suggestions: [NEW, SILENT, { ...GONE, screen_id: 'chambre' }],
       ignored: [],
     });
 
     expect(lines(element)).toEqual([
-      { name: 'Salon', suggestions: '2 suggestions waiting' },
-      { name: 'Cuisine', suggestions: 'Nothing to report' },
-      { name: 'Chambre', suggestions: '1 suggestion waiting' },
+      { name: 'Salon', count: '2', said: '2 suggestions waiting' },
+      { name: 'Cuisine', count: undefined, said: undefined },
+      { name: 'Chambre', count: '1', said: '1 suggestion waiting' },
     ]);
-  });
-
-  it('says in the header how many suggestions wait, the same count as the banners', async () => {
-    const element = await list(layoutOf(SALON, CUISINE, CHAMBRE), {
-      suggestions: [NEW, SILENT, { ...GONE, screen_id: 'chambre' }],
-      ignored: [],
-    });
-
-    expect(element.shadowRoot!.querySelector('.count')!.textContent).toBe(
-      '3 wall screens · 3 suggestions waiting',
-    );
-  });
-
-  it('says nothing of suggestions when none wait, in the header and on the cards alike', async () => {
-    const element = await list(layoutOf(SALON, CUISINE), { suggestions: [], ignored: [] });
-
-    expect(element.shadowRoot!.querySelector('.count')!.textContent).toBe('2 wall screens');
-    expect(lines(element).map((one) => one.suggestions)).toEqual([
-      'Nothing to report',
-      'Nothing to report',
-    ]);
+    expect(element.shadowRoot!.textContent).not.toContain('Nothing to report');
+    expect(element.shadowRoot!.querySelector('.count, .filter')).toBeNull();
   });
 
   it('draws nothing about suggestions while the server has not said', async () => {
     const element = await list(layoutOf(SALON, CUISINE), undefined);
 
-    expect(element.shadowRoot!.querySelector('.count')!.textContent).toBe('2 wall screens');
-    expect(element.shadowRoot!.querySelector('.filter')).toBeNull();
-    expect(lines(element).map((one) => one.suggestions)).toEqual([undefined, undefined]);
+    expect(lines(element).map((one) => one.count)).toEqual([undefined, undefined]);
   });
 
-  it('keeps the screens that have suggestions with « With suggestions », and all with « All »', async () => {
-    const element = await list(layoutOf(SALON, CUISINE, CHAMBRE), {
-      suggestions: [NEW],
-      ignored: [],
-    });
-    expect(filter(element, 'All').getAttribute('aria-pressed')).toBe('true');
-
-    filter(element, 'With suggestions').click();
-    await element.updateComplete;
-
-    expect(lines(element).map((one) => one.name)).toEqual(['Salon']);
-    expect(filter(element, 'With suggestions').getAttribute('aria-pressed')).toBe('true');
-
-    filter(element, 'All').click();
-    await element.updateComplete;
-
-    expect(lines(element).map((one) => one.name)).toEqual(['Salon', 'Cuisine', 'Chambre']);
-  });
-
-  it('says that no screen has suggestions when the filter finds none', async () => {
-    const element = await list(layoutOf(SALON, CUISINE), { suggestions: [], ignored: [] });
-
-    filter(element, 'With suggestions').click();
-    await element.updateComplete;
-
-    expect(lines(element)).toEqual([]);
-    expect(element.shadowRoot!.textContent).toContain('Nothing to report');
-  });
-
-  it('opens the suggestions of a screen from its card', async () => {
+  it('opens the screen from a card that has suggestions, where they wait at the top', async () => {
     const element = await list(layoutOf(SALON, CUISINE), { suggestions: [NEW], ignored: [] });
     const routes: Route[] = [];
     element.addEventListener(GO, (event) => routes.push((event as CustomEvent<Route>).detail));
 
-    element.shadowRoot!.querySelector<HTMLButtonElement>('.suggestions')!.click();
+    element.shadowRoot!.querySelector<HTMLButtonElement>('.card .open')!.click();
 
-    expect(routes).toEqual([{ view: 'suggestions', id: 'salon' }]);
+    expect(routes).toEqual([{ view: 'screen', id: 'salon' }]);
   });
 
   it('is in French', async () => {
@@ -672,10 +626,6 @@ describe('on the list', () => {
       'fr',
     );
 
-    expect(element.shadowRoot!.querySelector('.count')!.textContent).toBe(
-      '2 écrans muraux · 2 suggestions en attente',
-    );
-    expect(lines(element)[1]!.suggestions).toBe('Rien à signaler');
-    expect(filter(element, 'Avec suggestions')).toBeDefined();
+    expect(lines(element)[0]!.said).toBe('2 suggestions en attente');
   });
 });

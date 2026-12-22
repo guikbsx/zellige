@@ -32,15 +32,6 @@ export function sentenceFor(tile: Tile, size: Size): PlainKey | undefined {
   return shape ? (`editor_size_${shape}_${size}` as PlainKey) : undefined;
 }
 
-// Those that show no screen of their own: a long press does what a press does (domaines.md,
-// rule 9). The tile of a room and « Tout éteindre » have none either.
-const WITHOUT_FULL_SCREEN = new Set(['switch', 'action', 'screen', 'lights_off']);
-
-export const hasFullScreen = (tile: Tile): boolean => !WITHOUT_FULL_SCREEN.has(shapeOf(tile) ?? '');
-
-export const pressWord = (tile: Tile): PlainKey =>
-  hasFullScreen(tile) ? 'editor_tile_press_screen' : 'editor_tile_press_same';
-
 /** What a tile gives up by getting smaller, in a sentence. */
 export function lostWord(from: Size, to: Size): PlainKey {
   if (from === 'large' && to === 'small') return 'editor_place_lost_both';

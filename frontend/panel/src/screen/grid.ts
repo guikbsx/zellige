@@ -31,6 +31,15 @@ export function boxOf(page: Geometry, spot: Spot, size: Size): Box {
   };
 }
 
+/** The corner of a tile as the wall draws it (`.tile`), in pixels of the page. */
+const TILE_RADIUS = 22;
+
+/** That corner in percent of each side, so that it follows the preview at whatever scale. */
+export function cornersOf(page: Geometry, size: Size): string {
+  const { width, height } = extentOf(page, size);
+  return `border-radius:${(TILE_RADIUS / width) * 100}% / ${(TILE_RADIUS / height) * 100}%`;
+}
+
 /** The `style` of an absolutely placed box. */
 export const styleOfBox = ({ left, top, width, height }: Box): string =>
   `left:${left}%;top:${top}%;width:${width}%;height:${height}%`;

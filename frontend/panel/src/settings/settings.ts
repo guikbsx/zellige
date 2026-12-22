@@ -1,8 +1,9 @@
-// The settings of a screen (story 5, FR-040 to FR-042, FR-047; mockup ED-5): its name and room,
-// its format and colour (specs/004-screen-formats), its mode, its sleep, the measures of its header, the panels that show it, its device in Home
-// Assistant (FR-053), and the three things
-// that touch the whole screen: duplicate, regenerate from the room, delete. Like every page of
-// the editor it writes by gestures, with the saver, and has no button that saves. The theme is
+// The settings of a screen (story 5, FR-040 to FR-042, FR-047; mockup ED-5;
+// specs/005-simplified-screens, FR-023), as rows in groups: its name and room; its format, colour
+// (specs/004-screen-formats) and mode; and folded until asked for, the measures of its header,
+// its sleep, the panels that show it and its device in Home Assistant (FR-053), with what touches
+// the whole screen: regenerate from the room, duplicate, and delete at the foot. Like every page
+// of the editor it writes by gestures, with the saver, and has no button that saves. The theme is
 // not asked: Zellige has one.
 import { css, html, LitElement, nothing, unsafeCSS } from 'lit';
 import { live } from 'lit/directives/live.js';
@@ -20,8 +21,8 @@ import { deleteScreen } from '@zellige/shared/websocket/screens-delete';
 import { formatChoices, formatStyles } from '../format';
 import { iconStyles, iconSvg } from '../icon';
 import { textLanguage } from '../language';
+import { iconButtonStyles, pageBarStyles, rowStyles, srStyles } from '../look';
 import '../panels/line';
-import '../preview';
 import { go } from '../route';
 import type { Saver, Target } from '../saving';
 import { errorKey } from '../errors';
@@ -81,42 +82,23 @@ export class ZelligeEdScreenSettings extends LitElement {
   static override styles = [
     editorStyles,
     iconStyles,
+    iconButtonStyles,
+    srStyles,
+    pageBarStyles,
+    rowStyles,
     formatStyles,
     colorStyles,
     css`
       :host {
         display: block;
-        max-width: 1040px;
-      }
-      header {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 12px 16px;
-        margin-bottom: 16px;
-      }
-      h1 {
-        margin: 0;
-        font-size: 24px;
-        font-weight: 700;
-      }
-      h2 {
-        margin: 0 0 12px;
-        font-size: 18px;
-        font-weight: 700;
-      }
-      .back {
-        gap: 6px;
-        padding: 0 12px;
-      }
-      .back svg {
-        width: 18px;
-        height: 18px;
       }
       .subtitle {
-        margin: 0;
         color: var(--ed-muted);
-        font-size: 14px;
+        font-size: 13px;
+      }
+      .column {
+        max-width: 600px;
+        margin: 0 auto;
       }
       fieldset {
         min-width: 0;
@@ -127,76 +109,71 @@ export class ZelligeEdScreenSettings extends LitElement {
       fieldset[disabled] {
         opacity: 0.6;
       }
-      .columns {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 0 24px;
-        align-items: start;
+      .line > label {
+        flex: none;
       }
-      .card {
-        margin-bottom: 16px;
-        padding: 20px;
-        border: 1px solid var(--ed-line);
-        border-radius: 16px;
-        background: var(--ed-surface);
-      }
-      .field {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-        margin-bottom: 12px;
-      }
-      .field > label,
-      .label {
-        font-size: 14px;
-        font-weight: 600;
-      }
-      input[type='text'],
-      select {
-        box-sizing: border-box;
-        width: 100%;
-        min-height: 40px;
-        padding: 0 12px;
-        border: 1px solid var(--ed-line);
-        border-radius: 10px;
-        background: var(--ed-bg);
-        color: var(--ed-text);
+      /* The value of a row, written where it is read: the field has no frame of its own. */
+      .line input[type='text'],
+      .line select {
+        flex: 1 1 10ch;
+        min-width: 0;
+        min-height: 44px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--ed-muted);
         font: inherit;
+        text-align: right;
+      }
+      /* The arrow of the list is the one of the rows: it does not take the touch. */
+      .choose {
+        position: relative;
+        display: flex;
+        flex: 1 1 10ch;
+        min-width: 0;
+      }
+      .line .choose select {
+        appearance: none;
+        padding: 0 26px 0 8px;
+        cursor: pointer;
+        text-align-last: right;
+      }
+      .choose .chevron {
+        position: absolute;
+        top: 13px;
+        right: 0;
+        pointer-events: none;
+      }
+      .line input[type='text']:focus,
+      .line select:focus {
+        color: var(--ed-text);
       }
       input[type='text']:focus-visible,
       select:focus-visible {
         outline: 2px solid var(--ed-text);
         outline-offset: 2px;
       }
-      .hint {
-        margin: 0 0 12px;
-        color: var(--ed-muted);
-        font-size: 14px;
-        line-height: 1.5;
-      }
       .invalid {
         margin: 0;
+        padding: 0 16px 12px;
         color: var(--ed-danger);
         font-size: 14px;
       }
-      .formats {
-        margin-bottom: 12px;
-      }
-      /* The page of the screen as it is now: its format and its colour, seen as they change. */
-      .shown {
-        width: min(240px, 100%);
-        margin: 0 auto;
-      }
-      .shown.tall {
-        width: min(180px, 100%);
+      /* What the field of another colour adds goes under the dots. */
+      .color-card > .free,
+      .color-card > .warning {
+        flex-basis: 100%;
+        margin-top: 0;
       }
       /* Each choice is a native radio, laid over its face: the keys and the groups are the
          browser's own. */
       .pills {
-        display: flex;
+        display: inline-flex;
         flex-wrap: wrap;
-        gap: 8px;
-        margin-bottom: 12px;
+        gap: 4px;
+        padding: 4px;
+        border-radius: 14px;
+        background: var(--ed-bg);
       }
       .pill {
         position: relative;
@@ -211,20 +188,23 @@ export class ZelligeEdScreenSettings extends LitElement {
         opacity: 0;
         cursor: pointer;
       }
-      .face {
-        display: block;
-        padding: 6px 16px;
-        border: 2px solid var(--ed-line);
-        border-radius: 999px;
-        background: var(--ed-bg);
+      .pill .face {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
+        min-height: 36px;
+        padding: 0 16px;
+        border-radius: 10px;
+        color: var(--ed-muted);
+        font-size: 14px;
         font-weight: 600;
       }
-      input:checked + .face {
-        border-color: var(--ed-accent-edge);
-        background: var(--ed-accent);
-        color: var(--ed-on-accent);
+      .pill input:checked + .face {
+        background: var(--ed-line);
+        color: var(--ed-text);
       }
-      input:focus-visible + .face {
+      .pill input:focus-visible + .face {
         outline: 2px solid var(--ed-text);
         outline-offset: 2px;
       }
@@ -232,8 +212,8 @@ export class ZelligeEdScreenSettings extends LitElement {
         display: flex;
         gap: 12px;
         align-items: center;
-        margin-bottom: 4px;
-        font-weight: 600;
+        min-height: 36px;
+        margin-top: 8px;
       }
       .remind input {
         width: 20px;
@@ -242,22 +222,35 @@ export class ZelligeEdScreenSettings extends LitElement {
         accent-color: var(--ed-accent-edge);
       }
       @media ${unsafeCSS(TOUCH_QUERY)} {
-        input[type='text'],
-        select {
+        .pill .face {
           min-height: 44px;
-        }
-        .face {
-          min-height: 44px;
-          box-sizing: border-box;
-          display: flex;
-          align-items: center;
         }
         .remind {
           min-height: 44px;
         }
       }
-      zellige-ed-presence {
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
         margin-bottom: 12px;
+        font-size: 13px;
+        color: var(--ed-muted);
+      }
+      .field select {
+        box-sizing: border-box;
+        width: 100%;
+        min-height: 44px;
+        padding: 0 12px;
+        border: 1px solid var(--ed-line);
+        border-radius: 10px;
+        background: var(--ed-bg);
+        color: var(--ed-text);
+        font: inherit;
+        font-size: 15px;
+      }
+      .more {
+        margin-top: 12px;
       }
       .entities {
         display: grid;
@@ -271,8 +264,8 @@ export class ZelligeEdScreenSettings extends LitElement {
       }
       .entities span {
         color: var(--ed-muted);
-        font-size: 14px;
-        line-height: 1.5;
+        font-size: 13px;
+        line-height: 1.4;
       }
       a.btn {
         color: var(--ed-text);
@@ -282,40 +275,41 @@ export class ZelligeEdScreenSettings extends LitElement {
         outline: 2px solid var(--ed-text);
         outline-offset: 2px;
       }
-      .actions {
-        display: grid;
-        grid-template-columns: auto 1fr;
-        gap: 12px 16px;
-        align-items: center;
-      }
-      .actions .hint {
-        margin: 0;
-      }
-      .actions .btn {
+      button.line {
         width: 100%;
+        border: 0;
+        background: none;
+        font-size: 15px;
+        text-align: left;
+        cursor: pointer;
       }
-      .btn.danger {
-        border-color: var(--ed-danger);
+      button.line:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      .delete {
+        display: block;
+        min-height: 44px;
+        margin: 8px auto 0;
+        padding: 0 16px;
+        border: 0;
+        background: none;
         color: var(--ed-danger);
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
       }
-      .btn:disabled {
+      .delete:disabled {
         opacity: 0.5;
         cursor: not-allowed;
       }
       .failure {
         margin: 12px 0 0;
         color: var(--ed-danger);
+        text-align: center;
       }
       .waiting {
         color: var(--ed-muted);
-      }
-      @media (max-width: 720px) {
-        .columns {
-          grid-template-columns: 1fr;
-        }
-        .actions {
-          grid-template-columns: 1fr;
-        }
       }
     `,
   ];
@@ -402,32 +396,35 @@ export class ZelligeEdScreenSettings extends LitElement {
     const status = this.saver!.status(this.target).state;
     const open = this.state?.connected !== false && status !== 'conflict' && status !== 'offline';
     return html`
-      <header>
-        <button class="btn back" type="button" @click=${this.back}>
-          ${iconSvg('ui-back')}${this.text('editor_common_back')}
+      <header class="top">
+        <button
+          class="icon-btn back"
+          type="button"
+          title=${this.text('editor_common_back')}
+          @click=${this.back}
+        >
+          ${iconSvg('ui-back')}<span class="sr">${this.text('editor_common_back')}</span>
         </button>
         <h1>${screen.name}</h1>
-        <p class="subtitle">${this.text('editor_settings_title')}</p>
+        <span class="subtitle">${this.text('editor_settings_title')}</span>
+        <slot name="status"></slot>
       </header>
-      <fieldset ?disabled=${!open}>
-        <div class="columns">
-          <div>
-            ${this.renderName(screen)}${this.renderFormat(screen)}${this.renderLook(screen)}
-            ${this.renderColor(screen)}${this.renderSleep(screen)}
-          </div>
-          <div>
-            ${this.renderHeader(screen)}${this.renderPanels(screen)}${this.renderDevice(screen)}${this.renderActions(
-              screen,
-              status === 'saved',
-            )}
-          </div>
-        </div>
+      <fieldset class="column" ?disabled=${!open}>
+        ${this.renderScreen(screen)}${this.renderLook(screen)}${this.renderRest(screen, status === 'saved')}
       </fieldset>
       ${this.renderAsk(screen)}
     `;
   }
 
-  private renderName(screen: Screen) {
+  private renderGroup(title: PlainKey, rows: unknown) {
+    return html`<section class="group">
+      <h2>${this.text(title)}</h2>
+      <div class="rows">${rows}</div>
+    </section>`;
+  }
+
+  // The name and the room.
+  private renderScreen(screen: Screen) {
     const rooms = this.state?.catalog?.areas ?? [];
     const options: Array<[string, string]> = [
       ['', this.text('editor_settings_room_none')],
@@ -436,66 +433,143 @@ export class ZelligeEdScreenSettings extends LitElement {
     if (screen.area_id && !rooms.some((room) => room.id === screen.area_id)) {
       options.push([screen.area_id, screen.area_id]);
     }
-    return html`<section class="card">
-      <h2>${this.text('editor_settings_screen_title')}</h2>
-      <div class="field">
-        <label for="name">${this.text('editor_settings_name')}</label>
-        <input
-          id="name"
-          name="name"
-          type="text"
-          maxlength=${MAX_NAME}
-          autocomplete="off"
-          .value=${live(this.typed ?? screen.name)}
-          @input=${this.onType}
-          @change=${this.onName}
-        />
-        ${
-          this.problem
-            ? html`<p class="invalid" role="alert">${this.text(this.problem)}</p>`
-            : nothing
-        }
-      </div>
-      <div class="field">
-        <label for="room">${this.text('editor_settings_room')}</label>
-        <select id="room" name="room" @change=${this.onRoom}>
-          ${this.options(options)}
-        </select>
-        <p class="hint">${this.text('editor_settings_room_hint')}</p>
-      </div>
-    </section>`;
+    return this.renderGroup(
+      'editor_settings_screen_title',
+      html`<div>
+          <div class="line">
+            <label for="name">${this.text('editor_settings_name')}</label>
+            <input
+              id="name"
+              name="name"
+              type="text"
+              maxlength=${MAX_NAME}
+              autocomplete="off"
+              .value=${live(this.typed ?? screen.name)}
+              @input=${this.onType}
+              @change=${this.onName}
+            />
+          </div>
+          ${
+            this.problem
+              ? html`<p class="invalid" role="alert">${this.text(this.problem)}</p>`
+              : nothing
+          }
+        </div>
+        <div class="line">
+          <label for="room">${this.text('editor_settings_room')}</label>
+          <span class="choose">
+            <select id="room" name="room" @change=${this.onRoom}>
+              ${this.options(options)}
+            </select>
+            <span class="chevron" aria-hidden="true">${iconSvg('ui-chevron')}</span>
+          </span>
+        </div>`,
+    );
   }
 
-  private renderFormat(screen: Screen) {
-    const format = formatOf(screen);
-    const layout = this.state?.layout;
-    return html`<section class="card format-card">
-      <h2>${this.text('editor_format_label')}</h2>
-      <p class="hint">${this.text('editor_format_change_hint')}</p>
-      ${formatChoices(this.text, 'format', format, (to) => this.pickFormat(screen, to))}
-      ${
-        layout
-          ? html`<div class=${format === 'portrait' ? 'shown tall' : 'shown'}>
-              <zellige-ed-preview
-                .hass=${this.hass}
-                .localize=${this.localize}
-                .rooms=${this.state?.rooms}
-                .layout=${layout}
-                .screen=${screen}
-              ></zellige-ed-preview>
-            </div>`
-          : nothing
-      }
-    </section>`;
-  }
-
-  private renderColor(screen: Screen) {
+  // The format, the colour and the mode: what the screen looks like.
+  private renderLook(screen: Screen) {
     const inherited = this.state?.layout?.settings.color || DEFAULT_COLOR;
-    return html`<section class="card color-card">
-      <h2>${this.text('editor_color_title')}</h2>
-      <p class="hint">${this.text('editor_color_hint')}</p>
-      ${this.choice.render(screen.color ?? null, inherited)}
-    </section>`;
+    return this.renderGroup(
+      'editor_settings_look_title',
+      html`<div class="line format-card">
+          <span>${this.text('editor_format_label')}</span>
+          ${formatChoices(
+            this.text,
+            'format',
+            formatOf(screen),
+            (to) => this.pickFormat(screen, to),
+            'icons',
+          )}
+        </div>
+        <div class="line color-card">
+          <span>${this.text('editor_color_title')}</span>
+          ${this.choice.render(screen.color ?? null, inherited)}
+        </div>
+        <div class="line">
+          <span>${this.text('editor_create_mode_label')}</span>
+          ${this.pills(
+            'mode',
+            this.text('editor_create_mode_label'),
+            MODES.map(([mode, label]) => [mode, this.text(label)]),
+            screen.mode,
+            (mode) => this.write((copy) => ({ ...copy, mode: mode as Mode })),
+          )}
+        </div>`,
+    );
+  }
+
+  // Unfolded when it is asked for: its value says what it holds meanwhile.
+  private renderFolded(title: PlainKey, value: unknown, detail: unknown) {
+    return html`<details>
+      <summary class="line">
+        <span>${this.text(title)}</span>
+        <span class="value">${value}</span>
+        <span class="chevron" aria-hidden="true">${iconSvg('ui-chevron')}</span>
+      </summary>
+      <div class="unfolded">${detail}</div>
+    </details>`;
+  }
+
+  private renderRest(screen: Screen, settled: boolean) {
+    const sleep = this.sleep(screen);
+    return html`${this.renderGroup(
+        'editor_settings_rest',
+        html`${this.renderFolded(
+            'editor_settings_header_title',
+            this.headerValue(screen),
+            this.renderHeader(screen),
+          )}
+          ${this.renderFolded(
+            'editor_settings_sleep_title',
+            sleep.choices.find(([value]) => value === sleep.current)?.[1],
+            this.renderSleep(screen),
+          )}
+          ${this.renderFolded(
+            'editor_settings_panel_title',
+            html`<zellige-ed-presence
+              .localize=${this.localize}
+              .panels=${this.state?.panels}
+              .screenId=${screen.id}
+              .compact=${true}
+            ></zellige-ed-presence>`,
+            this.renderPanels(screen),
+          )}
+          ${this.renderFolded(
+            'editor_device_title',
+            this.text('editor_device_name', { name: screen.name }),
+            this.renderDevice(screen),
+          )}
+          ${
+            screen.area_id
+              ? html`<button
+                  class="line"
+                  type="button"
+                  ?disabled=${!settled || this.busy}
+                  @click=${() => (this.asking = 'regenerate')}
+                >
+                  ${this.text('editor_settings_regenerate')}
+                </button>`
+              : nothing
+          }
+          <button
+            class="line"
+            type="button"
+            ?disabled=${this.busy}
+            @click=${() => this.duplicate(screen)}
+          >
+            ${this.text('editor_settings_duplicate')}
+          </button>`,
+      )}
+      <button
+        class="delete"
+        type="button"
+        ?disabled=${!settled || this.busy}
+        @click=${() => (this.asking = 'delete')}
+      >
+        ${this.text('editor_settings_delete')}
+      </button>
+      ${this.failure ? html`<p class="failure" role="alert">${this.text(this.failure)}</p>` : nothing}`;
   }
 
   // What would leave is told before, and nothing is written without a yes (FR-008).
@@ -533,25 +607,7 @@ export class ZelligeEdScreenSettings extends LitElement {
     ]);
   }
 
-  private renderLook(screen: Screen) {
-    return html`<section class="card">
-      <h2>${this.text('editor_settings_look_title')}</h2>
-      ${this.pills(
-        'mode',
-        this.text('editor_create_mode_label'),
-        MODES.map(([mode, label]) => [mode, this.text(label)]),
-        screen.mode,
-        (mode) => this.write((copy) => ({ ...copy, mode: mode as Mode })),
-      )}
-      ${
-        screen.mode === 'auto'
-          ? html`<p class="hint">${this.text('editor_create_mode_auto_hint')}</p>`
-          : nothing
-      }
-    </section>`;
-  }
-
-  private renderSleep(screen: Screen) {
+  private sleep(screen: Screen) {
     const after = screen.sleep_after;
     const known = after === null || SLEEPS.some(([value]) => value === String(after));
     const choices: Array<[string, string]> = SLEEPS.map(([value, label]) => [
@@ -562,14 +618,16 @@ export class ZelligeEdScreenSettings extends LitElement {
     if (!known) {
       choices.push(['custom', this.text('editor_settings_sleep_custom', { seconds: after })]);
     }
-    return html`<section class="card">
-      <h2>${this.text('editor_settings_sleep_title')}</h2>
-      <span class="label">${this.text('editor_settings_sleep_after')}</span>
-      ${this.pills(
+    return { choices, current: after === null ? 'never' : known ? String(after) : 'custom' };
+  }
+
+  private renderSleep(screen: Screen) {
+    const { choices, current } = this.sleep(screen);
+    return html`${this.pills(
         'sleep',
         this.text('editor_settings_sleep_after'),
         choices,
-        after === null ? 'never' : known ? String(after) : 'custom',
+        current,
         (value) => {
           if (value === 'custom') return;
           this.write((copy) => ({
@@ -586,73 +644,63 @@ export class ZelligeEdScreenSettings extends LitElement {
           @change=${this.onRemind}
         />
         ${this.text('editor_settings_remind')}
-      </label>
-      <p class="hint">${this.text('editor_settings_remind_hint')}</p>
-      <p class="hint">${this.text('editor_settings_sleep_hint')}</p>
-    </section>`;
+      </label>`;
+  }
+
+  /** The places of the header that are filled, by their names. */
+  private headerValue(screen: Screen) {
+    const filled = MEASURES.filter(([slot]) => screen.header[slot]).map(([, label]) =>
+      this.text(label),
+    );
+    return filled.length ? this.listed(filled) : this.text('editor_settings_header_none');
   }
 
   private renderHeader(screen: Screen) {
-    return html`<section class="card">
-      <h2>${this.text('editor_settings_header_title')}</h2>
-      <p class="hint">${this.text('editor_settings_header_hint')}</p>
-      ${MEASURES.map(
-        ([slot, label]) =>
-          html`<div class="field">
-            <label for=${slot}>${this.text(label)}</label>
-            <select
-              id=${slot}
-              name=${slot}
-              @change=${(event: Event) => this.onMeasure(slot, event)}
-            >
-              ${this.options(this.sensors(screen, slot))}
-            </select>
-          </div>`,
-      )}
-    </section>`;
+    return MEASURES.map(
+      ([slot, label]) =>
+        html`<div class="field">
+          <label for=${slot}>${this.text(label)}</label>
+          <select id=${slot} name=${slot} @change=${(event: Event) => this.onMeasure(slot, event)}>
+            ${this.options(this.sensors(screen, slot))}
+          </select>
+        </div>`,
+    );
   }
 
   private renderPanels(screen: Screen) {
-    return html`<section class="card">
-      <h2>${this.text('editor_settings_panel_title')}</h2>
-      <zellige-ed-presence
+    return html`<zellige-ed-presence
         .localize=${this.localize}
         .panels=${this.state?.panels}
         .screenId=${screen.id}
       ></zellige-ed-presence>
-      <button class="btn" type="button" @click=${() => go(this, { view: 'panels' })}>
-        ${this.text('editor_panels_title')}
-      </button>
-    </section>`;
+      <div class="more">
+        <button class="btn" type="button" @click=${() => go(this, { view: 'panels' })}>
+          ${this.text('editor_panels_title')}
+        </button>
+      </div>`;
   }
 
   // The screen is a device of Home Assistant, with three entities for its automations (FR-053).
   // The device is made by the integration, not here: this says what it is, and leads to it.
   private renderDevice(screen: Screen) {
-    const name = this.text('editor_device_name', { name: screen.name });
     const entities: Array<[PlainKey, PlainKey]> = [
       ['editor_device_brightness', 'editor_device_brightness_hint'],
       ['editor_device_asleep', 'editor_device_asleep_hint'],
       ['editor_device_page', 'editor_device_page_hint'],
     ];
-    return html`<section class="card">
-      <h2>${this.text('editor_device_title')}</h2>
-      <p class="hint">${this.text('editor_device_hint', { name })}</p>
-      <ul class="entities">
+    return html`<ul class="entities">
         ${entities.map(
           ([label, hint]) =>
             html`<li><strong>${this.text(label)}</strong> <span>${this.text(hint)}</span></li>`,
         )}
       </ul>
-      <p class="hint">${this.text('editor_device_unavailable')}</p>
       <a
         class="btn"
         href=${INTEGRATION_PATH}
         target="_top"
         @click=${(event: Event) => this.openDevice(event, screen.id)}
         >${this.text('editor_device_open')}</a
-      >
-    </section>`;
+      >`;
   }
 
   // Home Assistant knows the device by an identifier of its own: it is looked for now, and the
@@ -660,45 +708,6 @@ export class ZelligeEdScreenSettings extends LitElement {
   private async openDevice(event: Event, screenId: string) {
     event.preventDefault();
     window.open(await devicePath(this.hass, screenId), '_top');
-  }
-
-  private renderActions(screen: Screen, settled: boolean) {
-    return html`<section class="card">
-      <div class="actions">
-        ${
-          screen.area_id
-            ? html`<button
-                  class="btn"
-                  type="button"
-                  ?disabled=${!settled || this.busy}
-                  @click=${() => (this.asking = 'regenerate')}
-                >
-                  ${this.text('editor_settings_regenerate')}
-                </button>
-                <p class="hint">${this.text('editor_settings_regenerate_hint')}</p>`
-            : nothing
-        }
-        <button
-          class="btn"
-          type="button"
-          ?disabled=${this.busy}
-          @click=${() => this.duplicate(screen)}
-        >
-          ${this.text('editor_settings_duplicate')}
-        </button>
-        <p class="hint">${this.text('editor_settings_duplicate_hint')}</p>
-        <button
-          class="btn danger"
-          type="button"
-          ?disabled=${!settled || this.busy}
-          @click=${() => (this.asking = 'delete')}
-        >
-          ${this.text('editor_settings_delete')}
-        </button>
-        <p class="hint">${this.text('editor_settings_delete_hint')}</p>
-      </div>
-      ${this.failure ? html`<p class="failure" role="alert">${this.text(this.failure)}</p>` : nothing}
-    </section>`;
   }
 
   // The questions are windows over the page, which stays as it is behind them.

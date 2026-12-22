@@ -1,7 +1,8 @@
 // The settings of the page « Maison », under its preview (FR-039; mockup ED-9): shared with the
-// other screens, or own to this one; the screens that show it; the weather of its header; what
-// a cell of a room does. The way back to the shared page asks first, since it loses the own
-// page. It changes nothing itself: each choice is an event.
+// other screens, or own to this one, and the weather of its header; folded under them, the
+// screens that show it and what a cell of a room does (specs/005-simplified-screens). The way
+// back to the shared page asks first, since it loses the own page. It changes nothing itself:
+// each choice is an event.
 import { css, html, LitElement, nothing } from 'lit';
 
 import { nameOf } from '@zellige/shared/draw/shown';
@@ -51,7 +52,8 @@ export class ZelligeEdHomePage extends LitElement {
         justify-content: space-between;
         gap: 12px;
         margin: 0;
-        font-size: 16px;
+        font-size: 17px;
+        font-weight: 600;
       }
       p {
         margin: 0;
@@ -61,29 +63,39 @@ export class ZelligeEdHomePage extends LitElement {
       }
       .label {
         font-size: 13px;
-        font-weight: 600;
+        color: var(--ed-muted);
       }
       .mode {
         display: inline-flex;
         align-self: flex-start;
-        padding: 3px;
-        border: 1px solid var(--ed-line);
-        border-radius: 10px;
+        padding: 4px;
+        border-radius: 14px;
         background: var(--ed-surface);
       }
       .mode button {
         min-height: 44px;
         padding: 0 16px;
         border: 0;
-        border-radius: 8px;
+        border-radius: 10px;
         background: none;
+        color: var(--ed-muted);
         font-size: 14px;
         font-weight: 600;
         cursor: pointer;
       }
       .mode button[aria-pressed='true'] {
-        background: var(--ed-accent);
-        color: var(--ed-on-accent);
+        background: var(--ed-line);
+        color: var(--ed-text);
+      }
+      summary {
+        min-height: 44px;
+        color: var(--ed-muted);
+        font-size: 13px;
+        line-height: 44px;
+        cursor: pointer;
+      }
+      details > * + * {
+        margin-top: 8px;
       }
       .chips {
         display: flex;
@@ -165,8 +177,7 @@ export class ZelligeEdHomePage extends LitElement {
         }
       </h2>
       ${this.status?.state === 'conflict' && common ? this.banner() : nothing}
-      <span class="label" id="mode">${this.text('editor_home_mode')}</span>
-      <div class="mode" role="group" aria-labelledby="mode">
+      <div class="mode" role="group" aria-label=${this.text('editor_home_mode')}>
         <button type="button" aria-pressed=${common ? 'true' : 'false'} @click=${this.share}>
           ${this.text('editor_home_common')}
         </button>
@@ -174,40 +185,43 @@ export class ZelligeEdHomePage extends LitElement {
           ${this.text('editor_home_own')}
         </button>
       </div>
-      <p>${hint}</p>
-      ${
-        common && (this.format ?? 'square') !== 'square'
-          ? html`<p class="per-format">
-              ${this.text(this.follows ? 'editor_format_home_follows' : 'editor_format_home_apart')}
-            </p>`
-          : nothing
-      }
-      ${
-        common
-          ? html`<span class="label">${this.text('editor_home_shown_on')}</span>
-              <ul class="chips">
-                ${(this.shownOn ?? []).map((name) => html`<li>${name}</li>`)}
-              </ul>`
-          : nothing
-      }
-      ${
-        // A count of all screens says nothing about the page of one format: the chips do.
-        common && (this.format ?? 'square') !== 'square'
-          ? nothing
-          : html`<p>
-              ${this.text(
-                (this.others ?? 0) === 1 ? 'editor_home_others_one' : 'editor_home_others_many',
-                { count: this.others ?? 0 },
-              )}
-            </p>`
-      }
       ${this.renderWeather()}
-      <p>${this.text('editor_home_note')}</p>
-      ${
-        this.screenName
-          ? html`<p>${this.text('editor_home_hidden_hint', { name: this.screenName })}</p>`
-          : nothing
-      }
+      <details>
+        <summary>${this.text('editor_home_details')}</summary>
+        <p>${hint}</p>
+        ${
+          common && (this.format ?? 'square') !== 'square'
+            ? html`<p class="per-format">
+                ${this.text(this.follows ? 'editor_format_home_follows' : 'editor_format_home_apart')}
+              </p>`
+            : nothing
+        }
+        ${
+          common
+            ? html`<p class="label">${this.text('editor_home_shown_on')}</p>
+                <ul class="chips">
+                  ${(this.shownOn ?? []).map((name) => html`<li>${name}</li>`)}
+                </ul>`
+            : nothing
+        }
+        ${
+          // A count of all screens says nothing about the page of one format: the chips do.
+          common && (this.format ?? 'square') !== 'square'
+            ? nothing
+            : html`<p>
+                ${this.text(
+                  (this.others ?? 0) === 1 ? 'editor_home_others_one' : 'editor_home_others_many',
+                  { count: this.others ?? 0 },
+                )}
+              </p>`
+        }
+        <p>${this.text('editor_home_note')}</p>
+        ${
+          this.screenName
+            ? html`<p>${this.text('editor_home_hidden_hint', { name: this.screenName })}</p>`
+            : nothing
+        }
+      </details>
       ${
         this.asking
           ? html`<zellige-ed-confirm

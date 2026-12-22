@@ -45,7 +45,9 @@ export class ZelligePanel extends LitElement {
       .root {
         box-sizing: border-box;
         min-height: 100vh;
-        padding: 16px 24px 24px;
+        /* Named, so that the bar of a view can run to the edges. */
+        --ed-pad-x: 24px;
+        padding: 16px var(--ed-pad-x) 24px;
         background: var(--ed-bg);
         color: var(--ed-text);
         color-scheme: light;
@@ -60,6 +62,10 @@ export class ZelligePanel extends LitElement {
         min-height: 48px;
         margin-bottom: 8px;
       }
+      /* The window dialogs of a view are in front of it: the status never is. */
+      zellige-ed-status {
+        flex: none;
+      }
       .menu {
         width: 48px;
         height: 48px;
@@ -69,9 +75,6 @@ export class ZelligePanel extends LitElement {
         border-radius: 50%;
         background: none;
         cursor: pointer;
-      }
-      .bar zellige-ed-status {
-        margin-left: auto;
       }
       .banner {
         display: flex;
@@ -115,9 +118,8 @@ export class ZelligePanel extends LitElement {
       }
       @media (max-width: 640px) {
         .root {
+          --ed-pad-x: 12px;
           padding-top: 8px;
-          padding-right: 12px;
-          padding-left: 12px;
         }
       }
       @media ${unsafeCSS(TOUCH_QUERY)} {
@@ -238,7 +240,7 @@ export class ZelligePanel extends LitElement {
       state.layout?.settings.color || DEFAULT_COLOR,
     );
     return html`<div class="root" style=${styleOf(tokens)}>
-      ${this.narrow || target ? this.renderBar(target) : nothing}
+      ${this.narrow ? this.renderBar() : nothing}
       ${state.connected ? nothing : this.renderOffline()}
       ${target ? this.renderConflict(target) : nothing}
       ${target ? this.renderUnreadable(target) : nothing}
@@ -249,30 +251,37 @@ export class ZelligePanel extends LitElement {
           state,
           saver: this.saver,
           revision: this.revision,
+          status: target ? this.renderStatus(target) : nothing,
         })}
       </main>
-      <footer>
-        <dl>
-          ${this.renderLine('editor_common_version', this.panel?.config?.version)}
-          ${this.renderLine('editor_common_browser', browserName(navigator.userAgent))}
-          ${this.renderLine('editor_common_size', this.size)}
-        </dl>
-      </footer>
+      ${
+        // What the page is running on: with the settings, and while nothing else can be shown.
+        this.current.view === 'settings' || !state.layout ? this.renderFooter() : nothing
+      }
     </div>`;
   }
 
-  private renderBar(target: Target | undefined) {
-    return html`<div class="bar">
-      ${this.narrow ? this.renderMenuButton() : nothing}
-      ${
-        target
-          ? html`<zellige-ed-status
-              .status=${this.saver.status(target)}
-              .localize=${this.localize}
-            ></zellige-ed-status>`
-          : nothing
-      }
-    </div>`;
+  private renderFooter() {
+    return html`<footer>
+      <dl>
+        ${this.renderLine('editor_common_version', this.panel?.config?.version)}
+        ${this.renderLine('editor_common_browser', browserName(navigator.userAgent))}
+        ${this.renderLine('editor_common_size', this.size)}
+      </dl>
+    </footer>`;
+  }
+
+  // Given to the view that is in front, which shows it beside its title.
+  private renderStatus(target: Target) {
+    return html`<zellige-ed-status
+      slot="status"
+      .status=${this.saver.status(target)}
+      .localize=${this.localize}
+    ></zellige-ed-status>`;
+  }
+
+  private renderBar() {
+    return html`<div class="bar">${this.renderMenuButton()}</div>`;
   }
 
   private renderOffline() {

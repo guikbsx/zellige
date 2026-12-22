@@ -10,6 +10,9 @@ import type { PlainKey, Say } from '@zellige/shared/strings';
 import { accentOf, parseColor } from '@zellige/shared/theme/accent';
 import { PALETTE } from '@zellige/shared/theme/palette';
 
+import { iconBody } from '@zellige/shared/icons';
+import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
+
 import { hardToTell } from '../installation/blend';
 
 // The names of the colours of the list, by id. Written out in full: the test of the texts
@@ -34,14 +37,19 @@ function readColor(typed: string): string | undefined {
 /** The colour of a dot, and the ink that reads on it. */
 const paint = (color: string) => `--swatch:${color};--on:${accentOf(color).ink}`;
 
-const check = html`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor">
-  <path
-    stroke-width="2.4"
+// The colour of the installation among those of the list: a house tells it from its twin.
+const house = () =>
+  html`<svg
+    viewBox="0 0 24 24"
+    aria-hidden="true"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
     stroke-linecap="round"
     stroke-linejoin="round"
-    d="M5 12.5l4.5 4.5L19 7.5"
-  />
-</svg>`;
+  >
+    ${unsafeSVG(iconBody('home'))}
+  </svg>`;
 
 export class ColorChoice implements ReactiveController {
   /** « Other colour » was chosen: undefined until it was, or the colour left the list. */
@@ -73,7 +81,8 @@ export class ColorChoice implements ReactiveController {
 
   /**
    * `color` is the one chosen, `null` when it is the inherited one; `inherited` is the colour of
-   * the installation, given where « that of the installation » is a choice.
+   * the installation, given where « that of the installation » is a choice. The dots say their
+   * name to a screen reader and on hover.
    */
   render(color: string | null, inherited?: string) {
     const chosen = color === null ? null : color.toUpperCase();
@@ -87,7 +96,11 @@ export class ColorChoice implements ReactiveController {
         ${
           inherited === undefined
             ? nothing
-            : html`<label class="swatch inherit" style=${paint(inherited)}>
+            : html`<label
+                class="swatch inherit"
+                style=${paint(inherited)}
+                title=${this.text('editor_color_installation')}
+              >
                 <input
                   type="radio"
                   name="color"
@@ -95,25 +108,25 @@ export class ColorChoice implements ReactiveController {
                   .checked=${live(chosen === null && !other)}
                   @change=${() => this.choose(null)}
                 />
-                <span class="dot">${check}</span>
-                <span>${this.text('editor_color_installation')}</span>
+                <span class="dot">${house()}</span>
+                <span class="sr">${this.text('editor_color_installation')}</span>
               </label>`
         }
-        ${PALETTE.map(
-          (swatch) =>
-            html`<label class="swatch" style=${paint(swatch.color)}>
-              <input
-                type="radio"
-                name="color"
-                .value=${swatch.color}
-                .checked=${live(!other && swatch.color === chosen)}
-                @change=${() => this.choose(swatch.color)}
-              />
-              <span class="dot">${check}</span>
-              <span>${NAME[swatch.id] ? this.text(NAME[swatch.id]!) : swatch.color}</span>
-            </label>`,
-        )}
-        <label class="swatch" style="--on:#111210">
+        ${PALETTE.map((swatch) => {
+          const name = NAME[swatch.id] ? this.text(NAME[swatch.id]!) : swatch.color;
+          return html`<label class="swatch" style=${paint(swatch.color)} title=${name}>
+            <input
+              type="radio"
+              name="color"
+              .value=${swatch.color}
+              .checked=${live(!other && swatch.color === chosen)}
+              @change=${() => this.choose(swatch.color)}
+            />
+            <span class="dot"></span>
+            <span class="sr">${name}</span>
+          </label>`;
+        })}
+        <label class="swatch" title=${this.text('editor_install_color_other')}>
           <input
             type="radio"
             name="color"
@@ -121,8 +134,8 @@ export class ColorChoice implements ReactiveController {
             .checked=${live(other)}
             @change=${() => this.chooseOther()}
           />
-          <span class="dot any">${check}</span>
-          <span>${this.text('editor_install_color_other')}</span>
+          <span class="dot any"></span>
+          <span class="sr">${this.text('editor_install_color_other')}</span>
         </label>
       </div>
       ${other ? this.renderFree(shown) : nothing}${chosen === null ? nothing : warnings(this.text, chosen)}`;
@@ -212,17 +225,30 @@ export const colorStyles = css`
   .swatches {
     display: flex;
     flex-wrap: wrap;
-    gap: 12px 8px;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  /* A phone: two rows of five, rather than one that breaks where it can. */
+  @media (max-width: 480px) {
+    .swatches {
+      display: grid;
+      flex-basis: 100%;
+      grid-template-columns: repeat(5, 1fr);
+      justify-items: center;
+    }
   }
   .swatch {
     position: relative;
     display: flex;
-    flex-direction: column;
     align-items: center;
-    gap: 6px;
-    width: 76px;
-    font-size: 12px;
-    text-align: center;
+    justify-content: center;
+    width: 32px;
+    height: 44px;
+  }
+  @media (pointer: coarse) {
+    .swatch {
+      width: 40px;
+    }
   }
   /* The radio is what is touched and what the keyboard reaches: the dot is its face. */
   .swatch input {
@@ -236,8 +262,8 @@ export const colorStyles = css`
   }
   .swatch .dot {
     display: grid;
-    width: 44px;
-    height: 44px;
+    width: 28px;
+    height: 28px;
     place-items: center;
     border-radius: 50%;
     background: var(--swatch);
@@ -248,20 +274,13 @@ export const colorStyles = css`
     background: conic-gradient(#ff5f6d, #ffc371, #f9f871, #6cc04a, #4c8dff, #9b6bff, #ff5f6d);
   }
   .swatch .dot svg {
-    width: 22px;
-    height: 22px;
-    opacity: 0;
+    width: 16px;
+    height: 16px;
   }
-  .swatch input:checked + .dot {
-    outline: 2px solid var(--ed-text);
-    outline-offset: 3px;
-  }
-  .swatch input:checked + .dot svg {
-    opacity: 1;
-  }
+  .swatch input:checked + .dot,
   .swatch input:focus-visible + .dot {
     outline: 2px solid var(--ed-text);
-    outline-offset: 3px;
+    outline-offset: 2px;
   }
   .free {
     display: flex;

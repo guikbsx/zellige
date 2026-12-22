@@ -12,10 +12,10 @@ import {
   acceptHomeSaves,
   home,
   houseOf,
-  list,
   openHome,
   room,
   rowNames,
+  section,
   SHARED,
   settings,
 } from './home-fixtures';
@@ -93,7 +93,7 @@ describe('the shared page', () => {
   it('is written alone when it changes, and the screen is left as it is', async () => {
     const panel = await openHome(house());
 
-    await click(panel, inside(list(panel).querySelectorAll('li')[1]!, '.row'));
+    await click(panel, inside(section(panel, 'On this page').querySelectorAll('li')[1]!, '.row'));
     await click(panel, inside(parts(panel).tile, '.remove'));
 
     expect(writes('zellige/home/save')).toHaveLength(1);
@@ -121,7 +121,7 @@ describe('the page of this screen alone', () => {
     const panel = await openHome(house());
     await click(panel, mode(panel, 1));
 
-    await click(panel, inside(list(panel).querySelectorAll('li')[1]!, '.row'));
+    await click(panel, inside(section(panel, 'On this page').querySelectorAll('li')[1]!, '.row'));
     await click(panel, inside(parts(panel).tile, '.remove'));
 
     expect(lastWrite().home!.tiles).toHaveLength(2);

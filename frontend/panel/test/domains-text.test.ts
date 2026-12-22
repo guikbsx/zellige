@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { DOMAINS } from '@zellige/shared/domains';
 import type { Screen, Tile } from '@zellige/shared/layout';
+import { type PlainKey, sayer } from '@zellige/shared/strings';
 import type { Catalog } from '@zellige/shared/websocket/catalog-subscribe';
 
 import { homeAssistantLocalize } from '../../shared/test/localize';
@@ -114,28 +115,29 @@ describe.each(CASES)('the 33 domains, in %s, in %s', (language, mode) => {
     expect(found).toEqual([]);
   });
 
-  it('lists each device with the name of its domain, whole', async () => {
+  it('finds each device of the list by the name of its domain, whole', async () => {
     const panel = await mounted(language, mode);
+    const say = sayer(() => homeAssistantLocalize(language));
+    const search = inside<HTMLInputElement>(parts(panel).devices, 'input[type="search"]');
     const found: string[] = [];
-    let rows = 0;
-    for (const [at] of PAGES.entries()) {
-      const tabs = inside(parts(panel).root, 'zellige-ed-tabs').shadowRoot!;
-      await click(panel, tabs.querySelector(`button[data-page="${at}"]`));
-      for (const row of Array.from(parts(panel).devices.querySelectorAll('li'))) {
-        rows += 1;
-        const name = row.querySelector('.name')?.textContent?.trim() ?? '';
-        const sub = row.querySelector('.sub')?.textContent?.trim() ?? '';
-        if (!name || !sub || BROKEN.test(`${name} ${sub}`)) found.push(`${name} | ${sub}`);
-        // « Lumière · Salon »: the domain, then the room, nothing cut.
-        if (!sub.includes('·')) found.push(`no domain in: ${sub}`);
-      }
+    for (const domain of DOMAIN_NAMES) {
+      const word = say(`editor_domain_${domain}` as PlainKey);
+      search.value = word;
+      search.dispatchEvent(new Event('input'));
+      await settle(panel);
+      const names = Array.from(parts(panel).devices.querySelectorAll('li .name'), (one) =>
+        one.textContent!.trim(),
+      );
+      if (!names.includes(`Sample ${domain.replaceAll('_', ' ')}`))
+        found.push(`${domain}: ${word}`);
+      const whole = said(parts(panel).devices);
+      if (BROKEN.test(whole)) found.push(`${domain}: ${whole.match(BROKEN)![0]}`);
     }
 
-    expect(rows).toBeGreaterThanOrEqual(33);
     expect(found).toEqual([]);
   });
 
-  it('says in the size selector what each size does, for each domain, whole', async () => {
+  it('says in the size selector what the size does, for each domain, whole', async () => {
     const panel = await mounted(language, mode);
     const found: string[] = [];
     let checked = 0;
@@ -152,14 +154,12 @@ describe.each(CASES)('the 33 domains, in %s, in %s', (language, mode) => {
           found.push(`${domain}: ${options.length} sizes`);
         }
         for (const option of options) {
-          const text = said(option);
-          const sentence = option.querySelector('.what')?.textContent?.trim() ?? '';
-          const word = option.querySelector('.size')?.textContent?.trim() ?? '';
-          if (!sentence || !word || BROKEN.test(text)) found.push(`${domain}: ${text}`);
+          const word = option.querySelector('.name')?.textContent?.trim() ?? '';
+          if (!word || BROKEN.test(word)) found.push(`${domain}: ${said(option)}`);
           checked += 1;
         }
-        const press = said(parts(panel).tile.querySelector('.hint')!);
-        if (!press || BROKEN.test(press)) found.push(`${domain}: ${press}`);
+        const sentence = root.querySelector('.sentence')?.textContent?.trim() ?? '';
+        if (!sentence || BROKEN.test(sentence)) found.push(`${domain}: ${sentence}`);
       }
     }
 

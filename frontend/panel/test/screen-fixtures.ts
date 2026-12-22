@@ -147,6 +147,15 @@ export const rows = (panel: ZelligePanel, section: string) =>
 export const names = (rowsOf: HTMLElement[]) =>
   rowsOf.map((row) => row.querySelector('.name')!.textContent!.trim());
 
+/** What the preview shows on the page in front, by the names of its tiles. */
+export const onPage = (panel: ZelligePanel) =>
+  Array.from(parts(panel).stage.shadowRoot!.querySelectorAll('.layer button'), (button) =>
+    button.getAttribute('aria-label')!.replace(/^Adjust /, ''),
+  );
+
+/** The name of the tile whose settings are shown. */
+export const titled = (panel: ZelligePanel) => words(parts(panel).tile.querySelector('h2')!);
+
 export const lastWrite = () => server.writes.at(-1)!.screen as Screen;
 export const status = (panel: ZelligePanel) =>
   words(inside(panel.shadowRoot!, 'zellige-ed-status').shadowRoot!);

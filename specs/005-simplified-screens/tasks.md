@@ -13,12 +13,12 @@ Spécification : [spec.md](./spec.md). Les tests s'écrivent avant le code. Deux
 
 ## Éditeur
 
-- [ ] T010 Liste des écrans (FR-020)
-- [ ] T011 Un écran : barre, pages, aperçu (FR-021)
-- [ ] T012 Colonne de droite (FR-022)
-- [ ] T013 Réglages d'un écran (FR-023)
-- [ ] T014 Nouvel écran (FR-024)
-- [ ] T015 Réglages de l'installation, panneaux, suggestions (FR-025)
+- [x] T010 Liste des écrans (FR-020)
+- [x] T011 Un écran : barre, pages, aperçu (FR-021)
+- [x] T012 Colonne de droite (FR-022)
+- [x] T013 Réglages d'un écran (FR-023)
+- [x] T014 Nouvel écran (FR-024)
+- [x] T015 Réglages de l'installation, panneaux, suggestions (FR-025)
 
 ## Vérification
 

@@ -1,7 +1,7 @@
 // What the editor needs to know of the format of a screen (specs/004-screen-formats): the grid
-// its pages are placed on, its words, a drawing of its shape, and the choice between the four
-// that the creation and the settings of a screen share.
-import { css, html, svg } from 'lit';
+// its pages are placed on, its name, a drawing of its shape, and the choice between the four
+// that the creation and the settings of a screen share (specs/005-simplified-screens).
+import { css, html } from 'lit';
 import { live } from 'lit/directives/live.js';
 
 import { FORMATS, formatOf, GRIDS, type Grid } from '@zellige/shared/formats';
@@ -24,63 +24,47 @@ export const FORMAT_NAME: Record<Format, PlainKey> = {
   adaptive: 'editor_format_adaptive',
 };
 
-const FORMAT_HINT: Record<Format, PlainKey> = {
-  square: 'editor_format_square_hint',
-  portrait: 'editor_format_portrait_hint',
-  landscape: 'editor_format_landscape_hint',
-  adaptive: 'editor_format_adaptive_hint',
+/** The shape of a page, drawn as a box; an adaptive one is a window, hence the dashes. */
+const SHAPES: Record<Format, [number, number]> = {
+  square: [28, 28],
+  portrait: [22, 32],
+  landscape: [36, 22],
+  adaptive: [36, 26],
 };
 
-/** The shape of the page and its cells; an adaptive one is a window with cells of its own. */
 function shape(format: Format) {
-  const [width, height, columns, rows] =
-    format === 'square'
-      ? [28, 28, 2, 2]
-      : format === 'portrait'
-        ? [22, 34, 2, 3]
-        : format === 'landscape'
-          ? [34, 22, 3, 2]
-          : [34, 26, 3, 2];
-  const cell = 6;
-  const left = (width - columns * cell - (columns - 1) * 2) / 2;
-  const top = (height - rows * cell - (rows - 1) * 2) / 2;
-  return html`<svg
-    class="shape"
-    viewBox="0 0 ${width} ${height}"
-    width=${width}
-    height=${height}
-    aria-hidden="true"
-  >
+  const [width, height] = SHAPES[format];
+  const dashed = format === 'adaptive';
+  return html`<svg viewBox="0 0 40 36" aria-hidden="true">
     <rect
-      x="1"
-      y="1"
-      width=${width - 2}
-      height=${height - 2}
-      rx="4"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.6"
-      stroke-dasharray=${format === 'adaptive' ? '4 3' : 'none'}
+      x=${(40 - width) / 2}
+      y=${(36 - height) / 2}
+      width=${width}
+      height=${height}
+      rx="6"
+      fill=${dashed ? 'none' : 'currentColor'}
+      stroke=${dashed ? 'currentColor' : 'none'}
+      stroke-width="2.4"
+      stroke-dasharray=${dashed ? '6 4' : 'none'}
     />
-    ${Array.from({ length: columns * rows }, (_, at) => {
-      const x = left + (at % columns) * (cell + 2);
-      const y = top + Math.floor(at / columns) * (cell + 2);
-      return svg`<rect x=${x} y=${y} width=${cell} height=${cell} rx="1.5" fill="currentColor" />`;
-    })}
   </svg>`;
 }
 
-/** The four formats as radios. `name` groups them, `pick` hears the one chosen. */
+/**
+ * The four formats as radios. `name` groups them, `pick` hears the one chosen. The settings of a
+ * screen show the shapes alone, in a row (`icons`); the creation shows their names under them.
+ */
 export const formatChoices = (
   text: Say,
   name: string,
   current: Format,
   pick: (format: Format) => void,
+  look: 'icons' | 'named' = 'named',
 ) =>
-  html`<div class="formats">
+  html`<div class="formats ${look}" role="radiogroup" aria-label=${text('editor_format_label')}>
     ${FORMATS.map(
       (format) =>
-        html`<label class="format">
+        html`<label class="format" title=${text(FORMAT_NAME[format])}>
           <input
             type="radio"
             name=${name}
@@ -90,10 +74,7 @@ export const formatChoices = (
           />
           <span class="face">
             ${shape(format)}
-            <span class="words">
-              <strong>${text(FORMAT_NAME[format])}</strong>
-              <span class="hint">${text(FORMAT_HINT[format])}</span>
-            </span>
+            <span class=${look === 'icons' ? 'sr' : 'words'}>${text(FORMAT_NAME[format])}</span>
           </span>
         </label>`,
     )}
@@ -101,13 +82,18 @@ export const formatChoices = (
 
 export const formatStyles = css`
   .formats {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    display: flex;
     gap: 8px;
+  }
+  .formats.named {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
   }
   .format {
     position: relative;
     display: block;
+    min-width: 0;
   }
   .format input {
     position: absolute;
@@ -120,37 +106,47 @@ export const formatStyles = css`
   }
   .format .face {
     display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 12px;
+    justify-content: center;
+    gap: 8px;
     box-sizing: border-box;
     height: 100%;
-    padding: 8px 12px;
-    border: 2px solid var(--ed-line);
+    border: 1px solid var(--ed-line);
+    border-radius: 12px;
+  }
+  .icons .face {
+    width: 48px;
+    height: 44px;
+  }
+  .named .face {
+    padding: 12px 2px 10px;
     border-radius: 14px;
-    background: var(--ed-surface);
-    font-weight: 400;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .format svg {
+    width: 22px;
+    height: 20px;
+    color: var(--ed-muted);
+  }
+  .named svg {
+    width: 40px;
+    height: 36px;
   }
   .format input:checked + .face {
-    border-color: var(--ed-accent-edge);
-    background: var(--ed-accent);
-    color: var(--ed-on-accent);
+    border: 2px solid var(--ed-accent-edge);
+  }
+  .format input:checked + .face svg {
+    color: var(--ed-text);
   }
   .format input:focus-visible + .face {
     outline: 2px solid var(--ed-text);
     outline-offset: 2px;
   }
-  .format .shape {
-    flex: none;
-    width: 34px;
-  }
-  .format strong {
-    display: block;
-  }
-  .format .words .hint {
-    display: block;
-    margin: 0;
-    color: inherit;
-    font-size: 13px;
-    line-height: 1.35;
+  .format .words {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    text-align: center;
   }
 `;
