@@ -9,6 +9,7 @@ import type { Hass, Localize } from '@zellige/shared/hass';
 import './list/list';
 import type { Route } from './route';
 import type { Saver } from './saving';
+import './screen/screen-view';
 import './soon';
 import type { EditorState } from './store/store';
 
@@ -37,7 +38,15 @@ const VIEWS: Views = {
 
   create: soon,
 
-  screen: soon,
+  screen: (props, route) =>
+    html`<zellige-ed-screen
+      .hass=${props.hass}
+      .localize=${props.localize}
+      .state=${props.state}
+      .saver=${props.saver}
+      .revision=${props.revision}
+      .screenId=${route.view === 'screen' ? route.id : ''}
+    ></zellige-ed-screen>`,
 
   settings: soon,
 

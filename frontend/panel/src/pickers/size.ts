@@ -1,0 +1,153 @@
+// The choice of a size (FR-025, FR-026): the sizes the domain allows, each with what it does
+// in the words of the domain. A size whose neighbouring places are not free is greyed, with
+// the reason; picking it does nothing, and nothing is ever moved to make room.
+import { css, html, LitElement, nothing } from 'lit';
+
+import type { Hass, Localize } from '@zellige/shared/hass';
+import type { Size, Tile } from '@zellige/shared/layout';
+import { sayer } from '@zellige/shared/strings';
+
+import type { SizeOption } from '../place';
+import { editorStyles } from '../styles';
+import { sentenceFor, sizeWord } from '../screen/words';
+
+const DIMENSIONS: Record<Size, string> = { small: '1 × 1', medium: '2 × 1', large: '2 × 2' };
+
+export class ZelligeEdSize extends LitElement {
+  static override properties = {
+    localize: { attribute: false },
+    tile: { attribute: false },
+    options: { attribute: false },
+    /** What the tile that is in the way is called, by its place in the page. */
+    names: { attribute: false },
+  };
+
+  static override styles = [
+    editorStyles,
+    css`
+      :host {
+        display: block;
+      }
+      fieldset {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+      }
+      legend {
+        padding: 0;
+        margin-bottom: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ed-muted);
+      }
+      label {
+        display: flex;
+        gap: 10px;
+        padding: 10px 12px;
+        border: 1px solid var(--ed-line);
+        border-radius: 10px;
+        background: var(--ed-surface);
+        cursor: pointer;
+      }
+      label.on {
+        border-color: var(--ed-accent-edge);
+        box-shadow: inset 0 0 0 1px var(--ed-accent-edge);
+      }
+      label.off {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+      input {
+        flex: none;
+        margin: 3px 0 0;
+        accent-color: var(--ed-accent-edge);
+      }
+      input:focus-visible {
+        outline: 2px solid var(--ed-text);
+        outline-offset: 2px;
+      }
+      .text {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+      }
+      .size {
+        font-weight: 600;
+        font-size: 14px;
+      }
+      .what,
+      .why {
+        font-size: 13px;
+        line-height: 1.35;
+        color: var(--ed-muted);
+      }
+      .why {
+        color: var(--ed-notice-text);
+      }
+    `,
+  ];
+
+  declare hass?: Hass;
+
+  declare localize?: Localize;
+
+  declare tile?: Tile;
+
+  declare options?: SizeOption[];
+
+  declare names?: string[];
+
+  private readonly text = sayer(() => this.localize);
+
+  protected override render() {
+    const { tile, options } = this;
+    if (!tile || !options) return nothing;
+    return html`<fieldset>
+      <legend>${this.text('editor_tile_size')}</legend>
+      ${options.map((option) => this.renderOption(tile, option))}
+    </fieldset>`;
+  }
+
+  private renderOption(tile: Tile, option: SizeOption) {
+    const { size } = option;
+    const sentence = sentenceFor(tile, size);
+    const on = tile.size === size;
+    const why = this.reasonOf(option);
+    return html`<label class=${on ? 'on' : option.fits ? '' : 'off'}>
+      <input
+        type="radio"
+        name="size"
+        .value=${size}
+        .checked=${on}
+        ?disabled=${!option.fits}
+        @change=${() => this.pick(size)}
+      />
+      <span class="text">
+        <span class="size">${this.text(sizeWord(size))} · ${DIMENSIONS[size]}</span>
+        ${sentence ? html`<span class="what">${this.text(sentence)}</span>` : nothing}
+        ${why ? html`<span class="why">${why}</span>` : nothing}
+      </span>
+    </label>`;
+  }
+
+  private reasonOf(option: SizeOption): string {
+    if (option.fits) return '';
+    if (option.blocked === 'edge') return this.text('editor_tile_blocked_edge');
+    return this.text('editor_tile_blocked_occupied', { name: this.names?.[option.by] ?? '' });
+  }
+
+  private pick(size: Size) {
+    this.dispatchEvent(
+      new CustomEvent('zellige-ed-resize', { detail: { size }, bubbles: true, composed: true }),
+    );
+  }
+}
+
+if (!customElements.get('zellige-ed-size')) {
+  customElements.define('zellige-ed-size', ZelligeEdSize);
+}

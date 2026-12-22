@@ -202,12 +202,22 @@ export function largestFit(
 /** A way out when the page has no place (mockup ED-7). */
 export type AddOption =
   | { kind: 'page'; page: number; size: Size; spot: Spot; free: number }
-  | { kind: 'shrink'; tile: number; from: Size; to: Size; size: Size; spot: Spot; freed: number }
+  | {
+      kind: 'shrink';
+      /** The page, and the tile of it, that becomes smaller. */
+      page: number;
+      tile: number;
+      from: Size;
+      to: Size;
+      size: Size;
+      spot: Spot;
+      freed: number;
+    }
   | { kind: 'new_page'; size: Size };
 
-export type AddPlan =
-  | { kind: 'direct'; page: number; size: Size; spot: Spot }
-  | { kind: 'ask'; free: number; options: AddOption[] };
+export type DirectPlan = { kind: 'direct'; page: number; size: Size; spot: Spot };
+export type AskPlan = { kind: 'ask'; free: number; options: AddOption[] };
+export type AddPlan = DirectPlan | AskPlan;
 
 /** The size under `size` that the tile may take, if there is one. */
 function smaller(tile: Tile): Size | undefined {
@@ -250,6 +260,7 @@ export function planAdd(
     if (!fit) continue;
     options.push({
       kind: 'shrink',
+      page: current,
       tile: index,
       from: tile.size,
       to,

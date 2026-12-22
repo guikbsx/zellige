@@ -21,6 +21,23 @@ export const TEXT_VALUES = {
   editor_list_pages_many: ['count'],
   editor_list_pages_home_one: ['count'],
   editor_list_pages_home_many: ['count'],
+  editor_screen_devices_in: ['room'],
+  editor_screen_more: ['count'],
+  editor_screen_page_name: ['name', 'number'],
+  editor_screen_select: ['name'],
+  editor_screen_add: ['name'],
+  editor_screen_removed: ['name'],
+  editor_tile_blocked_occupied: ['name'],
+  editor_place_full_title: ['page'],
+  editor_place_full_all: ['count', 'name', 'page'],
+  editor_place_full_size: ['name', 'page'],
+  editor_place_page: ['page'],
+  editor_place_page_detail: ['count', 'name', 'size'],
+  editor_place_shrink: ['tile'],
+  editor_place_shrink_detail: ['from', 'lost', 'name', 'tile', 'to'],
+  editor_place_new_page_detail: ['name'],
+  editor_place_confirm: ['name'],
+  editor_pickers_icon_start: ['name'],
   wall_connection_last: ['time'],
   wall_page_of: ['page', 'total'],
   wall_back_to: ['name'],
@@ -33,6 +50,9 @@ export type TextValues = {
 };
 export type ValuedKey = keyof TextValues;
 export type PlainKey = Exclude<TextKey, ValuedKey>;
+
+/** Whether the files have a text under this key: for the keys that are built from a name. */
+export const hasText = (key: string): key is TextKey => key in english;
 
 /** How the interface asks for a text: by its key, and its values when it has some. */
 export interface Say {
