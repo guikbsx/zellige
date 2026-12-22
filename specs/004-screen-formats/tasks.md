@@ -75,4 +75,4 @@ Histoire 3. Prêts : `ADAPTIVE_PLACES`, `placesOf`, `unplaced` (ce qu'on écrit 
 
 - [x] T050 (mainteneur) Amendement de la constitution, principe II, dans sa propre pull request ([plan.md](./plan.md#constitution-check))
 - [ ] T051 (panneau) Regarder un écran de chaque format sur une vraie tablette, barre latérale masquée et visible ; un écran adaptatif sur un téléphone et un ordinateur
-- [ ] T052 (mainteneur) Publier 0.2.0
+- [x] T052 (mainteneur) Publier 0.2.0
