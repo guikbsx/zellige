@@ -1,0 +1,252 @@
+# Recherche de l'éditeur
+
+Les règles citées (`A-…`, `B-…`, `C-…`) sont dans [docs/home-assistant/](../../docs/home-assistant/). « Lu dans le code » veut dire : dans les paquets installés par `uv.lock` (`homeassistant` 2026.12.3, `home-assistant-frontend` 20261125.7), le 2026-12-22. Les pages de documentation citées sont celles de [sources.md](../../docs/home-assistant/sources.md), au commit `353bcaf`, lues le 2026-12-22. « Mesuré » veut dire : construit dans cette copie du dépôt, le 2026-12-22, avec les outils du socle.
+
+Les quatorze points de « Pour le plan » de la [spécification](./spec.md) sont tranchés ci-dessous. Le mainteneur a délégué les choix techniques : chacun dit ce qu'il change pour la personne qui s'en sert.
+
+| Point de la spécification | Réponse |
+| --- | --- |
+| 1. Composants de Home Assistant | R1 |
+| 2. Module ou iframe, bibliothèque, dessin partagé | R1, R2 |
+| 3. Stockage | R6, R7 |
+| 4. Contrats du mur | R15, R16 |
+| 5. Commandes nouvelles | R8, R9, R10 |
+| 6. Usage sur 30 jours | R11 |
+| 7. Présence d'un panneau | R14 |
+| 8. Glisser au doigt et au clavier | R17 |
+| 9. Mode sombre de Home Assistant | R18 |
+| 10. Poids et navigateurs | R3, R4, R5 |
+| 11. Vérification | R22 |
+| 12. Entités d'écran (histoire 11) | R21 |
+| 13. Constitution | [plan.md](./plan.md) |
+| 14. Dépendances | R23 |
+
+## R1. Un iframe en Lit, et des sélecteurs écrits par nous
+
+**Décision.** L'éditeur reste le panneau `zellige-panel`, en mode iframe (`embed_iframe`), écrit en Lit comme le mur. Le sélecteur d'appareil et le sélecteur d'icône sont écrits pour Zellige : ce sont des listes avec recherche, sans composant de Home Assistant. La question 14 des questions ouvertes est tranchée.
+
+**Raisons.** Dans un iframe, les éléments `ha-*` n'existent pas : Home Assistant les définit dans son propre document, pas dans celui de l'iframe (B-04, B-22). Les utiliser demanderait le mode module, donc le document de Home Assistant, ses changements d'API à chaque version (B-22, B-23) et un éditeur qui casse à chaque mise à jour. Le mur est déjà un iframe en Lit ; l'éditeur partage avec lui le dessin, les types, le thème et les commandes (R2) : un seul outil pour les deux. Le panneau vide du socle est déjà un iframe en Lit (B-05, décidé le 2026-12-21).
+
+**Ce que ça change pour la personne.** L'éditeur ressemble à Zellige, pas à Home Assistant, et ne se casse pas quand Home Assistant change ses composants. Les sélecteurs sont à nous : leurs défauts sont les nôtres, mais aussi leurs corrections.
+
+**Écarté.** Le mode module avec `ha-entity-picker` et `ha-icon-picker` : le plus rapide à écrire, le premier à casser (B-22), et il rendrait le dessin de l'aperçu dépendant du document de Home Assistant, ce que le principe III interdit. Une bibliothèque de composants tierce : une dépendance de plus pour un tableau de bord qui doit rester léger (R23).
+
+## R2. Le dessin de l'aperçu vient du code du mur
+
+**Décision.** Le dessin d'un carreau et d'une page sort de `frontend/wall/src` pour aller dans le paquet partagé, `frontend/shared/src/draw/` : l'élément `zellige-tile`, ses gabarits (`templates/`), `shown.ts`, `fit.ts`, `motion.ts`, les styles du carreau et de la page, l'en-tête, le calcul des pages et des pièces. Un nouvel élément partagé, `zellige-page`, dessine un écran : l'en-tête, la grille de 4 × 3 et les points de pages. Le mur et l'éditeur importent les mêmes fichiers ; chacun les compile dans son propre script (B-09). Le mur garde ce qui n'est qu'à lui : les plein écran (`sheets/`), la veille, l'alerte, la connexion, les gestes, la mémoire de l'écran retenu, l'envoi des commandes.
+
+Un carreau gagne un mode **lecture seule** : sans lui, il écoute les gestes et envoie des commandes ; avec lui, il ne branche aucun geste et n'a pas accès à `Commands.send`. L'éditeur pose par-dessus chaque carreau une couche de sélection, qui n'est pas le carreau. Toucher, glisser ou appuyer longtemps sur un carreau, une jauge ou un rond d'icône dans l'aperçu ne fait donc que sélectionner : FR-002 et SC-005 sont tenus par la structure, pas par une règle de plus. Un test les garde : un `hass` dont `callService` échoue fait échouer le test pour les 33 domaines, tous les gestes.
+
+**Raisons.** Principe III : une seule source pour ce qu'on voit. SC-009 demande un aperçu identique au mur « à l'œil » sur les 33 domaines : la seule façon de le tenir sans y penser est de ne pas avoir deux dessins. Le déplacement est un refactor de fichiers, sans changement de comportement : les 685 tests du mur doivent passer sans qu'on les touche.
+
+**Poids.** Mesuré : un script qui ne contient que le carreau, l'en-tête, le calcul des pages, les styles et Lit pèse **38,7 ko** compressés (cible Chrome 67) ; le script du mur entier en pèse 60,1 ko, et celui du panneau vide 9,4 ko. Le dessin partagé ne double donc pas le poids du mur : il n'ajoute rien au mur, et pèse un peu moins de 40 ko dans l'éditeur (R3).
+
+**Écarté.** Faire charger le script du mur par l'éditeur : l'éditeur porterait aussi les plein écran, la veille et l'alerte, pour ne rien en faire. Dessiner l'aperçu à part avec les mêmes tokens : deux dessins qui divergent à la première retouche (principe III). Un iframe du mur dans l'éditeur : un document de plus par aperçu, et pas de sélection par-dessus un carreau.
+
+## R3. Le budget de poids de l'éditeur
+
+**Décision.** Le même que le mur, par surface : 200 ko compressés au total, dont 100 ko de code (`frontend/scripts/check-size.mjs`, inchangé). Le lot 1 mesure le dessin et le squelette de l'éditeur dans un fichier de budget lisible ; chaque lot qui ajoute du poids dit ce qu'il a pris. **Alerte à 90 ko de code** : le lot concerné s'arrête et le mainteneur décide.
+
+**Raisons.** Le dessin vaut 38,7 ko ; l'interface de l'éditeur (liste, assistant, grille, sélecteurs, réglages, panneaux, suggestions) est estimée à 40 à 55 ko : 80 à 95 ko de code, 150 ko avec les polices du mur (Onest : 33,8 ko latin, 28,4 ko latin étendu) pour 200. C'est serré mais tenable, et c'est une vraie contrainte : l'éditeur s'ouvre aussi sur un téléphone. Le principe IV dit que le budget est fixé par la spécification du socle ; le relever demande de modifier [checks.md](../001-foundation/contracts/checks.md), donc l'accord du mainteneur : le plan ne le suppose pas.
+
+**Ce que ça change pour la personne.** Rien tant que ça tient. Si ça ne tient pas, la première réponse est de retirer du code (une dépendance interne, un doublon de style), la seconde de demander.
+
+**Écarté.** Un budget plus large d'office : il retirerait la raison de chercher. Charger l'éditeur en morceaux : interdit dans un panneau (B-09), et inutile pour un seul écran.
+
+## R4. Cibles de navigateur : le mur à 2018, l'éditeur plus récent
+
+**Décision.** Le mur garde la cible actuelle : Chrome 67, Safari 15.4, Firefox 98 (B-34 ; fichier `.browserslistrc` du frontend de Home Assistant, ligne 39 au commit `4e01352`). L'éditeur se compile pour **Chrome 100, Safari 15.4, Firefox 98**. Le code partagé reste écrit pour le mur : même source, deux cibles de compilation, mêmes tests. Les règles de lint qui interdisent `flat`, `at`, `replaceAll`, `toggleAttribute` et la liaison `?attr` de Lit s'appliquent à `wall` et à `shared`, plus à l'éditeur ; le contrôle des fichiers construits lit le mur en ES2019 et l'éditeur en ES2022.
+
+**Raisons.** Seul un administrateur ouvre l'éditeur, depuis un ordinateur ou un téléphone récent : Chrome 67 date de 2018 et ne peut de toute façon pas afficher le Home Assistant récent en entier. Garder Chrome 67 coûterait une règle de code gênante sur chaque formulaire (pas de `?disabled`, pas de `flat`), pour un public qui n'existe pas. Safari 15.4 et Firefox 98 sont les planchers que Home Assistant garde pour son interface ancienne : on ne descend pas plus bas que lui, et l'éditeur ne monte que sur Chrome. Un Chrome plus vieux que 100 affichera un éditeur vide : le fichier d'aide du dépôt le dit (lot 15).
+
+**Ce que ça change pour la personne.** Un administrateur sur une vieille tablette ne peut pas éditer, mais son mur, lui, continue de s'afficher. Aucun mur ne perd rien.
+
+**Écarté.** Une seule cible à Chrome 67 : simple, mais impose à tout le code neuf les contraintes d'un public qui ne l'ouvre pas. Une cible « deux dernières années » comme le fait Home Assistant en version moderne : ses planchers glissent avec le temps (B-34 dit de fixer la cible et de la vérifier), alors qu'une cible fixe se relit et se teste.
+
+## R5. Les textes : un catalogue, filtré pour chaque surface
+
+**Décision.** Les textes de l'éditeur sont dans `translations/en.json` et `fr.json`, section `config_panel`, avec le préfixe `editor_` (les textes du mur gardent `wall_`) (A-35, B-30). Aujourd'hui `shared/src/strings.ts` importe toute la section anglaise de `config_panel` : ajouter les textes de l'éditeur alourdirait le mur de ce qu'il n'affiche jamais. À la construction, un petit greffon de Vite (dans `frontend/scripts/`, écrit pour Zellige, aucune dépendance) ne garde pour chaque surface que ses préfixes : le mur `wall_` et les mots communs de ses carreaux, l'éditeur `editor_` plus ceux du mur dont l'aperçu a besoin.
+
+**Raisons.** Principe IV (léger) : un mur n'a pas à porter les phrases de l'éditeur. Home Assistant envoie, lui, toute la section `config_panel` de la langue du compte au panneau, par `loadBackendTranslation` : quelques ko de texte de plus au démarrage du mur, sans conséquence, et qu'on mesure (lot 1). Les clés gardent un ordre alphabétique par préfixe pour que deux lots qui ajoutent des textes touchent des endroits différents du fichier.
+
+**Écarté.** Un fichier de texte par surface : `config_panel` n'en connaît qu'un par langue. Charger les textes en anglais seulement à la demande : un chargement de plus dans un panneau (B-09).
+
+## R6. Le stockage : 1.2, et ce qui n'y entre pas
+
+**Décision.** Le `Store` `zellige.layout` passe de 1.1 à **1.2**, par une sous-classe qui migre (`_async_migrate_func`) : `rev` posé à 1 sur chaque écran, sur `home` et sur `settings`, `remind_lights` à `true`. La version majeure ne bouge pas : tout ce qui s'ajoute est facultatif et a une valeur par défaut. Le détail, les tests et le retour en arrière sont dans [contracts/layout.md](./contracts/layout.md).
+
+La **présence des panneaux** et les **suggestions retenues** n'entrent pas dans ce document. Elles vont dans un second `Store`, `zellige.editor`, version 1.1. Les brouillons restent dans la page.
+
+**Raisons.** Le document des écrans est ce que le mur lit ; un signal de panneau toutes les 30 s ou une suggestion ignorée n'est pas un changement d'écran. Dans le document, il monterait le numéro de version de l'écran : un second administrateur, qui édite le même écran, y verrait « modifié ailleurs » à chaque signal (FR-007). Chaque `Store` a sa propre durée d'écriture : le document s'écrit tout de suite (le mur doit suivre en 2 s), la mémoire de l'éditeur est écrite en différé (A-19). Un écran supprimé emporte ses marques à la lecture suivante. Home Assistant réécrit un fichier migré dès la première lecture (lu dans `helpers/storage.py`, ligne 513), sans qu'on ait à le faire.
+
+**Retour en arrière.** Le code de Zellige 1.1 refuse un champ qu'il ne connaît pas : revenir d'une version avec l'éditeur à une version sans lui n'est pas pris en charge, comme pour toute version. La page du dépôt le dit. La personne qui restaure une sauvegarde de Home Assistant retrouve son fichier 1.1 et la version qui l'accompagne.
+
+**Écarté.** Tout dans le document, comme le suggère la spécification : le conflit ci-dessus, et un seul `rev` pour tout. Une version majeure 2 : rien ne le demande. Un fichier par écran : écarté déjà au mur (R2 de la spécification 002).
+
+## R7. Deux administrateurs : une version par objet
+
+**Décision.** Chaque écran, la page « Maison » commune et les réglages de l'installation ont chacun un `rev` que le serveur monte à chaque écriture acceptée. Une écriture porte le `rev` que l'éditeur a lu ; s'il a bougé, elle échoue en `conflict` et n'écrit rien. L'éditeur, qui suit aussi `layout/subscribe`, voit la version changer en direct : il prévient avant même d'écrire (FR-007).
+
+**Raisons.** Ce que fait un administrateur sur le Salon ne gêne pas l'autre qui travaille sur la Chambre : un `rev` unique pour tout le document les ferait se disputer sans raison. Un `rev` entier se compare sans horloge ni fuseau. Le geste composé (échange, déplacement vers une autre page, régénération) est une seule écriture de l'écran entier (FR-004), donc il ne peut pas partir à moitié.
+
+**Écarté.** « Le dernier gagne » : c'est la commande actuelle, et c'est ce que FR-007 interdit. Une fusion automatique de deux modifications : elle réorganiserait en silence ce que l'un a posé, ce que le principe II interdit à l'esprit. Une date de modification comme version : deux écritures dans la même milliseconde se confondent.
+
+## R8. Les commandes : par sujet, noms définitifs
+
+**Décision.** Quinze commandes nouvelles, listées dans [contracts/websocket.md](./contracts/websocket.md) et [contracts/names.md](./contracts/names.md), un fichier chacune (A-21, A-22, B-17). Les écritures et les lectures qui exposent des entités masquées ou des comptes sont réservées aux administrateurs (A-23) ; seuls `layout/subscribe`, `rooms/subscribe`, `icons/get` et `panels/ping` restent ouverts à tout compte, parce que le mur tourne avec un compte sans droits. Chaque erreur porte un code stable (A-24) ; l'éditeur écrit les phrases, le serveur n'en rend aucune (FR-057). La commande `layout/save` reste, pour les outils.
+
+**Raisons.** Des commandes par sujet (`screens/save`, `home/save`, `settings/save`) rendent la comparaison de version simple et évitent d'envoyer, pour changer une couleur, tous les écrans. Les noms sont définitifs : un navigateur resté sur un vieux script les appelle encore (A-22). Rien n'est supprimé de ce qui existe.
+
+**Écarté.** Une seule commande de « patch » qui dirait les changements : plus compliquée à valider et à tester, pour des documents qui tiennent en quelques ko. Une commande par geste (déplacer, échanger, redimensionner) : elle ferait de chaque règle de la grille une règle du serveur, deux fois écrite (l'éditeur doit déjà la connaître pour griser une taille).
+
+## R9. Le catalogue vient du serveur, pas du navigateur
+
+**Décision.** Les pièces, les appareils et les entités que l'éditeur propose sont calculés par le serveur, dans un module `catalog.py`, à partir des registres de Home Assistant (appareils, entités, pièces), et rendus par `zellige/catalog/subscribe`. L'éditeur ne lit pas `hass.entities`, `hass.devices` ni `hass.areas`.
+
+**Raisons.** Ces trois objets du navigateur ne sont pas dans la documentation de Home Assistant (le mur les évite déjà : `rooms.py` fait ce travail côté serveur, A-34). Le serveur sait aussi ce que le navigateur ne voit pas : les entités désactivées, qu'il faut écarter (niveau 3), et la date d'arrivée d'une entité (le repère « Nouveau »). Il est le seul à pouvoir tenir la règle 7 de [domaines.md](../../docs/produit/domaines.md) en un endroit, avec ses tests. Le coût : une commande, un événement de quelques dizaines de ko pour cinq cents appareils, regroupé sur 1 s.
+
+**Ce que ça change pour la personne.** Le même appareil est au même niveau dans l'éditeur, dans la proposition et dans les suggestions : une seule règle. Un appareil renommé dans Home Assistant s'écrit sous son nouveau nom sans rechargement : le nom affiché vient de `hass` dès que l'état existe (B-31, FR-057), du registre sinon.
+
+**Écarté.** Lire les registres dans le navigateur : non documenté (principe I), et chaque calcul serait fait deux fois (l'éditeur, puis la proposition). Une API REST de Home Assistant : un tour par HTTP pour rien.
+
+## R10. Le niveau d'un appareil, lu au registre
+
+**Décision.** Pour chaque appareil, l'entité principale est celle dont le nom est celui de l'appareil (`has_entity_name` vrai, nom d'entité vide), sinon la première dans l'ordre des domaines de `domains.json`. Les autres entités d'un appareil, sans catégorie et non masquées, sont de niveau 2 (`secondary`). Les entités de catégorie `diagnostic`, désactivées, ou d'un domaine sans carreau, ne sortent jamais. Les entités sans appareil prennent le niveau de leur domaine (`find` dans `domains.json`). La pièce d'une entité est la sienne, ou à défaut celle de son appareil, ou celle du parent de cet appareil (A-34), la même règle que `rooms.py`, dont elle réutilise la fonction.
+
+**Raisons.** C'est la convention de nommage de Home Assistant : l'entité sans nom propre est la fonction principale de l'appareil (doc développeurs, [Naming entities][naming], « `None`, for the entity that is the main feature of its device »). L'entité `has_entity_name` et sans nom est ce que Home Assistant lui-même montre sous le nom de l'appareil. Une intégration qui ne suit pas la convention retombe sur l'ordre des domaines : la règle n'est jamais muette.
+
+**Écarté.** Deviner par le nom ou par la classe d'appareil : fragile, et différent d'une langue à l'autre.
+
+## R11. L'usage sur 30 jours : l'historique, avec son repli
+
+**Décision.** Le module `usage.py` interroge l'historique de l'enregistreur de Home Assistant (`recorder`), pour les entités d'une pièce, sur 30 jours, avec `homeassistant.components.recorder.history.get_significant_states` exécutée dans l'exécuteur du recorder (`get_instance(hass).async_add_executor_job`, A-31) et un délai de 2,5 s. Le manifeste gagne `after_dependencies: ["recorder"]`. Sans historique, on retombe sur la taille de la forme du domaine ([data-model.md](./data-model.md)). Les seuils sont des constantes de `sizing.py`.
+
+**Raisons.** C'est la seule source d'usage que Home Assistant garde. Le composant `history` de Home Assistant fait le même appel, de la même façon (lu dans `components/history/websocket_api.py`). Chaque proposition lit une pièce, pas toute la maison : douze appareils sur 30 jours coûtent une requête de lecture seule, hors de la boucle (A-31). Le délai de 2,5 s tient SC-002 (3 s) : une réponse lente ne bloque jamais la création d'un écran.
+
+**Non documenté.** Cette fonction n'est décrite dans aucune page de la documentation officielle (recherchée le 2026-12-22 dans les sources de [sources.md](../../docs/home-assistant/sources.md)). Elle reste dans le seul module `usage.py`, avec un repli (la forme du domaine), un test avec un recorder réel et un test sans recorder. L'entrée « Non documenté » d'[AGENTS.md](../../AGENTS.md) gagne cette ligne, dans cette pull request.
+
+**Ce que ça change pour la personne.** La proposition suit ce qu'elle fait vraiment de ses appareils si Home Assistant s'en souvient, et le dit (« d'après les 30 derniers jours » ou « sans historique »). Sinon elle propose des tailles raisonnables. Dans les deux cas, elle peut tout changer.
+
+**Écarté.** Compter nous-mêmes les gestes de l'utilisateur : il faudrait attendre 30 jours après l'installation, et stocker des habitudes. L'API REST ou WebSocket de l'historique de Home Assistant : un détour par le réseau pour la même fonction, et elles ne sont pas plus documentées pour une intégration. Les statistiques à long terme : elles ne gardent pas les changements d'attribut qu'on compte.
+
+## R12. Les capteurs de l'en-tête
+
+**Décision.** Le catalogue envoie, par pièce, les capteurs qui peuvent remplir les trois places de l'en-tête : `temperature`, `humidity`, et une troisième parmi `carbon_dioxide`, `power`, `illuminance`. Le serveur écarte les capteurs de batterie, de signal, de problème et d'énergie cumulée, quel que soit leur nom (FR-042). La proposition prend, pour chaque place, le premier capteur de la pièce par ordre alphabétique du nom ; elle laisse vide ce qu'elle ne trouve pas.
+
+**Raisons.** Ces classes sont celles que Home Assistant donne aux capteurs (doc développeurs, [Sensor entity][sensor], `device_class`, `state_class`) : on filtre sur elles, jamais sur le nom. L'ordre alphabétique est le seul qui ne dépende de rien.
+
+## R13. Les suggestions : calculées par le serveur, jamais appliquées
+
+**Décision.** Le module `suggestions.py` compare, pour chaque écran, ses carreaux au catalogue et aux états : appareil arrivé dans la pièce, carreau injoignable depuis plus de trois jours, carreau disparu ou sorti de la pièce. Il envoie ses résultats à qui suit `zellige/suggestions/subscribe`, regroupés sur 2 s. Il ne change jamais un écran (FR-006) : un geste de l'administrateur passe par `screens/save`. Les marques d'« Ignorer » et de « Garder » sont rangées dans `zellige.editor` (R6) ; une marque s'efface quand sa situation n'existe plus.
+
+**Raisons.** Le serveur voit les registres et les états sans que personne n'ait l'éditeur ouvert, et c'est là que vit la règle de la pièce. Le début d'une panne vient de l'historique du recorder (même repli que R11), sinon de `last_changed` de l'état, qui repart à zéro quand Home Assistant redémarre : la suggestion peut alors arriver trois jours plus tard, jamais plus tôt, ce qui est la bonne erreur à faire. Un appareil « gardé » ne revient que s'il répond de nouveau puis tombe de nouveau (FR-051 ; histoire 9, scénario 8).
+
+**Écarté.** Calculer dans le navigateur : plusieurs administrateurs ouverts calculeraient chacun la leur, et rien ne se souviendrait d'une marque. Une réparation de Home Assistant (A-36) : elle est faite pour ce que l'utilisateur doit résoudre, pas pour une proposition qu'il a le droit d'ignorer.
+
+## R14. La présence d'un panneau
+
+**Décision.** Le mur envoie `zellige/panels/ping` avec un identifiant tiré au hasard qu'il garde dans `localStorage` (`zellige.wall.panel`) et l'écran qu'il montre : au démarrage, à chaque changement d'écran, puis toutes les 30 s ([contracts/wall.md](./contracts/wall.md)). Le serveur garde cet identifiant, un numéro d'arrivée, l'écran et l'heure dans `zellige.editor`. La commande est ouverte à tout compte connecté, valide la forme de l'identifiant, limite à 50 panneaux et ignore un signal qui revient en moins de 5 s. Un panneau est « en ligne » s'il s'est signalé depuis moins de 120 s.
+
+**Raisons.** Le mur tourne avec un compte sans droits (décidé le 2026-12-21, A-23) : il ne peut rien demander qui soit réservé aux administrateurs, et il n'a pas à connaître de compte de l'éditeur. Un hasard n'est lié à personne : ni compte, ni appareil, ni adresse, ni navigateur (point 7 de la spécification, et la règle du dépôt public). 30 s pour un seuil de 120 s tolère trois signaux perdus. Le signal est le seul fichier que le mur écrit dans Home Assistant.
+
+**Écarté.** Lire les connexions WebSocket ouvertes : Home Assistant ne les expose pas à une intégration, et elles ne diraient pas quel écran est affiché. Se servir de l'identifiant du compte : le même compte sert à plusieurs panneaux, et on lierait une personne à un mur. Une entité par panneau : c'est l'histoire 11, en dernier (R21).
+
+## R15. « Voir sur le panneau »
+
+**Décision.** Le bouton ouvre `/zellige_wall/<id>` dans une nouvelle fenêtre de 480 × 480 px. Le mur lit `route.path` (B-02) et s'ouvre sur cet écran sans écrire `zellige.wall.screen` ni se signaler ([contracts/wall.md](./contracts/wall.md)). L'ouverture de la fenêtre est le seul appel de l'éditeur vers la fenêtre parente, dans `shared/src/parent.ts`.
+
+**Raisons.** Les spécifications disent : ne toucher à aucun vrai panneau (spécification, clarifications). Une adresse propre à l'écran est la seule façon d'avoir un mur « à sa taille réelle » dans une fenêtre, sans état à défaire. Le nom `/zellige_wall/<id>` est définitif (names.md) : une tablette, plus tard, peut s'en servir pour s'ouvrir toujours sur un écran.
+
+**À vérifier dans le Home Assistant de développement (tâche T054).** Que Home Assistant transmet bien le sous-chemin d'un panneau personnalisé en `route.path`, et que `window.open` depuis l'iframe vise la bonne origine. **Repli** : la même adresse en requête (`?screen=<id>`), lue par `parent.ts`.
+
+**Écarté.** Changer l'écran des vrais panneaux (une commande vers les panneaux) : il n'y en a pas, et on ne ferait pas changer un mur sous les yeux d'une famille pour un essai. Un aperçu intégré dans l'éditeur à la place de la fenêtre : il existe déjà, c'est l'aperçu ; le bouton sert à voir le vrai mur.
+
+## R16. La page « Maison » propre, et le rappel des lumières, côté mur
+
+**Décision.** Voir [contracts/wall.md](./contracts/wall.md) : le mur lit `screen.home ?? layout.home` et `screen.remind_lights ?? true`. Les deux sont facultatifs et ont une valeur qui ne change pas le comportement actuel.
+
+**Raisons.** Les panneaux ne se rechargent qu'en veille après une mise à jour : un mur d'avant doit lire un document d'après sans broncher (point 4 de la spécification). C'est vrai parce que rien d'ajouté n'est obligatoire et que rien de ce qui existe ne change de sens. Deux tests le gardent : côté serveur, tous les champs de la version 1.1 gardent leur nom, leur type et leur sens dans ce que `layout/subscribe` envoie ; côté mur, un document 1.1 de référence donne le même dessin qu'avant sur tous les écrans d'exemple (instantané). Le script d'un ancien mur ne se rejoue pas dans les tests : il faudrait le garder dans le dépôt ; il se regarde une fois, à la main, dans le Home Assistant de développement.
+
+## R17. Glisser au doigt, à la souris et au clavier
+
+**Décision.** Un module `drag.ts` à Zellige, fondé sur les événements « pointer » du navigateur, sans l'API de glisser-déposer HTML et sans bibliothèque. À la souris, le glissé commence après 4 px de mouvement. Au doigt, il commence après un appui long de 450 ms qui ne bouge pas de plus de 8 px ; avant cela, la page défile normalement (`touch-action: pan-y` sur l'aperçu) ; une fois armé, un écouteur `touchmove` non passif et `setPointerCapture` empêchent le défilement. Les quatre cas de FR-027 sont une fonction pure, `place.ts`, testée seule : place libre, échange de même taille, refus d'une autre taille, passage sur l'onglet d'une autre page. Au clavier : le carreau a le focus (flèches pour changer de carreau), « Déplacer » (bouton, ou la touche M) arme un déplacement ; les flèches choisissent la place, Entrée la pose, Échap l'annule ; chaque étape s'annonce dans une zone `aria-live` (« Le Chauffage viendra ici », « Échanger »). Les zones de toucher font 44 px au moins sur téléphone, et rien ne bouge sous `prefers-reduced-motion` (B-35).
+
+**Raisons.** L'API de glisser-déposer HTML ne marche pas au doigt sur beaucoup de navigateurs de téléphone et ne dit rien au lecteur d'écran ; les événements « pointer » marchent partout où on édite, et le mur utilise déjà la même famille pour ses jauges (spécification 002, R13). Une fonction pure pour les règles rend les quatre cas testables sans navigateur. Le toucher est la seule chose que ni les tests ni cet environnement ne vérifient : le ressenti du glissé au doigt se juge sur un téléphone, par la personne (R22).
+
+**Écarté.** Une bibliothèque de glisser-déposer : une dépendance de plus, pour un comportement qui tient en 200 lignes et qu'on doit de toute façon adapter à nos quatre règles. L'API HTML : voir plus haut.
+
+## R18. Le mode sombre de Home Assistant
+
+**Décision.** Une seule fonction, `haDarkMode(hass)`, dans `shared/src/theme/ha-mode.ts` : vraie si `hass.themes.darkMode === true`, fausse sinon (B-29). Le panneau du socle l'écrit déjà en ligne : elle est extraite, avec un test pour les trois cas (vrai, faux, absent) et la note « Non documenté » à côté. L'interrupteur « Clair / Sombre » de l'aperçu ne s'en sert pas : il dit le mode de l'écran.
+
+**Non documenté.** `hass.themes.darkMode` est dans la liste d'[AGENTS.md](../../AGENTS.md). Le repli est le clair : un éditeur clair dans un Home Assistant sombre est un défaut de goût, pas une panne. Le contraste de lecture est de 4,5 pour 1 dans les deux cas (FR-055) ; un test le calcule sur les paires de jetons.
+
+## R19. L'enregistrement automatique
+
+**Décision.** Chaque geste modifie d'abord la copie de l'écran qui est dans la page, qui se redessine tout de suite, puis un petit module (`saving.ts`) envoie l'écran entier par `screens/save`. Un seul envoi est en vol par objet ; ce qui arrive pendant ce temps se regroupe en un seul envoi suivant. Le `rev` rendu remplace celui qu'on détenait. Si une réponse `conflict` arrive, ou si l'abonnement montre un `rev` plus récent que celui de la page, l'éditeur arrête d'envoyer et montre le bandeau « Cet écran a changé ailleurs » ([data-model.md](./data-model.md), états). Hors connexion, il n'envoie ni ne garde rien (FR-008). Le retrait d'un carreau s'annule pendant 10 s : l'écran est déjà enregistré, l'annulation en est un nouvel enregistrement.
+
+**Raisons.** C'est ce que disent les maquettes : aucun bouton « Enregistrer ». Un seul envoi en vol évite que deux gestes rapides arrivent dans le désordre. Envoyer l'écran entier rend un geste composé atomique (R7).
+
+**Brouillon.** « Retoucher d'abord » ouvre l'éditeur sur une proposition qui n'existe que dans la page : `saving.ts` ne l'envoie pas, tant qu'on n'a pas touché « Valider », qui passe par `screens/create`. La quitter demande une confirmation (FR-017).
+
+## R20. Les carreaux illisibles
+
+**Décision.** Le chargement garde le nombre de carreaux qu'il a écartés par écran et pour la page « Maison » commune ; `layout/subscribe` le rend (`unreadable`) ; l'éditeur le dit une fois à l'ouverture de l'écran. L'écriture suivante de cet objet réécrit le fichier sans eux : l'éditeur le dit avant, et ne propose pas de les réparer (ils n'ont plus de forme).
+
+**Raisons.** Sans cela, on les perdrait en silence au prochain enregistrement, ce que le cas limite de la spécification interdit. Leur contenu ne peut pas être gardé : un carreau dont la taille n'existe pas pour son domaine n'est pas un carreau.
+
+## R21. L'écran comme appareil (histoire 11)
+
+**Décision.** Faisable avec ce que la documentation décrit, et placé **en dernier lot (lot 16), séparé, à publier ou non sans toucher aux dix autres histoires**. Il commence par la confirmation du mainteneur, car il change la ligne « Entités propres : aucune » d'[AGENTS.md](../../AGENTS.md), qu'**on ne change pas dans cette pull request** : le lot 16 la change.
+
+**Ce que la documentation permet.**
+
+- Un appareil naît d'une entité rattachée à une entrée de configuration, qui a un identifiant unique et un `device_info` ([Entity registry][registry]) ; ses `identifiers` sont `{(zellige, <id de l'écran>)}`, qui ne change jamais. Un appareil qui n'est pas un objet physique est de type `DeviceEntryType.SERVICE`.
+- Les entités portent `_attr_has_entity_name = True` ; l'entité qui est la fonction principale n'a pas de nom, les autres en ont un, par traduction (`translation_key`) ([Naming entities][naming]).
+- Un appareil se renomme par le registre des appareils (`async_update_device(name=…)`) ; un appareil qui disparaît se retire avec `async_remove_device`, ce qui retire ses entités. Ajouter les appareils des écrans créés après la mise en place, et retirer ceux des écrans supprimés, sont deux règles de la gamme or ([dynamic-devices][dyn], [stale-devices][stale]).
+- Un nombre que Home Assistant doit se rappeler après un redémarrage s'écrit avec `RestoreNumber` ([Number entity][number]).
+- Les plateformes se chargent par `async_forward_entry_setups` et se déchargent par `async_unload_platforms_or_raise` ([Config entries][entries]), ce qui change `async_setup_entry` et `async_unload_entry`.
+
+**Ce que chaque entité peut dire sans mentir.**
+
+| Entité | Plateforme | Source | Honnêteté |
+| --- | --- | --- | --- |
+| « Page affichée » | `sensor` (valeurs : `1` à `5`, `home`) | le signal du panneau, avec la page ajoutée | Vrai tant qu'un panneau montre cet écran. Indisponible sans panneau en ligne (règle [entity-unavailable][unavailable]). Si deux panneaux montrent le même écran, le plus récent l'emporte. |
+| « Veille » | `binary_sensor` | le signal du panneau, avec « en veille » ajouté | Idem. Lecture seule : on ne commande pas la veille d'un navigateur depuis le serveur. |
+| « Luminosité » | `number`, 0 à 100 | une valeur que Zellige garde et que le mur applique | **Ce n'est pas la luminosité du matériel** : une page web ne la règle pas (spécification 002, R26). C'est un niveau d'assombrissement que le mur dessine par-dessus l'écran (un voile noir plus ou moins dense). Une automatisation peut le changer ; le mur le suit. Elle est dite comme cela dans les réglages. |
+
+Ajouter à `ping` les champs facultatifs `page` et `asleep` ne change aucun nom : la commande les ignore aujourd'hui. Le niveau d'assombrissement vit dans `zellige.editor`, pas dans le document des écrans (même raison que R6), et part au mur par un abonnement (`zellige/display/subscribe`, nom à définitif dans le lot 16).
+
+**Écarté dès maintenant.** Une entité `switch` qui endormirait le mur : pas de commande d'un serveur vers un navigateur. Un appareil par panneau plutôt que par écran : les maquettes disent un appareil par écran (ED-1, ED-5).
+
+## R22. Comment on vérifie vraiment
+
+**Décision.** Dans le Home Assistant de développement du dépôt (`script/develop`), avec `script/examples` étendu : des pièces avec et sans écran, des appareils des 33 domaines, des appareils de niveau 2 et 3 (masqué, de catégorie « configuration », « diagnostic », désactivé), un écran de deux pages, un écran avec page « Maison » propre, un écran sans pièce, un fichier 1.1 de départ et un document avec carreaux illisibles, un compte sans droits d'administrateur. Le guide pas à pas est [quickstart.md](./quickstart.md) : l'éditeur dans un onglet, le mur dans une seconde fenêtre avec le compte sans droits, côte à côte. Chaque lot de l'éditeur a sa tâche « regarder dans le Home Assistant de développement ». Les tests passent par les interfaces de Home Assistant (`hass_ws_client`, `hass_storage`, `recorder_mock` de `pytest-homeassistant`) et, côté navigateur, par Vitest.
+
+**Ce que seule la personne ou un vrai panneau peut vérifier** : le ressenti du glissé au doigt, le poids sur un vrai téléphone, ce que l'application compagnon montre autour du mur, une présence réelle et sa coupure, l'effet de l'assombrissement (histoire 11), les mots des libellés et le choix de la liste de couleurs. Ils sont listés dans [tasks.md](./tasks.md) (lot 15) pour ne pas être dits « faits » sans l'avoir été (principe V).
+
+## R23. Dépendances
+
+**Décision.** Aucune dépendance nouvelle, ni Python, ni npm, ni action GitHub. Tout ce qui suit s'écrit à Zellige : les sélecteurs (R1), le glisser (R17), le choix de couleur (calcul du contraste déjà dans `shared/src/theme/accent.ts`), le greffon de filtre des textes (R5), le catalogue et la proposition. Les `Store`, le recorder et les registres sont dans Home Assistant (A-06, C-08).
+
+**Écartées, avec leur solution sans dépendance.**
+
+| Idée | Pourquoi pas | À la place |
+| --- | --- | --- |
+| Une bibliothèque de glisser-déposer | poids, et nos quatre règles ne sont pas les siennes | `drag.ts` et `place.ts` (R17) |
+| Un sélecteur de couleur | poids, apparence propre à son auteur | une liste de huit couleurs et un champ `#RRGGBB` avec un `input type="color"` natif |
+| Une bibliothèque de liste virtuelle pour les centaines d'appareils | poids | une liste coupée par la recherche et affichée par tranches de 50 |
+| Un champ de recherche flou | poids | une recherche par sous-chaîne sans accents, dans `shared/` |
+
+## R24. Accessibilité et langue de l'éditeur
+
+**Décision.** Chaque commande a un nom lisible par un lecteur d'écran, chaque état (sélectionné, grisé, enregistré) une propriété ARIA, chaque glissé une alternative (R17). `lang` de l'iframe suit celle de `hass` (B-32). Les nombres, les unités et les noms d'appareils sont ceux que `hass` formate (B-31, FR-057). Le contraste est de 4,5 pour 1 au moins ; un test calcule la paire de chaque jeton clair et sombre. Un test des 33 domaines fait entrer chaque domaine dans la liste, l'aperçu et le sélecteur de taille, en anglais et en français, et vérifie qu'aucune clé de texte n'apparaît brute (SC-011, SC-012).
+
+[naming]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/entities/naming.md
+[registry]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/entities/registry.md
+[number]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/entities/number.md
+[sensor]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/entities/sensor.mdx
+[entries]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/integrations/config-entries.md
+[dyn]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/quality-scale/dynamic-devices.md
+[stale]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/quality-scale/stale-devices.md
+[unavailable]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/quality-scale/entity-unavailable.md
