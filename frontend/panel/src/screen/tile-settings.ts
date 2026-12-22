@@ -27,6 +27,7 @@ export class ZelligeEdTile extends LitElement {
     tiles: { attribute: false },
     index: { attribute: false },
     again: { attribute: false },
+    home: { attribute: false },
   };
 
   static override styles = [
@@ -129,6 +130,9 @@ export class ZelligeEdTile extends LitElement {
   /** Moves when a gesture was refused: the fields go back to what is saved. */
   declare again?: number;
 
+  /** The tiles are those of the page « Maison »: what « Tout éteindre » turns off depends on it. */
+  declare home?: boolean;
+
   readonly icons = new IconFollower(this);
 
   private readonly text = sayer(() => this.localize);
@@ -182,6 +186,13 @@ export class ZelligeEdTile extends LitElement {
         .again=${this.again}
       ></zellige-ed-size>
       <p class="hint">${this.text(pressWord(tile))}</p>
+      ${
+        tile.kind === 'lights_off'
+          ? html`<p class="hint">
+              ${this.text(this.home ? 'editor_home_off_house' : 'editor_home_off_room')}
+            </p>`
+          : nothing
+      }
       <div class="field">
         <span>${this.text('editor_tile_icon')}</span>
         <div class="icon">

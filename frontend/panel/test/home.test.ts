@@ -17,7 +17,6 @@ import {
   openHome,
   room,
   rowNames,
-  section,
   settings,
 } from './home-fixtures';
 import {
@@ -76,7 +75,9 @@ describe('the list « Rooms and scenes »', () => {
   it('shows the page of the house, not the screen: the devices of the room are not offered', async () => {
     const panel = await openHome();
 
-    expect(parts(panel).root.querySelector('zellige-ed-devices')!.hasAttribute('hidden')).toBe(true);
+    expect(parts(panel).root.querySelector('zellige-ed-devices')!.hasAttribute('hidden')).toBe(
+      true,
+    );
     expect(words(list(panel))).not.toContain('Desk lamp');
   });
 
@@ -109,7 +110,7 @@ describe('the list « Rooms and scenes »', () => {
       screen_id: 'chambre',
       size: 'medium',
     });
-    expect(rowNames(panel, 'On this page')).toEqual(['Cuisine', 'Chambre', 'Evening']);
+    expect(rowNames(panel, 'On this page')).toEqual(['Cuisine', 'Evening', 'Chambre']);
     expect(rowNames(panel, 'Not placed yet')).toEqual(['Garage']);
     expect(server.writes.filter((write) => write.type === 'zellige/screens/save')).toEqual([]);
   });
@@ -139,7 +140,7 @@ describe('the list « Rooms and scenes »', () => {
     expect(words(list(panel))).toContain(
       'The Home page is full. Remove a tile or make one smaller to add Chambre.',
     );
-    expect(rowNames(panel, 'Not placed yet')).toEqual(['Chambre', 'Garage']);
+    expect(rowNames(panel, 'Not placed yet')).toEqual(['Chambre', 'Cuisine', 'Garage', 'Salon']);
   });
 
   it('takes a tile off the page without deleting the room: it goes back among those not placed', async () => {

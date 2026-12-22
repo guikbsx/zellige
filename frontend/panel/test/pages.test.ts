@@ -39,7 +39,9 @@ const labels = (panel: ZelligePanel) =>
 const selected = (panel: ZelligePanel) =>
   tabs(panel).querySelector('[aria-selected="true"]')!.getAttribute('data-page');
 const dialog = (panel: ZelligePanel) =>
-  parts(panel).root.querySelector('zellige-ed-tabs')!.shadowRoot!.querySelector('zellige-ed-confirm');
+  parts(panel)
+    .root.querySelector('zellige-ed-tabs')!
+    .shadowRoot!.querySelector('zellige-ed-confirm');
 
 function pointer(type: string, x: number, y: number) {
   return new PointerEvent(type, {
@@ -188,7 +190,12 @@ describe('the order of the pages', () => {
     await click(panel, tab(panel, 1));
 
     tab(panel, 1).dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'ArrowLeft', shiftKey: true, bubbles: true, composed: true }),
+      new KeyboardEvent('keydown', {
+        key: 'ArrowLeft',
+        shiftKey: true,
+        bubbles: true,
+        composed: true,
+      }),
     );
     await settle(panel);
 
@@ -208,7 +215,12 @@ describe('the order of the pages', () => {
     const panel = await open();
 
     tab(panel, 0).dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'ArrowLeft', shiftKey: true, bubbles: true, composed: true }),
+      new KeyboardEvent('keydown', {
+        key: 'ArrowLeft',
+        shiftKey: true,
+        bubbles: true,
+        composed: true,
+      }),
     );
     await settle(panel);
 

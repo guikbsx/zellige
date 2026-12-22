@@ -22,7 +22,12 @@ import {
   view,
 } from './screen-fixtures';
 
-export const room = (id: string, col: number, row: number, size: Tile['size'] = 'medium'): Tile => ({
+export const room = (
+  id: string,
+  col: number,
+  row: number,
+  size: Tile['size'] = 'medium',
+): Tile => ({
   col,
   row,
   size,
@@ -36,7 +41,10 @@ export const AREAS: Catalog = {
   entities: [...CATALOG.entities, entity('scene.evening', 'Evening', null, 90)],
 };
 
-export const home = (tiles: Tile[], weather: string | null = null): HomePage => ({ weather, tiles });
+export const home = (tiles: Tile[], weather: string | null = null): HomePage => ({
+  weather,
+  tiles,
+});
 
 /** The shared page: the kitchen, the living room (hidden on its own panel) and a scene. */
 export const SHARED = home([
@@ -101,7 +109,9 @@ export const settings = (panel: ZelligePanel) =>
 export const section = (panel: ZelligePanel, name: string) =>
   list(panel).querySelector(`section[aria-label="${name}"]`)!;
 export const rowNames = (panel: ZelligePanel, name: string) =>
-  Array.from(section(panel, name).querySelectorAll('li .name')).map((one) => one.textContent!.trim());
+  Array.from(section(panel, name).querySelectorAll('li .name')).map((one) =>
+    one.textContent!.trim(),
+  );
 export const lastHomeWrite = () =>
   server.writes.filter((write) => write.type === 'zellige/home/save').at(-1)! as {
     base_rev: number;

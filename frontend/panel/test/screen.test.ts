@@ -201,8 +201,11 @@ describe('choosing a tile', () => {
     const panel = await open();
     const tabs = inside(parts(panel).root, 'zellige-ed-tabs').shadowRoot!;
 
-    expect(Array.from(tabs.querySelectorAll('button')).map(words)).toEqual(['Salon 1', 'Salon 2']);
-    await click(panel, tabs.querySelectorAll('button')[1]!);
+    expect(Array.from(tabs.querySelectorAll('[data-page]')).map(words)).toEqual([
+      'Salon 1',
+      'Salon 2',
+    ]);
+    await click(panel, tabs.querySelectorAll('[data-page]')[1]!);
 
     expect(names(rows(panel, 'On this page'))).toEqual(['Shutter']);
     expect(parts(panel).stage.shadowRoot!.querySelectorAll('.layer button')).toHaveLength(1);

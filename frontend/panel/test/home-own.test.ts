@@ -44,7 +44,7 @@ afterEach(() => {
 });
 
 /** Four screens: the living room and two others show the shared page, the office has its own. */
-const house = (own?: Partial<Screen>): Layout => {
+const house = (own: Partial<Screen> = {}): Layout => {
   const layout = houseOf(SHARED, own);
   layout.screens.push(
     screenOf('bureau', 'Bureau', { home: home([room('cuisine', 0, 0, 'small')]) }),
@@ -172,16 +172,11 @@ describe('the header of the page', () => {
     expect(page.page.kind).toBe('home');
     expect(page.head.name).toBe('Home');
     expect(page.head.extras.back.name).toBe('Salon');
-    expect(page.page.tiles.map((one) => one.screen_id)).toEqual([
-      'cuisine',
-      undefined,
-    ]);
+    expect(page.page.tiles.map((one) => one.screen_id)).toEqual(['cuisine', undefined]);
   });
 
   it('shows the weather chosen for the page', async () => {
-    const panel = await openHome(
-      houseOf(home([room('cuisine', 0, 0)], 'weather.cabin')),
-    );
+    const panel = await openHome(houseOf(home([room('cuisine', 0, 0)], 'weather.cabin')));
     const page = await drawn(panel);
 
     expect(page.page.weather).toBe('weather.cabin');
