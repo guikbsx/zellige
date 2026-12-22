@@ -95,15 +95,17 @@ describe('an open screen of another format', () => {
     preview(panel).querySelector<HTMLElement>('.frame')!;
 
   it.each([
-    ['portrait', '480 / 822', 'Preview in portrait.'],
-    ['landscape', '708 / 480', 'Preview in landscape.'],
-    ['square', '480 / 480', 'Preview at actual size'],
-  ] as const)('draws a %s page in its shape', async (format, ratio, caption) => {
-    const panel = await open(formatted(format, [tile('light.desk', 0, 0, 'small')]));
+    ['portrait', '480 / 822'],
+    ['landscape', '708 / 480'],
+    ['square', '480 / 480'],
+  ] as const)(
+    'draws a %s page in its shape, which says it without a caption',
+    async (format, ratio) => {
+      const panel = await open(formatted(format, [tile('light.desk', 0, 0, 'small')]));
 
-    expect(frame(panel).style.aspectRatio).toBe(ratio);
-    expect(words(parts(panel).root.querySelector('.caption')!)).toContain(caption);
-  });
+      expect(frame(panel).style.aspectRatio).toBe(ratio);
+    },
+  );
 
   it('is held no taller than the window when the page is tall, and widens for a wide one', async () => {
     const tall = await open(formatted('portrait'));

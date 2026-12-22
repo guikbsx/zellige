@@ -1,27 +1,19 @@
 // The view of an adaptive screen (specs/004-screen-formats, histoire 3), in the place of the grid
 // of screen-view.ts: its tiles have no place, they are ordered. The list in the middle is what is
 // edited, the previews above show what a phone, a tablet and a computer make of it. The other
-// parts are those of the grid (devices, settings of a tile, suggestions, pages, page « Maison »,
+// parts are those of the grid (bar, pages, the one thing of the right column, page « Maison »,
 // windows that ask), and their events stop here. Nothing here ever commands a device (FR-002).
 import { css, html, LitElement, nothing, unsafeCSS } from 'lit';
 
 import { ADAPTIVE_PLACES, formatOf, placesOf, unplaced } from '@zellige/shared/formats';
 import type { Hass, Localize } from '@zellige/shared/hass';
-import type {
-  HomePage,
-  Mode,
-  NewScreen,
-  Screen,
-  SharedHome,
-  Size,
-  Tile,
-} from '@zellige/shared/layout';
+import type { HomePage, NewScreen, Screen, SharedHome, Size, Tile } from '@zellige/shared/layout';
 import { openWall } from '@zellige/shared/parent';
 import { sayer } from '@zellige/shared/strings';
-import { isDark } from '@zellige/shared/theme';
 
-import { iconSvg } from '../../icon';
+import { iconStyles, iconSvg } from '../../icon';
 import type { KeyAction } from '../../keys';
+import { iconButtonStyles, pageBarStyles, rowStyles, srStyles } from '../../look';
 import { BAR_HEIGHT, type Section } from '../../phone/bar';
 import '../../phone/bar';
 import { PHONE_WIDTH, PhoneLayout } from '../../phone/layout';
@@ -56,6 +48,7 @@ import {
 import '../home/list';
 import type { ZelligeEdHomeList } from '../home/list';
 import '../home/settings';
+import '../page-menu';
 import { addPage, canAddPage, movePage, removePage } from '../pages/pages';
 import '../remove';
 import type { ZelligeEdScreen } from '../screen-view';
@@ -79,7 +72,7 @@ import type { ZelligeEdOrderList } from './list';
 import './preview';
 import { DEVICES, type Device } from './preview';
 
-/** What screen-view.ts shows for an adaptive screen. */
+/** What screen-view.ts shows for an adaptive screen, with what it was given to show passed on. */
 export const orderView = (view: ZelligeEdScreen) =>
   html`<zellige-ed-order
     .hass=${view.hass}
@@ -90,6 +83,7 @@ export const orderView = (view: ZelligeEdScreen) =>
     .screenId=${view.screenId}
     .draft=${view.draft}
     .suggesting=${view.suggesting}
+    ><slot name="status" slot="status"></slot
   ></zellige-ed-order>`;
 
 /** The identifier the previews give a screen that is not created yet (as the proposal does). */
@@ -141,7 +135,6 @@ export class ZelligeEdOrder extends LitElement {
     home: { state: true },
     picked: { state: true },
     moving: { state: true },
-    look: { state: true },
     device: { state: true },
     choosingIcon: { state: true },
     choosing: { state: true },
@@ -155,90 +148,48 @@ export class ZelligeEdOrder extends LitElement {
 
   static override styles = [
     editorStyles,
+    iconStyles,
+    iconButtonStyles,
+    srStyles,
+    pageBarStyles,
+    rowStyles,
     css`
       :host {
         display: block;
       }
-      header {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 12px 16px;
-        margin-bottom: 16px;
-      }
-      h1 {
-        margin: 0;
-        font-size: 22px;
-      }
-      h2 {
-        margin: 0;
-        font-size: 16px;
-      }
-      .back {
-        gap: 6px;
-        padding: 0 12px;
-      }
       .wall {
-        margin-left: auto;
-      }
-      .back svg {
-        width: 18px;
-        height: 18px;
-        fill: none;
-        stroke: currentColor;
-        stroke-width: 1.6;
-        stroke-linecap: round;
-        stroke-linejoin: round;
-      }
-      .sr {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
+        background: transparent;
       }
       .previews {
         display: flex;
         flex-direction: column;
         gap: 8px;
-        margin-bottom: 16px;
-        padding: 8px 16px 12px;
-        border-radius: 14px;
+        padding: 12px;
+        border-radius: 16px;
         background: var(--ed-well);
-      }
-      .top {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 8px 16px;
-      }
-      /* The sentence takes the room between the title and the light or dark of the previews. */
-      .top .note {
-        flex: 1 1 280px;
       }
       .choice {
         display: inline-flex;
         flex-wrap: wrap;
         box-sizing: border-box;
-        padding: 3px;
-        border: 1px solid var(--ed-line);
-        border-radius: 10px;
+        padding: 4px;
+        border-radius: 14px;
         background: var(--ed-surface);
       }
       .choice button {
         min-height: 44px;
         padding: 0 14px;
         border: 0;
-        border-radius: 8px;
+        border-radius: 10px;
         background: none;
+        color: var(--ed-muted);
         font-size: 14px;
         font-weight: 600;
         cursor: pointer;
       }
       .choice button[aria-pressed='true'] {
-        background: var(--ed-accent);
-        color: var(--ed-on-accent);
+        background: var(--ed-line);
+        color: var(--ed-text);
       }
       /* The frames grow with their own shape, so that all have the same height. */
       .row {
@@ -251,6 +202,11 @@ export class ZelligeEdOrder extends LitElement {
       .row > * {
         max-width: 420px;
       }
+      h2 {
+        margin: 0;
+        font-size: 17px;
+        font-weight: 600;
+      }
       .note,
       .hint {
         margin: 0;
@@ -258,23 +214,48 @@ export class ZelligeEdOrder extends LitElement {
         font-size: 13px;
         line-height: 1.4;
       }
-      .places {
-        margin: 0;
-        font-size: 14px;
-        font-weight: 600;
+      .note {
+        text-align: center;
+      }
+      .heading {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 4px 16px;
+      }
+      .places summary {
+        color: var(--ed-muted);
+        font-size: 13px;
+      }
+      .places p {
+        margin: 4px 0 0;
+        color: var(--ed-muted);
+        font-size: 13px;
       }
       .zones {
         display: grid;
-        grid-template-columns: minmax(220px, 300px) minmax(0, 1fr) minmax(240px, 320px);
-        gap: 24px;
-        align-items: start;
+        grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
+        align-items: stretch;
       }
-      .middle,
+      .middle {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        min-width: 0;
+        padding-right: 24px;
+      }
       .side {
         display: flex;
         flex-direction: column;
-        gap: 12px;
+        gap: 18px;
         min-width: 0;
+        min-height: calc(100vh - 160px);
+        padding-left: 24px;
+        border-left: 1px solid var(--ed-hairline);
+      }
+      zellige-ed-tile {
+        flex: 1;
       }
       .blocked {
         margin: 0;
@@ -284,30 +265,27 @@ export class ZelligeEdOrder extends LitElement {
       zellige-ed-devices[hidden],
       zellige-ed-home-list[hidden],
       .previews[hidden],
-      .middle[hidden] {
+      .middle[hidden],
+      .side[hidden] {
         display: none;
       }
       @media (max-width: ${unsafeCSS(PHONE_WIDTH)}px) {
         :host {
           --ed-bar-h: ${BAR_HEIGHT}px;
         }
-        header {
-          gap: 8px 12px;
-          margin-bottom: 8px;
+        header.top {
+          margin-bottom: 16px;
         }
-        h1 {
+        header.top h1 {
           flex: 1 1 8ch;
           min-width: 8ch;
-          overflow-wrap: anywhere;
+        }
+        header.top .spacer {
+          display: none;
         }
         .wall {
           order: 2;
-          flex: 1 1 auto;
-          margin-left: 0;
-        }
-        zellige-ed-tabs {
-          order: 3;
-          flex: 1 0 100%;
+          flex: 1 1 100%;
         }
         .previews {
           padding: 8px;
@@ -318,6 +296,14 @@ export class ZelligeEdOrder extends LitElement {
         .zones {
           grid-template-columns: minmax(0, 1fr);
           gap: 12px;
+        }
+        .middle {
+          padding-right: 0;
+        }
+        .side {
+          min-height: 0;
+          padding-left: 0;
+          border-left: 0;
         }
         /* The sheet covers the foot of the window: the list leaves room to scroll above it. */
         .zones.sheeted {
@@ -353,8 +339,6 @@ export class ZelligeEdOrder extends LitElement {
   declare private picked: Rank | undefined;
 
   declare private moving: Moving | undefined;
-
-  declare private look: Mode | undefined;
 
   /** The width shown on a phone, which has room for one preview. */
   declare private device: Device['id'];
@@ -424,6 +408,9 @@ export class ZelligeEdOrder extends LitElement {
     },
     'zellige-ed-resize': (detail: { size: Size }) => this.resize(detail.size),
     'zellige-ed-remove': () => this.removePicked(),
+    'zellige-ed-tile-close': () => {
+      this.picked = undefined;
+    },
     'zellige-ed-undo': () => this.undo(),
     'zellige-ed-undo-expire': () => {
       this.removed = undefined;
@@ -1027,62 +1014,73 @@ export class ZelligeEdOrder extends LitElement {
     const listed = phone && !suggesting && this.section === 'devices';
     const selected = picked && listOf(screen, picked.page)[picked.index];
     const sheet = phone && !listed && !suggesting && !moving && selected;
+    // The right column shows one thing: what is in front of the devices to add takes their place.
+    const front = !phone && (suggesting || !!selected);
+    const devicesHidden = front || (phone && !listed);
     return html`${this.renderHeader(real)}
-      ${
-        this.draft || this.home || suggesting || phone
-          ? nothing
-          : html`<zellige-ed-suggest
-              .hass=${this.hass}
-              .localize=${this.localize}
-              .state=${this.state}
-              .screenId=${this.screenId}
-              .banner=${true}
-            ></zellige-ed-suggest>`
-      }
-      ${this.renderPreviews(real, shown, here, listed)}
       <div class="zones ${sheet ? 'sheeted' : ''}">
-        ${
-          shared
-            ? html`<zellige-ed-home-list
-                ?hidden=${phone && !listed}
-                .hass=${this.hass}
-                .localize=${this.localize}
-                .home=${shared}
-                .screen=${real}
-                .screens=${names.screens}
-                .catalog=${this.state?.catalog}
-                .selected=${picked}
-              ></zellige-ed-home-list>`
-            : nothing
-        }
-        <zellige-ed-devices
-          ?hidden=${this.home || (phone && !listed)}
-          .hass=${this.hass}
-          .localize=${this.localize}
-          .screen=${screen}
-          .screens=${names.screens}
-          .catalog=${this.state?.catalog}
-          .page=${this.page}
-          .selected=${picked}
-        ></zellige-ed-devices>
         <div class="middle" ?hidden=${listed}>
+          <zellige-ed-tabs
+            .localize=${this.localize}
+            .labels=${real.pages.map((_, at) =>
+              this.text('editor_screen_page_name', { name: real.name, number: at + 1 }),
+            )}
+            .page=${this.page}
+            .home=${!this.draft}
+            .homeActive=${this.home}
+            .hot=${
+              moving?.via === 'pointer' && moving.to.page !== moving.from.page
+                ? moving.to.page
+                : undefined
+            }
+          ></zellige-ed-tabs>
+          ${this.renderPreviews(real, shown, here)}
           ${this.renderList(real, tiles, here, liftedHere)} ${this.renderHomeSettings(real, shared)}
         </div>
-        ${
-          suggesting
-            ? this.renderSuggest(screen)
-            : phone
+        <div class="side" ?hidden=${phone && !listed && !suggesting}>
+          ${
+            this.draft || this.home || front || suggesting || phone
               ? nothing
-              : html`<div class="side">
-                  ${this.renderBlocked()}
-                  ${
-                    selected
-                      ? this.renderTile(selected, false)
-                      : html`<h2>${this.text('editor_tile_title')}</h2>
-                          <p class="hint">${this.text('editor_order_none')}</p>`
-                  }
-                </div>`
-        }
+              : html`<zellige-ed-suggest
+                  .hass=${this.hass}
+                  .localize=${this.localize}
+                  .state=${this.state}
+                  .screenId=${this.screenId}
+                  .banner=${true}
+                ></zellige-ed-suggest>`
+          }
+          ${
+            shared
+              ? html`<zellige-ed-home-list
+                  ?hidden=${devicesHidden}
+                  .hass=${this.hass}
+                  .localize=${this.localize}
+                  .home=${shared}
+                  .screen=${real}
+                  .screens=${names.screens}
+                  .catalog=${this.state?.catalog}
+                  .selected=${picked}
+                ></zellige-ed-home-list>`
+              : nothing
+          }
+          <zellige-ed-devices
+            ?hidden=${this.home || devicesHidden}
+            .hass=${this.hass}
+            .localize=${this.localize}
+            .screen=${screen}
+            .screens=${names.screens}
+            .catalog=${this.state?.catalog}
+            .page=${this.page}
+            .selected=${picked}
+          ></zellige-ed-devices>
+          ${
+            suggesting
+              ? this.renderSuggest(screen)
+              : phone || !selected
+                ? nothing
+                : html`${this.renderBlocked()} ${this.renderTile(selected, false)}`
+          }
+        </div>
       </div>
       ${
         sheet
@@ -1096,30 +1094,27 @@ export class ZelligeEdOrder extends LitElement {
       ${this.renderWindows(screen)}`;
   }
 
+  // The same bar as a screen on a grid (screen-view.ts).
   private renderHeader(real: Screen) {
-    const { moving } = this;
     const { phone } = this.layout;
-    return html`<header>
-      <button class="btn back" type="button" @click=${() => this.back()}>
-        ${iconSvg('ui-back')}
-        ${this.text(this.draft ? 'editor_screen_back_proposal' : 'editor_common_back')}
-      </button>
+    return html`<header class="top">
+      ${
+        this.draft
+          ? html`<button class="btn back" type="button" @click=${() => this.back()}>
+              ${iconSvg('ui-back')}${this.text('editor_screen_back_proposal')}
+            </button>`
+          : html`<button
+              class="icon-btn back"
+              type="button"
+              title=${this.text('editor_common_back')}
+              @click=${() => this.back()}
+            >
+              ${iconSvg('ui-back')}<span class="sr">${this.text('editor_common_back')}</span>
+            </button>`
+      }
       <h1>${real.name}</h1>
-      <zellige-ed-tabs
-        .localize=${this.localize}
-        .labels=${real.pages.map((_, at) =>
-          this.text('editor_screen_page_name', { name: real.name, number: at + 1 }),
-        )}
-        .counts=${real.pages.map((one) => one.tiles.length)}
-        .page=${this.page}
-        .home=${!this.draft}
-        .homeActive=${this.home}
-        .hot=${
-          moving?.via === 'pointer' && moving.to.page !== moving.from.page
-            ? moving.to.page
-            : undefined
-        }
-      ></zellige-ed-tabs>
+      <slot name="status"></slot>
+      <span class="spacer"></span>
       ${
         this.draft
           ? nothing
@@ -1135,25 +1130,39 @@ export class ZelligeEdOrder extends LitElement {
                 phone
                   ? nothing
                   : html`<button
-                      class="btn"
+                      class="icon-btn settings"
                       type="button"
+                      title=${this.text('editor_settings_open')}
                       @click=${() => go(this, { view: 'screen-settings', id: real.id })}
                     >
-                      ${this.text('editor_settings_open')}
+                      ${iconSvg('ui-settings')}<span class="sr"
+                        >${this.text('editor_settings_open')}</span
+                      >
                     </button>`
               }`
+      }
+      ${
+        // The page « Maison » cannot be taken off or moved.
+        this.home
+          ? nothing
+          : html`<zellige-ed-page-menu
+              .localize=${this.localize}
+              .labels=${real.pages.map((_, at) =>
+                this.text('editor_screen_page_name', { name: real.name, number: at + 1 }),
+              )}
+              .counts=${real.pages.map((one) => one.tiles.length)}
+              .page=${this.page}
+            ></zellige-ed-page-menu>`
       }
     </header>`;
   }
 
-  private renderPreviews(real: Screen, shown: Screen, here: number | undefined, hidden: boolean) {
+  private renderPreviews(real: Screen, shown: Screen, here: number | undefined) {
     const stored = this.state?.layout;
     if (!stored) return nothing;
     const { phone } = this.layout;
-    const mode = this.look ?? real.mode;
-    const dark = isDark(mode, this.hass?.states);
     // The page that is edited as the previews draw it: with the move that is on, unwritten.
-    let screen: Screen = { ...shown, mode };
+    let screen: Screen = shown;
     let layout = stored;
     let anchor = `${real.id}:${this.page}`;
     let follow = here;
@@ -1161,7 +1170,7 @@ export class ZelligeEdOrder extends LitElement {
       const tiles = listOf(shown, 0);
       const page = this.homePage;
       anchor = 'home';
-      screen = { ...real, mode, home: real.home ? { ...real.home, tiles } : null };
+      screen = { ...real, home: real.home ? { ...real.home, tiles } : null };
       if (page && !real.home) {
         layout = {
           ...stored,
@@ -1181,32 +1190,8 @@ export class ZelligeEdOrder extends LitElement {
             : undefined;
       }
     }
-    const look = (value: Mode, label: string) =>
-      html`<button
-        type="button"
-        aria-pressed=${(value === 'dark') === dark ? 'true' : 'false'}
-        @click=${() => {
-          this.look = value;
-        }}
-      >
-        ${label}
-      </button>`;
     const devices = phone ? DEVICES.filter((one) => one.id === this.device) : DEVICES;
-    // On a phone the sentence goes under the preview, which is what is looked at first.
-    const explain = html`<p class="note">${this.text('editor_order_explain')}</p>`;
-    return html`<section
-      class="previews"
-      ?hidden=${hidden}
-      aria-label=${this.text('editor_order_preview')}
-    >
-      <div class="top">
-        <h2>${this.text('editor_order_preview')}</h2>
-        ${phone ? nothing : explain}
-        <div class="choice look" role="group" aria-label=${this.text('editor_screen_mode')}>
-          ${look('light', this.text('editor_screen_mode_light'))}
-          ${look('dark', this.text('editor_screen_mode_dark'))}
-        </div>
-      </div>
+    return html`<section class="previews" aria-label=${this.text('editor_order_preview')}>
       ${
         phone
           ? html`<div
@@ -1248,7 +1233,7 @@ export class ZelligeEdOrder extends LitElement {
           ></zellige-ed-order-preview>`;
         })}
       </div>
-      ${phone ? explain : nothing}
+      <p class="note">${this.text('editor_order_explain')}</p>
     </section>`;
   }
 
@@ -1258,14 +1243,18 @@ export class ZelligeEdOrder extends LitElement {
     selected: number | undefined,
     lifted: number | undefined,
   ) {
-    return html`<h2>${this.text('editor_order_title')}</h2>
+    return html`<div class="heading">
+        <h2>${this.text('editor_order_title')}</h2>
+        <details class="places">
+          <summary>
+            ${this.text('editor_order_places', { used: placesOf(tiles), max: ADAPTIVE_PLACES })}
+          </summary>
+          <p>${this.text('editor_order_places_rule')}</p>
+        </details>
+      </div>
       <p class="hint">
         ${this.text(this.layout.phone ? 'editor_order_hint_touch' : 'editor_order_hint')}
       </p>
-      <p class="places">
-        ${this.text('editor_order_places', { used: placesOf(tiles), max: ADAPTIVE_PLACES })}
-      </p>
-      <p class="hint">${this.text('editor_order_places_rule')}</p>
       <zellige-ed-order-list
         .hass=${this.hass}
         .localize=${this.localize}

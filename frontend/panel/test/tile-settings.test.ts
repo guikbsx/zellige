@@ -61,22 +61,21 @@ afterEach(() => document.body.replaceChildren());
 beforeEach(() => server.callService.mockClear());
 
 describe('the settings of a tile', () => {
-  it('says what to do when no tile is selected', async () => {
+  it('shows nothing when no tile is picked: the column has the devices to add', async () => {
     const element = await mount([], -1);
 
-    expect(said(element)).toContain('Click a tile of the preview');
+    expect(words(root(element))).toBe('');
     expect(radios(element)).toHaveLength(0);
   });
 
-  it('shows the device, its identifier and the name written on its tile', async () => {
+  it('shows the name and the name written on its tile, without the identifier', async () => {
     const tiles = [entity('light.desk', 0, 0, 'small', { name: 'Reading lamp' })];
     const element = await mount(tiles, 0);
 
-    expect(said(element)).toContain('Selected tile');
-    expect(said(element)).toContain('light.desk');
+    expect(words(root(element).querySelector('h2')!)).toBe('Reading lamp');
+    expect(said(element)).not.toContain('light.desk');
     const input = root(element).querySelector<HTMLInputElement>('input[type="text"]')!;
     expect(input.value).toBe('Reading lamp');
-    expect(said(element)).toContain('Leave empty to use the name from Home Assistant.');
   });
 
   it('shows the name of Home Assistant where the displayed name is empty', async () => {
@@ -113,8 +112,8 @@ describe('the settings of a tile', () => {
     expect(radios(element).map((radio) => radio.value)).toEqual(sizes);
   });
 
-  it('offers, for each size, what it does in the words of its domain', async () => {
-    const light = await mount([entity('light.desk', 0, 0, 'small')], 0);
+  it('says what the size in front does, in the words of its domain', async () => {
+    const light = await mount([entity('light.desk', 0, 0, 'large')], 0);
     const lock = await mount([entity('lock.door', 0, 0, 'small')], 0);
 
     expect(said(light)).toContain('A vertical gauge to drag for the level.');
@@ -126,15 +125,17 @@ describe('the settings of a tile', () => {
   it('has the words of every size of every domain of the table, in both languages', async () => {
     for (const language of ['en', 'fr'] as const) {
       for (const domain of Object.keys(DOMAINS)) {
-        const element = await mount([entity(`${domain}.x`, 0, 0, 'small')], 0, {
-          localize: homeAssistantLocalize(language),
-        });
-        const sentences = Array.from(picker(element)!.querySelectorAll('.what')).map(words);
+        for (const size of DOMAINS[domain]!.sizes) {
+          const element = await mount([entity(`${domain}.x`, 0, 0, size)], 0, {
+            localize: homeAssistantLocalize(language),
+          });
+          const sentences = Array.from(picker(element)!.querySelectorAll('.sentence')).map(words);
 
-        expect(sentences, `${language} ${domain}`).toHaveLength(DOMAINS[domain]!.sizes.length);
-        sentences.forEach((sentence) => expect(sentence, `${language} ${domain}`).not.toBe(''));
-        expect(said(element), `${language} ${domain}`).not.toContain('Translation Error');
-        element.remove();
+          expect(sentences, `${language} ${domain} ${size}`).toHaveLength(1);
+          expect(sentences[0], `${language} ${domain} ${size}`).not.toBe('');
+          expect(said(element), `${language} ${domain}`).not.toContain('Translation Error');
+          element.remove();
+        }
       }
     }
   });
@@ -170,16 +171,6 @@ describe('the settings of a tile', () => {
     expect(said(element)).toContain('Too close to the edge of the grid.');
   });
 
-  it('promises a full screen only to the domains that have one', async () => {
-    const light = await mount([entity('light.desk', 0, 0, 'small')], 0);
-    const plug = await mount([entity('switch.plug', 0, 0, 'small')], 0);
-    const scene = await mount([entity('scene.movie', 0, 0, 'small')], 0);
-
-    expect(said(light)).toContain('A long press opens the device full screen.');
-    expect(said(plug)).toContain('A long press does what a press does.');
-    expect(said(scene)).toContain('A long press does what a press does.');
-  });
-
   it('shows the icon, by its name, and asks to change it', async () => {
     const element = await mount(
       [entity('light.desk', 0, 0, 'small', { icon: 'light-pendant' })],
@@ -198,6 +189,15 @@ describe('the settings of a tile', () => {
 
     expect(root(element).querySelector('.change')).not.toBeNull();
     expect(root(element).querySelector('.icon-name')!.textContent!.trim()).not.toBe('');
+  });
+
+  it('asks to close itself, which is the way back to the devices to add', async () => {
+    const element = await mount([entity('light.desk', 0, 0, 'small')], 0);
+    const asked = events(element, 'zellige-ed-tile-close');
+
+    root(element).querySelector<HTMLButtonElement>('.close')!.click();
+
+    expect(asked).toHaveLength(1);
   });
 
   it('asks to take the tile off the page', async () => {
@@ -219,17 +219,16 @@ describe('the settings of a tile', () => {
 
     expect(radios(lights).map((radio) => radio.value)).toEqual(['small']);
     expect(radios(room).map((radio) => radio.value)).toEqual(['small', 'medium']);
-    expect(said(lights)).toContain('A tap turns off all the lights.');
+    expect(said(lights)).toContain('Turns off the lights of this room.');
     expect(said(room)).toContain('A tap shows the screen of that room.');
   });
 
   it('is in French when Home Assistant speaks French', async () => {
-    const element = await mount([entity('light.desk', 0, 0, 'small')], 0, {
+    const element = await mount([entity('light.desk', 0, 0, 'large')], 0, {
       localize: homeAssistantLocalize('fr'),
     });
 
-    expect(said(element)).toContain('Cellule sélectionnée');
-    expect(said(element)).toContain('Retirer de la page');
+    expect(said(element)).toContain("Retirer de l'écran");
     expect(said(element)).toContain('Une jauge verticale à glisser pour le niveau.');
   });
 });

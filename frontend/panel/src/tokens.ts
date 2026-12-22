@@ -14,6 +14,8 @@ export function editorTokens(dark: boolean, color: string): Record<string, strin
     '--ed-text': wall['--ink']!,
     '--ed-muted': wall['--sub']!,
     '--ed-line': wall['--line']!,
+    // Between two rows and under a bar: quieter than the border of a control.
+    '--ed-hairline': dark ? wall['--edge']! : wall['--line']!,
     '--ed-accent': wall['--accent']!,
     '--ed-accent-edge': wall['--accent-stripe']!,
     '--ed-on-accent': wall['--on-accent']!,

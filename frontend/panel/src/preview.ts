@@ -51,7 +51,7 @@ export class ZelligeEdPreview extends LitElement {
         position: relative;
         width: 100%;
         overflow: hidden;
-        border-radius: 12px;
+        border-radius: var(--ed-frame-radius, 12px);
         background: var(--paper);
         color: var(--ink);
         pointer-events: none;

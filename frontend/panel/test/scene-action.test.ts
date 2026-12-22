@@ -19,10 +19,9 @@ import {
   entity,
   inside,
   lastWrite,
-  names,
+  onPage,
   open,
   parts,
-  rows,
   resetScreenTests,
   salon,
   server,
@@ -333,7 +332,7 @@ describe('on an open screen', () => {
     const added = lastWrite().pages[0]!.tiles.at(-1)!;
     expect(added).toMatchObject({ kind: 'lights_off', size: 'small' });
     expect(added.entity_id).toBeUndefined();
-    expect(names(rows(panel, 'On this page'))).toContain('All lights off');
+    expect(onPage(panel)).toContain('All lights off');
     expect(words(scenes.shadowRoot!)).toContain('Already on Salon 1');
     expect(server.callService).not.toHaveBeenCalled();
   });
@@ -361,7 +360,7 @@ describe('on an open screen', () => {
 
     expect(picker(panel)).toBeNull();
     const tabs = inside(parts(panel).root, 'zellige-ed-tabs').shadowRoot!;
-    expect(words(inside(tabs, '[aria-selected="true"]'))).toBe('Salon 2');
+    expect(inside(tabs, '[aria-selected="true"]').getAttribute('aria-label')).toBe('Salon 2');
   });
 
   it('closes, and leaves the screen as it was', async () => {

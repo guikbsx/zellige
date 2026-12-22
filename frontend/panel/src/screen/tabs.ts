@@ -1,18 +1,17 @@
-// The pages of the open screen as tabs, and what is done with them (FR-036; mockups ED-3, ED-9):
-// choose one, add one (five at most), take one off (asking first when it has tiles, never the
-// last), change their order by dragging a tab or with Shift and the arrows, and the tab
-// « Maison » after them. It changes nothing itself: each gesture goes up as an event.
-import { css, html, LitElement, nothing, unsafeCSS } from 'lit';
+// The pages of the open screen as a selector above the preview (FR-036;
+// specs/005-simplified-screens, FR-021): choose one, add one (five at most), change their order by
+// dragging a tab or with Shift and the arrows, and the tab « Maison » after them. Taking a page off
+// is in the menu « … » (page-menu.ts). It changes nothing itself: each gesture is an event.
+import { css, html, LitElement, nothing } from 'lit';
 
 import type { Localize } from '@zellige/shared/hass';
 import { sayer } from '@zellige/shared/strings';
 
 import { DragGesture, type DragHandlers } from '../drag';
 import { iconSvg } from '../icon';
+import { srStyles } from '../look';
 import { MAX_PAGES } from '../place';
-import { TOUCH_QUERY } from '../phone/layout';
 import { editorStyles } from '../styles';
-import './pages/confirm';
 
 export class ZelligeEdTabs extends LitElement {
   static override properties = {
@@ -22,38 +21,53 @@ export class ZelligeEdTabs extends LitElement {
     page: { attribute: false },
     /** The page that a tile being dragged is over. */
     hot: { attribute: false },
-    /** How many tiles each page has. */
-    counts: { attribute: false },
     /** The tab « Maison » is there, and whether it is the one in front. */
     home: { attribute: false },
     homeActive: { attribute: false },
-    asking: { state: true },
     over: { state: true },
   };
 
   static override styles = [
     editorStyles,
+    srStyles,
     css`
       :host {
         display: block;
       }
       .bar {
         display: flex;
-        flex-wrap: wrap;
+        flex-direction: column;
         align-items: center;
         gap: 6px;
+      }
+      .set {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 4px;
+        max-width: 100%;
+        box-sizing: border-box;
+        padding: 4px;
+        border-radius: 14px;
+        background: var(--ed-surface);
       }
       .tabs {
         display: flex;
         flex-wrap: wrap;
-        gap: 6px;
+        justify-content: center;
+        gap: 4px;
       }
       button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 44px;
         min-height: 44px;
-        padding: 0 16px;
-        border: 1px solid var(--ed-line);
+        padding: 0 14px;
+        border: 0;
         border-radius: 10px;
-        background: var(--ed-surface);
+        background: none;
+        color: var(--ed-muted);
         font-size: 14px;
         font-weight: 600;
         cursor: pointer;
@@ -67,37 +81,19 @@ export class ZelligeEdTabs extends LitElement {
         outline-offset: 2px;
       }
       button[aria-selected='true'] {
-        border-color: var(--ed-accent-edge);
-        background: var(--ed-accent);
-        color: var(--ed-on-accent);
+        background: var(--ed-line);
+        color: var(--ed-text);
       }
-      .delete {
-        color: var(--ed-danger);
-      }
-      .shift {
-        display: none;
-        gap: 6px;
-      }
-      .shift svg {
+      .add svg {
+        flex: none;
         width: 18px;
         height: 18px;
         fill: none;
         stroke: currentColor;
-        stroke-width: 1.6;
+        stroke-width: 1.8;
         stroke-linecap: round;
-        stroke-linejoin: round;
-      }
-      .flip {
-        display: inline-flex;
-        transform: scaleX(-1);
-      }
-      @media ${unsafeCSS(TOUCH_QUERY)} {
-        .shift {
-          display: inline-flex;
-        }
       }
       .why {
-        flex-basis: 100%;
         margin: 0;
         color: var(--ed-muted);
         font-size: 13px;
@@ -113,14 +109,9 @@ export class ZelligeEdTabs extends LitElement {
 
   declare hot?: number | undefined;
 
-  declare counts?: number[];
-
   declare home?: boolean;
 
   declare homeActive?: boolean;
-
-  /** The page that the question « Delete it? » is about. */
-  declare private asking: number | undefined;
 
   /** The tab that a tab dragged by the pointer is over. */
   declare private over: number | undefined;
@@ -182,10 +173,8 @@ export class ZelligeEdTabs extends LitElement {
     const labels = this.labels ?? [];
     if (labels.length === 0) return nothing;
     const full = labels.length >= MAX_PAGES;
-    const last = labels.length <= 1;
-    const reason = full ? 'editor_pages_add_full' : last ? 'editor_pages_delete_last' : undefined;
-    const asked = this.asking === undefined ? undefined : labels[this.asking];
     return html`<div class="bar">
+      <div class="set">
         <div
           class="tabs"
           role="tablist"
@@ -199,12 +188,13 @@ export class ZelligeEdTabs extends LitElement {
                 role="tab"
                 data-page=${at}
                 class=${at === this.hot || (this.over === at && this.from !== at) ? 'hot' : ''}
+                aria-label=${label}
                 aria-selected=${at === this.page && !this.homeActive ? 'true' : 'false'}
                 aria-keyshortcuts="Shift+ArrowLeft Shift+ArrowRight"
                 title=${this.text('editor_pages_reorder')}
                 @click=${() => this.fire('zellige-ed-page', { page: at })}
               >
-                ${label}
+                ${at + 1}
               </button>`,
           )}
           ${
@@ -224,38 +214,15 @@ export class ZelligeEdTabs extends LitElement {
         <button
           class="add"
           type="button"
+          title=${this.text('editor_pages_add')}
           ?disabled=${full}
           @click=${() => this.fire('zellige-ed-page-add', {})}
         >
-          ${this.text('editor_pages_add')}
+          ${iconSvg('ui-plus')}<span class="sr">${this.text('editor_pages_add')}</span>
         </button>
-        ${
-          this.homeActive
-            ? nothing
-            : html`<button class="delete" type="button" ?disabled=${last} @click=${this.ask}>
-                ${this.text('editor_pages_delete')}
-              </button>`
-        }
-        ${last || this.homeActive ? nothing : this.renderShift()}
-        ${reason ? html`<p class="why">${this.text(reason)}</p>` : nothing}
       </div>
-      ${
-        asked === undefined
-          ? nothing
-          : html`<zellige-ed-confirm
-              .heading=${this.text('editor_pages_delete_title', { page: asked })}
-              .body=${this.text(
-                (this.counts?.[this.asking!] ?? 0) === 1
-                  ? 'editor_pages_delete_one'
-                  : 'editor_pages_delete_many',
-                { count: this.counts?.[this.asking!] ?? 0 },
-              )}
-              .yes=${this.text('editor_pages_delete_yes')}
-              .no=${this.text('editor_pages_keep')}
-              @zellige-ed-confirm-yes=${this.accept}
-              @zellige-ed-confirm-no=${this.keep}
-            ></zellige-ed-confirm>`
-      }`;
+      ${full ? html`<p class="why">${this.text('editor_pages_add_full')}</p>` : nothing}
+    </div>`;
   }
 
   /** The page whose tab is under a point of the window (for a tile that is dragged onto it). */
@@ -269,57 +236,8 @@ export class ZelligeEdTabs extends LitElement {
     return undefined;
   }
 
-  private readonly ask = () => {
-    const page = this.page ?? 0;
-    // A page with nothing on it goes without a question.
-    if ((this.counts?.[page] ?? 0) === 0) this.fire('zellige-ed-page-remove', { page });
-    else this.asking = page;
-  };
-
-  private readonly accept = (event: Event) => {
-    event.stopPropagation();
-    const page = this.asking;
-    this.asking = undefined;
-    if (page !== undefined) this.fire('zellige-ed-page-remove', { page });
-  };
-
-  private readonly keep = (event: Event) => {
-    event.stopPropagation();
-    this.asking = undefined;
-  };
-
-  // Shift and an arrow move the page of the tab that has the focus (FR-056: nothing is only dragged).
-  // The way for a finger, which has no Shift key, to change the order of the pages: two buttons
-  // that move the page in front. A computer has the keys, and does not see them.
-  private renderShift() {
-    const at = this.page ?? 0;
-    const total = this.labels?.length ?? 0;
-    const shift = (to: number) => () => {
-      this.refocus = undefined;
-      this.fire('zellige-ed-page-move', { from: at, to });
-    };
-    return html`<span class="shift">
-      <button
-        type="button"
-        aria-label=${this.text('editor_pages_left')}
-        title=${this.text('editor_pages_left')}
-        ?disabled=${at <= 0}
-        @click=${shift(at - 1)}
-      >
-        ${iconSvg('ui-back')}
-      </button>
-      <button
-        type="button"
-        aria-label=${this.text('editor_pages_right')}
-        title=${this.text('editor_pages_right')}
-        ?disabled=${at >= total - 1}
-        @click=${shift(at + 1)}
-      >
-        <span class="flip">${iconSvg('ui-back')}</span>
-      </button>
-    </span>`;
-  }
-
+  // Shift and an arrow move the page of the tab that has the focus (FR-056: nothing is only
+  // dragged); the menu « … » has the way for a finger.
   private readonly onKey = (event: KeyboardEvent) => {
     const way = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
     const tab = (event.target as Element).closest<HTMLElement>('button[data-page]');

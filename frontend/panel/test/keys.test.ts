@@ -93,7 +93,7 @@ describe('moving a tile with the keys, in the open screen', () => {
     );
 
   const sides = (panel: ZelligePanel) => inside(parts(panel).root, 'zellige-ed-move').shadowRoot!;
-  const said = (panel: ZelligePanel) => words(parts(panel).root.querySelector('.sr')!);
+  const said = (panel: ZelligePanel) => words(parts(panel).root.querySelector('[aria-live]')!);
   const focused = (panel: ZelligePanel) => parts(panel).stage.shadowRoot!.activeElement;
 
   async function press(panel: ZelligePanel, target: Element, name: string) {

@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { go, type Route } from '../src/route';
 import { PHONE_QUERY } from '../src/phone/layout';
+import type { ZelligePanel } from '../src/zellige-panel';
 import { editorStyles } from '../src/styles';
 import {
   cleanScreenTests,
@@ -315,13 +316,23 @@ describe('a way without dragging for every drag', () => {
     ]);
   });
 
-  it('reorders the pages with two buttons, which a finger can press', async () => {
+  const pageMenu = async (panel: ZelligePanel) => {
+    const menu = inside(parts(panel).root, 'zellige-ed-page-menu').shadowRoot!;
+    await click(panel, menu.querySelector('.opener'));
+    return menu;
+  };
+
+  it('reorders the pages with two buttons of the menu, which a finger can press', async () => {
     stubWindow(true);
     const panel = await open(twoPages());
-    const tabs = inside(parts(panel).root, 'zellige-ed-tabs').shadowRoot!;
-    const left = tabs.querySelector<HTMLButtonElement>('button[aria-label="Move page left"]')!;
-    const right = tabs.querySelector<HTMLButtonElement>('button[aria-label="Move page right"]')!;
+    const menu = await pageMenu(panel);
+    const left = menu.querySelector<HTMLButtonElement>('.left')!;
+    const right = menu.querySelector<HTMLButtonElement>('.right')!;
 
+    expect([left, right].map((one) => one.textContent!.trim())).toEqual([
+      'Move page left',
+      'Move page right',
+    ]);
     expect(left.disabled).toBe(true);
     expect(right.disabled).toBe(false);
     await click(panel, right);
@@ -336,9 +347,9 @@ describe('a way without dragging for every drag', () => {
   it('gives no button to move a page when there is only one', async () => {
     stubWindow(true);
     const panel = await open(salon([[tile('light.desk', 0, 0, 'small')]]));
-    const tabs = inside(parts(panel).root, 'zellige-ed-tabs').shadowRoot!;
+    const menu = await pageMenu(panel);
 
-    expect(tabs.querySelector('.shift')).toBeNull();
+    expect(menu.querySelector('.left, .right')).toBeNull();
   });
 });
 
@@ -358,6 +369,9 @@ describe('touch zones of 44 px', () => {
     '.grip',
     '.top',
     '.remind input',
+    // The drawings of the three sizes, inside the choice that is touched.
+    '.art',
+    '.box',
   ];
 
   /** The text of the blocks `@media ${unsafeCSS(TOUCH_QUERY)} { … }` of a file. */

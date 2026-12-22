@@ -1,5 +1,6 @@
-// The suggestions of a screen (FR-049 to FR-052; mockups ED-3, ED-4): a banner above the open
-// screen that counts them, and the panel that lists them. A suggestion only proposes: what it
+// The suggestions of a screen (FR-049 to FR-052; specs/005-simplified-screens, FR-022 and
+// FR-025): a card at the top of the right column that counts them, and the panel that lists them
+// in its place, where one action only stands out. A suggestion only proposes: what it
 // offers goes through the same gestures as any other change of the screen (an event the open
 // screen answers), and « Ignorer » or « Garder » is written to the memory of the editor, never
 // to a screen (FR-006). Nothing here commands a device.
@@ -18,6 +19,8 @@ import type {
 } from '@zellige/shared/websocket/suggestions-subscribe';
 
 import { gridOf } from '../format';
+import { iconStyles, iconSvg } from '../icon';
+import { iconButtonStyles, srStyles } from '../look';
 import { agoText } from '../panels/presence';
 import { tileFor, whereIs } from '../pickers/refs';
 import { firstFree, type Spot } from '../place';
@@ -64,7 +67,7 @@ const TAGS: Record<SuggestionKind, PlainKey> = {
 
 const keyOf = (one: Suggestion) => `${one.kind}:${one.entity_id}`;
 
-// The banner says how the count is made, as the mockup ED-3 does: « 1 new device, 1 unreachable ».
+// The card says how the count is made, as the mockup ED-3 does: « 1 new device, 1 unreachable ».
 const KIND_COUNTS: Record<SuggestionKind, [one: ValuedKey, many: ValuedKey]> = {
   new_device: ['editor_suggest_banner_new_one', 'editor_suggest_banner_new_many'],
   unreachable: ['editor_suggest_banner_unreachable_one', 'editor_suggest_banner_unreachable_many'],
@@ -87,39 +90,60 @@ export class ZelligeEdSuggest extends LitElement {
 
   static override styles = [
     editorStyles,
+    iconStyles,
+    iconButtonStyles,
+    srStyles,
     css`
       :host {
         display: block;
       }
-      .banner {
+      .card {
         display: flex;
-        flex-wrap: wrap;
         align-items: center;
-        gap: 8px 16px;
-        margin-bottom: 16px;
-        padding: 8px 8px 8px 16px;
-        border: 1px solid var(--ed-accent-edge);
-        border-radius: 12px;
+        gap: 12px;
+        box-sizing: border-box;
+        width: 100%;
+        padding: 14px;
+        border: 0;
+        border-radius: 14px;
         background: var(--ed-surface);
+        text-align: left;
+        cursor: pointer;
+      }
+      .card .dot {
+        flex: none;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--ed-accent);
+      }
+      .card .words {
+        flex: 1;
+        min-width: 0;
+      }
+      .card strong {
+        display: block;
+        font-size: 14px;
         font-weight: 600;
       }
-      .banner .detail {
-        font-weight: 400;
+      .card .detail {
+        display: block;
         color: var(--ed-muted);
+        font-size: 13px;
       }
-      .banner .btn {
-        margin-left: auto;
+      .card svg {
+        color: var(--ed-muted);
       }
       header {
         display: flex;
-        flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
         gap: 8px;
       }
       h2 {
         margin: 0;
-        font-size: 18px;
+        font-size: 17px;
+        font-weight: 600;
       }
       p {
         margin: 8px 0;
@@ -130,9 +154,8 @@ export class ZelligeEdSuggest extends LitElement {
       article {
         display: grid;
         gap: 8px;
-        margin-top: 12px;
-        padding: 12px;
-        border: 1px solid var(--ed-line);
+        margin-top: 10px;
+        padding: 14px;
         border-radius: 14px;
         background: var(--ed-surface);
       }
@@ -140,24 +163,33 @@ export class ZelligeEdSuggest extends LitElement {
         margin: 0;
       }
       .name {
-        font-weight: 700;
+        font-weight: 600;
       }
       .tag {
         margin-left: 8px;
         padding: 2px 8px;
         border-radius: 8px;
-        background: var(--ed-accent);
-        color: var(--ed-on-accent);
+        background: var(--ed-line);
+        color: var(--ed-text);
         font-size: 12px;
-        font-weight: 600;
       }
       .actions {
         display: flex;
         flex-wrap: wrap;
         gap: 8px;
       }
+      .actions .btn {
+        background: transparent;
+      }
+      .actions .btn.primary {
+        background: var(--ed-accent);
+      }
       .more {
         margin-top: 12px;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--ed-muted);
       }
       .aside {
         display: flex;
@@ -231,34 +263,40 @@ export class ZelligeEdSuggest extends LitElement {
       .filter((one) => one.count > 0)
       .map((one) => this.text(KIND_COUNTS[one.kind][one.count === 1 ? 0 : 1], { count: one.count }))
       .join(', ');
-    return html`<div class="banner">
-      <span>
-        ${this.text(count === 1 ? 'editor_suggest_banner_one' : 'editor_suggest_banner_many', {
-          count,
-        })}
+    return html`<button class="card" type="button" @click=${() => this.open('suggestions')}>
+      <span class="dot" aria-hidden="true"></span>
+      <span class="words">
+        <strong>
+          ${this.text(count === 1 ? 'editor_suggest_banner_one' : 'editor_suggest_banner_many', {
+            count,
+          })}
+        </strong>
+        <span class="detail">${detail}</span>
       </span>
-      <span class="detail">${detail}</span>
-      <button class="btn" type="button" @click=${() => this.open('suggestions')}>
-        ${this.text('editor_suggest_see')}
-      </button>
-    </div>`;
+      ${iconSvg('ui-chevron')}
+    </button>`;
   }
 
   private renderPanel() {
     const { screen } = this;
     if (!screen) return nothing;
     const { live, kept } = this;
+    const first = this.drawnCard();
     return html`<aside>
       <header>
         <h2>${this.text('editor_suggest_title')}</h2>
-        <button class="btn" type="button" @click=${() => this.open('screen')}>
-          ${this.text('editor_suggest_close')}
+        <button
+          class="icon-btn close"
+          type="button"
+          title=${this.text('editor_suggest_close')}
+          @click=${() => this.open('screen')}
+        >
+          ${iconSvg('ui-close')}<span class="sr">${this.text('editor_suggest_close')}</span>
         </button>
       </header>
-      <p>${this.text('editor_suggest_hint')}</p>
       ${
         live.length
-          ? live.map((one) => this.renderCard(one, screen))
+          ? live.map((one) => this.renderCard(one, screen, first === keyOf(one)))
           : html`<p>${this.text('editor_suggest_none')}</p>`
       }
       ${kept.length ? this.renderKept(kept) : nothing}
@@ -266,7 +304,14 @@ export class ZelligeEdSuggest extends LitElement {
     </aside>`;
   }
 
-  private renderCard(one: Suggestion, screen: Screen) {
+  /** The card whose place is drawn: the one looked at, else the first new device. */
+  private drawnCard(): string | undefined {
+    const news = this.live.filter((one) => one.kind === 'new_device');
+    const one = news.find((other) => keyOf(other) === this.looked) ?? news[0];
+    return one && keyOf(one);
+  }
+
+  private renderCard(one: Suggestion, screen: Screen, forward: boolean) {
     const found = this.tileOf(screen, one.entity_id);
     const name = this.nameOf(one.entity_id, found?.tile);
     const page = this.pageName(screen, found?.page ?? 0);
@@ -284,7 +329,8 @@ export class ZelligeEdSuggest extends LitElement {
             })
           : this.text('editor_suggest_no_place'),
       ];
-      actions.push(['editor_suggest_add', () => this.add(one, place?.page), true]);
+      // One action only stands out on the panel: adding the device whose place is drawn.
+      actions.push(['editor_suggest_add', () => this.add(one, place?.page), forward]);
       if ((one.sizes?.length ?? 0) > 1)
         actions.push(['editor_suggest_size', () => this.cycle(one)]);
       actions.push(['editor_suggest_ignore', () => this.mark(ignoreSuggestion, one)]);
@@ -353,8 +399,8 @@ export class ZelligeEdSuggest extends LitElement {
 
   protected override updated() {
     if (this.banner || !this.screen) return;
-    const news = this.live.filter((one) => one.kind === 'new_device');
-    const one = news.find((other) => keyOf(other) === this.looked) ?? news[0];
+    const drawn = this.drawnCard();
+    const one = this.live.find((other) => keyOf(other) === drawn);
     const aim: Aim | undefined = one && { entityId: one.entity_id, size: this.sizeOf(one) };
     const signature = aim ? `${aim.entityId}:${aim.size}` : '';
     if (signature === this.told) return;

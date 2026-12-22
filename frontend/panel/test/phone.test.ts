@@ -251,30 +251,32 @@ describe('the sheet of a tile', () => {
     expect(inside(parts(panel).root, 'zellige-ed-tile')).not.toBeNull();
   });
 
-  it('has the name, the size with its sentence, and « Remove from page »', async () => {
+  it('has the name, the size with its sentence, and « Remove from screen »', async () => {
     window360();
     const panel = await open();
     await click(panel, hit(panel, 0));
 
     const root = tileRoot(panel);
-    expect(words(root.querySelector('.device')!)).toBe('Desk lamp light.desk');
+    expect(words(root.querySelector('h2')!)).toBe('Desk lamp');
+    // The sheet has its own way out: the settings have none.
+    expect(root.querySelector('.close')).toBeNull();
     expect(
       Array.from(root.querySelectorAll('button'), (button) => button.textContent!.trim()),
-    ).toContain('Remove from page');
+    ).toContain('Remove from screen');
     const size = parts(panel).picker()!;
     expect(size.querySelectorAll('input[type="radio"]')).toHaveLength(3);
     expect(words(size.querySelector('.sentence')!)).not.toBe('');
-    expect(words(root.querySelector('.field')!)).toContain('Displayed name');
+    expect(words(root.querySelector('.field')!)).toContain('Name');
   });
 
-  it('shows the sizes as one row of three choices, and the choice writes the screen', async () => {
+  it('shows the sizes as three shapes, and the choice writes the screen', async () => {
     window360();
     const panel = await open(salon([[tile('light.desk', 0, 0, 'small')]]));
     await click(panel, hit(panel, 0));
     const size = parts(panel).picker()!;
 
-    expect(size.querySelectorAll('.segments .segment')).toHaveLength(3);
-    const large = size.querySelector<HTMLInputElement>('.segment input[value="large"]')!;
+    expect(size.querySelectorAll('.shapes .shape')).toHaveLength(3);
+    const large = size.querySelector<HTMLInputElement>('.shape input[value="large"]')!;
     large.checked = true;
     large.dispatchEvent(new Event('change'));
     await settle(panel);

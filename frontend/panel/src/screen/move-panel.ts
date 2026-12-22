@@ -1,7 +1,8 @@
-// The zone on the right while a tile is being moved (mockup ED-6): the four cases, the one
-// the pointer is on lit, what would happen said in a sentence that a screen reader reads out at
-// each step, and a way to do all of it without dragging: the four directions, the page, « Place
-// it here » and « Cancel the move ». It changes nothing itself; each button is an event.
+// The zone on the right while a tile is being moved (mockup ED-6): what would happen said in a
+// sentence that a screen reader reads out at each step, and a way to do all of it without
+// dragging: the four directions, the page, « Place it here » and « Cancel the move ». Folded
+// under them, the four cases, the one the pointer is on lit. It changes nothing itself; each
+// button is an event.
 import { css, html, LitElement, nothing } from 'lit';
 
 import type { Localize } from '@zellige/shared/hass';
@@ -59,10 +60,13 @@ export class ZelligeEdMove extends LitElement {
         margin: 0 0 12px;
         font-size: 15px;
       }
-      h3 {
-        margin: 16px 0 8px;
-        font-size: 13px;
+      summary {
+        min-height: 44px;
+        margin-top: 8px;
         color: var(--ed-muted);
+        font-size: 13px;
+        line-height: 44px;
+        cursor: pointer;
       }
       ul {
         margin: 0;
@@ -213,19 +217,21 @@ export class ZelligeEdMove extends LitElement {
           ${this.text('editor_drag_cancel')}
         </button>
       </div>
-      <h3>${this.text('editor_drag_rules_title')}</h3>
-      <ul>
-        ${RULES.map(
-          ({ rule, key }) =>
-            html`<li
-              class=${rule === this.rule && this.refused ? 'refused' : ''}
-              aria-current=${rule === this.rule ? 'true' : 'false'}
-            >
-              ${this.text(key)}
-            </li>`,
-        )}
-      </ul>
-      <p class="note">${this.text('editor_drag_rules_note')}</p>
+      <details>
+        <summary>${this.text('editor_drag_rules_title')}</summary>
+        <ul>
+          ${RULES.map(
+            ({ rule, key }) =>
+              html`<li
+                class=${rule === this.rule && this.refused ? 'refused' : ''}
+                aria-current=${rule === this.rule ? 'true' : 'false'}
+              >
+                ${this.text(key)}
+              </li>`,
+          )}
+        </ul>
+        <p class="note">${this.text('editor_drag_rules_note')}</p>
+      </details>
       ${this.keyboard ? html`<p class="hint">${this.text('editor_drag_keys_hint')}</p>` : nothing}`;
   }
 

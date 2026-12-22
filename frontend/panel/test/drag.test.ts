@@ -435,7 +435,9 @@ describe('the drag in the open screen', () => {
     await drag(panel, 0, centre(1, 0));
 
     expect(server.writes).toEqual([]);
-    expect(parts(panel).tile.querySelector('h2')).not.toBeNull();
+    // The move is over: the column gives the devices to add back.
+    expect(parts(panel).root.querySelector('zellige-ed-move')).toBeNull();
+    expect(inside<HTMLElement>(parts(panel).root, 'zellige-ed-devices').hidden).toBe(false);
   });
 
   it('puts the tile on another page when it is dropped on the tab of that page', async () => {
@@ -501,7 +503,7 @@ describe('the drag in the open screen', () => {
 
     expect(server.writes).toEqual([]);
     expect(parts(panel).root.querySelector('zellige-ed-move')).toBeNull();
-    expect(words(parts(panel).root.querySelector('.sr')!)).toBe('Move cancelled.');
+    expect(words(parts(panel).root.querySelector('[aria-live]')!)).toBe('Move cancelled.');
   });
 
   it('is ended by « Cancel the move », which is also the way out for a touch', async () => {
@@ -523,8 +525,8 @@ describe('the drag in the open screen', () => {
     await settle(panel);
 
     expect(server.callService).not.toHaveBeenCalled();
-    // The click that follows the drop is swallowed: the tile was not selected by it.
-    expect(parts(panel).tile.querySelector('h2')!.textContent).toBe('Selected tile');
+    // The click that follows the drop is swallowed: the tile that was moved stays in front.
+    expect(parts(panel).tile.querySelector('h2')!.textContent).toBe('Desk lamp');
   });
 
   it('writes the whole screen as a block, without the fields the editor does not show', async () => {

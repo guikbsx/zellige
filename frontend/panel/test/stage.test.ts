@@ -145,19 +145,7 @@ describe('the preview of an open screen', () => {
     expect(server.callWS).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ['dark', '#111210'],
-    ['light', '#f1f2ee'],
-  ] as const)('shows %s when asked to, whatever the mode of the screen', async (mode, paper) => {
-    const screen = screenOf('salon', 'Salon', { mode: mode === 'dark' ? 'light' : 'dark' });
-    const stage = await mount({ mode }, screen);
-
-    expect(frame(stage).style.getPropertyValue('--paper')).toBe(paper);
-    // The screen itself is what it was: the toggle only changes what is looked at.
-    expect(stage.screen!.mode).toBe(screen.mode);
-  });
-
-  it('shows the mode of the screen when it is asked for nothing', async () => {
+  it('shows the mode of the screen', async () => {
     const stage = await mount({}, screenOf('salon', 'Salon', { mode: 'dark' }));
 
     expect(frame(stage).style.getPropertyValue('--paper')).toBe('#111210');

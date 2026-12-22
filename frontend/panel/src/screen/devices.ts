@@ -1,8 +1,9 @@
-// The list of the devices of the room, on the left of an open screen (FR-023; mockup ED-3):
-// those placed on the page open, those placed on another one, those not placed yet, with a
-// search that ignores capitals and accents, the badge « New » for what arrived in the last
-// fourteen days, and long lists cut into pieces of 50.
-import { css, html, LitElement, nothing, type TemplateResult } from 'lit';
+// « Add a device », in the right column of an open screen (FR-023; specs/005-simplified-screens,
+// FR-022): the devices of the room that are not placed yet, and folded under them those placed on
+// another page. Those of the page in front are in the preview: a search finds them too. The
+// search ignores capitals and accents, « New » marks what arrived in the last fourteen days, and
+// long lists are cut into pieces of 50.
+import { css, html, LitElement, nothing, type TemplateResult, unsafeCSS } from 'lit';
 
 import { IconFollower } from '@zellige/shared/draw/icon-follower';
 import { NOTHING_ON_ITS_WAY } from '@zellige/shared/draw/commands';
@@ -16,9 +17,11 @@ import { type PlainKey, sayer } from '@zellige/shared/strings';
 import type { Catalog, CatalogEntity } from '@zellige/shared/websocket/catalog-subscribe';
 
 import { iconStyles, iconSvg } from '../icon';
+import { srStyles } from '../look';
+import { TOUCH_QUERY } from '../phone/layout';
 import { placedEntities } from './edits';
 import { editorStyles } from '../styles';
-import { domainWord, sizeWord } from './words';
+import { domainWord } from './words';
 
 export const CHUNK = 50;
 const DAY = 24 * 60 * 60 * 1000;
@@ -84,6 +87,19 @@ export function defaultIcon(hass: Hass | undefined, tile: Tile): string {
     localize: undefined,
   });
   return icon;
+}
+
+/** Whether the wall lights the circle of this tile now: an action never is « on ». */
+export function isLit(hass: Hass | undefined, tile: Tile): boolean {
+  if (tile.kind !== 'entity' || !hass?.states?.[tile.entity_id ?? '']) return false;
+  const { view } = shownDevice({
+    hass,
+    tile,
+    commands: NOTHING_ON_ITS_WAY,
+    level: undefined,
+    localize: undefined,
+  });
+  return view.active && !view.go;
 }
 
 /** What it takes to say what a tile is called. */
@@ -194,25 +210,29 @@ export class ZelligeEdDevices extends LitElement {
   static override styles = [
     editorStyles,
     iconStyles,
+    srStyles,
     css`
       :host {
         display: flex;
         flex-direction: column;
-        gap: 12px;
+        gap: 10px;
         min-width: 0;
       }
       h2 {
         margin: 0;
-        font-size: 16px;
+        font-size: 17px;
+        font-weight: 600;
       }
       .search {
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 10px;
         padding: 0 12px;
         border: 1px solid var(--ed-line);
-        border-radius: 10px;
-        background: var(--ed-surface);
+        border-radius: 12px;
+      }
+      .search > svg {
+        color: var(--ed-muted);
       }
       .search input {
         flex: 1;
@@ -222,6 +242,7 @@ export class ZelligeEdDevices extends LitElement {
         background: none;
         color: inherit;
         font: inherit;
+        font-size: 14px;
       }
       .search input:focus-visible {
         outline: none;
@@ -234,13 +255,14 @@ export class ZelligeEdDevices extends LitElement {
         display: flex;
         align-items: center;
         gap: 8px;
-        margin: 8px 0 4px;
+        margin: 6px 0 0;
         font-size: 13px;
-        font-weight: 600;
+        font-weight: 500;
         color: var(--ed-muted);
       }
       .section > h3 button {
         display: flex;
+        flex: 1;
         align-items: center;
         gap: 8px;
         min-height: 44px;
@@ -252,54 +274,51 @@ export class ZelligeEdDevices extends LitElement {
         color: inherit;
         cursor: pointer;
       }
-      .count {
-        padding: 0 8px;
-        border-radius: 10px;
-        background: var(--ed-line);
-        color: var(--ed-text);
-        font-size: 12px;
+      .section > h3 button svg {
+        width: 16px;
+        height: 16px;
+        margin-left: auto;
+      }
+      .section > h3 button[aria-expanded='true'] svg {
+        transform: rotate(90deg);
       }
       ul {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
         margin: 0;
         padding: 0;
         list-style: none;
       }
       li {
         display: flex;
-        align-items: stretch;
-        gap: 4px;
-        border: 1px solid transparent;
+        align-items: center;
+        gap: 8px;
+        min-height: 52px;
         border-radius: 10px;
       }
       li.on {
-        border-color: var(--ed-accent-edge);
         background: var(--ed-surface);
+        box-shadow: inset 0 0 0 1px var(--ed-line);
       }
       li .row {
         display: flex;
         flex: 1;
         align-items: center;
-        gap: 10px;
+        gap: 12px;
         min-width: 0;
         min-height: 44px;
-        padding: 4px 8px;
+        padding: 4px 0;
         border: 0;
         border-radius: 10px;
         background: none;
         text-align: left;
         cursor: pointer;
       }
-      li:hover:not(.on) {
-        background: var(--ed-surface);
+      .row > svg {
+        color: var(--ed-muted);
       }
       .name {
         display: block;
         overflow-wrap: anywhere;
-        font-weight: 600;
-        font-size: 14px;
+        font-size: 15px;
       }
       .sub {
         display: block;
@@ -311,44 +330,53 @@ export class ZelligeEdDevices extends LitElement {
         flex: 1;
         min-width: 0;
       }
+      .where,
       .badge {
         flex: none;
-        padding: 2px 8px;
-        border-radius: 8px;
-        background: var(--ed-line);
+        color: var(--ed-muted);
         font-size: 12px;
       }
-      .badge.new {
-        background: var(--ed-accent);
-        color: var(--ed-on-accent);
+      .badge {
+        padding: 2px 8px;
+        border-radius: 8px;
+        background: var(--ed-surface);
       }
       .plus {
+        display: inline-flex;
         flex: none;
-        width: 44px;
-        border: 1px solid var(--ed-line);
-        border-radius: 10px;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
         background: var(--ed-surface);
         cursor: pointer;
       }
-      .plus svg {
-        margin: auto;
+      @media ${unsafeCSS(TOUCH_QUERY)} {
+        .plus {
+          width: 44px;
+          min-height: 44px;
+        }
       }
       .more,
       .others {
         align-self: flex-start;
         min-height: 44px;
-        padding: 0 12px;
-        border: 1px solid var(--ed-line);
-        border-radius: 10px;
+        padding: 0;
+        border: 0;
         background: none;
-        font-size: 13px;
+        color: var(--ed-muted);
+        font-size: 14px;
         font-weight: 600;
         cursor: pointer;
       }
       .picks {
         display: flex;
         flex-wrap: wrap;
-        gap: 8px;
+        gap: 0 20px;
+        margin-top: 4px;
       }
       .none {
         margin: 0;
@@ -387,7 +415,7 @@ export class ZelligeEdDevices extends LitElement {
   constructor() {
     super();
     this.query = '';
-    this.otherOpen = true;
+    this.otherOpen = false;
     this.limits = {};
   }
 
@@ -404,15 +432,9 @@ export class ZelligeEdDevices extends LitElement {
       now: Date.now(),
       say: (key) => this.text(key),
     });
-    const room = this.catalog?.areas.find((area) => area.id === screen.area_id)?.name;
+    const searching = this.query.trim() !== '';
     const total = found.onPage.length + found.onOther.length + found.unplaced.length;
-    return html`<h2>
-        ${
-          room
-            ? this.text('editor_screen_devices_in', { room })
-            : this.text('editor_screen_devices')
-        }
-      </h2>
+    return html`<h2>${this.text('editor_screen_add_title')}</h2>
       <label class="search">
         ${iconSvg('ui-search')}
         <input
@@ -426,11 +448,20 @@ export class ZelligeEdDevices extends LitElement {
           }}
         />
       </label>
-      ${this.renderSection('on_page', 'editor_screen_on_page', found.onPage)}
-      ${this.renderSection('on_other', 'editor_screen_on_other', found.onOther)}
+      ${searching ? this.renderSection('on_page', 'editor_screen_on_page', found.onPage) : nothing}
       ${this.renderSection('unplaced', 'editor_screen_unplaced', found.unplaced)}
       ${
-        this.query && total === 0
+        !searching && screen.area_id !== null && this.catalog && found.unplaced.length === 0
+          ? html`<p class="none">${this.text('editor_screen_all_placed')}</p>`
+          : nothing
+      }
+      ${
+        found.onOther.length
+          ? this.renderSection('on_other', 'editor_screen_on_other', found.onOther)
+          : nothing
+      }
+      ${
+        searching && total === 0
           ? html`<p class="none">${this.text('editor_screen_search_none')}</p>`
           : nothing
       }
@@ -454,27 +485,34 @@ export class ZelligeEdDevices extends LitElement {
       </div>`;
   }
 
+  // The list of the devices to add has the title of the panel: only the other two have one.
   private renderSection(id: string, title: PlainKey, rows: Row[]): TemplateResult | typeof nothing {
     const collapsible = id === 'on_other';
-    const open = !collapsible || this.otherOpen;
+    // A search opens what it found, wherever it is.
+    const open = !collapsible || this.otherOpen || this.query.trim() !== '';
     const limit = this.limits[id] ?? CHUNK;
     const shown = rows.slice(0, limit);
     return html`<section class="section" aria-label=${this.text(title)}>
-      <h3>
-        ${
-          collapsible
-            ? html`<button
-                type="button"
-                aria-expanded=${open ? 'true' : 'false'}
-                @click=${() => {
-                  this.otherOpen = !this.otherOpen;
-                }}
-              >
-                ${this.text(title)} <span class="count">${rows.length}</span>
-              </button>`
-            : html`${this.text(title)} <span class="count">${rows.length}</span>`
-        }
-      </h3>
+      ${
+        id === 'unplaced'
+          ? nothing
+          : html`<h3>
+              ${
+                collapsible
+                  ? html`<button
+                      type="button"
+                      aria-expanded=${open ? 'true' : 'false'}
+                      @click=${() => {
+                        this.otherOpen = !this.otherOpen;
+                      }}
+                    >
+                      ${this.text(title)} <span class="count">${rows.length}</span>
+                      ${iconSvg('ui-chevron')}
+                    </button>`
+                  : html`${this.text(title)} <span class="count">${rows.length}</span>`
+              }
+            </h3>`
+      }
       ${
         open
           ? html`<ul>
@@ -499,26 +537,36 @@ export class ZelligeEdDevices extends LitElement {
   }
 
   private renderRow(row: Row) {
+    const { at } = row;
     const on =
-      row.at !== undefined &&
-      this.selected?.page === row.at.page &&
-      this.selected.index === row.at.index;
-    const sub = [row.word ? this.text(row.word) : '', row.room ?? ''].filter(Boolean).join(' · ');
+      at !== undefined && this.selected?.page === at.page && this.selected.index === at.index;
+    // Where it is, for a tile of another page; a device to add is of the room of the screen.
+    const where =
+      at !== undefined && at.page !== (this.page ?? 0)
+        ? this.text('editor_screen_page_name', {
+            name: this.screen?.name ?? '',
+            number: at.page + 1,
+          })
+        : '';
+    const line = html`${iconSvg(row.icon)}
+      <span class="text"><span class="name">${row.name}</span></span>
+      ${where ? html`<span class="where">${where}</span>` : nothing}
+      ${row.isNew ? html`<span class="badge new">${this.text('editor_screen_new')}</span>` : nothing}`;
     return html`<li class=${on ? 'on' : ''}>
       ${
-        row.at
+        at
           ? html`<button
               class="row"
               type="button"
               aria-pressed=${on ? 'true' : 'false'}
-              @click=${() => this.dispatch('zellige-ed-pick', row.at)}
+              @click=${() => this.dispatch('zellige-ed-pick', at)}
             >
-              ${this.renderLine(row, sub)}
+              ${line}
             </button>`
-          : html`<div class="row">${this.renderLine(row, sub)}</div>`
+          : html`<div class="row">${line}</div>`
       }
       ${
-        row.entityId && !row.at
+        row.entityId && !at
           ? html`<button
               class="plus"
               type="button"
@@ -530,16 +578,6 @@ export class ZelligeEdDevices extends LitElement {
           : nothing
       }
     </li>`;
-  }
-
-  private renderLine(row: Row, sub: string) {
-    return html`${iconSvg(row.icon)}
-      <span class="text">
-        <span class="name">${row.name}</span>
-        <span class="sub">${sub}</span>
-      </span>
-      ${row.size ? html`<span class="badge">${this.text(sizeWord(row.size))}</span>` : nothing}
-      ${row.isNew ? html`<span class="badge new">${this.text('editor_screen_new')}</span>` : nothing}`;
   }
 
   private dispatch(type: string, detail: unknown) {

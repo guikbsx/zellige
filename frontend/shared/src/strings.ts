@@ -77,7 +77,6 @@ export const TEXT_VALUES = {
   editor_list_pages_many: ['count'],
   editor_list_pages_home_one: ['count'],
   editor_list_pages_home_many: ['count'],
-  editor_screen_devices_in: ['room'],
   editor_screen_more: ['count'],
   editor_screen_page_name: ['name', 'number'],
   editor_pages_delete_title: ['page'],

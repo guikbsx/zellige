@@ -15,7 +15,7 @@ import { iconStyles, iconSvg } from '../../icon';
 import { keyAction, type KeyAction } from '../../keys';
 import { editorStyles } from '../../styles';
 import { defaultIcon } from '../devices';
-import { domainWord, sizeWord } from '../words';
+import { sizeWord } from '../words';
 
 /** How near the edge of the window a drag scrolls the page, and by how much at each move. */
 const EDGE = 72;
@@ -57,8 +57,8 @@ export class ZelligeEdOrderList extends LitElement {
         display: flex;
         align-items: stretch;
         gap: 4px;
-        border: 1px solid var(--ed-line);
-        border-radius: 10px;
+        border: 1px solid transparent;
+        border-radius: 12px;
         background: var(--ed-surface);
       }
       li.on {
@@ -108,13 +108,7 @@ export class ZelligeEdOrderList extends LitElement {
       .name {
         display: block;
         overflow-wrap: anywhere;
-        font-size: 14px;
-        font-weight: 600;
-      }
-      .sub {
-        display: block;
-        color: var(--ed-muted);
-        font-size: 12px;
+        font-size: 15px;
       }
       .badge {
         flex: none;
@@ -277,7 +271,6 @@ export class ZelligeEdOrderList extends LitElement {
   private renderLine(tile: Tile, at: number, total: number) {
     const name = this.names?.[at] ?? '';
     const on = this.selected === at;
-    const word = domainWord(tile);
     return html`<li class="${on ? 'on' : ''} ${this.lifted === at ? 'lifted' : ''}">
       <button
         class="row"
@@ -293,7 +286,6 @@ export class ZelligeEdOrderList extends LitElement {
         ${iconSvg(tile.icon ?? defaultIcon(this.hass, tile))}
         <span class="text">
           <span class="name">${name}</span>
-          <span class="sub">${word ? this.text(word) : ''}</span>
         </span>
         <span class="badge">${this.text(sizeWord(tile.size))}</span>
       </button>

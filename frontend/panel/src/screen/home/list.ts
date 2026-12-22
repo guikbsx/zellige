@@ -1,7 +1,7 @@
-// The list « Rooms and scenes », on the left of the tab « Maison » (FR-037, FR-038; mockup
-// ED-9): the tiles of the page, the room of this panel that the wall hides there, and the rooms
-// not placed yet. A room that has no screen cannot be placed: it says so, and leads to the
-// creation of its screen. It changes nothing itself: a place is an event.
+// The list « Rooms and scenes », in the right column of the tab « Maison » (FR-037, FR-038;
+// mockup ED-9): the rooms not placed yet, and folded under them the tiles of the page and the
+// room of this panel that the wall hides there. A room that has no screen cannot be placed: it
+// says so, and leads to the creation of its screen. It changes nothing itself: a place is an event.
 import { css, html, LitElement, nothing, type PropertyValues } from 'lit';
 
 import { IconFollower } from '@zellige/shared/draw/icon-follower';
@@ -48,6 +48,32 @@ export class ZelligeEdHomeList extends LitElement {
   static override styles = [
     ZelligeEdDevices.styles!,
     css`
+      summary {
+        min-height: 44px;
+        cursor: pointer;
+        list-style: none;
+      }
+      summary::-webkit-details-marker {
+        display: none;
+      }
+      summary h3 {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 44px;
+        margin: 0;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--ed-muted);
+      }
+      summary svg {
+        width: 16px;
+        height: 16px;
+        margin-left: auto;
+      }
+      details[open] summary svg {
+        transform: rotate(90deg);
+      }
       .create {
         align-self: center;
         min-height: 44px;
@@ -118,9 +144,9 @@ export class ZelligeEdHomeList extends LitElement {
       }
     });
     return html`<h2>${this.text('editor_home_title')}</h2>
-      ${this.section('editor_screen_on_page', placed)}
-      ${hidden.length > 0 ? this.section('editor_home_hidden', hidden) : nothing}
-      ${this.section('editor_home_unplaced', this.unplaced(home))}
+      ${this.section('editor_home_unplaced', this.unplaced(home), false)}
+      ${this.section('editor_screen_on_page', placed, true)}
+      ${hidden.length > 0 ? this.section('editor_home_hidden', hidden, true) : nothing}
       <div class="picks">
         <button
           class="others"
@@ -141,34 +167,47 @@ export class ZelligeEdHomeList extends LitElement {
     const withScreen = new Set(screens.map((one) => one.area_id));
     const rooms: Line[] = screens
       .filter((one) => !on.has(one.id))
-      .map((one) => this.room(one.id, one.name, 'editor_domain_screen', one.id));
+      .map((one) => this.room(one.id, one.name, one.id));
     const without = (this.catalog?.areas ?? [])
       .filter((area) => !withScreen.has(area.id))
-      .map((area) => this.room(`area:${area.id}`, area.name, 'editor_home_no_screen', undefined));
+      .map((area) => this.room(`area:${area.id}`, area.name, undefined));
     return [...rooms, ...without].sort((one, other) =>
       one.name.localeCompare(other.name, this.hass?.language),
     );
   }
 
-  private room(key: string, name: string, note: PlainKey, screenId: string | undefined): Line {
+  private room(key: string, name: string, screenId: string | undefined): Line {
     return {
       key,
       name,
       icon: 'home',
-      word: 'editor_domain_screen',
-      note: screenId ? undefined : note,
+      // They are rooms, all of them: only what stops one from being placed is said.
+      word: undefined,
+      note: screenId ? undefined : 'editor_home_no_screen',
       size: undefined,
       index: undefined,
       screenId,
     };
   }
 
-  private section(title: PlainKey, lines: Line[]) {
+  private section(title: PlainKey, lines: Line[], folded: boolean) {
+    const list = html`<ul>
+      ${lines.map((line) => this.line(line))}
+    </ul>`;
     return html`<section class="section" aria-label=${this.text(title)}>
-      <h3>${this.text(title)} <span class="count">${lines.length}</span></h3>
-      <ul>
-        ${lines.map((line) => this.line(line))}
-      </ul>
+      ${
+        folded
+          ? html`<details>
+              <summary>
+                <h3>
+                  ${this.text(title)} <span class="count">${lines.length}</span>
+                  ${iconSvg('ui-chevron')}
+                </h3>
+              </summary>
+              ${list}
+            </details>`
+          : list
+      }
     </section>`;
   }
 

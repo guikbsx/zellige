@@ -1,13 +1,13 @@
 // @vitest-environment happy-dom
 // An open screen, in the whole editor (tasks.md, T081, T082, T093; FR-023 to FR-030, FR-003,
-// FR-004; mockups ED-3, ED-7): the three zones, the list of the devices of the room, and each
-// gesture written on the spot through the saver, with the wall following what is saved.
+// FR-004; mockups ED-3, ED-7; specs/005-simplified-screens, FR-021, FR-022): the preview and the
+// column on its right, the devices of the room to add, and each gesture written on the spot
+// through the saver, with the wall following what is saved.
 import './setup';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Catalog } from '@zellige/shared/websocket/catalog-subscribe';
 
-import type { ZelligeEdStage } from '../src/screen/preview';
 import type { ZelligePanel } from '../src/zellige-panel';
 import {
   CATALOG,
@@ -19,6 +19,7 @@ import {
   inside,
   lastWrite,
   names,
+  onPage,
   open,
   parts,
   resetScreenTests,
@@ -30,6 +31,7 @@ import {
   status,
   STATES_NAMED,
   tile,
+  titled,
   type,
   view,
   words,
@@ -39,17 +41,16 @@ beforeEach(resetScreenTests);
 afterEach(cleanScreenTests);
 
 describe('an open screen', () => {
-  it('has three zones: the devices, the preview, the settings of a tile', async () => {
+  it('has the preview and, on its right, the devices to add until a tile is picked', async () => {
     const panel = await open();
     const { screen, root } = parts(panel);
 
     expect(screen.localName).toBe('zellige-ed-screen');
     expect(words(inside(root, 'h1'))).toBe('Salon');
-    for (const zone of ['zellige-ed-devices', 'zellige-ed-stage', 'zellige-ed-tile']) {
-      expect(inside(root, zone)).not.toBeNull();
-    }
-    expect(words(root)).toContain('Preview at actual size, 480 × 480 px');
-    expect(words(root)).toContain('Drag a tile to move it, click it to adjust it.');
+    expect(inside(root, '.middle zellige-ed-stage')).not.toBeNull();
+    expect(inside(root, '.side zellige-ed-devices')).not.toBeNull();
+    expect(root.querySelector('zellige-ed-tile')).toBeNull();
+    expect(words(root)).toContain('Drag a tile to move it.');
   });
 
   it('opens the wall on this screen in a window of the size of a panel, and writes nothing', async () => {
@@ -84,28 +85,40 @@ describe('an open screen', () => {
 });
 
 describe('the list of the devices of the room', () => {
-  it('has « On this page », « On another page » and « Not placed yet », with their numbers', async () => {
+  const unfold = async (panel: ZelligePanel) =>
+    click(panel, inside(parts(panel).devices, 'section[aria-label="On another page"] h3 button'));
+
+  it('has the devices to add, and folded those of another page, with their number', async () => {
     const panel = await open();
     const { devices } = parts(panel);
 
     const headings = Array.from(devices.querySelectorAll('h3')).map(words);
 
-    expect(headings).toEqual(['On this page 2', 'On another page 1', 'Not placed yet 1']);
-    expect(names(rows(panel, 'On this page'))).toEqual(['Desk lamp', 'Plug']);
-    expect(names(rows(panel, 'On another page'))).toEqual(['Shutter']);
+    expect(headings).toEqual(['On another page 1']);
+    expect(rows(panel, 'On another page')).toEqual([]);
     expect(names(rows(panel, 'Not placed yet'))).toEqual(['Éclairage d’angle']);
-    expect(words(inside(devices, 'h2'))).toBe('Devices · Living room');
+    expect(words(inside(devices, 'h2'))).toBe('Add a device');
+
+    await unfold(panel);
+    expect(names(rows(panel, 'On another page'))).toEqual(['Shutter']);
   });
 
-  it('says what each device is, and the size of those that are placed', async () => {
+  it('shows each device by its name and icon, and the page of one that is placed', async () => {
     const panel = await open();
+    await unfold(panel);
 
-    const [desk, plug] = rows(panel, 'On this page');
+    const [corner] = rows(panel, 'Not placed yet');
+    const [shutter] = rows(panel, 'On another page');
 
-    expect(words(desk!)).toContain('Light · Living room');
-    expect(words(desk!)).toContain('Small');
-    expect(words(plug!)).toContain('Plug · Living room');
-    expect(words(plug!)).toContain('Medium');
+    expect(corner!.querySelector('svg')).not.toBeNull();
+    expect(words(shutter!)).toBe('Shutter Salon 2');
+  });
+
+  it('says so when every device of the room is on the screen', async () => {
+    const panel = await open();
+    await click(panel, inside(parts(panel).devices, '.plus'));
+
+    expect(words(parts(panel).devices)).toContain('Every device of this room is on the screen.');
   });
 
   it('keeps the devices of other rooms out of the list: a choice of their own offers them', async () => {
@@ -121,7 +134,8 @@ describe('the list of the devices of the room', () => {
     const [corner] = rows(panel, 'Not placed yet');
 
     expect(words(corner!)).toContain('New');
-    expect(words(rows(panel, 'On this page')[0]!)).not.toContain('New');
+    await unfold(panel);
+    expect(words(rows(panel, 'On another page')[0]!)).not.toContain('New');
   });
 
   it('stops marking a device as new after fourteen days', async () => {
@@ -177,17 +191,20 @@ describe('choosing a tile', () => {
 
     await click(panel, hit(panel, 1));
 
-    expect(words(parts(panel).tile)).toContain('Selected tile');
-    expect(words(parts(panel).tile)).toContain('switch.plug');
+    expect(titled(panel)).toBe('Plug');
     expect(hit(panel, 1).getAttribute('aria-pressed')).toBe('true');
   });
 
   it('shows its settings when it is chosen in the list, and goes to its page', async () => {
     const panel = await open();
+    await click(
+      panel,
+      inside(parts(panel).devices, 'section[aria-label="On another page"] button'),
+    );
 
     await click(panel, inside(rows(panel, 'On another page')[0]!, '.row'));
 
-    expect(words(parts(panel).tile)).toContain('cover.shutter');
+    expect(titled(panel)).toBe('Shutter');
     const tabs = inside(parts(panel).root, 'zellige-ed-tabs').shadowRoot!;
     expect(tabs.querySelectorAll('[aria-selected="true"]')[0]!.getAttribute('data-page')).toBe('1');
   });
@@ -196,13 +213,12 @@ describe('choosing a tile', () => {
     const panel = await open();
     const tabs = inside(parts(panel).root, 'zellige-ed-tabs').shadowRoot!;
 
-    expect(Array.from(tabs.querySelectorAll('[data-page]')).map(words)).toEqual([
-      'Salon 1',
-      'Salon 2',
-    ]);
+    expect(
+      Array.from(tabs.querySelectorAll('[data-page]'), (tab) => tab.getAttribute('aria-label')),
+    ).toEqual(['Salon 1', 'Salon 2']);
     await click(panel, tabs.querySelectorAll('[data-page]')[1]!);
 
-    expect(names(rows(panel, 'On this page'))).toEqual(['Shutter']);
+    expect(onPage(panel)).toEqual(['Shutter']);
     expect(parts(panel).stage.shadowRoot!.querySelectorAll('.layer button')).toHaveLength(1);
   });
 });
@@ -222,7 +238,8 @@ describe('the gestures', () => {
       name: 'TV plug',
     });
     expect(status(panel)).toContain('Saved');
-    expect(names(rows(panel, 'On this page'))).toEqual(['Desk lamp', 'TV plug']);
+    expect(onPage(panel)).toEqual(['Desk lamp', 'TV plug']);
+    expect(titled(panel)).toBe('TV plug');
   });
 
   it('write only the screen that is open, whole, with what the editor does not show', async () => {
@@ -316,7 +333,7 @@ describe('the gestures', () => {
     expect(parts(panel).root.querySelector('zellige-ed-icon-picker')).toBeNull();
   });
 
-  it('show the mode of the moment on the toggle of a screen in automatic mode', async () => {
+  it('draw the preview in the mode of the moment on a screen in automatic mode', async () => {
     const panel = await open({ ...salon(), mode: 'auto' });
     panel.hass = hass({
       states: {
@@ -326,26 +343,12 @@ describe('the gestures', () => {
     });
     await settle(panel);
 
-    const pressed = Array.from(
-      parts(panel).root.querySelectorAll<HTMLButtonElement>('.look button'),
-    ).map((button) => button.getAttribute('aria-pressed'));
-
-    expect(pressed).toEqual(['false', 'true']);
+    const preview = inside<HTMLElement>(parts(panel).stage.shadowRoot!, 'zellige-ed-preview');
+    expect(
+      preview.shadowRoot!.querySelector<HTMLElement>('.frame')!.style.getPropertyValue('--paper'),
+    ).toBe('#111210');
     expect(server.writes).toEqual([]);
-  });
-
-  it('do not change the screen when the mode of the preview is toggled', async () => {
-    const panel = await open();
-
-    const dark = Array.from(
-      parts(panel).root.querySelectorAll<HTMLButtonElement>('.look button'),
-    )[1]!;
-    await click(panel, dark);
-
-    expect(dark.getAttribute('aria-pressed')).toBe('true');
-    expect((parts(panel).stage as ZelligeEdStage).mode).toBe('dark');
-    expect(server.writes).toEqual([]);
-    expect(server.layout.screens[0]!.mode).toBe('light');
+    expect(server.layout.screens[0]!.mode).toBe('auto');
   });
 });
 
@@ -365,9 +368,9 @@ describe('adding a device', () => {
       kind: 'entity',
       entity_id: 'light.corner',
     });
-    expect(names(rows(panel, 'On this page'))).toContain('Éclairage d’angle');
+    expect(onPage(panel)).toContain('Éclairage d’angle');
     expect(names(rows(panel, 'Not placed yet'))).toEqual([]);
-    expect(words(parts(panel).tile)).toContain('light.corner');
+    expect(titled(panel)).toBe('Éclairage d’angle');
     expect(status(panel)).toContain('Saved');
   });
 
@@ -448,7 +451,8 @@ describe('removing a tile', () => {
     expect(words(inside(parts(panel).root, 'zellige-ed-undo').shadowRoot!)).toContain(
       'Plug removed from the page.',
     );
-    expect(words(parts(panel).tile)).toContain('Click a tile of the preview');
+    expect(parts(panel).root.querySelector('zellige-ed-tile')).toBeNull();
+    expect(inside<HTMLElement>(parts(panel).root, 'zellige-ed-devices').hidden).toBe(false);
   });
 
   it('puts it back when the removal is undone, and writes that too', async () => {

@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
-// The pages of a screen (tasks.md, T107; FR-036; US4): « + Page » up to five, then greyed with
-// the reason; a page that has tiles asks before it goes, and says how many; the devices come
-// back among those not placed; the last page stays; the order changes by dragging a tab or with
-// the keys.
+// The pages of a screen (tasks.md, T107; FR-036; US4; specs/005-simplified-screens, FR-021):
+// « + » up to five, then greyed with the reason; a page that has tiles asks before it goes from
+// the menu « … », and says how many; the devices come back among those not placed; the last page
+// stays; the order changes by dragging a tab or with the keys.
 import './setup';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -33,15 +33,19 @@ const tabs = (panel: ZelligePanel) => inside(parts(panel).root, 'zellige-ed-tabs
 const tab = (panel: ZelligePanel, page: number) =>
   inside<HTMLElement>(tabs(panel), `[role="tab"][data-page="${page}"]`);
 const add = (panel: ZelligePanel) => inside<HTMLButtonElement>(tabs(panel), '.add');
-const remove = (panel: ZelligePanel) => inside<HTMLButtonElement>(tabs(panel), '.delete');
+const menu = (panel: ZelligePanel) => inside(parts(panel).root, 'zellige-ed-page-menu').shadowRoot!;
+/** Opens the menu « … » and gives its « Delete this page ». */
+async function remove(panel: ZelligePanel) {
+  await click(panel, inside(menu(panel), '.opener'));
+  return inside<HTMLButtonElement>(menu(panel), '.delete');
+}
 const labels = (panel: ZelligePanel) =>
-  Array.from(tabs(panel).querySelectorAll('[role="tab"][data-page]')).map(words);
+  Array.from(tabs(panel).querySelectorAll('[role="tab"][data-page]'), (one) =>
+    one.getAttribute('aria-label'),
+  );
 const selected = (panel: ZelligePanel) =>
   tabs(panel).querySelector('[aria-selected="true"]')!.getAttribute('data-page');
-const dialog = (panel: ZelligePanel) =>
-  parts(panel)
-    .root.querySelector('zellige-ed-tabs')!
-    .shadowRoot!.querySelector('zellige-ed-confirm');
+const dialog = (panel: ZelligePanel) => menu(panel).querySelector('zellige-ed-confirm');
 
 function pointer(type: string, x: number, y: number) {
   return new PointerEvent(type, {
@@ -62,7 +66,7 @@ const pagesOf = (count: number): Screen =>
 describe('adding a page', () => {
   it('puts an empty page after the last one, opens it, and writes it', async () => {
     const panel = await open();
-    expect(words(add(panel))).toBe('+ Page');
+    expect(words(add(panel))).toBe('Add a page');
 
     await click(panel, add(panel));
 
@@ -90,7 +94,7 @@ describe('deleting a page', () => {
   it('asks first when the page has tiles, says how many, and writes nothing before the answer', async () => {
     const panel = await open();
 
-    await click(panel, remove(panel));
+    await click(panel, await remove(panel));
 
     expect(dialog(panel)).not.toBeNull();
     expect(words(dialog(panel)!.shadowRoot!)).toContain('2 tiles');
@@ -99,7 +103,7 @@ describe('deleting a page', () => {
 
   it('keeps the page when the answer is no', async () => {
     const panel = await open();
-    await click(panel, remove(panel));
+    await click(panel, await remove(panel));
 
     await click(panel, inside(dialog(panel)!.shadowRoot!, '.cancel'));
 
@@ -110,7 +114,7 @@ describe('deleting a page', () => {
 
   it('takes the page off when the answer is yes, and its devices go back among those not placed', async () => {
     const panel = await open();
-    await click(panel, remove(panel));
+    await click(panel, await remove(panel));
 
     await click(panel, inside(dialog(panel)!.shadowRoot!, '.confirm'));
 
@@ -126,7 +130,7 @@ describe('deleting a page', () => {
     const panel = await open();
     await click(panel, tab(panel, 1));
 
-    await click(panel, remove(panel));
+    await click(panel, await remove(panel));
 
     expect(words(dialog(panel)!.shadowRoot!)).toContain('1 tile');
     await click(panel, inside(dialog(panel)!.shadowRoot!, '.confirm'));
@@ -137,7 +141,7 @@ describe('deleting a page', () => {
     const panel = await open(salon([[tile('light.desk', 0, 0, 'small')], []]));
     await click(panel, tab(panel, 1));
 
-    await click(panel, remove(panel));
+    await click(panel, await remove(panel));
 
     expect(dialog(panel)).toBeNull();
     expect(lastWrite().pages).toHaveLength(1);
@@ -146,9 +150,10 @@ describe('deleting a page', () => {
   it('keeps the last page: the button is grey, with its reason, and nothing is written', async () => {
     const panel = await open(pagesOf(1));
 
-    expect(remove(panel).disabled).toBe(true);
-    expect(words(tabs(panel))).toContain('A screen keeps at least one page.');
-    await click(panel, remove(panel));
+    const button = await remove(panel);
+    expect(button.disabled).toBe(true);
+    expect(words(menu(panel))).toContain('A screen keeps at least one page.');
+    await click(panel, button);
     expect(dialog(panel)).toBeNull();
     expect(server.writes).toEqual([]);
   });

@@ -1,5 +1,5 @@
 // The route table of the editor. One paragraph by route: each view takes what it reads.
-import { html, type TemplateResult } from 'lit';
+import { html, type nothing, type TemplateResult } from 'lit';
 
 import type { Hass, Localize } from '@zellige/shared/hass';
 
@@ -21,6 +21,8 @@ export interface ViewProps {
   saver: Saver;
   /** Moves each time the saver changes, so that a view that reads it is drawn again. */
   revision: number;
+  /** What happens to the last gesture, for the view that writes to show beside its title. */
+  status: TemplateResult | typeof nothing;
 }
 
 // The suggestions of a screen are shown on the screen itself, in place of the settings of a
@@ -34,7 +36,8 @@ const screenView = (props: ViewProps, route: Route) =>
     .revision=${props.revision}
     .screenId=${route.view === 'screen' || route.view === 'suggestions' ? route.id : ''}
     .suggesting=${route.view === 'suggestions'}
-  ></zellige-ed-screen>`;
+    >${props.status}</zellige-ed-screen
+  >`;
 
 type Views = { [View in Route['view']]: (props: ViewProps, route: Route) => TemplateResult };
 
@@ -63,7 +66,8 @@ const VIEWS: Views = {
       .saver=${props.saver}
       .revision=${props.revision}
       .screenId=${route.view === 'screen-settings' ? route.id : ''}
-    ></zellige-ed-screen-settings>`,
+      >${props.status}</zellige-ed-screen-settings
+    >`,
 
   settings: (props) =>
     html`<zellige-ed-installation
@@ -72,7 +76,8 @@ const VIEWS: Views = {
       .state=${props.state}
       .saver=${props.saver}
       .revision=${props.revision}
-    ></zellige-ed-installation>`,
+      >${props.status}</zellige-ed-installation
+    >`,
 
   panels: (props) =>
     html`<zellige-ed-panels
