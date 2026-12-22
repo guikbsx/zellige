@@ -14,6 +14,9 @@ Ils s'ajoutent à ceux du [socle](../../001-foundation/contracts/names.md) et de
 | Clés sur le panneau | `zellige.wall.screen` (inchangée) ; `zellige.wall.panel` (identifiant tiré au hasard) |
 | Clés de la table des domaines | `template`, `sizes` (inchangées) ; `find` (`device`, `hand`, `area`) et `proposed` (une taille) |
 | Champs nouveaux du document | `rev` (écran, `home`, `settings`), `remind_lights` et `home` (écran) |
+| Champs des commandes d'écriture | `base_rev` (le `rev` lu, dans chaque écriture), `screen`, `home`, `settings` (l'objet écrit), `screen_id` (`screens/delete`) |
+| Champs de ce que le serveur rend | `id` et `rev` (`screens/create`), `rev` (les autres écritures), `unreadable` (événement de `layout/subscribe` : `{ screens: { <id>: n }, home: n }`), `has_non_admin` (`accounts/summary`) |
+| Clé de traduction d'erreur | `exceptions.storage_too_new` (fichier des écrans écrit par une version plus récente de Zellige) ; avec `frontend_missing` et `storage_invalid` |
 | Codes d'erreur | `conflict`, `name_taken`, `invalid_screen`, `invalid_home`, `invalid_settings`, `not_found`, `empty_area`, `limit_reached` ; avec les anciens `unauthorized`, `invalid_layout`, `invalid_format`, `not_loaded` |
 | Préfixes de texte | `editor_` pour les textes de l'éditeur dans `config_panel` (le mur garde `wall_`) |
 | Codes de raison d'une proposition | `adjusted_often`, `state_glance`, `toggle_only`, `domain_shape`, `large_limit`, `scene`, `lights_off` |

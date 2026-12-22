@@ -51,6 +51,8 @@ N'utiliser ni l'installation réelle d'une personne, ni le connecteur Home Assis
 
 Depuis une console WebSocket de l'essai, ou par `pytest` : `zellige/screens/save` avec un `base_rev` périmé répond `conflict` ; avec le bon, rend `rev` + 1 ; le mur suit. Pas d'écran à regarder : ce lot se vérifie par ses tests.
 
+Pour la migration : `script/examples --legacy` écrit le fichier d'une version 1.1 dans `config/.storage/zellige.layout` ; **redémarrer Home Assistant** (recharger l'entrée ne suffit pas : Zellige garde les écrans en mémoire, A-19) ; le fichier est alors en 1.2, avec `rev` 1 partout, et le mur montre les mêmes écrans qu'avant. `--unreadable` fait de même avec un écran dont deux carreaux ne se lisent pas (`unreadable` les compte dans l'événement de `layout/subscribe`).
+
 ### Lot 3 (catalogue, tailles, proposition), sans interface
 
 | Essai | Attendu |

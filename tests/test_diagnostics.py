@@ -17,7 +17,7 @@ from .conftest import ENTRY_SCRIPT, WALL_SCRIPT
 NOTHING = {
     "version": "0.0.0",
     "frontend": {"fingerprint": None, "wall_fingerprint": None},
-    "storage": {"version": "1.1", "screens": None},
+    "storage": {"version": "1.2", "screens": None},
 }
 
 
@@ -41,7 +41,7 @@ async def test_diagnostics(
             "fingerprint": hashlib.sha256(ENTRY_SCRIPT).hexdigest()[:16],
             "wall_fingerprint": hashlib.sha256(WALL_SCRIPT).hexdigest()[:16],
         },
-        "storage": {"version": "1.1", "screens": 0},
+        "storage": {"version": "1.2", "screens": 0},
     }
 
 

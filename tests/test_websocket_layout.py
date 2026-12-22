@@ -3,6 +3,7 @@
 from collections.abc import Callable
 from copy import deepcopy
 import hashlib
+import json
 from pathlib import Path
 from typing import Any
 
@@ -12,23 +13,28 @@ from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.typing import MockHAClientWebSocket, WebSocketGenerator
 
 from .conftest import WALL_SCRIPT
+from .helpers import Session
 
 SUBSCRIBE = {"type": "zellige/layout/subscribe"}
 
 EMPTY = {
     "screens": [],
-    "home": {"weather": None, "tiles": []},
-    "settings": {"color": "#FFE14D", "icons": "zellige"},
+    "home": {"rev": 1, "weather": None, "tiles": []},
+    "settings": {"rev": 1, "color": "#FFE14D", "icons": "zellige"},
 }
+NOTHING_UNREADABLE = {"screens": {}, "home": 0}
+REFERENCE = Path(__file__).parent / "data" / "layout_1_1.json"
 
 LAYOUT: dict[str, Any] = {
     "screens": [
         {
             "id": "living_room",
+            "rev": 1,
             "name": "Salon",
             "area_id": "living_room",
             "mode": "dark",
             "sleep_after": None,
+            "remind_lights": True,
             "header": {
                 "temperature": "sensor.living_room_temperature",
                 "humidity": None,
@@ -57,9 +63,11 @@ LAYOUT: dict[str, Any] = {
                     ]
                 }
             ],
+            "home": None,
         }
     ],
     "home": {
+        "rev": 1,
         "weather": "weather.home",
         "tiles": [
             {
@@ -71,7 +79,16 @@ LAYOUT: dict[str, Any] = {
             }
         ],
     },
-    "settings": {"color": "#4DB6FF", "icons": "home_assistant"},
+    "settings": {"rev": 1, "color": "#4DB6FF", "icons": "home_assistant"},
+}
+
+
+# What the first save of LAYOUT leaves: a screen is new, but the shared "Home" page and
+# the settings were already there, with their defaults, and have changed.
+SAVED: dict[str, Any] = {
+    **LAYOUT,
+    "home": {**LAYOUT["home"], "rev": 2},
+    "settings": {**LAYOUT["settings"], "rev": 2},
 }
 
 
@@ -109,6 +126,7 @@ async def test_follow_without_administrator_rights(
     assert event == {
         "layout": EMPTY,
         "wall": hashlib.sha256(WALL_SCRIPT).hexdigest()[:16],
+        "unreadable": NOTHING_UNREADABLE,
     }
 
 
@@ -126,7 +144,7 @@ async def test_saved_screens_reach_the_walls(
 
     assert (await _save(admin, LAYOUT))["success"]
 
-    assert (await wall.receive_json())["event"]["layout"] == LAYOUT
+    assert (await wall.receive_json())["event"]["layout"] == SAVED
 
 
 @pytest.mark.usefixtures("static_dir")
@@ -152,12 +170,15 @@ async def test_defaults_are_filled_in(
         "screens": [
             {
                 "id": "hall",
+                "rev": 1,
                 "name": "Entrée",
                 "area_id": None,
                 "mode": "auto",
                 "sleep_after": 60,
+                "remind_lights": True,
                 "header": {"temperature": None, "humidity": None, "third": None},
                 "pages": [{"tiles": []}],
+                "home": None,
             }
         ],
     }
@@ -205,6 +226,77 @@ async def test_saving_needs_an_administrator(
 
     assert response["error"]["code"] == "unauthorized"
     assert (await _follow(client))["layout"] == EMPTY
+
+
+@pytest.mark.usefixtures("static_dir")
+async def test_a_wall_of_version_1_1_reads_the_event_it_knows(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+) -> None:
+    """The fields of 1.1 keep their name, type and meaning (contracts/wall.md)."""
+    await _setup(hass, config_entry)
+    client = await hass_ws_client(hass)
+    published = json.loads(REFERENCE.read_text(encoding="utf-8"))["data"]
+    assert (await _save(client, published))["success"]
+
+    layout = (await _follow(client))["layout"]
+
+    added = ("rev", "remind_lights", "home")
+    assert {
+        **layout,
+        "screens": [
+            {key: value for key, value in screen.items() if key not in added}
+            for screen in layout["screens"]
+        ],
+        "home": {k: v for k, v in layout["home"].items() if k != "rev"},
+        "settings": {k: v for k, v in layout["settings"].items() if k != "rev"},
+    } == published
+
+
+@pytest.mark.usefixtures("static_dir")
+async def test_the_revisions_are_the_servers_and_rise_only_with_a_change(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+) -> None:
+    """Unchanged: same rev. Changed: one more. New: one. Whatever was sent."""
+    await _setup(hass, config_entry)
+    session = Session(await hass_ws_client(hass))
+    await session.follow()
+    second = {**deepcopy(LAYOUT["screens"][0]), "id": "hall", "name": "Entrée"}
+    document = {**deepcopy(LAYOUT), "screens": [deepcopy(LAYOUT["screens"][0])]}
+
+    assert (await session.call("layout/save", layout=document))["success"]
+    assert (await session.event())["layout"] == SAVED
+
+    # A rev that was sent is not believed; nothing changed, so nothing rises.
+    document["screens"][0]["rev"] = 40
+    document["home"]["rev"] = 41
+    assert (await session.call("layout/save", layout=document))["success"]
+    assert (await session.event())["layout"] == SAVED
+
+    # The settings change: only their rev rises. A new screen starts at one.
+    document["settings"]["color"] = "#112233"
+    document["screens"].append(second)
+    assert (await session.call("layout/save", layout=document))["success"]
+    layout = (await session.event())["layout"]
+    assert layout["settings"]["rev"] == 3
+    assert layout["home"]["rev"] == 2
+    assert [(screen["id"], screen["rev"]) for screen in layout["screens"]] == [
+        ("living_room", 1),
+        ("hall", 1),
+    ]
+
+    # A screen changes: its rev rises, the others stay.
+    document["screens"][0]["name"] = "Séjour"
+    assert (await session.call("layout/save", layout=document))["success"]
+    layout = (await session.event())["layout"]
+    assert [(screen["id"], screen["rev"]) for screen in layout["screens"]] == [
+        ("living_room", 2),
+        ("hall", 1),
+    ]
+    assert layout["settings"]["rev"] == 3
 
 
 def _screen(layout: dict[str, Any]) -> dict[str, Any]:

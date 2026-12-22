@@ -1,7 +1,8 @@
 """The layout document: its schema, its cross-checks and its defaults.
 
-The shape is in specs/002-wall-display/data-model.md. It is checked the same way
-when an editor saves it and when it is read back from `.storage` (A-20).
+The shape is in specs/002-wall-display/data-model.md and what version 1.2 adds in
+specs/003-editor/data-model.md. It is checked the same way when an editor saves it
+and when it is read back from `.storage` (A-20).
 """
 
 from typing import Any, Final, NotRequired, TypedDict, cast
@@ -22,6 +23,9 @@ MIN_SLEEP_AFTER: Final = 10
 MAX_SLEEP_AFTER: Final = 86_400
 # Width and height of each size, in cells.
 SIZES: Final = {"small": (1, 1), "medium": (2, 1), "large": (2, 2)}
+# The shared "Home" page is written on its own, like each screen, which is named by
+# its id: this name is no id, which is never empty.
+HOME_OBJECT: Final = ""
 
 
 class Tile(TypedDict):
@@ -51,21 +55,32 @@ class Header(TypedDict):
     third: str | None
 
 
+class OwnHome(TypedDict):
+    """The "Home" page of one screen, which takes the place of the shared one."""
+
+    weather: str | None
+    tiles: list[Tile]
+
+
 class Screen(TypedDict):
     """What one panel shows."""
 
     id: str
+    rev: int
     name: str
     area_id: str | None
     mode: str
     sleep_after: int | None
+    remind_lights: bool
     header: Header
     pages: list[Page]
+    home: OwnHome | None
 
 
 class Home(TypedDict):
-    """The "Home" page, shared by all screens."""
+    """The "Home" page, shared by the screens that have none of their own."""
 
+    rev: int
     weather: str | None
     tiles: list[Tile]
 
@@ -73,6 +88,7 @@ class Home(TypedDict):
 class Settings(TypedDict):
     """What holds for the whole installation."""
 
+    rev: int
     color: str
     icons: str
 
@@ -83,6 +99,13 @@ class Layout(TypedDict):
     screens: list[Screen]
     home: Home
     settings: Settings
+
+
+class Unreadable(TypedDict):
+    """How many tiles were left out when reading, by screen and for the shared page."""
+
+    screens: dict[str, int]
+    home: int
 
 
 def _integer(minimum: int, maximum: int | None = None) -> probatio.All:
@@ -96,9 +119,13 @@ def _integer(minimum: int, maximum: int | None = None) -> probatio.All:
     return probatio.All(whole, probatio.Range(min=minimum, max=maximum))
 
 
+# The version of an object, held by the server: it rises with each write.
+REVISION: Final = _integer(1)
+
 _TEXT = probatio.All(str, probatio.Length(min=1, max=100))
 _SCREEN_ID = probatio.All(str, probatio.Match(r"^[a-z0-9_]{1,64}\Z"))
 _SENSOR = probatio.Any(None, cv.entity_domain("sensor"))
+_WEATHER = probatio.Any(None, cv.entity_domain("weather"))
 
 _HEADER = probatio.Schema(
     {
@@ -111,19 +138,29 @@ _HEADER = probatio.Schema(
 # Tiles are checked one by one: a broken one must not take its page with it.
 _PAGE = probatio.Schema({probatio.Required("tiles"): list})
 
+_OWN_HOME = probatio.Schema(
+    {
+        probatio.Optional("weather", default=None): _WEATHER,
+        probatio.Optional("tiles", default=list): list,
+    }
+)
+
 _SCREEN = probatio.Schema(
     {
         probatio.Required("id"): _SCREEN_ID,
+        probatio.Optional("rev", default=1): REVISION,
         probatio.Required("name"): _TEXT,
         probatio.Optional("area_id", default=None): probatio.Any(None, _TEXT),
         probatio.Optional("mode", default="auto"): probatio.In(MODES),
         probatio.Optional("sleep_after", default=60): probatio.Any(
             None, _integer(MIN_SLEEP_AFTER, MAX_SLEEP_AFTER)
         ),
+        probatio.Optional("remind_lights", default=True): bool,
         probatio.Optional("header", default=dict): _HEADER,
         probatio.Required("pages"): probatio.All(
             [_PAGE], probatio.Length(min=1, max=5)
         ),
+        probatio.Optional("home", default=None): probatio.Any(None, _OWN_HOME),
     }
 )
 
@@ -131,12 +168,12 @@ _DOCUMENT = probatio.Schema(
     {
         probatio.Optional("screens", default=list): [_SCREEN],
         probatio.Optional("home", default=dict): {
-            probatio.Optional("weather", default=None): probatio.Any(
-                None, cv.entity_domain("weather")
-            ),
+            probatio.Optional("rev", default=1): REVISION,
+            probatio.Optional("weather", default=None): _WEATHER,
             probatio.Optional("tiles", default=list): list,
         },
         probatio.Optional("settings", default=dict): {
+            probatio.Optional("rev", default=1): REVISION,
             probatio.Optional("color", default=DEFAULT_COLOR): probatio.All(
                 str, probatio.Match(r"^#[0-9A-Fa-f]{6}\Z")
             ),
@@ -193,6 +230,20 @@ def load(data: object, domains: Domains) -> tuple[Layout, list[probatio.Invalid]
     return _check(_capped(data), domains)
 
 
+def unreadable(document: Layout, problems: list[probatio.Invalid]) -> dict[str, int]:
+    """Count the tiles left out, by the object that holds them.
+
+    An object is a screen, named by its id, or the shared "Home" page, `HOME_OBJECT`.
+    The own "Home" page of a screen is part of the screen.
+    """
+    counts: dict[str, int] = {}
+    for problem in problems:
+        path = problem.path
+        key = HOME_OBJECT if path[0] == "home" else document["screens"][path[1]]["id"]
+        counts[key] = counts.get(key, 0) + 1
+    return counts
+
+
 def _capped(data: object) -> object:
     """Return the document with every delay above the cap brought down to it."""
     screens = data.get("screens") if isinstance(data, dict) else None
@@ -221,10 +272,15 @@ def _check(data: object, domains: Domains) -> tuple[Layout, list[probatio.Invali
         screen_ids.add(screen["id"])
 
     problems: list[probatio.Invalid] = []
-    pages: list[tuple[list[Any], Page | Home]] = [
+    pages: list[tuple[list[Any], Page | OwnHome | Home]] = [
         (["screens", index, "pages", number], page)
         for index, screen in enumerate(document["screens"])
         for number, page in enumerate(screen["pages"])
+    ]
+    pages += [
+        (["screens", index, "home"], screen["home"])
+        for index, screen in enumerate(document["screens"])
+        if screen["home"] is not None
     ]
     pages.append((["home"], document["home"]))
     for path, page in pages:

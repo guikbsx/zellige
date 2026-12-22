@@ -1,5 +1,8 @@
 """Test that the screens stay in Home Assistant, and leave with Zellige."""
 
+from copy import deepcopy
+import json
+from pathlib import Path
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntryState
@@ -8,7 +11,13 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.typing import WebSocketGenerator
 
+from custom_components.zellige import storage
+from script.load_examples import SCREENS as EXAMPLES
+
+from .helpers import Session
+
 KEY = "zellige.layout"
+REFERENCE = Path(__file__).parent / "data" / "layout_1_1.json"
 
 TILE = {
     "col": 0,
@@ -26,15 +35,34 @@ BROKEN = {
 }
 
 
-def _stored(tiles: list[dict[str, Any]]) -> dict[str, Any]:
+def _stored(tiles: list[dict[str, Any]], minor: int = 1) -> dict[str, Any]:
     return {
         "version": 1,
-        "minor_version": 1,
+        "minor_version": minor,
         "key": KEY,
         "data": {
             "screens": [{"id": "hall", "name": "Entrée", "pages": [{"tiles": tiles}]}]
         },
     }
+
+
+def _reference() -> dict[str, Any]:
+    """Return the file the published version writes, with two screens and a home."""
+    return json.loads(REFERENCE.read_text(encoding="utf-8"))
+
+
+def _migrated(stored: dict[str, Any]) -> dict[str, Any]:
+    """Return what migrating to 1.2 must write: a `rev` and `remind_lights`, no more."""
+    result = deepcopy(stored)
+    result["minor_version"] = 2
+    data = result["data"]
+    for screen in data["screens"]:
+        screen["rev"] = 1
+        screen["remind_lights"] = True
+    for name in ("home", "settings"):
+        if name in data:
+            data[name]["rev"] = 1
+    return result
 
 
 async def _setup(hass: HomeAssistant, config_entry: MockConfigEntry) -> bool:
@@ -68,7 +96,7 @@ async def test_screens_are_written_and_survive_a_reload(
     assert (await client.receive_json())["success"]
 
     assert hass_storage[KEY]["version"] == 1
-    assert hass_storage[KEY]["minor_version"] == 1
+    assert hass_storage[KEY]["minor_version"] == 2
     assert hass_storage[KEY]["data"]["screens"][0]["id"] == "hall"
 
     assert await hass.config_entries.async_reload(config_entry.entry_id)
@@ -174,10 +202,336 @@ async def test_a_broken_document_stops_the_setup(
     data: dict[str, Any],
 ) -> None:
     """A translated error, not a crash, and the file is left as it was."""
-    hass_storage[KEY] = {**_stored([]), "data": data}
+    hass_storage[KEY] = {**_stored([], minor=2), "data": data}
 
     assert not await _setup(hass, config_entry)
 
     assert config_entry.state is ConfigEntryState.SETUP_ERROR
     assert config_entry.error_reason_translation_key == "storage_invalid"
     assert hass_storage[KEY]["data"] == data
+
+
+def _examples() -> dict[str, Any]:
+    return json.loads(EXAMPLES.read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize(
+    "stored",
+    [
+        pytest.param(_reference(), id="file of the published version"),
+        pytest.param(
+            {"version": 1, "minor_version": 1, "key": KEY, "data": _examples()},
+            id="example screens, written by hand",
+        ),
+    ],
+)
+@pytest.mark.usefixtures("static_dir")
+async def test_a_1_1_file_becomes_a_1_2_file_without_loss(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+    hass_storage: dict[str, Any],
+    stored: dict[str, Any],
+) -> None:
+    """Every screen, tile and setting is still there; each object has `rev` 1."""
+    hass_storage[KEY] = deepcopy(stored)
+
+    assert await _setup(hass, config_entry)
+
+    # Version 1 stays: only a new major version is a change a 1.1 reader cannot skip.
+    assert hass_storage[KEY] == _migrated(stored)
+    layout = await _read(hass_ws_client, hass)
+    assert [screen["id"] for screen in layout["screens"]] == [
+        screen["id"] for screen in stored["data"]["screens"]
+    ]
+    for screen, before in zip(
+        layout["screens"], stored["data"]["screens"], strict=True
+    ):
+        assert screen["rev"] == 1
+        assert screen["remind_lights"] is True
+        assert screen["home"] is None
+        # Nothing the file said has changed.
+        assert all(screen[key] == value for key, value in before.items())
+    assert layout["home"]["rev"] == 1
+    assert layout["home"]["tiles"] == stored["data"]["home"]["tiles"]
+    assert layout["settings"]["rev"] == 1
+    if "settings" in stored["data"]:
+        assert layout["settings"]["color"] == stored["data"]["settings"]["color"]
+
+
+def test_migrating_twice_changes_nothing() -> None:
+    """The second pass finds every field already there, and keeps the revisions."""
+    once = storage.migrate(_reference()["data"])
+    assert once == _migrated(_reference())["data"]
+    assert storage.migrate(deepcopy(once)) == once
+
+    once["screens"][0]["rev"] = 7
+    once["screens"][0]["remind_lights"] = False
+    assert storage.migrate(deepcopy(once)) == once
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        pytest.param(None, id="nothing"),
+        pytest.param({}, id="empty document"),
+        pytest.param({"screens": "none"}, id="screens not a list"),
+        pytest.param(
+            {"screens": ["hall"], "home": 3, "settings": []}, id="not objects"
+        ),
+    ],
+)
+def test_migrating_what_is_not_a_document_leaves_it_to_the_checks(
+    data: object,
+) -> None:
+    """The migration neither reads the schema nor fails: the setup reports it."""
+    assert storage.migrate(deepcopy(data)) == data
+
+
+@pytest.mark.usefixtures("static_dir")
+async def test_a_1_2_file_is_loaded_without_migration(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+    hass_storage: dict[str, Any],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Revisions are read as they are, and the file is not written again."""
+    stored = _migrated(_reference())
+    stored["data"]["screens"][0]["rev"] = 7
+    stored["data"]["screens"][1]["remind_lights"] = False
+    stored["data"]["screens"][1]["home"] = {"weather": None, "tiles": []}
+    stored["data"]["home"]["rev"] = 3
+    hass_storage[KEY] = deepcopy(stored)
+
+    assert await _setup(hass, config_entry)
+
+    assert "Migrating" not in caplog.text
+    assert hass_storage[KEY] == stored
+    layout = await _read(hass_ws_client, hass)
+    assert layout["screens"][0]["rev"] == 7
+    assert layout["screens"][1]["remind_lights"] is False
+    assert layout["screens"][1]["home"] == {"weather": None, "tiles": []}
+    assert layout["home"]["rev"] == 3
+
+
+@pytest.mark.usefixtures("static_dir")
+async def test_a_file_of_a_newer_major_version_stops_the_setup(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_storage: dict[str, Any],
+) -> None:
+    """A translated error that says so, and the file is left as it was."""
+    stored = {**_migrated(_reference()), "version": 2, "minor_version": 0}
+    hass_storage[KEY] = deepcopy(stored)
+
+    assert not await _setup(hass, config_entry)
+
+    assert config_entry.state is ConfigEntryState.SETUP_ERROR
+    assert config_entry.error_reason_translation_key == "storage_too_new"
+    assert hass_storage[KEY] == stored
+
+
+@pytest.mark.usefixtures("static_dir")
+async def test_a_screen_that_cannot_be_read_loses_nothing_to_the_migration(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_storage: dict[str, Any],
+) -> None:
+    """The new fields are posed, then the setup stops all the same."""
+    hass_storage[KEY] = {**_stored([]), "data": {"screens": [{"id": "hall"}]}}
+
+    assert not await _setup(hass, config_entry)
+
+    assert config_entry.error_reason_translation_key == "storage_invalid"
+    assert hass_storage[KEY]["data"]["screens"] == [
+        {"id": "hall", "rev": 1, "remind_lights": True}
+    ]
+
+
+def _with_unreadable(stored: dict[str, Any]) -> dict[str, Any]:
+    """Return the file with broken tiles on Salon, on Chambre and on the home page."""
+    result = deepcopy(stored)
+    salon, chambre = result["data"]["screens"][:2]
+    # A size the domain has not, and a place that is taken.
+    salon["pages"][0]["tiles"] += [
+        {"col": 0, "row": 0, "size": "large", "kind": "entity", "entity_id": "lock.a"},
+        {"col": 0, "row": 0, "size": "small", "kind": "lights_off"},
+    ]
+    chambre["pages"][0]["tiles"].append(
+        {"col": 3, "row": 2, "size": "large", "kind": "entity", "entity_id": "lock.b"}
+    )
+    result["data"]["home"]["tiles"].append(
+        {"col": 0, "row": 0, "size": "small", "kind": "lights_off"}
+    )
+    return result
+
+
+def _file_tiles(hass_storage: dict[str, Any], screen: int) -> int:
+    return len(hass_storage[KEY]["data"]["screens"][screen]["pages"][0]["tiles"])
+
+
+@pytest.mark.usefixtures("static_dir")
+async def test_unreadable_tiles_are_counted_and_kept_until_their_object_is_written(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Nothing is lost in silence: an object sheds its broken tiles when it is saved."""
+    stored = _with_unreadable(_reference())
+    hass_storage[KEY] = deepcopy(stored)
+    assert await _setup(hass, config_entry)
+    session = Session(await hass_ws_client(hass))
+    event = await session.follow()
+
+    assert event["unreadable"] == {"screens": {"salon": 2, "chambre": 1}, "home": 1}
+    assert len(event["layout"]["screens"][0]["pages"][0]["tiles"]) == 5
+    # The file still holds them: migrating does not read tiles.
+    assert (
+        hass_storage[KEY]["data"]["screens"][0]
+        == _migrated(stored)["data"]["screens"][0]
+    )
+
+    # Saving the settings writes the file, and touches no screen.
+    reply = await session.call(
+        "settings/save",
+        base_rev=1,
+        settings={"color": "#112233", "icons": "zellige"},
+    )
+    assert reply["result"] == {"rev": 2}
+    event = await session.event()
+    assert event["unreadable"] == {"screens": {"salon": 2, "chambre": 1}, "home": 1}
+    assert _file_tiles(hass_storage, 0) == 7
+    assert _file_tiles(hass_storage, 1) == 4
+    assert len(hass_storage[KEY]["data"]["home"]["tiles"]) == 4
+
+    # Saving one screen sheds the tiles of that screen, and of that screen only.
+    reply = await session.call(
+        "screens/save", base_rev=1, screen=event["layout"]["screens"][0]
+    )
+    assert reply["result"] == {"rev": 2}
+    event = await session.event()
+    assert event["unreadable"] == {"screens": {"chambre": 1}, "home": 1}
+    assert _file_tiles(hass_storage, 0) == 5
+    assert _file_tiles(hass_storage, 1) == 4
+    assert len(hass_storage[KEY]["data"]["home"]["tiles"]) == 4
+
+    home = event["layout"]["home"]
+    reply = await session.call(
+        "home/save",
+        base_rev=1,
+        home={"weather": home["weather"], "tiles": home["tiles"]},
+    )
+    assert reply["result"] == {"rev": 2}
+    event = await session.event()
+    assert event["unreadable"] == {"screens": {"chambre": 1}, "home": 0}
+    assert len(hass_storage[KEY]["data"]["home"]["tiles"]) == 3
+    assert _file_tiles(hass_storage, 1) == 4
+
+
+@pytest.mark.usefixtures("static_dir")
+async def test_replacing_the_whole_document_sheds_every_unreadable_tile(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+    hass_storage: dict[str, Any],
+) -> None:
+    """`layout/save` writes everything, so nothing is left to count."""
+    hass_storage[KEY] = _with_unreadable(_reference())
+    assert await _setup(hass, config_entry)
+    session = Session(await hass_ws_client(hass))
+    event = await session.follow()
+
+    assert (await session.call("layout/save", layout=event["layout"]))["success"]
+
+    event = await session.event()
+    assert event["unreadable"] == {"screens": {}, "home": 0}
+    assert _file_tiles(hass_storage, 0) == 5
+    assert _file_tiles(hass_storage, 1) == 3
+    assert len(hass_storage[KEY]["data"]["home"]["tiles"]) == 3
+
+
+@pytest.mark.usefixtures("static_dir")
+async def test_deleting_a_screen_rewrites_the_pages_that_showed_it(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Its count goes, and the home page that lost a tile sheds its broken one."""
+    hass_storage[KEY] = _with_unreadable(_reference())
+    assert await _setup(hass, config_entry)
+    session = Session(await hass_ws_client(hass))
+    await session.follow()
+
+    assert (await session.call("screens/delete", screen_id="salon", base_rev=1))[
+        "success"
+    ]
+
+    event = await session.event()
+    assert event["unreadable"] == {"screens": {"chambre": 1}, "home": 0}
+    assert len(hass_storage[KEY]["data"]["home"]["tiles"]) == 2
+    assert [screen["id"] for screen in hass_storage[KEY]["data"]["screens"]] == [
+        "chambre",
+        "atelier",
+    ]
+
+
+@pytest.mark.usefixtures("static_dir")
+async def test_the_screens_survive_a_reload_and_leave_with_zellige(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Screens, home page and settings come back identical, and are removed."""
+    hass_storage[KEY] = _reference()
+    assert await _setup(hass, config_entry)
+    session = Session(await hass_ws_client(hass))
+    document = (await session.follow())["layout"]
+    document["screens"][0]["home"] = {"weather": "weather.demo", "tiles": []}
+    document["screens"][1]["remind_lights"] = False
+    assert (await session.call("layout/save", layout=document))["success"]
+    written = (await session.event())["layout"]
+
+    assert await hass.config_entries.async_reload(config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert await _read(hass_ws_client, hass) == written
+    assert written["screens"][0]["home"] == {"weather": "weather.demo", "tiles": []}
+    assert written["screens"][1]["remind_lights"] is False
+    assert hass_storage[KEY]["data"]["settings"] == written["settings"]
+
+    assert await hass.config_entries.async_remove(config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert KEY not in hass_storage
+
+
+@pytest.mark.usefixtures("static_dir")
+async def test_every_example_screen_is_read_then_written_without_a_change(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+    hass_storage: dict[str, Any],
+) -> None:
+    """FR-059: the editor loses nothing of what the wall knows how to read."""
+    hass_storage[KEY] = {
+        "version": 1,
+        "minor_version": 1,
+        "key": KEY,
+        "data": _examples(),
+    }
+    assert await _setup(hass, config_entry)
+    session = Session(await hass_ws_client(hass))
+    before = (await session.follow())["layout"]
+
+    for screen in before["screens"]:
+        reply = await session.call("screens/save", base_rev=1, screen=screen)
+        assert reply["result"] == {"rev": 2}
+
+    after = await _read(hass_ws_client, hass)
+    for was, now in zip(before["screens"], after["screens"], strict=True):
+        assert now == {**was, "rev": 2}
+    assert after["home"] == before["home"]
+    assert after["settings"] == before["settings"]

@@ -4,12 +4,18 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 
 from . import (
+    accounts_summary,
     catalog_subscribe,
+    home_save,
     icons_get,
     layout_save,
     layout_subscribe,
     proposal_get,
     rooms_subscribe,
+    screens_create,
+    screens_delete,
+    screens_save,
+    settings_save,
 )
 
 
@@ -17,11 +23,17 @@ from . import (
 def async_register(hass: HomeAssistant) -> None:
     """Register the commands, once per run: they cannot be removed (A-21)."""
     for command in (
+        accounts_summary.summary,
         catalog_subscribe.subscribe,
+        home_save.save,
         icons_get.get,
         layout_save.save,
         layout_subscribe.subscribe,
         proposal_get.get,
         rooms_subscribe.subscribe,
+        screens_create.create,
+        screens_delete.delete,
+        screens_save.save,
+        settings_save.save,
     ):
         websocket_api.async_register_command(hass, command)

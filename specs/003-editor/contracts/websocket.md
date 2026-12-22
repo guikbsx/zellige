@@ -45,7 +45,7 @@ Réponse : `{ "rev": 8 }`. L'écran envoyé **remplace** l'écran de même `id`.
 
 Administrateurs seulement. `{ "type": "zellige/screens/delete", "screen_id": "living_room", "base_rev": 8 }`. Réponse : un résultat vide.
 
-Dans la même écriture, le serveur retire les carreaux `screen` qui désignent cet écran de la page « Maison » commune et de toutes les pages « Maison » propres, et monte les `rev` de ce qu'il a touché (FR-022). Un panneau qui montrait l'écran revient à son écran d'attente (spécification 002, histoire 5). Les marques de suggestion de l'écran sont oubliées avec lui.
+Dans la même écriture, le serveur retire les carreaux `screen` qui désignent cet écran de la page « Maison » commune, de toutes les pages « Maison » propres et des pages des autres écrans (le document n'accepte pas un carreau qui désigne un écran absent), et monte les `rev` de ce qu'il a touché (FR-022). Un panneau qui montrait l'écran revient à son écran d'attente (spécification 002, histoire 5). Les marques de suggestion de l'écran sont oubliées avec lui.
 
 Erreurs : `not_found`, `conflict`.
 
