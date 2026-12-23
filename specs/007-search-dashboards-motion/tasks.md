@@ -89,7 +89,7 @@ Les tests s'écrivent avant le code (constitution V). Un lot = une branche et un
 - [x] T081 [P] Vérifier les poids des trois surfaces (SC-008) et SC-002 avec 300 entités (le 2026-12-23 : mur 78 843 octets, éditeur 138 323, chargeur de la carte 2 286 ; 314 entités, 10 ms au plus par lettre)
 - [x] T082 [P] Mettre à jour `README.md`, `docs/produit/decisions.md` et `AGENTS.md` avec ce qui a été fait
 - [ ] T083 (panneau) Essai sur un vrai panneau et une tablette
-- [ ] T084 (mainteneur) Publier la 0.5.0 (`docs/publier-une-version.md`)
+- [X] T084 (mainteneur) Publier la 0.5.0 (`docs/publier-une-version.md`)
 
 ## Dépendances et ordre
 
