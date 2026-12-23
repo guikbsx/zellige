@@ -269,6 +269,21 @@ Posés en écrivant, à changer si la personne préfère.
 | Forme haute | Pour les appareils à jauge, les mêmes que le grand carreau ; proposée seulement si l'appareil a vraiment une jauge. |
 | Forme haute d'une ouverture fermée (garage, portail, vanne) | Pousser la jauge n'ouvre pas : l'exception reste celle du grand carreau, l'ouverture se confirme en plein écran. |
 
+### Choix ajoutés en codant le mur
+
+| Sujet | Choix |
+| --- | --- |
+| « Tout éteindre » renommée | Elle garde son nom et n'allume jamais rien : quand tout est éteint, un appui ne fait rien. Son nom dirait le contraire. |
+| Capsule sans rien à faire | Volets ou musique sans rien à faire : la capsule reste, l'appui ne fait rien. Une entité disparue : pas de capsule. |
+| Capsules hors carré | Autant que la largeur en tient, trois au moins ; sur une fenêtre étroite, elles se la partagent, en plus petit. |
+| Boutons d'un garage ou d'un portail fermé | « Monter » ouvre le plein écran où l'on confirme ; arrêter et descendre partent. |
+| Lignes d'une carte | Ouverture ouverte, serrure non verrouillée, garage ou portail ouvert, appareil injoignable ; puis musique, eau qui coule, volet, porte verrouillée, chauffage. |
+| Qui est à la maison | Écrit sur les sections quand la largeur le permet (640 px) ; pas sur le résumé du panneau carré ni au téléphone, comme sur les maquettes. |
+| Écran carré dans une fenêtre haute ou large | « Maison » y est en sections. |
+| Revenir en arrière | La flèche ramène à la page quittée. Le retour automatique ramène à la première page de l'écran du panneau. |
+| Panneau endormi, supprimé ou dissocié | Il se réveille pour le dire. |
+| « Maison » dans la liste d'un panneau | Proposée dès qu'elle a une pièce à montrer. |
+
 ## Ce qui ne change pas
 
 Les gestes, le sens sûr et le sens risqué, les formats, Citron et les hachures, le plancher des navigateurs (Chrome 67 pour le mur), le budget de poids.

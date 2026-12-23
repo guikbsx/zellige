@@ -7,7 +7,7 @@ import type { HassState } from '../../hass';
 import { hasIcon, iconName } from '../../icons';
 
 import type { Command } from '../commands';
-import { type Action, number, stateWord, type Template, type View } from './types';
+import { type Action, type Button, number, stateWord, type Template, type View } from './types';
 
 // CoverEntityFeature and ValveEntityFeature of Home Assistant agree on these.
 export const OPEN = 1;
@@ -135,10 +135,19 @@ export const opening: Template = ({ hass, entityId, state, text }) => {
   // Closed, or on its way, a guarded device opens by the push alone.
   const pushOnly = risky && !free;
   const ends = (part: number) => (part >= 1 ? open : part <= 0 ? close : undefined);
+  if (domain === 'cover') {
+    const up = pushOnly ? 'sheet' : open;
+    view.buttons = [
+      ...(open ? [{ label: ways.open.label, icon: ways.open.icon, command: up }] : []),
+      ...(stop ? [{ label: ways.stop.label, icon: ways.stop.icon, command: stop }] : []),
+      ...(close ? [{ label: ways.close.label, icon: ways.close.icon, command: close }] : []),
+    ] as Button[];
+  }
   view.gauge = {
     label: text('wall_opening'),
     value: here !== undefined ? here / 100 : free ? 1 : 0,
     step: positioned ? 0.1 : 1,
+    pushOnly,
     figure: (part) => ({ value: String(Math.round(part * 100)), unit: '%' }),
     set: (part) => {
       if (pushOnly) return part >= 1 ? open : undefined;

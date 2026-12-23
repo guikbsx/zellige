@@ -11,7 +11,8 @@ import { withoutRoom } from './room-name';
 import { templateFor } from './templates';
 import { type Context, NOTHING, type View } from './templates/types';
 
-const STATUS_TEXT: Record<Status, PlainKey> = {
+/** What a tile or a capsule says while its command waits, or when it failed. */
+export const STATUS_TEXT: Record<Status, PlainKey> = {
   sending: 'wall_sending',
   no_reply: 'wall_no_reply',
   failed: 'wall_failed',
@@ -51,7 +52,7 @@ interface Device {
 }
 
 /** A device of the room of the page is told without its name (specs/005, FR-004). */
-function nameOnPage(hass: Hass, state: HassState, room: string | undefined): string {
+export function nameOnPage(hass: Hass, state: HassState, room: string | undefined): string {
   const name = nameOf(hass, state);
   if (!room || hass.formatEntityName?.(state, [{ type: 'area' }]) !== room) return name;
   return withoutRoom(name, room);

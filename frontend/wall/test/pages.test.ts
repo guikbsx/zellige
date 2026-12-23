@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// Pages, rooms and the page « Maison » (FR-015, FR-019, FR-020).
+// Pages and rooms (FR-019): the pages of a screen, and the room a tile of a room opens.
 import './setup';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -36,25 +36,16 @@ const screen = (
 });
 
 const LIVING = screen('living', 'Living room', [
-  [tile('light.ceiling', { size: 'medium' }), place(2, 0, 'lights_off')],
+  [tile('light.ceiling', { size: 'medium' }), place(2, 0, 'screen', { screen_id: 'kitchen' })],
   [tile('switch.fan')],
 ]);
 const KITCHEN = screen('kitchen', 'Kitchen', [[tile('light.kitchen_lamp')]], {
   header: { temperature: 'sensor.kitchen_temp', humidity: null, third: null },
 });
 
-const HOME: Layout['home'] = {
-  weather: 'weather.home',
-  tiles: [
-    place(0, 0, 'screen', { screen_id: 'living' }),
-    place(2, 0, 'screen', { screen_id: 'kitchen' }),
-    place(0, 1, 'lights_off'),
-  ],
-};
-
-const layout = (screens: Screen[], home: Layout['home'] = HOME): Layout => ({
+const layout = (screens: Screen[]): Layout => ({
   screens,
-  home,
+  home: { weather: null, tiles: [] },
   settings: { color: '#FFE14D', icons: 'zellige' },
 });
 
@@ -190,8 +181,8 @@ describe('the pages of a screen', () => {
     const wall = await panel(layout([LIVING, KITCHEN]));
 
     expect(wall.read('h1')).toBe('Living room');
-    expect(wall.dots().map((dot) => dot.className)).toEqual(['dot on', 'dot', 'dot']);
-    expect(wall.root.querySelector('.dots')!.getAttribute('aria-label')).toBe('Page 1 of 3');
+    expect(wall.dots().map((dot) => dot.className)).toEqual(['dot on', 'dot']);
+    expect(wall.root.querySelector('.dots')!.getAttribute('aria-label')).toBe('Page 1 of 2');
     expect(wall.tilesOf(wall.front())).toHaveLength(2);
   });
 
@@ -200,7 +191,7 @@ describe('the pages of a screen', () => {
 
     const hidden = wall.pages().filter((page) => page.getAttribute('aria-hidden') === 'true');
 
-    expect(hidden).toHaveLength(2);
+    expect(hidden).toHaveLength(1);
     expect(hidden.every((page) => page.style.visibility === 'hidden')).toBe(true);
   });
 
@@ -208,7 +199,7 @@ describe('the pages of a screen', () => {
     const wall = await panel(layout([LIVING, KITCHEN]));
 
     await wall.dragged(-200);
-    expect(wall.dots().map((dot) => dot.className)).toEqual(['dot', 'dot on', 'dot']);
+    expect(wall.dots().map((dot) => dot.className)).toEqual(['dot', 'dot on']);
     expect(wall.stage.querySelector<HTMLElement>('.track')!.style.transform).toBe(
       'translateX(-480px)',
     );
@@ -243,8 +234,7 @@ describe('the pages of a screen', () => {
 
     await wall.dragged(-300);
     await wall.dragged(-300);
-    await wall.dragged(-300);
-    expect(wall.dots()[2]!.className).toBe('dot on');
+    expect(wall.dots()[1]!.className).toBe('dot on');
   });
 
   it('does not turn the page for a finger that goes up or down', async () => {
@@ -327,10 +317,7 @@ describe('the pages of a screen', () => {
 
   it('has no dots and no swipe when a screen has one page', async () => {
     const wall = await panel(
-      layout([screen('living', 'Living room', [[tile('light.ceiling')]]), KITCHEN], {
-        weather: null,
-        tiles: [],
-      }),
+      layout([screen('living', 'Living room', [[tile('light.ceiling')]]), KITCHEN]),
     );
 
     await wall.dragged(-300);
@@ -365,224 +352,43 @@ describe('the pages of a screen', () => {
   });
 });
 
-describe('the page « Maison »', () => {
-  const second = async () => {
-    const wall = await panel(layout([LIVING, KITCHEN]));
-    await wall.dragged(-200);
-    await wall.dragged(-200);
-    return wall;
-  };
-
-  it('comes last, with the rooms that were put there, and not the room of this panel', async () => {
-    const wall = await second();
-
-    expect(wall.read('.page:nth-child(3) h1')).toBe('Home');
-    const names = wall
-      .tilesOf(wall.front())
-      .map((one) => one.shadowRoot!.querySelector('.name')!.textContent);
-    expect(names).toEqual(['Kitchen', 'All lights off']);
-  });
-
-  it('is not there when nothing is on it but the room of this panel', async () => {
-    const wall = await panel(
-      layout([LIVING, KITCHEN], {
-        weather: null,
-        tiles: [place(0, 0, 'screen', { screen_id: 'living' })],
-      }),
-    );
-
-    expect(wall.pages()).toHaveLength(2);
-    expect(wall.dots()).toHaveLength(2);
-  });
-
-  it('is not there when the installation has none', async () => {
-    const wall = await panel(layout([LIVING, KITCHEN], { weather: null, tiles: [] }));
-
-    expect(wall.pages()).toHaveLength(2);
-  });
-
-  it('says who is at home and what stands open in the house', async () => {
-    const wall = await second();
-
-    expect(wall.front().querySelector('.state')!.textContent).toBe('Alix at home · 1 open');
-  });
-
-  it('says that nobody is at home, and says nothing of openings that are closed', async () => {
-    const wall = await second();
-
-    await wall.hass2({
-      states: {
-        ...wall.hass.states,
-        ...states(entity('person.alix', 'not_home'), entity('binary_sensor.window', 'off')),
-      },
-    });
-
-    expect(wall.front().querySelector('.state')!.textContent).toBe('Nobody at home');
-  });
-
-  it('gives the weather outside with its drawing', async () => {
-    const wall = await second();
-
-    const pill = wall.front().querySelector('.pill.weather')!;
-
-    expect(pill.textContent!.trim()).toBe('12°');
-    expect(pill.querySelector('svg')).not.toBeNull();
-  });
-
-  it('shows a room with what is lit in it and how warm it is', async () => {
-    const wall = await second();
-    const room = named(wall.front(), 'Kitchen').shadowRoot!;
-
-    expect(room.querySelector('.word')!.textContent).toBe('1 light on');
-    expect(room.querySelector('.figure')!.textContent!.trim()).toBe('20.4°');
-    expect(room.querySelector('.circle')!.classList).toContain('on');
-    expect(room.querySelector('.chevron')).not.toBeNull();
-  });
-
-  it('fills a room with something lit, and says nothing more of one that is dark', async () => {
-    const wall = await second();
-    const room = () => named(wall.front(), 'Kitchen').shadowRoot!;
-    const classes = () => room().querySelector('.tile')!.classList;
-    expect(classes()).toContain('lit');
-    expect(classes()).not.toContain('quiet');
-
-    await wall.hass2({
-      states: { ...wall.hass.states, ...states(entity('light.kitchen_lamp', 'off')) },
-    });
-
-    // « Everything is off » is what a neutral tile says already; it is still heard.
-    expect(classes()).not.toContain('lit');
-    expect(classes()).toContain('quiet');
-    expect(room().querySelector('.main')!.getAttribute('aria-label')).toContain(
-      'Everything is off',
-    );
-  });
-
-  it('says that a room is not found when its screen was deleted', async () => {
-    const wall = await panel(
-      layout([LIVING, KITCHEN], {
-        weather: null,
-        tiles: [place(0, 0, 'screen', { screen_id: 'attic' }), place(2, 0, 'lights_off')],
-      }),
-    );
-    await wall.dragged(-200);
-    await wall.dragged(-200);
-
-    const room = wall.tilesOf(wall.front())[0]!.shadowRoot!;
-
-    expect(room.querySelector('.word')!.textContent).toBe('Room not found');
-    expect(room.querySelector('.tile')!.classList).toContain('unavailable');
-  });
-});
-
-describe('the page « Maison » of a screen that has one of its own', () => {
-  const OWN: Layout['home'] = {
-    weather: 'weather.garden',
-    tiles: [place(0, 0, 'screen', { screen_id: 'kitchen' }), place(2, 0, 'lights_off')],
-  };
-  const withOwn = async (own: Screen['home'] = OWN) => {
-    const wall = await panel(layout([{ ...LIVING, home: own }, KITCHEN]));
-    await wall.dragged(-200);
-    await wall.dragged(-200);
-    return wall;
-  };
-
-  it('shows it in place of the shared one', async () => {
-    const wall = await withOwn({
-      weather: null,
-      tiles: [place(0, 0, 'lights_off'), place(1, 0, 'screen', { screen_id: 'kitchen' })],
-    });
-
-    const names = wall
-      .tilesOf(wall.front())
-      .map((one) => one.shadowRoot!.querySelector('.name')!.textContent);
-
-    expect(wall.pages()).toHaveLength(3);
-    expect(names).toEqual(['All lights off', 'Kitchen']);
-  });
-
-  it('gives the weather of that page to its header', async () => {
-    const wall = await withOwn();
-
-    expect(wall.front().querySelector('.pill.weather')!.textContent!.trim()).toBe('6°');
-  });
-
-  it('looks for the first weather of the house when it chooses none', async () => {
-    const wall = await withOwn({ ...OWN, weather: null });
-
-    expect(wall.front().querySelector('.pill.weather')!.textContent!.trim()).toBe('12°');
-  });
-
-  it('is the page of this screen only: the others keep the shared one', async () => {
-    const other = await panel(layout([{ ...LIVING, home: OWN }, KITCHEN]), {}, 'kitchen');
-    await other.dragged(-200);
-
-    const names = other
-      .tilesOf(other.front())
-      .map((one) => one.shadowRoot!.querySelector('.name')!.textContent);
-
-    expect(names).toEqual(['Living room', 'All lights off']);
-    expect(other.front().querySelector('.pill.weather')!.textContent!.trim()).toBe('12°');
-  });
-
-  it('is not there when it is empty', async () => {
-    const wall = await panel(layout([{ ...LIVING, home: { weather: null, tiles: [] } }, KITCHEN]));
-
-    expect(wall.pages()).toHaveLength(2);
-  });
-
-  it('hides the room of the screen, and is not there when that is all it has', async () => {
-    const wall = await panel(
-      layout([
-        {
-          ...LIVING,
-          home: { weather: null, tiles: [place(0, 0, 'screen', { screen_id: 'living' })] },
-        },
-        KITCHEN,
-      ]),
-    );
-
-    expect(wall.pages()).toHaveLength(2);
-  });
-});
-
 describe('visiting another room', () => {
   const kitchen = async () => {
     const wall = await panel(layout([LIVING, KITCHEN]));
-    await wall.dragged(-200);
-    await wall.dragged(-200);
     await wall.touch(named(wall.front(), 'Kitchen'));
     return wall;
   };
+  const back = async (wall: Awaited<ReturnType<typeof panel>>) => {
+    wall.root.querySelector<HTMLButtonElement>('.round.back')!.click();
+    await wall.settle();
+  };
 
-  it('shows the screen of that room, with a button back to the screen of this panel', async () => {
+  it('shows the screen of that room, with an arrow back to the screen of this panel', async () => {
     const wall = await kitchen();
 
     expect(wall.read('h1')).toBe('Kitchen');
-    expect(wall.read('.pill.back')).toBe('Living room');
-    expect(wall.root.querySelector('.pill.back')!.getAttribute('aria-label')).toBe(
+    expect(wall.root.querySelector('.round.back')!.getAttribute('aria-label')).toBe(
       'Back to Living room',
     );
     expect(wall.tilesOf(wall.front())).toHaveLength(1);
   });
 
-  it('has no page « Maison » of its own', async () => {
+  it('has its own pages only', async () => {
     const wall = await kitchen();
 
     expect(wall.pages()).toHaveLength(1);
     expect(wall.dots()).toHaveLength(0);
   });
 
-  it('comes back to the first page of the screen of this panel', async () => {
-    const wall = await kitchen();
+  it('comes back to the page of the screen of this panel it was opened from', async () => {
+    const wall = await panel(layout([LIVING, KITCHEN]));
+    await wall.touch(named(wall.front(), 'Kitchen'));
 
-    wall.root.querySelector<HTMLButtonElement>('.pill.back')!.click();
-    await wall.settle();
+    await back(wall);
 
     expect(wall.read('h1')).toBe('Living room');
     expect(wall.dots()[0]!.className).toBe('dot on');
-    // The one of the page « Maison » is out of sight.
-    expect(wall.front().querySelector('.pill.back')).toBeNull();
+    expect(wall.root.querySelector('.round.back')).toBeNull();
   });
 
   it('comes back when the room that is visited is deleted', async () => {
@@ -608,118 +414,6 @@ describe('visiting another room', () => {
     await wall.settle();
 
     expect(wall.read('h1')).toBe('Living room');
-    // The one of the page « Maison » is out of sight.
-    expect(wall.front().querySelector('.pill.back')).toBeNull();
-  });
-});
-
-describe('« Tout éteindre »', () => {
-  const lights = (wall: Awaited<ReturnType<typeof panel>>) => named(wall.front(), 'All lights off');
-
-  it('turns off the lights that are on in the room, and nothing else', async () => {
-    const wall = await panel(layout([LIVING, KITCHEN]));
-
-    await wall.touch(lights(wall));
-
-    expect(wall.callService).toHaveBeenCalledTimes(1);
-    expect(wall.callService).toHaveBeenCalledWith(
-      'light',
-      'turn_off',
-      { entity_id: ['light.ceiling'] },
-      undefined,
-      false,
-    );
-  });
-
-  it('turns off every light that is on in the house on the page « Maison »', async () => {
-    const wall = await panel(layout([LIVING, KITCHEN]));
-    await wall.dragged(-200);
-    await wall.dragged(-200);
-
-    await wall.touch(lights(wall));
-
-    expect(wall.callService).toHaveBeenCalledWith(
-      'light',
-      'turn_off',
-      { entity_id: ['light.ceiling', 'light.kitchen_lamp'] },
-      undefined,
-      false,
-    );
-  });
-
-  it('never touches a plug, a heater or a player', async () => {
-    const wall = await panel(layout([LIVING, KITCHEN]));
-    await wall.touch(lights(wall));
-
-    const ids = (
-      wall.callService.mock.calls as unknown as [string, string, { entity_id: string[] }][]
-    ).flatMap((call) => call[2].entity_id);
-
-    expect(ids.every((id) => id.startsWith('light.'))).toBe(true);
-    expect(wall.callService.mock.calls.map((call) => (call as unknown as string[])[0])).toEqual([
-      'light',
-    ]);
-  });
-
-  it('asks nothing when no light is on', async () => {
-    const wall = await panel(layout([LIVING, KITCHEN]));
-    await wall.hass2({
-      states: { ...wall.hass.states, ...states(entity('light.ceiling', 'off')) },
-    });
-
-    await wall.touch(lights(wall));
-
-    expect(wall.callService).not.toHaveBeenCalled();
-  });
-
-  it('says « Sending… » until the lights are off, then goes quiet', async () => {
-    const wall = await panel(layout([LIVING, KITCHEN]));
-    await wall.touch(lights(wall));
-
-    expect(lights(wall).shadowRoot!.querySelector('.word')!.textContent).toBe('Sending…');
-
-    await wall.hass2({
-      states: { ...wall.hass.states, ...states(entity('light.ceiling', 'off')) },
-    });
-
-    expect(lights(wall).shadowRoot!.querySelector('.word')!.textContent).toBe('');
-  });
-
-  it('says « Sending… » on the button that was pressed, and not on the one of the house', async () => {
-    const wall = await panel(layout([LIVING, KITCHEN]));
-    const word = (page: number) =>
-      named(wall.pages()[page]!, 'All lights off').shadowRoot!.querySelector('.word')!.textContent;
-    expect(wall.pages()).toHaveLength(3);
-
-    await wall.touch(lights(wall));
-    expect([word(0), word(2)]).toEqual(['Sending…', '']);
-
-    await wall.hass2({
-      states: { ...wall.hass.states, ...states(entity('light.ceiling', 'off')) },
-    });
-    await wall.touch(named(wall.pages()[2]!, 'All lights off'));
-
-    expect(wall.callService).toHaveBeenCalledTimes(2);
-    expect([word(0), word(2)]).toEqual(['', 'Sending…']);
-  });
-
-  it('says « No reply » when a light stays on', async () => {
-    const wall = await panel(layout([LIVING, KITCHEN]));
-    await wall.touch(lights(wall));
-
-    await vi.advanceTimersByTimeAsync(5000);
-    await wall.settle();
-
-    expect(lights(wall).shadowRoot!.querySelector('.word')!.textContent).toBe('No reply');
-  });
-
-  it('does nothing in a room that has no area', async () => {
-    const wall = await panel(
-      layout([screen('living', 'Living room', [[place(0, 0, 'lights_off')]], { area_id: null })]),
-    );
-
-    await wall.touch(lights(wall));
-
-    expect(wall.callService).not.toHaveBeenCalled();
+    expect(wall.root.querySelector('.round.back')).toBeNull();
   });
 });

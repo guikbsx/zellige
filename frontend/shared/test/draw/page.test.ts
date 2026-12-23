@@ -130,11 +130,8 @@ describe('zellige-page', () => {
     expect(scopeOf({ ...PAGE, kind: 'home' })).toEqual({ kind: 'house' });
   });
 
-  it('makes « Tout éteindre » wait under a key of its own', () => {
-    const lightsOff = { col: 0, row: 0, size: 'small' as const, kind: 'lights_off' as const };
-
+  it('makes a tile wait under its device', () => {
     expect(pendingKey(PAGE, tileOf('light.desk'))).toBe('light.desk');
-    expect(pendingKey(PAGE, lightsOff)).toContain('zellige:lights-off');
   });
 });
 

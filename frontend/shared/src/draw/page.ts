@@ -7,13 +7,15 @@ import { repeat } from 'lit/directives/repeat.js';
 import { formatOf, SPANS } from '../formats';
 import type { Hass, Localize } from '../hass';
 import { roomsOf, type PlacedTile, type Rooms, type Screen, type Tile } from '../layout';
+import { sayer } from '../strings';
 import type { Sender } from './commands';
-import { type Geometry, geometryOf, gridStyle, largeHeight } from './geometry';
+import { type Geometry, geometryOf, gridStyle, largeHeight, withRow } from './geometry';
 import { type Extras, fitHeader, header } from './header';
+import { IconFollower } from './icon-follower';
 import { listen } from './gestures';
 import { keyOf, type WallPage } from './pages';
 import { roomName, type Scope, scopeOfRooms } from './rooms';
-import { lightsOffKey } from './templates/lights-off';
+import { type Capsule, capsuleCount, drawRow, rowOfScreen, rowPlace } from './row';
 import type { ZelligeTile } from './tile';
 import './tile';
 
@@ -60,30 +62,43 @@ export function holdTitles(
   }
 }
 
-/** What a tile waits under: its device, or the key of « Tout éteindre ». */
-// A device waits under its entity; « Tout éteindre » under a key of its own, so that the
-// one of a room does not say « Sending… » when the one of the house was pressed.
-export const pendingKey = (page: WallPage, tile: Tile) =>
-  tile.entity_id ?? (tile.kind === 'lights_off' ? lightsOffKey(keyOf(page, tile)) : '');
+/** What a tile waits under: its device. */
+export const pendingKey = (_page: WallPage, tile: Tile) => tile.entity_id ?? '';
 
 const SCOPES = new Map<string, Scope>();
 
 /**
- * Where the tiles of a page stand, for what « Tout éteindre » turns off. The same object each
- * time: a tile is redrawn when what it is given changes.
+ * Where the tiles of a page stand, for what their full screens read of the room. The same object
+ * each time: a tile is redrawn when what it is given changes.
  */
 export function scopeOf(page: WallPage): Scope {
-  const areas = page.kind === 'home' ? undefined : roomsOf(page.screen);
-  const key = areas === undefined ? 'house' : `rooms ${areas.join(' ')}`;
+  const areas = page.kind === 'home' ? [] : roomsOf(page.screen);
+  const key = `rooms ${areas.join(' ')}`;
   let scope = SCOPES.get(key);
-  if (!scope) {
-    // The tile of 0.3.0 on a screen without a room keeps turning nothing off.
-    if (areas === undefined) scope = { kind: 'house' };
-    else scope = areas.length > 0 ? scopeOfRooms(areas) : { kind: 'room', area: null };
-    SCOPES.set(key, scope);
-  }
+  if (!scope) SCOPES.set(key, (scope = scopeOfRooms(areas)));
   return scope;
 }
+
+/**
+ * The row of actions of a page: the screens have one, in the geometry `box` they are drawn in.
+ * The wall asks it too, to know where the tiles stand under it.
+ */
+export const capsulesOfPage = (
+  hass: Hass | undefined,
+  rooms: Rooms | undefined,
+  page: WallPage,
+  box: Geometry,
+  localize: Localize | undefined,
+): Capsule[] =>
+  page.kind === 'screen'
+    ? rowOfScreen(
+        hass,
+        rooms,
+        page.screen,
+        capsuleCount(box),
+        sayer(() => localize),
+      )
+    : [];
 
 const PLACE = [
   'format',
@@ -110,6 +125,9 @@ export const drawDots = ({ count, index, seen = 1, label }: PageDots) =>
  * and styles what the page draws, and adopts `pageStyles` for it. The events of its tiles
  * (`zellige-open`: a tile asks for its full screen, `zellige-visit`: the tile of a room asks
  * for it) rise through it.
+ *
+ * The page of a screen draws its row of actions, and places its grid under it (`rowed`, the
+ * class it then takes).
  *
  * Given `readonly`, nothing is sent and nothing is heard: the tiles are drawn and no more.
  */
@@ -162,6 +180,16 @@ export class ZelligePage extends LitElement {
    */
   declare box?: Geometry | undefined;
 
+  readonly icons = new IconFollower(this);
+
+  /** The capsules above the grid, as of the last drawing. */
+  private capsules: Capsule[] = [];
+
+  /** Whether the header was last fitted with a row below it. */
+  private rowed = false;
+
+  private readonly text = sayer(() => this.localize);
+
   override createRenderRoot() {
     return this;
   }
@@ -182,13 +210,34 @@ export class ZelligePage extends LitElement {
     super.disconnectedCallback();
   }
 
+  /** The geometry it is drawn in, the row of actions taken into account. */
+  private get geometry(): Geometry {
+    const box = this.box ?? geometryOf(formatOf(this.page?.screen));
+    return this.capsules.length > 0 ? withRow(box) : box;
+  }
+
+  private drawnCapsules(): Capsule[] {
+    const { page } = this;
+    if (!page) return [];
+    const box = this.box ?? geometryOf(formatOf(page.screen));
+    return capsulesOfPage(this.hass, this.rooms, page, box, this.localize);
+  }
+
+  protected override willUpdate() {
+    this.capsules = this.drawnCapsules();
+    this.classList.toggle('rowed', this.capsules.length > 0);
+  }
+
   protected override updated(changed: Map<PropertyKey, unknown>) {
     // Wider tiles leave more room to their figures, which were fitted to the old width.
     if (changed.has('box')) {
       this.querySelectorAll<ZelligeTile>('zellige-tile').forEach((tile) => tile.refit?.());
     }
+    const rowed = this.capsules.length > 0;
+    const again = changed.has('box') || rowed !== this.rowed;
+    this.rowed = rowed;
     // Not `forEach(fitHeader)`, which would hand the rank of the header as « again ».
-    this.querySelectorAll('header').forEach((header) => fitHeader(header, changed.has('box')));
+    this.querySelectorAll('header').forEach((header) => fitHeader(header, again));
     this.listenToTitle();
   }
 
@@ -198,15 +247,36 @@ export class ZelligePage extends LitElement {
     holdTitles(this.held, titles, () => this.head?.hold?.());
   }
 
+  // What a press runs is worked out again from the last states: nothing stale is sent, and
+  // nothing that may no longer run.
+  private press(key: string) {
+    const command = this.drawnCapsules().find((one) => one.key === key)?.command;
+    if (command && this.hass) this.commands?.send(this.hass, command);
+  }
+
   protected override render() {
     const { page, head } = this;
     if (!page) return nothing;
-    const box = this.box ?? geometryOf(formatOf(page.screen));
+    const box = this.geometry;
     const room = page.kind === 'screen';
-    return html`${head ? header(head.name, head.phrase, head.time, head.extras, room) : nothing}
+    const extras = this.capsules.length > 0 ? { ...head?.extras, compact: true } : head?.extras;
+    const sender = this.readonly ? undefined : this.commands;
+    // « Tout éteindre » of 0.3.0 is now the first capsule of the row: its place stays free.
+    const tiles = page.tiles.filter((tile) => tile.kind !== 'lights_off');
+    return html`${head ? header(head.name, head.phrase, head.time, extras, room) : nothing}
+      ${drawRow(
+        this.capsules,
+        {
+          label: this.text('wall_actions'),
+          status: sender ? (key) => sender.pending(key)?.status : undefined,
+          press: sender ? (key) => this.press(key) : undefined,
+          ...rowPlace(box, this.capsules.length),
+        },
+        this.text,
+      )}
       <div class="grid" style=${gridStyle(box) ?? nothing}>
         ${repeat(
-          page.tiles,
+          tiles,
           (tile) => keyOf(page, tile),
           (tile) => this.renderTile(page, tile, box),
         )}
@@ -227,13 +297,12 @@ export class ZelligePage extends LitElement {
         : undefined;
     return html`<zellige-tile
       style="grid-column:${tile.col + 1} / span ${cols};grid-row:${tile.row + 1} / span ${rows}"
-      .inner=${tile.size === 'large' ? largeHeight(box.gapY) : undefined}
+      .inner=${SPANS[tile.size].rows > 1 ? largeHeight(box.gapY) : undefined}
       .hass=${this.hass}
       .tile=${tile}
       .readonly=${this.readonly}
       .commands=${sender}
       .pending=${sender?.pending(key)}
-      .waitKey=${tile.kind === 'lights_off' ? key : undefined}
       .localize=${this.localize}
       .target=${
         tile.kind === 'screen'
@@ -241,7 +310,6 @@ export class ZelligePage extends LitElement {
           : undefined
       }
       .rooms=${device ? undefined : this.rooms}
-      .scope=${tile.kind === 'lights_off' ? scopeOf(page) : undefined}
       .room=${room}
     ></zellige-tile>`;
   }

@@ -540,6 +540,8 @@ describe('waking the panel', () => {
       await view.settle();
     };
     await open();
+    // The slide is over.
+    await seconds(1);
     expect(view.title()).toContain('Kitchen');
 
     await seconds(60);

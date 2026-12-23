@@ -2,7 +2,7 @@
 // circle switches the device on and off, or plays and pauses when it has no
 // power of its own, and a large tile is a volume gauge.
 import type { Command } from '../commands';
-import { number, onOff, stateWord, type Template, type View } from './types';
+import { type Button, number, onOff, stateWord, type Template, type View } from './types';
 
 // MediaPlayerEntityFeature of Home Assistant.
 export const PAUSE = 1;
@@ -89,6 +89,31 @@ export const media: Template = ({ hass, entityId, state, text }) => {
       label: text(running ? 'wall_pause' : 'wall_play'),
       icon: running ? 'media-pause' : 'media-play',
     };
+  }
+  if (!off) {
+    const buttons: Button[] = [];
+    if (supported & PREVIOUS_TRACK) {
+      buttons.push({
+        label: text('wall_previous'),
+        icon: 'media-previous',
+        command: press(entityId, 'media_previous_track'),
+      });
+    }
+    if (supported & (PLAY | PAUSE)) {
+      buttons.push({
+        label: text(running ? 'wall_pause' : 'wall_play'),
+        icon: running ? 'media-pause' : 'media-play',
+        command: playPause(entityId, running),
+      });
+    }
+    if (supported & NEXT_TRACK) {
+      buttons.push({
+        label: text('wall_next'),
+        icon: 'media-next',
+        command: press(entityId, 'media_next_track'),
+      });
+    }
+    if (buttons.length > 0) view.buttons = buttons;
   }
   const level = state.attributes.volume_level;
   if (supported & VOLUME_SET && typeof level === 'number') {

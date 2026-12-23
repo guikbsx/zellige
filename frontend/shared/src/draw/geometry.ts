@@ -13,6 +13,14 @@ export const WIDEST_GAP = 20;
 const SIDE = 17;
 const TOP = 97;
 const FOOT = 51;
+/**
+ * Where the grid starts under a row of actions (specs/006): the header closes up and the dots go
+ * down, so the page keeps its size and the tiles keep theirs.
+ */
+const ROWED_TOP = 116;
+/** Where the capsules of the row stand, and how tall they are. */
+export const ROW_TOP = 61;
+export const ROW_HEIGHT = 46;
 /** An adaptive page holds two cells each way at least: enough for a large tile. */
 const LEAST: Grid = { columns: 2, rows: 2 };
 
@@ -31,6 +39,8 @@ export interface Geometry extends Grid, Room {
   gapY: number;
   /** The scale the page is drawn at to fill the room; 1 without a room. */
   scale: number;
+  /** A row of actions stands above the grid, which starts lower. */
+  rowed?: boolean;
 }
 
 const span = (cells: number) => cells * CELL + (cells - 1) * GAP;
@@ -85,6 +95,18 @@ export function geometryOf(format: Format, room?: Room): Geometry {
   };
 }
 
+/** The same page with a row of actions above its grid; asked twice, it moves down once. */
+export const withRow = (box: Geometry): Geometry =>
+  box.rowed ? box : { ...box, top: box.top + (ROWED_TOP - TOP), rowed: true };
+
+/** Where the row of actions stands on its page, in its measures: the editor lays its button there. */
+export const rowArea = (box: Geometry) => ({
+  left: box.left,
+  top: ROW_TOP,
+  width: box.columns * CELL + (box.columns - 1) * box.gapX,
+  height: ROW_HEIGHT,
+});
+
 /** What the holder of a page adds to its style: its size; nothing for the square page. */
 export const pageStyle = ({ format, width, height }: Geometry): string =>
   format === 'square' ? '' : `width:${width}px;height:${height}px;`;
@@ -92,7 +114,9 @@ export const pageStyle = ({ format, width, height }: Geometry): string =>
 /** The style of the grid of a page; nothing for the square one, which the styles draw. */
 export const gridStyle = (box: Geometry): string | undefined =>
   box.format === 'square'
-    ? undefined
+    ? box.rowed
+      ? `top:${box.top}px`
+      : undefined
     : `left:${box.left}px;top:${box.top}px;` +
       `grid-template-columns:repeat(${box.columns},${CELL}px);` +
       `grid-template-rows:repeat(${box.rows},${CELL}px);` +

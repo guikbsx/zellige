@@ -169,6 +169,9 @@ export const TEXT_VALUES = {
   wall_todo_left: ['count'],
   wall_alert_more: ['count'],
   wall_alert_pill: ['count'],
+  wall_open_room: ['name'],
+  wall_here_one: ['name'],
+  wall_here_many: ['names', 'last'],
 } as const;
 export type TextValues = {
   [Key in keyof typeof TEXT_VALUES]: Record<(typeof TEXT_VALUES)[Key][number], string | number>;

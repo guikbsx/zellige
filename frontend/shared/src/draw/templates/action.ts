@@ -20,19 +20,26 @@ export const needsPush = (state: HassState) =>
   domainOf(state.entity_id) === 'button' &&
   RISKY_BUTTONS.includes(state.attributes.device_class as string);
 
+const SERVICES: Record<string, string> = {
+  // From the row of actions only: the tile of an automation switches it on or off.
+  automation: 'trigger',
+  scene: 'turn_on',
+  script: 'turn_on',
+};
+
 export function run(entityId: string, state: HassState): Command {
   const domain = domainOf(entityId);
   const before = state.attributes.last_triggered;
+  const noted = domain === 'script' || domain === 'automation';
   return {
     entityId,
     domain,
-    service: domain === 'scene' || domain === 'script' ? 'turn_on' : 'press',
+    service: SERVICES[domain] ?? 'press',
     expected: {},
     // The state of a scene or a button is the time it was last used; a script
-    // is on while it runs, and notes the time it started.
+    // is on while it runs, and an automation notes the time it started, as a script does.
     done: (current) =>
-      current.state !== state.state ||
-      (domain === 'script' && current.attributes.last_triggered !== before),
+      current.state !== state.state || (noted && current.attributes.last_triggered !== before),
   };
 }
 

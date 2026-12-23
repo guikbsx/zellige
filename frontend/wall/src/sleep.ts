@@ -28,6 +28,8 @@ export interface SleepHooks {
   changed: () => void;
   /** Load the page again, to get the version of Zellige that Home Assistant serves. */
   reload: () => void;
+  /** Nobody has touched the panel for the delay of its screen, or a minute if it never sleeps. */
+  idle?: () => void;
 }
 
 export class Sleep {
@@ -114,6 +116,7 @@ export class Sleep {
       this.hooks.reload();
       return;
     }
+    this.hooks.idle?.();
     if (this.delay === null) return;
     this.asleep = true;
     this.hooks.changed();

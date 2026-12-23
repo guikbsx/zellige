@@ -46,7 +46,7 @@ export const pageStyles = css`
   }
   .title {
     min-width: 72px;
-    margin-right: 12px;
+    margin-right: auto;
   }
   h1 {
     margin: 0 0 4px;
@@ -68,6 +68,7 @@ export const pageStyles = css`
     display: flex;
     flex: none;
     align-items: center;
+    margin-left: 12px;
   }
   .side > * + * {
     margin-left: 8px;
@@ -86,8 +87,46 @@ export const pageStyles = css`
     font-size: 15px;
     font-weight: 600;
   }
-  .pill.back {
+  /* The arrow back and the way to « Maison »: the same round button at each end. */
+  .round {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 38px;
+    height: 38px;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: var(--tile);
+    color: inherit;
     cursor: pointer;
+    touch-action: manipulation;
+  }
+  .round svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .round.pressed {
+    transform: scale(0.92);
+  }
+  header .round.back {
+    align-self: center;
+    margin: 0 10px 0 -2px;
+  }
+  header .side .round {
+    align-self: center;
+  }
+  header.room .side .round {
+    position: relative;
+    top: -5px;
   }
   .pill.danger {
     min-width: 30px;
@@ -167,6 +206,19 @@ export const pageStyles = css`
   header.room .pill.danger {
     align-self: center;
   }
+  header.room .pill.weather {
+    padding: 0;
+    background: none;
+    font-size: 23px;
+  }
+  header.room .pill.weather svg {
+    vertical-align: -2px;
+  }
+  .aside {
+    color: var(--sub);
+    font-size: 16px;
+    white-space: nowrap;
+  }
   /* A block of text, so that what is read sits on the line of the name. */
   header.room .measure {
     display: block;
@@ -217,16 +269,6 @@ export const pageStyles = css`
   .pill.weather svg {
     margin-right: 6px;
   }
-  .pill.back svg {
-    margin: 0 4px 0 -4px;
-  }
-  /* The last step: the arrow alone, whose label still says where it goes. */
-  header[data-fit='tight'] .back {
-    font-size: 0;
-  }
-  header[data-fit='tight'] .back svg {
-    margin: 0;
-  }
   .grid {
     position: absolute;
     left: 17px;
@@ -235,6 +277,100 @@ export const pageStyles = css`
     grid-template-columns: repeat(4, 104px);
     grid-template-rows: repeat(3, 104px);
     grid-gap: 10px;
+  }
+  /* The row of actions between the name and the tiles (specs/006): capsules of the same size,
+     the header closed up and the dots lower, so that the tiles keep theirs. */
+  .row {
+    position: absolute;
+    left: 17px;
+    top: 61px;
+    display: flex;
+  }
+  .capsule {
+    display: flex;
+    flex: 0 1 142px;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 142px;
+    min-width: 0;
+    height: 46px;
+    margin: 0 10px 0 0;
+    padding: 0 5px;
+    border: 1px solid var(--line);
+    border-radius: 23px;
+    background: var(--tile);
+    color: var(--ink);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    transition: transform 0.2s;
+  }
+  .capsule:last-child {
+    margin-right: 0;
+  }
+  button.capsule {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .capsule.pressed {
+    transform: scale(0.95);
+  }
+  .capsule.unavailable {
+    opacity: 0.45;
+  }
+  .capsule.alert {
+    color: var(--warn);
+  }
+  .capsule svg {
+    flex: none;
+    width: 19px;
+    height: 19px;
+    margin-right: 8px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .capsule span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* A narrow window: smaller words, as the sections of a phone. */
+  .row.narrow .capsule {
+    padding: 0 2px;
+    font-size: 13px;
+  }
+  .row.narrow .capsule svg {
+    width: 15px;
+    height: 15px;
+    margin-right: 4px;
+  }
+  .rowed header,
+  .rowed header.room {
+    top: 13px;
+  }
+  .rowed header h1,
+  .rowed header.room h1 {
+    font-size: 32px;
+  }
+  .rowed header[data-fit] h1,
+  .rowed header.room[data-fit] h1 {
+    font-size: 26px;
+  }
+  .rowed .dots {
+    bottom: 9px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .capsule {
+      transition: none;
+    }
+    .capsule.pressed,
+    .round.pressed {
+      transform: none;
+    }
   }
 `;
 
@@ -565,14 +701,130 @@ export const tileStyles = css`
     outline-color: var(--on-accent);
   }
 
+  /* The tall tile: a narrow gauge, the name under the round icon, the handle still on the
+     right (specs/006). */
+  .tall .head {
+    flex-direction: column;
+    align-items: flex-start;
+    left: 12px;
+    right: 8px;
+    top: 13px;
+  }
+  .tall .head .circle {
+    margin: 0 0 6px;
+  }
+  .tall .head .name {
+    font-size: 14px;
+  }
+  /* What the gauge says already is not written; only that it waits, failed, or is wrong. */
+  .tall .head .word {
+    display: none;
+  }
+  .tall.telling .head .word {
+    display: block;
+  }
+  .tall .layer .figure {
+    left: 12px;
+    bottom: 13px;
+    font-size: calc(30px * var(--fit, 1));
+  }
+  .tall .layer .figure small {
+    font-size: calc(16px * var(--fit, 1));
+  }
+  .tall .handle {
+    right: 10px;
+    width: 28px;
+  }
+  .tall .hit {
+    top: 11px;
+    left: 10px;
+  }
+  .tall .chevron {
+    right: 8px;
+  }
+
+  /* The round buttons of a wide tile, beside its name (specs/006). Each is 38 px in a touch
+     of 44. */
+  .buttons {
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+    display: flex;
+  }
+  .move {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+  }
+  button.move {
+    position: static;
+    border-radius: 50%;
+    color: inherit;
+  }
+  .ring {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 38px;
+    height: 38px;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    transition: transform 0.45s cubic-bezier(0.34, 1.7, 0.45, 1);
+  }
+  .ring svg {
+    width: 19px;
+    height: 19px;
+  }
+  .tile.lit .ring {
+    border-color: var(--on-accent);
+    background: var(--on-accent);
+    color: var(--accent);
+  }
+  .move.pressed .ring {
+    transform: scale(0.86);
+    transition: transform 0.12s ease-out;
+  }
+  .move[aria-disabled='true'] .ring {
+    opacity: 0.35;
+  }
+  .medium.moves .label {
+    max-width: 112px;
+  }
+  .medium.moves-3 .label {
+    max-width: 68px;
+  }
+  .medium.moves .name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+  }
+  .medium.moves .word {
+    display: none;
+  }
+  .medium.moves.telling .word {
+    display: block;
+    white-space: normal;
+  }
+
+  /* In a view that scrolls, a finger that moves scrolls it (specs/006, FR-023). */
+  :host([scrolls]) button {
+    touch-action: pan-y;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .tile,
     .circle,
-    .fill {
+    .fill,
+    .ring {
       transition: none;
     }
     .tile.pressed,
-    .tile.poked .circle {
+    .tile.poked .circle,
+    .move.pressed .ring {
       transform: none;
       transition: none;
     }

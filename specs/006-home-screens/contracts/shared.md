@@ -44,3 +44,16 @@ Ce que les lots Mur et Éditeur trouvent prêt dans `frontend/shared/src/`.
 ## `draw/rooms.ts`
 
 `Scope` gagne `{ kind: 'rooms', areas }` ; `scopeOfRooms(areas)` : aucune = la maison, une = la pièce, plusieurs = ces pièces.
+
+## Dessin (ajouté par le lot Mur)
+
+| Fichier | Contenu |
+| --- | --- |
+| `draw/row.ts` | La rangée : `capsulesOf`, `rowOfScreen`, `capsuleCount`, `rowPlace`, `drawRow`. |
+| `draw/page.ts` | La page d'un écran dessine sa rangée elle-même et prend la classe `rowed` ; `capsulesOfPage` dit ce qu'elle porte. |
+| `draw/geometry.ts` | `withRow(box)` : la grille 19 px plus bas, la page de la même taille. `rowArea(box)` : où est la rangée, en pixels de la page. |
+| `draw/pages.ts` | `screenPages` pour le mur. `pagesOf` et `homePageOf` ne servent plus qu'à l'aperçu de l'ancienne page « Maison » : à retirer avec elle. |
+| `draw/header.ts` | `Extras` gagne `home`, `aside` et `compact` ; `back` est une flèche ronde avant le titre. |
+| `draw/touch.ts` | La directive des gestes, commune à la page et au mur. |
+
+Pour l'éditeur : un appui sur la rangée se prend avec un bouton posé sur `rowArea(box)`, et la sélection des cases se place avec `withRow(box)` dès que `capsulesOfPage(…)` rend quelque chose.

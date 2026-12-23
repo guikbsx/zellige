@@ -37,17 +37,14 @@ const screen = (id: string, name: string, tiles: Tile[]): Screen => ({
 });
 
 const LIVING = screen('living', 'Living room', [tile('light.ceiling')]);
-const KITCHEN = screen('kitchen', 'Kitchen', [tile('light.kitchen_lamp')]);
+const KITCHEN = screen('kitchen', 'Kitchen', [
+  tile('light.kitchen_lamp'),
+  place(2, 0, 'screen', { screen_id: 'living' }),
+]);
 
 const layout = (screens: Screen[] = [LIVING, KITCHEN]): Layout => ({
   screens,
-  home: {
-    weather: null,
-    tiles: [
-      place(0, 0, 'screen', { screen_id: 'living' }),
-      place(2, 0, 'screen', { screen_id: 'kitchen' }),
-    ],
-  },
+  home: { weather: null, tiles: [] },
   settings: { color: '#FFE14D', icons: 'zellige' },
 });
 
@@ -151,24 +148,14 @@ describe('the address of a screen', () => {
   it('writes nothing when a room is visited, and when the person comes back', async () => {
     const set = writes();
     const wall = await panel({ route: { prefix: '/zellige_wall', path: '/kitchen' } });
-    const stage = wall.root.querySelector<HTMLElement>('.stage')!;
+    const tiles = wall.root.querySelectorAll('zellige-tile');
+    const main = tiles[1]!.shadowRoot!.querySelector('.main')!;
 
-    // The page « Maison », and the tile of the other room on it.
-    pointer(stage, 'pointerdown', 240, 240);
-    await vi.advanceTimersByTimeAsync(100);
-    pointer(stage, 'pointermove', 40, 240);
-    pointer(stage, 'pointerup', 40, 240);
-    await wall.settle();
-    const front = Array.from(wall.root.querySelectorAll<HTMLElement>('.page')).find(
-      (page) => page.style.visibility !== 'hidden',
-    )!;
-    expect(front.querySelector('h1')!.textContent).toBe('Home');
-    const main = front.querySelector('zellige-tile')!.shadowRoot!.querySelector('.main')!;
     pointer(main, 'pointerdown');
     pointer(main, 'pointerup');
     await wall.settle();
     expect(wall.read('h1')).toBe('Living room');
-    wall.root.querySelector<HTMLButtonElement>('.pill.back')!.click();
+    wall.root.querySelector<HTMLButtonElement>('.round.back')!.click();
     await wall.settle();
 
     expect(wall.read('h1')).toBe('Kitchen');
