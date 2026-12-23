@@ -467,6 +467,8 @@ describe('the bar of a screen on a phone', () => {
     const css = view.styles.map((one) => one.cssText).join('\n');
 
     expect(css).toMatch(/header\.top h1 \{\s*flex: 1 1 0;/);
-    expect(css).toMatch(/header\.top ::slotted\(\*\) \{\s*order: 1;\s*flex-basis: 100% !important;/);
+    expect(css).toMatch(
+      /header\.top ::slotted\(\*\) \{\s*order: 1;\s*flex-basis: 100% !important;/,
+    );
   });
 });

@@ -85,9 +85,9 @@ Les tests s'écrivent avant le code (constitution V). Un lot = une branche et un
 
 ## Lot 9 - Vérification et version
 
-- [ ] T080 Suivre tout [quickstart.md](./quickstart.md), en clair et en sombre
-- [ ] T081 [P] Vérifier les poids des trois surfaces (SC-008) et SC-002 avec 300 entités
-- [ ] T082 [P] Mettre à jour `README.md`, `docs/produit/decisions.md` et `AGENTS.md` avec ce qui a été fait
+- [ ] T080 Suivre tout [quickstart.md](./quickstart.md), en clair et en sombre (suivi le 2026-12-23 dans un Chrome récent, mise à jour d'une installation 0.4.0 comprise ; restent Safari, une vieille version d'un navigateur et « moins de mouvement » réglé sur l'appareil, ici seulement simulé)
+- [x] T081 [P] Vérifier les poids des trois surfaces (SC-008) et SC-002 avec 300 entités (le 2026-12-23 : mur 78 843 octets, éditeur 138 323, chargeur de la carte 2 286 ; 314 entités, 10 ms au plus par lettre)
+- [x] T082 [P] Mettre à jour `README.md`, `docs/produit/decisions.md` et `AGENTS.md` avec ce qui a été fait
 - [ ] T083 (panneau) Essai sur un vrai panneau et une tablette
 - [ ] T084 (mainteneur) Publier la 0.5.0 (`docs/publier-une-version.md`)
 

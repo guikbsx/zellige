@@ -21,6 +21,12 @@ L'affichage mural est une page de Home Assistant à l'adresse `/zellige_wall`, a
 - **« Maison ».** Zellige compose tout seul un écran de la maison : un résumé par pièce sur le panneau carré, une section par pièce sur une tablette, un ordinateur ou un téléphone, où l'on fait défiler. Toucher une pièce ouvre son écran, avec un retour. On ne le retouche pas : on peut y masquer une pièce, y ajouter une action, ou le dupliquer.
 - **Les formes.** Petit (1 × 1), large (2 × 1, avec des boutons quand l'appareil s'y prête), haut (1 × 2, une jauge fine) et grand (2 × 2). Dans l'éditeur, la case choisie porte quatre poignées pour changer sa forme ; si la place est prise, rien ne bouge.
 
+### Chercher et se déplacer dans l'éditeur (à partir de la version 0.5.0)
+
+- **Une seule recherche.** Pour ajouter un appareil ou une action de la rangée : un champ de recherche, des filtres avec les mots de Home Assistant (pièces par étage, domaine, classe d'appareil, appareil, intégration, étiquette, état) et une ligne de types. Les pièces de l'écran sont cochées d'avance, et ce qu'on tape est aussi cherché ailleurs dans la maison. Une entité masquée dans Home Assistant ne sort que si « Cachée » est cochée.
+- **Des transitions.** L'aperçu d'un écran grandit depuis la liste, les vues glissent, les fenêtres et les menus arrivent en douceur, et chaque retour porte le nom d'où l'on vient. Rien ne bouge quand l'appareil demande moins de mouvement. Les transitions demandent Chrome 111, Safari 18 ou Firefox 144 et plus ; avant, l'éditeur fonctionne de la même façon, sans elles.
+- On déplace une case en la tirant (appui long au téléphone, touche M au clavier) : le bouton « Déplacer vers… » a disparu.
+
 ### En faire un tableau de bord (à partir de la version 0.5.0)
 
 Un écran peut devenir un tableau de bord de Home Assistant, pour les téléphones et les ordinateurs de la maison. Depuis les réglages de l'écran (ou le menu « … »), « En faire un tableau de bord » demande un titre, une icône, l'ajout à la barre latérale et « Administrateur uniquement ». On peut aussi passer par Home Assistant : **Paramètres**, **Tableaux de bord**, « Ajouter un tableau de bord », puis « Zellige » sous « Tableaux de bord communautaires ». Le tableau se gère ensuite dans Home Assistant comme les autres : le renommer, le réserver, le supprimer.
@@ -59,6 +65,7 @@ L'application Android peut servir d'écran d'accueil et garder l'écran allumé 
 
 Les écrans sont enregistrés dans le dossier `.storage` de Home Assistant.
 
+- **De la 0.5.0 à la 0.4.0.** La forme de ce qui est enregistré n'a pas changé : rien à perdre. Les tableaux de bord créés avec la 0.5.0 restent, en erreur : les supprimer dans **Paramètres**, **Tableaux de bord**, ou revenir en 0.5.0.
 - **De la 0.4.0 à la 0.3.0.** À la mise à jour, une copie du fichier d'avant est gardée (`.storage/zellige.layout_before_0_4`). Tant qu'on n'a rien modifié, la 0.3.0 ouvre tout ; une page « Maison » retouchée y reste un écran à part. Une fois les nouveautés utilisées (plusieurs pièces, rangée d'actions réglée), la 0.3.0 refuse le document sans le toucher : **ne pas supprimer Zellige**. Pour retrouver l'état d'avant, Home Assistant arrêté, copier `.storage/zellige.layout_before_0_4` sur `.storage/zellige.layout`.
 - **De la 0.3.0 à la 0.2.0.** La forme des écrans enregistrés n'a pas changé : rien à perdre, rien à faire.
 - **De la 0.2.0 à la 0.1.0.** Une installation qui n'a utilisé ni format autre que le carré, ni couleur d'écran, ni page « Maison » d'un autre format revient sans rien perdre et sans rien faire. Sinon, la 0.1.0 refuse le document : le mur et l'éditeur ne s'ouvrent plus. Rien n'est effacé, et repasser en 0.2.0 retrouve tout.

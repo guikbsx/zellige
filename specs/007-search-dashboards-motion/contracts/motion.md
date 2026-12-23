@@ -28,7 +28,7 @@ Une vue s'ouvre en haut de la page ; au retour, elle revient où on l'avait lais
 
 `go(element, route)` ne change pas. `zellige-panel` tient la pile (`visit`, dans `route.ts`), donne à chaque vue `backName`, le nom à écrire, et écoute `goBack(element)`, ce qu'un appui fait. Tout changement de vue passe par `show()` ; une pile plus courte après `visit` est un retour.
 
-Le nom s'écrit en entier, à la ligne s'il est long. Un lecteur d'écran entend « Retour » puis le nom.
+Le nom s'écrit en entier, à la ligne s'il est long. Au téléphone, le retour, le nom de l'écran et « … » tiennent sur une ligne : le nom de l'écran va à la ligne dans sa place, « Enregistré » passe dessous. Un lecteur d'écran entend « Retour » puis le nom.
 
 | Vue | Retour |
 | --- | --- |
