@@ -115,14 +115,17 @@ export const media: Template = ({ hass, entityId, state, text }) => {
     }
     if (buttons.length > 0) view.buttons = buttons;
   }
-  const level = state.attributes.volume_level;
-  if (supported & VOLUME_SET && typeof level === 'number') {
+  // From what it can set, not from what it says just now: off, Home Assistant gives no volume,
+  // and the gauge stays at the bottom (specs/006-home-screens, FR-033).
+  if (supported & VOLUME_SET) {
+    const level = number(state.attributes.volume_level, 0);
     view.gauge = {
       label: text('wall_volume'),
       value: Math.min(1, Math.max(0, level)),
       step: 0.05,
       figure: (value) => ({ value: String(Math.round(value * 100)), unit: '%' }),
-      set: (value) => volume(entityId, value),
+      // Off, no answer could ever come back: nothing is asked.
+      set: (value) => (state.state === 'off' ? undefined : volume(entityId, value)),
     };
   }
   return view;

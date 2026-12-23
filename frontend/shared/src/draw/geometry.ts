@@ -99,13 +99,20 @@ export function geometryOf(format: Format, room?: Room): Geometry {
 export const withRow = (box: Geometry): Geometry =>
   box.rowed ? box : { ...box, top: box.top + (ROWED_TOP - TOP), rowed: true };
 
-/** Where the row of actions stands on its page, in its measures: the editor lays its button there. */
-export const rowArea = (box: Geometry) => ({
-  left: box.left,
-  top: ROW_TOP,
-  width: box.columns * CELL + (box.columns - 1) * box.gapX,
-  height: ROW_HEIGHT,
-});
+/**
+ * Where the row of actions stands on its page, in its measures: the editor lays its button there.
+ * It is as wide as the grid, but on a phone: two columns are too narrow for three capsules,
+ * which then take the page between its margins.
+ */
+export const rowArea = (box: Geometry) => {
+  const phone = box.columns < 3;
+  return {
+    left: phone ? SIDE : box.left,
+    top: ROW_TOP,
+    width: phone ? box.width - 2 * SIDE : box.columns * CELL + (box.columns - 1) * box.gapX,
+    height: ROW_HEIGHT,
+  };
+};
 
 /** What the holder of a page adds to its style: its size; nothing for the square page. */
 export const pageStyle = ({ format, width, height }: Geometry): string =>

@@ -26,6 +26,33 @@ describe('the shapes of a device', () => {
     expect(usefulSizes(fan, 'fan.a')).toEqual(['small', 'medium']);
   });
 
+  // Off, Home Assistant gives neither the volume of a player nor the setpoint of some devices:
+  // the shapes come from what the device declares, not from what it says just now.
+  it.each([
+    ['media_player.a', 'off', { supported_features: 4 }],
+    ['media_player.a', 'playing', { supported_features: 4 }],
+    ['climate.a', 'off', { supported_features: 1, temperature: null }],
+    ['water_heater.a', 'off', { supported_features: 1, temperature: null }],
+    ['humidifier.a', 'off', {}],
+  ])('keeps the gauges of %s that is %s and says no level', (id, state, attributes) => {
+    expect(usefulSizes(hass(id, state, attributes), id)).toEqual([
+      'small',
+      'medium',
+      'tall',
+      'large',
+    ]);
+  });
+
+  it.each([
+    ['media_player.a', 'off', { supported_features: 128 }],
+    ['media_player.a', 'playing', { supported_features: 1, volume_level: 0.5 }],
+    ['climate.a', 'off', { supported_features: 2, temperature: null }],
+    ['climate.a', 'heat', { supported_features: 0, temperature: 20 }],
+    ['water_heater.a', 'off', { supported_features: 8, temperature: null }],
+  ])('offers no gauge to %s that cannot be set', (id, state, attributes) => {
+    expect(usefulSizes(hass(id, state, attributes), id)).toEqual(['small', 'medium']);
+  });
+
   it('keeps every shape of the domain while nothing is known', () => {
     expect(usefulSizes(hass('light.a', 'unavailable'), 'light.a')).toHaveLength(4);
     expect(usefulSizes(undefined, 'cover.a')).toHaveLength(4);

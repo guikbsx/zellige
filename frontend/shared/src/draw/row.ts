@@ -55,12 +55,10 @@ const SPACE = 10;
 
 /**
  * How many capsules stand side by side on this width: as many of the mockups as hold, eight at
- * most; three at least, which then share the width, and two in a very narrow window.
+ * most; three at least, which then share the width.
  */
 export const capsulesThatFit = (width: number): number =>
-  width < 300
-    ? 2
-    : Math.max(3, Math.min(MAX_ACTIONS, Math.floor((width + SPACE) / (CAPSULE + SPACE))));
+  Math.max(3, Math.min(MAX_ACTIONS, Math.floor((width + SPACE) / (CAPSULE + SPACE))));
 
 /** The width this many capsules of the mockups take. */
 const widthOf = (count: number) => count * (CAPSULE + SPACE) - SPACE;
@@ -73,7 +71,9 @@ export const capsuleCount = (box: Geometry): number =>
 export function rowPlace(box: Geometry, count: number) {
   if (box.format === 'square') return { style: undefined, narrow: false };
   const { left, width } = rowArea(box);
-  return { style: `left:${left}px;width:${width}px`, narrow: widthOf(count) > width };
+  const place = { style: `left:${left}px;width:${width}px`, narrow: widthOf(count) > width };
+  // On a phone of two columns, equal capsules would cut the longest name.
+  return box.columns < 3 ? { ...place, tight: true } : place;
 }
 
 const stateOf = (hass: Hass, id: string) => hass.states?.[id];
@@ -263,6 +263,8 @@ export interface Drawing {
   style?: string | undefined;
   /** Capsules narrower than those of the mockups: their words are smaller. */
   narrow?: boolean;
+  /** Narrower still: each capsule takes the room its name needs. */
+  tight?: boolean;
 }
 
 function capsule(one: Capsule, drawing: Drawing, text: Say) {
@@ -296,7 +298,9 @@ export const drawRow = (capsules: Capsule[], drawing: Drawing, text: Say) =>
   capsules.length === 0
     ? nothing
     : html`<div
-        class=${drawing.narrow ? 'row narrow' : 'row'}
+        class=${['row', drawing.narrow ? 'narrow' : '', drawing.tight ? 'tight' : '']
+          .filter(Boolean)
+          .join(' ')}
         role="group"
         aria-label=${drawing.label}
         style=${drawing.style ?? nothing}

@@ -5,6 +5,9 @@ import type { Hass, HassState } from '../../hass';
 import type { Command } from '../commands';
 import { type Figure, number, stateWord, type Template, type View } from './types';
 
+/** A setpoint nobody says. With its degree: a dash alone would look like the handle. */
+const UNKNOWN: Figure = { value: '—°', unit: '' };
+
 // ClimateEntityFeature of Home Assistant.
 const TARGET_TEMPERATURE = 1;
 const TURN_OFF = 128;
@@ -68,8 +71,9 @@ export const climate: Template = ({ hass, entityId, state, text }) => {
   const circle = power(entityId, state);
   if (circle) view.circle = circle;
   const target = state.attributes.temperature;
-  if (typeof target !== 'number') return view;
-  view.figure = temperature(hass, state, target);
+  const known = typeof target === 'number';
+  if (known) view.figure = temperature(hass, state, target);
+  // The gauge comes from what it can set: off, some say no setpoint (FR-033).
   if (!(number(state.attributes.supported_features, 0) & TARGET_TEMPERATURE)) return view;
 
   const min = number(state.attributes.min_temp, 7);
@@ -80,13 +84,13 @@ export const climate: Template = ({ hass, entityId, state, text }) => {
     Math.round(Math.round((min + part * (max - min)) / step) * step * 10) / 10;
   view.gauge = {
     label: text('wall_target'),
-    value: Math.min(1, Math.max(0, (target - min) / (max - min))),
+    value: known ? Math.min(1, Math.max(0, (target - min) / (max - min))) : 0,
     step: step / (max - min),
-    figure: (value) => temperature(hass, state, at(value)),
-    set: (value) => setpoint(entityId, at(value)),
+    figure: (value) => (known ? temperature(hass, state, at(value)) : UNKNOWN),
+    set: (value) => (known ? setpoint(entityId, at(value)) : undefined),
   };
   // Off, a new setpoint would show nowhere on the tile.
-  if (state.state === 'off') return view;
+  if (state.state === 'off' || !known) return view;
   const next = (by: number) => Math.round(Math.min(max, Math.max(min, target + by)) * 10) / 10;
   view.buttons = [
     {
@@ -147,8 +151,8 @@ export const waterHeater: Template = ({ hass, entityId, state, text }) => {
   const circle = heating(entityId, state);
   if (circle) view.circle = circle;
   const target = state.attributes.temperature;
-  if (typeof target !== 'number') return view;
-  view.figure = temperature(hass, state, target);
+  const known = typeof target === 'number';
+  if (known) view.figure = temperature(hass, state, target);
   if (!(number(state.attributes.supported_features, 0) & WATER_TARGET)) return view;
 
   const min = number(state.attributes.min_temp, 30);
@@ -158,17 +162,21 @@ export const waterHeater: Template = ({ hass, entityId, state, text }) => {
     Math.round(Math.round((min + part * (max - min)) / step) * step * 10) / 10;
   view.gauge = {
     label: text('wall_target'),
-    value: Math.min(1, Math.max(0, (target - min) / (max - min))),
+    value: known ? Math.min(1, Math.max(0, (target - min) / (max - min))) : 0,
     step: step / (max - min),
-    figure: (value) => temperature(hass, state, at(value)),
-    set: (value) => ({
-      entityId,
-      domain: 'water_heater',
-      service: 'set_temperature',
-      data: { temperature: at(value) },
-      expected: { attributes: { temperature: at(value) } },
-      done: (current) => Math.abs(number(current.attributes.temperature, -999) - at(value)) < 0.05,
-    }),
+    figure: (value) => (known ? temperature(hass, state, at(value)) : UNKNOWN),
+    set: (value) =>
+      known
+        ? {
+            entityId,
+            domain: 'water_heater',
+            service: 'set_temperature',
+            data: { temperature: at(value) },
+            expected: { attributes: { temperature: at(value) } },
+            done: (current) =>
+              Math.abs(number(current.attributes.temperature, -999) - at(value)) < 0.05,
+          }
+        : undefined,
   };
   return view;
 };

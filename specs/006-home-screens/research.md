@@ -24,7 +24,7 @@
 
 ## R5. Appareils recommandés
 
-- **Decision** : le niveau 1 « device » de la règle 7 (`catalog.py`), le même que la proposition. L'historique (`usage.py`) ne sert qu'à choisir les autres appareils (prises, ventilateurs…), et n'est relu qu'une fois par jour.
+- **Decision** : le niveau 1 « device » de la règle 7 (`catalog.py`), le même que la proposition, plus les autres lumières de chaque appareil (entités secondaires, sans catégorie et non masquées) : la rangée « Tout éteindre » les atteint, « Maison » les montre. L'historique (`usage.py`) ne sert qu'à choisir les autres appareils (prises, ventilateurs…), et n'est relu qu'une fois par jour. La proposition et les suggestions ne changent pas.
 - **Alternatives** : classer tout par usage, ce qui ferait bouger les cases de « Maison » d'un jour à l'autre (constitution II).
 
 ## R6. Le message au mur
@@ -36,3 +36,9 @@
 
 - **Decision** : la rangée n'admet que `scene`, `script`, `automation`, `button` et `input_button` ; un bouton de classe `restart` ou `update` est refusé, comme le mur le traite déjà (`templates/action.ts`).
 - **Limite** : Zellige ne lit pas ce que fait un script ; c'est la personne qui le choisit, comme pour une case.
+
+## R8. Les jauges d'après les capacités
+
+- **Decision** : un gabarit a une jauge dès que l'appareil déclare qu'on peut le régler, même sans niveau connu. `shapes.ts` pose la question au gabarit : le mur et l'éditeur répondent la même chose.
+- **Rationale** : vérifié dans le code installé (2026.12.3). Éteint, un lecteur ne donne aucun attribut d'état, donc pas de volume (`components/media_player/entity.py`) ; un thermostat ou un chauffe-eau peut donner une consigne vide ; un humidificateur omet la sienne, et la régler ne demande aucune fonction déclarée (`components/humidifier/services.py`). `supported_features` est toujours donné (`helpers/entity.py`).
+- **Limite** : un appareil qui retire une fonction de `supported_features` quand il est éteint perd la forme tant qu'il l'est ; la forme qu'une case a déjà reste dans le choix.

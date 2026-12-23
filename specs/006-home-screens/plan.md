@@ -56,7 +56,7 @@ Procédure : la spécification demande l'amendement dans sa propre pull request 
 | `proposal.py` | Aucune à plusieurs pièces, une page par pièce. |
 | `suggestions.py` | Toutes les pièces de l'écran ; aucune sans pièce ; `tall` jamais choisie d'office. |
 | `rooms.py` | Volets, lecteurs et serrures dans ce que le mur reçoit. |
-| `home.py` (nouveau) | L'écran « Maison » : par pièce, température et appareils recommandés. Réutilise `catalog.py` (le niveau 1 de la règle 7) et `usage.py`. |
+| `home.py` (nouveau) | L'écran « Maison » : par pièce, température et appareils recommandés. Réutilise `catalog.py` (le niveau 1 de la règle 7, plus toutes les lumières d'un appareil, [research.md](./research.md) R5) et `usage.py`. |
 | `memory.py` | Panneau supprimé ou dissocié, et qui suit cet état. |
 | `websocket/` | `home_subscribe`, `panels_delete`, `panels_dissociate`, `panels_restore`, `panels_follow` ; les autres selon les contrats. |
 

@@ -160,20 +160,21 @@ export const humidifier: Template = ({ hass, entityId, state, text }) => {
     circle: command,
     sheet: true,
   };
+  // Every humidifier takes a target: off, it may say none (specs/006-home-screens, FR-033).
   const wanted = state.attributes.humidity;
-  if (typeof wanted !== 'number') return view;
+  const known = typeof wanted === 'number';
   const min = number(state.attributes.min_humidity, 0);
   const max = number(state.attributes.max_humidity, 100);
   const step = number(state.attributes.target_humidity_step, 1);
   const at = (part: number) =>
     Math.min(max, Math.max(min, Math.round((min + part * (max - min)) / step) * step));
-  if (on) view.figure = { value: String(Math.round(wanted)), unit: '%' };
+  if (on && known) view.figure = { value: String(Math.round(wanted)), unit: '%' };
   view.gauge = {
     label: text('wall_target_humidity'),
-    value: Math.min(1, Math.max(0, (wanted - min) / (max - min))),
+    value: known ? Math.min(1, Math.max(0, (wanted - min) / (max - min))) : 0,
     step: Math.max(0.05, step / (max - min)),
-    figure: (value) => ({ value: String(at(value)), unit: '%' }),
-    set: (value) => target(entityId, at(value)),
+    figure: (value) => ({ value: known ? String(at(value)) : '—', unit: '%' }),
+    set: (value) => (known ? target(entityId, at(value)) : undefined),
   };
   return view;
 };

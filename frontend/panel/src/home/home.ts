@@ -14,7 +14,7 @@ import type { HomeRoom } from '@zellige/shared/websocket/home-subscribe';
 
 import { iconStyles, iconSvg } from '../icon';
 import { iconButtonStyles, pageBarStyles, rowStyles, srStyles } from '../look';
-import '../panels/line';
+import { panelRows, panelRowsStyles } from '../panels/rows';
 import { go } from '../route';
 import type { Saver, Target } from '../saving';
 import '../screen/row';
@@ -41,6 +41,7 @@ export class ZelligeEdHome extends LitElement {
     srStyles,
     pageBarStyles,
     rowStyles,
+    panelRowsStyles,
     css`
       :host {
         display: block;
@@ -100,12 +101,6 @@ export class ZelligeEdHome extends LitElement {
         background: transparent;
         color: var(--ed-muted);
         font: inherit;
-      }
-      .panels {
-        padding: 12px 16px;
-      }
-      .panels .btn {
-        margin-top: 12px;
       }
       .duplicate {
         display: flex;
@@ -192,17 +187,18 @@ export class ZelligeEdHome extends LitElement {
           ></zellige-ed-row>
         </div>
         ${this.renderWeather(home)}
-        <section class="group">
+        <section class="group panels-group">
           <h2>${this.text('editor_settings_panel_title')}</h2>
-          <div class="rows panels">
-            <zellige-ed-presence
-              .localize=${this.localize}
-              .panels=${this.state?.panels}
-              .screenId=${HOME_SCREEN_ID}
-            ></zellige-ed-presence>
-            <button class="btn" type="button" @click=${() => go(this, { view: 'panels' })}>
-              ${this.text('editor_panels_title')}
-            </button>
+          <div class="rows">
+            ${panelRows({
+              hass: this.hass,
+              localize: this.localize,
+              text: this.text,
+              state: this.state?.panels,
+              screenId: HOME_SCREEN_ID,
+              screenName: this.text('wall_home'),
+              connect: () => go(this, { view: 'panels' }),
+            })}
           </div>
         </section>
         <button

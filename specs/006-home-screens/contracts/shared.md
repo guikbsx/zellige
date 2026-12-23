@@ -21,7 +21,7 @@ Ce que les lots Mur et Éditeur trouvent prêt dans `frontend/shared/src/`.
 
 ## `shapes.ts`
 
-`usefulSizes(hass, entityId)` : les formes du domaine (`domains.json`), sans les formes à jauge (`tall`, `large`) quand l'appareil n'a pas de jauge. Sans état connu, toutes.
+`usefulSizes(hass, entityId)` : les formes du domaine (`domains.json`), sans les formes à jauge (`tall`, `large`) quand l'appareil n'a rien qu'on puisse régler, d'après ce qu'il déclare et non d'après son état ([research.md](../research.md), R8). Sans état connu, toutes.
 
 `hasWideButtons(hass, entityId)` : si la forme large de l'appareil porte des boutons, demandé au dessin du mur (un appareil éteint qui les montre allumé compte).
 
@@ -30,7 +30,7 @@ Ce que les lots Mur et Éditeur trouvent prêt dans `frontend/shared/src/`.
 | Fonction | Rôle |
 | --- | --- |
 | `screenOfRoom(screens, areaId)` | L'écran de cette seule pièce, sinon le premier qui la contient. |
-| `pagesFor(rooms, format)` | Les pages des appareils recommandés d'une ou plusieurs pièces : écran composé d'une pièce (FR-024), ou double de « Maison » (FR-020). Une page au moins par pièce, cinq au plus ; `left` compte ce qui ne tient pas. |
+| `pagesFor(rooms, format)` | Les pages des appareils recommandés d'une ou plusieurs pièces : écran composé d'une pièce (FR-024), ou double de « Maison » (FR-020). Cinq pages au plus : les cinq premières pièces en commencent une chacune ; les autres, et ce qu'une pièce n'a pas pu garder sur les siennes, prennent les places libres de toutes les pages. `left` compte ce qui ne tient nulle part. |
 
 ## `websocket/`
 

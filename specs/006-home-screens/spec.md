@@ -260,6 +260,7 @@ Posés en écrivant, à changer si la personne préfère.
 | Double de « Maison » | Les pièces montrées avec leurs appareils recommandés, et la rangée de « Maison » ; ensuite un écran ordinaire. |
 | Ordre des pièces de « Maison » | Celui de Home Assistant. |
 | Appareils recommandés | Lumières, chauffage, volets, musique, serrures ; plus, au plus quatre autres appareils utilisés depuis 30 jours ; si une pièce n'a rien de tout cela, ses quatre premiers appareils. Rangés par sorte puis par nom : rien ne bouge parce que l'usage change. |
+| Appareil qui pilote plusieurs lumières | Toutes sont montrées, comme « Tout éteindre » les atteint ; pas les entités de diagnostic ou de réglage (un voyant), ni les masquées. Pour les autres sortes, l'entité principale de l'appareil. |
 | Pièce masquée | Cachée de « Maison » seulement ; elle s'ouvre toujours ailleurs. |
 | « Son écran » d'une pièce | L'écran de cette seule pièce, sinon le premier qui la contient. |
 | Plusieurs pièces | Cinq pages au plus, les pièces dans l'ordre choisi ; au-delà de cinq pièces, les dernières partagent les places libres. |
@@ -275,7 +276,7 @@ Posés en écrivant, à changer si la personne préfère.
 | --- | --- |
 | « Tout éteindre » renommée | Elle garde son nom et n'allume jamais rien : quand tout est éteint, un appui ne fait rien. Son nom dirait le contraire. |
 | Capsule sans rien à faire | Volets ou musique sans rien à faire : la capsule reste, l'appui ne fait rien. Une entité disparue : pas de capsule. |
-| Capsules hors carré | Autant que la largeur en tient, trois au moins ; sur une fenêtre étroite, elles se la partagent, en plus petit. |
+| Capsules hors carré | Autant que la largeur en tient, trois au moins ; sur une fenêtre étroite, elles se la partagent, en plus petit. Au téléphone (grille de deux colonnes), la rangée prend la largeur de la page entre ses marges, plus large que la grille. |
 | Boutons d'un garage ou d'un portail fermé | « Monter » ouvre le plein écran où l'on confirme ; arrêter et descendre partent. |
 | Lignes d'une carte | Ouverture ouverte, serrure non verrouillée, garage ou portail ouvert, appareil injoignable ; puis musique, eau qui coule, volet, porte verrouillée, chauffage. |
 | Qui est à la maison | Écrit sur les sections quand la largeur le permet (640 px) ; pas sur le résumé du panneau carré ni au téléphone, comme sur les maquettes. |
@@ -292,6 +293,14 @@ Posés en écrivant, à changer si la personne préfère.
 | Actions dans l'éditeur | Mêmes icônes qu'au mur ; une scène ou un script y porte le même nom qu'au mur. Les actions que Zellige compose gardent un nom qui dit ce qu'elles font (« Tout éteindre / allumer »). |
 | Forme large sans boutons | L'éditeur dit « Avec son état » quand le mur n'y dessine aucun bouton (ventilateur, vanne, chauffe-eau, humidificateur, lumière sans variateur). |
 | Panneaux connus | Une flèche montre que la ligne s'ouvre sur le nom, « Dissocier » et « Supprimer ». |
+
+### Choix ajoutés à la convergence
+
+| Sujet | Choix |
+| --- | --- |
+| Formes d'un appareil éteint | Les formes viennent de ce que l'appareil sait faire, pas de son état. Éteint, il peut ne dire ni volume ni consigne : la jauge reste en bas, avec sa poignée, et ne demande rien à l'appareil. Sans consigne connue, elle écrit « —° » (« — % » pour un humidificateur). |
+| Panneaux de « Maison » dans l'éditeur | Les mêmes lignes que dans les réglages d'un écran : « Supprimer », et « Dissocier le panneau » à côté de « Brancher un panneau » quand un seul panneau la montre. |
+| Places d'un double de « Maison » ou d'une pièce composée | Une pièce plus longue que ses pages, ou au-delà de la cinquième, prend les places libres de toutes les pages. Seul ce qui n'a aucune place est annoncé. La proposition d'un nouvel écran, faite par le serveur, ne change pas. |
 
 ## Ce qui ne change pas
 

@@ -1,6 +1,6 @@
 // What the wall and the editor make of the rooms of « Maison » (specs/006-home-screens, FR-020
 // and FR-024): the screen of a room, and the pages of the devices of one or several of them.
-import { ADAPTIVE_PLACES, flow, GRIDS, placesOf } from './formats';
+import { ADAPTIVE_PLACES, flow, freePlace, type Grid, GRIDS, placesOf } from './formats';
 import { roomsOf, type Format, type Page, type Screen, type Tile } from './layout';
 import type { HomeRoom } from './websocket/home-subscribe';
 
@@ -27,10 +27,23 @@ function chunks(tiles: Tile[]): Tile[][] {
   return pages;
 }
 
+/** Puts a tile at a free place of a page, if the page has one: on a grid, or in its list. */
+function put(page: Tile[], tile: Tile, grid: Grid | undefined): boolean {
+  if (!grid) {
+    if (placesOf(page) + placesOf([tile]) > ADAPTIVE_PLACES) return false;
+    page.push(tile);
+    return true;
+  }
+  const place = freePlace(page, grid, tile.size);
+  if (place) page.push({ ...tile, ...place });
+  return !!place;
+}
+
 /**
  * The pages of the devices of some rooms, in a format: the screen composed for a room that has
- * none, or a copy of « Maison ». Each room starts a page; past five, the last rooms share one.
- * `left` names what does not fit in five pages.
+ * none, or a copy of « Maison ». The first five rooms each start a page; the others, and what a
+ * room could not keep on its own pages, take the places left on any page, as the proposal of
+ * the server does. `left` names what does not fit in five pages.
  */
 export function pagesFor(
   rooms: Array<Pick<HomeRoom, 'devices'>>,
@@ -41,27 +54,28 @@ export function pagesFor(
     .map(({ devices }) =>
       devices.map(({ entity_id, size }): Tile => ({ size, kind: 'entity', entity_id })),
     );
-  if (lists.length > MAX_PAGES) {
-    const last = lists.splice(MAX_PAGES - 1);
-    lists.push(([] as Tile[]).concat(...last));
-  }
-  const pages: Page[] = [];
-  const left: string[] = [];
+  const grid = format === 'adaptive' ? undefined : GRIDS[format];
+  const pages: Tile[][] = [];
+  const waiting: Tile[] = [];
   lists.forEach((tiles, index) => {
-    // A page is left for each room that comes after.
-    const room = MAX_PAGES - pages.length - (lists.length - index - 1);
-    const laid: Tile[][] =
-      format === 'adaptive'
-        ? chunks(tiles)
-        : flow(tiles, GRIDS[format]).map((page) =>
-            page.map((placed) => {
-              const tile: Tile & { rank?: number } = { ...placed };
-              delete tile.rank;
-              return tile;
-            }),
-          );
-    laid.slice(0, room).forEach((page) => pages.push({ tiles: page }));
-    for (const page of laid.slice(room)) for (const tile of page) left.push(tile.entity_id!);
+    // A page is left for each room that comes after, while there are pages to give.
+    const free = MAX_PAGES - pages.length;
+    const own = Math.max(free - (lists.length - index - 1), Math.min(1, free));
+    const laid: Tile[][] = grid
+      ? flow(tiles, grid).map((page) =>
+          page.map((placed) => {
+            const tile: Tile & { rank?: number } = { ...placed };
+            delete tile.rank;
+            return tile;
+          }),
+        )
+      : chunks(tiles);
+    pages.push(...laid.slice(0, own));
+    for (const page of laid.slice(own)) waiting.push(...page);
   });
-  return { pages: pages.length > 0 ? pages : [{ tiles: [] }], left };
+  const left: string[] = [];
+  for (const tile of waiting) {
+    if (!pages.some((page) => put(page, tile, grid))) left.push(tile.entity_id!);
+  }
+  return { pages: (pages.length > 0 ? pages : [[]]).map((tiles) => ({ tiles })), left };
 }

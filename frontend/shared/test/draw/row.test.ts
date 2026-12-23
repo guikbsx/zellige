@@ -199,6 +199,20 @@ describe('the capsules of a row', () => {
     ] as RowAction[];
     expect(capsulesOf(hassOf().hass, ROOMS, row(many, ['salon'], 3), text)).toHaveLength(3);
   });
+
+  // A grid of two columns is narrower than three capsules: the row takes the page instead.
+  it.each([
+    [360, 'left:17px;width:326px'],
+    [320, 'left:17px;width:286px'],
+  ])('are three on a phone of %d px, each wide enough for a finger', (width, style) => {
+    const phone = geometryOf('adaptive', { width, height: 740 });
+
+    expect(phone.columns).toBe(2);
+    expect(capsuleCount(phone)).toBe(3);
+    expect(rowPlace(phone, 3)).toEqual({ style, narrow: true, tight: true });
+    // Three of them, and two spaces of 10 px.
+    expect((rowArea(phone).width - 20) / 3).toBeGreaterThanOrEqual(44);
+  });
 });
 
 const SALON: Screen = {

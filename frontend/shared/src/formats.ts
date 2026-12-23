@@ -58,6 +58,16 @@ function take(at: number, taken: Set<number>, { columns }: Grid, size: Size) {
   return { col: at % columns, row: Math.floor(at / columns) };
 }
 
+/** The first place of a page of a grid where a size stands, beside the tiles already on it. */
+export function freePlace(tiles: Tile[], grid: Grid, size: Size) {
+  const taken = new Set<number>();
+  for (const tile of tiles as PlacedTile[]) {
+    take(tile.col + tile.row * grid.columns, taken, grid, tile.size);
+  }
+  const at = freeFrom(0, taken, grid, size);
+  return at === undefined ? undefined : take(at, taken, grid, size);
+}
+
 // One object per tile and place: a tile element is drawn again only when what it is given
 // changes (B-12).
 const PLACED = new WeakMap<Tile, PlacedTile>();
