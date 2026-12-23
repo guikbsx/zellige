@@ -381,6 +381,10 @@ describe('touch zones of 44 px', () => {
     '.box',
     // The number of suggestions on a drawing, which the card under it is touched for.
     '.badge',
+    // In the search: the box of a filter, whose whole label is touched, and the mark of a line
+    // already on the page, inside the button that is touched.
+    "input[type='checkbox']",
+    '.done',
   ];
 
   /** The text of the blocks `@media ${unsafeCSS(TOUCH_QUERY)} { … }` of a file. */

@@ -38,7 +38,7 @@ const quoted = new Set(
 
 // Texts the editor finds by building the key from a name: an icon, a domain, a shape of tile and
 // a size. `panel/test/built-texts.test.ts` pairs them with the files and the table that name them.
-const BUILT = /^editor_(icon|domain|size)_/;
+const BUILT = /^editor_(icon|domain|size|search_(domain|place|state|kind))_/;
 
 // Names the server reads for the screens it makes of the « Home » pages of 0.3.0
 // (custom_components/zellige/upgrade.py, tested by tests/test_upgrade.py).
