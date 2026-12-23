@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import type { Screen } from '@zellige/shared/layout';
+import type { Screen, Tile } from '@zellige/shared/layout';
 
 import { go } from '../src/route';
 import type { ZelligePanel } from '../src/zellige-panel';
@@ -27,8 +27,14 @@ import {
   view,
 } from './screen-fixtures';
 
+// The file is of an earlier version: one room by screen, and « Tout éteindre » tiles.
 interface ExampleFile {
-  screens: Array<Omit<Screen, 'rev' | 'sleep_after' | 'remind_lights' | 'home'>>;
+  screens: Array<
+    Omit<Screen, 'rev' | 'sleep_after' | 'remind_lights' | 'area_ids' | 'pages'> & {
+      area_id?: string | null;
+      pages: Array<{ tiles: Array<Omit<Tile, 'kind'> & { kind: Tile['kind'] | 'lights_off' }> }>;
+    }
+  >;
 }
 
 // The tests run from the `frontend` folder; the file is next to it, in `script`.
@@ -36,18 +42,21 @@ const file = JSON.parse(
   readFileSync(resolve(process.cwd(), '..', 'script', 'example_screens.json'), 'utf8'),
 ) as ExampleFile;
 
-// What the server gives the wall: the example, with the fields it adds, and two the editor never
-// shows: one on the screen, one on a tile (a later version may write them).
-const screens: Screen[] = file.screens.map((screen) => ({
+// What the server gives the editor: the example as the integration reads it, with the fields it
+// adds, and two the editor never shows: one on the screen, one on a tile (a later version may
+// write them).
+const screens: Screen[] = file.screens.map(({ area_id, ...screen }) => ({
   rev: 1,
   sleep_after: 120,
   remind_lights: false,
-  home: null,
   later_field: { kept: true },
   ...screen,
+  area_ids: area_id ? [area_id] : [],
   pages: screen.pages.map((page) => ({
     ...page,
-    tiles: page.tiles.map((one) => ({ ...one, later_field: 'kept' })),
+    tiles: page.tiles
+      .filter((one) => one.kind !== 'lights_off')
+      .map((one) => ({ ...one, later_field: 'kept' })),
   })),
 })) as Screen[];
 

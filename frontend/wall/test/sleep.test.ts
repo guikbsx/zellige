@@ -208,7 +208,7 @@ describe('an update of Zellige', () => {
 const SCREEN = (extra: Partial<Screen> = {}): Screen => ({
   id: 'living',
   name: 'Living room',
-  area_id: 'living',
+  area_ids: ['living'],
   mode: 'light',
   sleep_after: 60,
   header: { temperature: 'sensor.living_temp', humidity: null, third: null },
@@ -219,7 +219,7 @@ const SCREEN = (extra: Partial<Screen> = {}): Screen => ({
   ...extra,
 });
 
-const KITCHEN: Screen = SCREEN({ id: 'kitchen', name: 'Kitchen', area_id: 'kitchen' });
+const KITCHEN: Screen = SCREEN({ id: 'kitchen', name: 'Kitchen', area_ids: ['kitchen'] });
 
 const ROOMS: Rooms = {
   areas: [
@@ -284,7 +284,7 @@ async function panel(options: { screen?: Screen; screens?: Screen[] } = {}) {
   ) => {
     const document: Layout = {
       screens,
-      home: { weather: null, tiles: [] },
+      home: { weather: null },
       settings: { color: '#FFE14D', icons: 'zellige' },
     };
     feeds['zellige/layout/subscribe']!({ layout: document, wall: wallBuild });

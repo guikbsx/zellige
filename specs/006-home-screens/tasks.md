@@ -107,35 +107,37 @@ Les tests s'écrivent avant le code (constitution V). Quatre lots : **Fondations
 
 ### US2 - La rangée d'actions
 
-- [ ] T050 [US2] Toucher la rangée dans l'aperçu : actions choisies (ordre, retirer) et proposées (`frontend/panel/src/screen/`, FR-003, FR-041)
+- [X] T050 [US2] Toucher la rangée dans l'aperçu : actions choisies (ordre, retirer) et proposées (`frontend/panel/src/screen/`, FR-003, FR-041)
 
 ### US3 - L'écran « Maison »
 
-- [ ] T051 [US3] « Maison » dans la liste : masquer une pièce, ajouter une action, dupliquer (`frontend/panel/src/`, FR-020)
-- [ ] T052 [US3] Retirer l'onglet et la page « Maison » (`frontend/panel/src/screen/home/`)
+- [X] T051 [US3] « Maison » dans la liste : masquer une pièce, ajouter une action, dupliquer (`frontend/panel/src/`, FR-020)
+- [X] T052 [US3] Retirer l'onglet et la page « Maison » (`frontend/panel/src/screen/home/`)
 
 ### US5 - Aucune, une ou plusieurs pièces
 
-- [ ] T053 [US5] « Quelles pièces ? » à choix multiple, nom proposé, format (`frontend/panel/src/create/`, FR-010, FR-012, FR-042)
-- [ ] T054 [US5] Pièces d'un écran dans ses réglages et ses listes d'appareils (`frontend/panel/src/settings/`, `screen/devices.ts`, FR-011, FR-013)
+- [X] T053 [US5] « Quelles pièces ? » à choix multiple, nom proposé, format (`frontend/panel/src/create/`, FR-010, FR-012, FR-042)
+- [X] T054 [US5] Pièces d'un écran dans ses réglages et ses listes d'appareils (`frontend/panel/src/settings/`, `screen/devices.ts`, FR-011, FR-013)
 
 ### US6 - Les formes
 
-- [ ] T055 [US6] Proposer les quatre formes utiles à l'appareil, et les placer (`frontend/panel/src/place.ts`, `screen/tile-settings.ts`, FR-033)
+- [X] T055 [US6] Proposer les quatre formes utiles à l'appareil, et les placer (`frontend/panel/src/place.ts`, `screen/tile-settings.ts`, FR-033)
 
 ### US7 - Les poignées
 
-- [ ] T056 [US7] Quatre poignées sur la case choisie : accroche, place prise, appui simple, clavier (`frontend/panel/src/screen/`, FR-040)
+- [X] T056 [US7] Quatre poignées sur la case choisie : accroche, place prise, appui simple, clavier (`frontend/panel/src/screen/`, FR-040)
 
 ### US8 - Panneaux
 
-- [ ] T057 [US8] « Supprimer » avec confirmation et « Dissocier le panneau » (`frontend/panel/src/panels/`, `settings/`, FR-050, FR-051)
+- [X] T057 [US8] « Supprimer » avec confirmation et « Dissocier le panneau » (`frontend/panel/src/panels/`, `settings/`, FR-050, FR-051)
+
+Lot vérifié seul, sans le dessin du lot Mur : `script/check` (hassfest sur GitHub), et chaque écran regardé dans un Home Assistant temporaire. La rangée et la forme haute dans les aperçus, les poignées sur la grille descendue et « Voir sur le panneau » de « Maison » ont été revus après la fusion (T060).
 
 ## Lot Vérification
 
-- [ ] T060 Regarder les scénarios de [quickstart.md](./quickstart.md) dans un Home Assistant de développement, en clair et en sombre
-- [ ] T061 [P] Retirer les champs anciens (`area_id`, `Screen.home`, `SharedHome.tiles`, `formats`, `lights_off`, `panels-forget.ts`) de `frontend/shared/src/`
-- [ ] T062 [P] Vérifier les poids (mur 100 ko, éditeur 160 ko) avec `script/check frontend` (SC-005)
+- [X] T060 Regarder les scénarios de [quickstart.md](./quickstart.md) dans un Home Assistant de développement, en clair et en sombre — à partir de fichiers écrits par le code de la 0.3.0 publiée
+- [X] T061 [P] Retirer les champs anciens (`area_id`, `Screen.home`, `SharedHome.tiles`, `formats`, `lights_off`, `panels-forget.ts`) de `frontend/shared/src/` — le serveur les lit toujours et garde `panels/forget` pour un éditeur 0.3.0 resté ouvert
+- [X] T062 [P] Vérifier les poids (mur 100 ko, éditeur 160 ko) avec `script/check frontend` (SC-005) — scripts compressés : mur 78,1 ko, éditeur 126,5 ko ; 824 tests Python (couverture 99 %), 2311 tests d'interface
 - [ ] T063 (panneau) Essai sur un vrai panneau et une tablette
 - [ ] T064 (mainteneur) Publier la 0.4.0
 

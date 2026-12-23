@@ -62,13 +62,12 @@ export const KITCHEN_SCREEN: Screen = {
   id: 'cuisine',
   rev: 1,
   name: 'Cuisine',
-  area_id: 'cuisine',
+  area_ids: ['cuisine'],
   mode: 'light',
   sleep_after: 60,
   remind_lights: true,
   header: { temperature: null, humidity: null, third: null },
   pages: [{ tiles: [] }],
-  home: null,
 };
 
 const tile = (col: number, row: number, size: Tile['size'], entityId: string): Tile => ({
@@ -100,7 +99,6 @@ export function salonProposal(extra: Partial<Proposal> = {}): Proposal {
     tile(3, 0, 'small', 'light.garland'),
     tile(0, 1, 'small', 'scene.evening'),
     tile(1, 1, 'small', 'switch.speaker'),
-    { col: 2, row: 1, size: 'small', kind: 'lights_off' },
   ];
   const reasons: Reason[] = [
     { ref: 'light.ceiling', code: 'adjusted_often', count: 41 },
@@ -116,7 +114,6 @@ export function salonProposal(extra: Partial<Proposal> = {}): Proposal {
     { ref: 'light.garland', code: 'domain_shape', count: null },
     { ref: 'scene.evening', code: 'scene', count: null },
     { ref: 'switch.speaker', code: 'domain_shape', count: null },
-    { ref: 'lights_off', code: 'lights_off', count: 4 },
   ];
   return {
     screen: {

@@ -6,6 +6,7 @@ import type { Target } from './saving';
 export type Route =
   | { view: 'list' }
   | { view: 'create' }
+  | { view: 'home' }
   | { view: 'screen'; id: string }
   | { view: 'screen-settings'; id: string }
   | { view: 'settings' }
@@ -24,5 +25,6 @@ export function targetOf(route: Route): Target | undefined {
   if (route.view === 'screen' || route.view === 'screen-settings' || route.view === 'suggestions') {
     return { kind: 'screen', id: route.id };
   }
+  if (route.view === 'home') return { kind: 'home' };
   return route.view === 'settings' ? { kind: 'settings' } : undefined;
 }

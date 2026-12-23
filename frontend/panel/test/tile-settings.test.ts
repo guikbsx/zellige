@@ -7,7 +7,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { DOMAINS } from '@zellige/shared/domains';
 
-import { offered } from '../src/place';
 import type { Tile } from '@zellige/shared/layout';
 
 import { ZelligeEdTile } from '../src/screen/tile-settings';
@@ -103,15 +102,67 @@ describe('the settings of a tile', () => {
   });
 
   it.each([
-    ['light.desk', ['small', 'medium', 'large']],
+    ['light.desk', ['small', 'medium', 'tall', 'large']],
     ['switch.plug', ['small', 'medium']],
-    ['cover.shutter', ['small', 'medium', 'large']],
+    ['cover.shutter', ['small', 'medium', 'tall', 'large']],
     ['lock.door', ['small', 'medium']],
     ['sensor.nothing', ['small']],
   ] as const)('offers the sizes of the domain of %s, and no others', async (id, sizes) => {
     const element = await mount([entity(id, 0, 0, 'small')], 0);
 
     expect(radios(element).map((radio) => radio.value)).toEqual(sizes);
+  });
+
+  it('offers only the shapes that serve the device, and says that some are left out', async () => {
+    // A light that only switches has no gauge (FR-033).
+    const states = {
+      'light.porch': {
+        entity_id: 'light.porch',
+        state: 'on',
+        attributes: { supported_color_modes: ['onoff'] },
+      },
+    };
+    const plain = await mount([entity('light.porch', 0, 0, 'small')], 0, {
+      hass: server.hass({ states }),
+    });
+    const dimmer = await mount([entity('light.desk', 0, 0, 'small')], 0);
+
+    expect(radios(plain).map((radio) => radio.value)).toEqual(['small', 'medium']);
+    expect(said(plain)).toContain('Only the shapes that serve this device are offered.');
+    expect(said(dimmer)).not.toContain('Only the shapes');
+  });
+
+  it('keeps the shape a tile has, even if it serves the device no more', async () => {
+    const states = {
+      'light.porch': {
+        entity_id: 'light.porch',
+        state: 'on',
+        attributes: { supported_color_modes: ['onoff'] },
+      },
+    };
+    const element = await mount([entity('light.porch', 0, 0, 'large')], 0, {
+      hass: server.hass({ states }),
+    });
+
+    expect(radios(element).map((radio) => [radio.value, radio.checked])).toEqual([
+      ['small', false],
+      ['medium', false],
+      ['large', true],
+    ]);
+  });
+
+  it('names the four shapes and what each one gives', async () => {
+    const element = await mount([entity('light.desk', 0, 0, 'tall')], 0);
+
+    const shapes = Array.from(picker(element)!.querySelectorAll('.shape'), words);
+
+    expect(shapes).toEqual([
+      'Small One tap',
+      'Wide With buttons',
+      'Tall A thin gauge',
+      'Large A big gauge',
+    ]);
+    expect(words(picker(element)!.querySelector('legend')!)).toBe('Shape');
   });
 
   it('says what the size in front does, in the words of its domain', async () => {
@@ -127,7 +178,7 @@ describe('the settings of a tile', () => {
   it('has the words of every size of every domain of the table, in both languages', async () => {
     for (const language of ['en', 'fr'] as const) {
       for (const domain of Object.keys(DOMAINS)) {
-        for (const size of offered(DOMAINS[domain]!.sizes)) {
+        for (const size of DOMAINS[domain]!.sizes) {
           const element = await mount([entity(`${domain}.x`, 0, 0, size)], 0, {
             localize: homeAssistantLocalize(language),
           });
@@ -146,7 +197,7 @@ describe('the settings of a tile', () => {
     const element = await mount([entity('light.desk', 0, 0, 'small')], 0);
     const asked = events(element, 'zellige-ed-resize');
 
-    expect(radios(element).map((radio) => radio.checked)).toEqual([true, false, false]);
+    expect(radios(element).map((radio) => radio.checked)).toEqual([true, false, false, false]);
     radios(element)[1]!.click();
 
     expect(asked).toEqual([{ size: 'medium' }]);
@@ -157,7 +208,7 @@ describe('the settings of a tile', () => {
     const element = await mount(tiles, 0);
     const asked = events(element, 'zellige-ed-resize');
 
-    const [, medium, large] = radios(element);
+    const [, medium, , large] = radios(element);
 
     expect(medium!.disabled).toBe(true);
     expect(large!.disabled).toBe(true);
@@ -169,7 +220,7 @@ describe('the settings of a tile', () => {
   it('greys a size that would leave the grid, and says so', async () => {
     const element = await mount([entity('light.desk', 3, 2, 'small')], 0);
 
-    expect(radios(element).map((radio) => radio.disabled)).toEqual([false, true, true]);
+    expect(radios(element).map((radio) => radio.disabled)).toEqual([false, true, true, true]);
     expect(said(element)).toContain('Too close to the edge of the grid.');
   });
 
@@ -211,17 +262,11 @@ describe('the settings of a tile', () => {
     expect(asked).toHaveLength(1);
   });
 
-  it('shows « Tout éteindre » and the tile of a room without a device or a domain', async () => {
-    const tiles: Tile[] = [
-      { col: 0, row: 0, size: 'small', kind: 'lights_off' },
-      { col: 1, row: 0, size: 'small', kind: 'screen', screen_id: 'kitchen' },
-    ];
-    const lights = await mount(tiles, 0);
-    const room = await mount(tiles, 1);
+  it('shows the tile of a room without a device or a domain', async () => {
+    const tiles: Tile[] = [{ col: 1, row: 0, size: 'small', kind: 'screen', screen_id: 'kitchen' }];
+    const room = await mount(tiles, 0);
 
-    expect(radios(lights).map((radio) => radio.value)).toEqual(['small']);
     expect(radios(room).map((radio) => radio.value)).toEqual(['small', 'medium']);
-    expect(said(lights)).toContain('Turns off the lights of this room.');
     expect(said(room)).toContain('A tap shows the screen of that room.');
   });
 

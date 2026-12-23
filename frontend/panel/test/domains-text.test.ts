@@ -10,9 +10,8 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { DOMAINS } from '@zellige/shared/domains';
-
-import { offered } from '../src/place';
 import type { Screen, Tile } from '@zellige/shared/layout';
+import { usefulSizes } from '@zellige/shared/shapes';
 import { type PlainKey, sayer } from '@zellige/shared/strings';
 import type { Catalog } from '@zellige/shared/websocket/catalog-subscribe';
 
@@ -68,7 +67,7 @@ const PAGES = [0, 12, 24].map((from) => tilesOf(DOMAIN_NAMES.slice(from, from + 
 
 async function mounted(language: 'en' | 'fr', mode: 'light' | 'dark') {
   const screen: Screen = screenOf('tous', 'Tous', {
-    area_id: 'living',
+    area_ids: ['living'],
     mode,
     pages: PAGES.map((tiles) => ({ tiles })),
   });
@@ -151,8 +150,8 @@ describe.each(CASES)('the 33 domains, in %s, in %s', (language, mode) => {
         const domain = one.entity_id!.split('.')[0]!;
         const root = parts(panel).picker()!;
         const options = Array.from(root.querySelectorAll('label'));
-        // The sizes the table gives the domain, as far as the neighbours leave room for them.
-        if (options.length !== offered(DOMAINS[domain]!.sizes).length) {
+        // The sizes that serve the device, as far as the table gives them to its domain.
+        if (options.length !== usefulSizes(panel.hass, one.entity_id!).length) {
           found.push(`${domain}: ${options.length} sizes`);
         }
         for (const option of options) {

@@ -26,7 +26,6 @@ describe('a draft', () => {
       remind_lights: true,
       header: { temperature: null, humidity: null, third: null },
       pages: [{ tiles: [] }],
-      home: null,
     });
     expect(screen).not.toHaveProperty('id');
     expect(screen).not.toHaveProperty('rev');

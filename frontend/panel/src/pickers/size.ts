@@ -1,17 +1,28 @@
-// The choice of a size (FR-025, FR-026; specs/005-simplified-screens, FR-022): the sizes the
-// domain allows as shapes, and one line about what the one in front does, in the words of the
-// domain. A size whose neighbouring places are not free is greyed, with the reason; picking it
-// does nothing, and nothing is ever moved to make room.
+// The choice of a shape (FR-025, FR-026; specs/006-home-screens, FR-030 to FR-033): the shapes
+// that serve the device as cards, each with what it gives in a few words, and one line about the
+// one in front in the words of its domain. A shape whose neighbouring places are not free is
+// greyed, with the reason; picking it does nothing, and nothing is ever moved to make room.
 import { css, html, LitElement, nothing } from 'lit';
 import { live } from 'lit/directives/live.js';
 
+import { DOMAINS, domainOf } from '@zellige/shared/domains';
 import type { Hass, Localize } from '@zellige/shared/hass';
 import type { Size, Tile } from '@zellige/shared/layout';
-import { sayer } from '@zellige/shared/strings';
+import { hasWideButtons } from '@zellige/shared/shapes';
+import { sayer, type PlainKey } from '@zellige/shared/strings';
 
 import type { SizeOption } from '../place';
-import { editorStyles } from '../styles';
 import { sentenceFor, sizeWord } from '../screen/words';
+
+import { editorStyles } from '../styles';
+
+/** What a shape gives, in a few words. */
+function inShort(size: Size, buttons: boolean): PlainKey {
+  if (size === 'small') return 'editor_shape_tap';
+  if (size === 'tall') return 'editor_shape_thin';
+  if (size === 'large') return 'editor_shape_big';
+  return buttons ? 'editor_shape_buttons' : 'editor_shape_state';
+}
 
 export class ZelligeEdSize extends LitElement {
   static override properties = {
@@ -22,8 +33,6 @@ export class ZelligeEdSize extends LitElement {
     names: { attribute: false },
     /** Moves when a gesture was refused: the choice goes back to what is saved. */
     again: { attribute: false },
-    /** The line about the tile, when it is not the one of its domain. */
-    says: { attribute: false },
   };
 
   static override styles = [
@@ -45,20 +54,21 @@ export class ZelligeEdSize extends LitElement {
         color: var(--ed-muted);
       }
       .shapes {
-        display: flex;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 10px;
       }
       /* The radio is what is touched and what the keyboard reaches: the shape is its face. */
       .shape {
         position: relative;
         display: flex;
-        flex: 1;
         flex-direction: column;
         align-items: center;
         justify-content: flex-end;
-        gap: 10px;
+        gap: 8px;
         min-width: 0;
-        padding: 12px 4px 10px;
+        padding: 12px 6px 10px;
+        text-align: center;
         border: 2px solid var(--ed-line);
         border-radius: 14px;
         cursor: pointer;
@@ -87,7 +97,7 @@ export class ZelligeEdSize extends LitElement {
         display: flex;
         align-items: center;
         justify-content: center;
-        height: 40px;
+        height: 44px;
       }
       .box {
         display: block;
@@ -105,14 +115,23 @@ export class ZelligeEdSize extends LitElement {
         width: 42px;
         height: 20px;
       }
+      .tall .box {
+        width: 20px;
+        height: 42px;
+      }
       .large .box {
         width: 40px;
         height: 40px;
       }
       .name {
         overflow-wrap: anywhere;
-        font-size: 13px;
+        font-size: 14px;
         font-weight: 600;
+      }
+      .short {
+        overflow-wrap: anywhere;
+        font-size: 12px;
+        color: var(--ed-muted);
       }
       .sentence {
         margin: 10px 0 0;
@@ -138,8 +157,6 @@ export class ZelligeEdSize extends LitElement {
 
   declare again?: number;
 
-  declare says?: string | undefined;
-
   private readonly text = sayer(() => this.localize);
 
   // What the size does is said once, for the one in front, and why a size is not possible once
@@ -147,11 +164,15 @@ export class ZelligeEdSize extends LitElement {
   protected override render() {
     const { tile, options } = this;
     if (!tile || !options) return nothing;
-    const sentence = sentenceFor(tile, tile.size);
-    const says = this.says ?? (sentence ? this.text(sentence) : '');
+    const buttons = !!tile.entity_id && hasWideButtons(this.hass, tile.entity_id);
+    const sentence = sentenceFor(tile, tile.size, buttons);
+    const says = sentence ? this.text(sentence) : '';
+    const domain = tile.entity_id ? DOMAINS[domainOf(tile.entity_id)] : undefined;
+    const left = !!domain && options.length < domain.sizes.length;
     return html`<fieldset>
       <legend>${this.text('editor_tile_size')}</legend>
-      <div class="shapes">${options.map((option) => this.renderShape(tile, option))}</div>
+      <div class="shapes">${options.map((option) => this.renderShape(tile, option, buttons))}</div>
+      ${left ? html`<p class="sentence">${this.text('editor_tile_shapes_hint')}</p>` : nothing}
       ${says ? html`<p class="sentence">${says}</p>` : nothing}
       ${options
         .filter((option) => !option.fits)
@@ -164,7 +185,7 @@ export class ZelligeEdSize extends LitElement {
     </fieldset>`;
   }
 
-  private renderShape(tile: Tile, option: SizeOption) {
+  private renderShape(tile: Tile, option: SizeOption, buttons: boolean) {
     const { size } = option;
     const on = tile.size === size;
     return html`<label class="shape ${size} ${on ? 'on' : option.fits ? '' : 'off'}">
@@ -178,6 +199,7 @@ export class ZelligeEdSize extends LitElement {
       />
       <span class="art" aria-hidden="true"><span class="box"></span></span>
       <span class="name">${this.text(sizeWord(size))}</span>
+      <span class="short">${this.text(inShort(size, buttons))}</span>
     </label>`;
   }
 

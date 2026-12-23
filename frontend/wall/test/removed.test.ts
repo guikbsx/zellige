@@ -24,7 +24,7 @@ const screen: Screen = {
 
 const layout: Layout = {
   screens: [screen],
-  home: { weather: null, tiles: [] },
+  home: { weather: null },
   settings: { color: '#FFE14D', icons: 'zellige' },
 };
 

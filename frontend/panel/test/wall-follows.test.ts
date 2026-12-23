@@ -30,7 +30,7 @@ async function settle(...elements: Array<{ updateComplete: Promise<unknown> }>) 
 // An editor and a wall on one Home Assistant: what the editor writes goes to the wall by the
 // same feed the integration uses.
 async function both() {
-  const server = new FakeZellige(layoutOf(screenOf('salon', 'Salon', { area_id: null })));
+  const server = new FakeZellige(layoutOf(screenOf('salon', 'Salon', { area_ids: [] })));
   server.callWS.mockImplementation((async (message: Record<string, unknown>) => {
     if (message.type === 'zellige/icons/get') {
       return { icons: { [BULB]: HOME_PATH } };

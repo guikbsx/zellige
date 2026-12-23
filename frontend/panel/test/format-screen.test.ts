@@ -185,7 +185,7 @@ describe('an open screen of another format', () => {
 
     const radios = Array.from(parts(panel).picker()!.querySelectorAll<HTMLInputElement>('input'));
 
-    expect(radios.map((radio) => radio.disabled)).toEqual([false, false, false]);
+    expect(radios.map((radio) => radio.disabled)).toEqual([false, false, false, false]);
   });
 
   it('puts an undone removal back where it was, below the third row', async () => {

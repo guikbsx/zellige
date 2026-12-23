@@ -70,12 +70,17 @@ describe('reaching the settings', () => {
 });
 
 describe('what the settings say of the screen', () => {
-  it('shows the name, the room, the mode, the sleep, the reminder and the header as saved', async () => {
+  it('shows the name, the rooms, the mode, the sleep, the reminder and the header as saved', async () => {
     const panel = await openSettings(new FakeSettings());
     const root = page(panel);
 
     expect(input(root, 'input[name="name"]').value).toBe('Salon');
-    expect(select(root, 'select[name="room"]').value).toBe('salon');
+    expect(
+      Array.from(
+        root.querySelectorAll<HTMLInputElement>('input[name="rooms"]:checked'),
+        (one) => one.value,
+      ),
+    ).toEqual(['salon']);
     expect(input(root, 'input[name="mode"]:checked').value).toBe('auto');
     expect(input(root, 'input[name="sleep"]:checked').value).toBe('60');
     expect(input(root, 'input[name="remind"]').checked).toBe(true);
@@ -105,9 +110,10 @@ describe('the groups of the page (FR-023)', () => {
     const panel = await openSettings(new FakeSettings());
 
     expect(groups(panel)).toEqual([
-      ['Screen', []],
+      ['Screen', ['Rooms']],
       ['Appearance', []],
-      ['More', ['Header', 'Sleep', 'Panel', 'Home Assistant device']],
+      ['Panel', []],
+      ['More', ['Header', 'Sleep', 'Home Assistant device']],
     ]);
     expect(Array.from(page(panel).querySelectorAll('details'), (row) => row.open)).toEqual([
       false,
@@ -127,7 +133,7 @@ describe('the groups of the page (FR-023)', () => {
       words(value),
     );
 
-    expect(values).toEqual(['Temperature', '1 min', '', 'Screen Salon']);
+    expect(values).toEqual(['Salon', 'Temperature', '1 min', 'Screen Salon']);
   });
 
   it('explain nothing in paragraphs', async () => {
@@ -384,67 +390,110 @@ describe('the name', () => {
   });
 });
 
-describe('the room', () => {
-  it('lists the rooms of the house and « No room »', async () => {
+describe('the rooms', () => {
+  const rooms = (panel: Parameters<typeof page>[0]) =>
+    Array.from(page(panel).querySelectorAll<HTMLInputElement>('input[name="rooms"]'));
+  const room = (panel: Parameters<typeof page>[0], id: string) =>
+    rooms(panel).find((one) => one.value === id)!;
+  const tick = async (panel: Parameters<typeof page>[0], id: string) => {
+    room(panel, id).click();
+    await settle(panel);
+  };
+  const summary = (panel: Parameters<typeof page>[0]) =>
+    words(page(panel).querySelector('.rooms-row summary .value'));
+
+  it('lists those of the house, the ones of the screen ticked', async () => {
     const panel = await openSettings(new FakeSettings());
 
-    expect(options(select(page(panel), 'select[name="room"]'))).toEqual([
-      ['', 'No room'],
-      ['bureau', 'Bureau'],
-      ['cave', 'Cave'],
-      ['cuisine', 'Cuisine'],
-      ['entree', 'Entrée'],
-      ['salon', 'Salon'],
+    expect(rooms(panel).map((one) => [words(one.closest('label')), one.checked])).toEqual([
+      ['Bureau', false],
+      ['Cave', false],
+      ['Cuisine', false],
+      ['Entrée', false],
+      ['Salon', true],
     ]);
+    expect(summary(panel)).toBe('Salon');
   });
 
-  it('is changed without moving a single tile', async () => {
+  it('takes several, without moving a single tile', async () => {
     const server = new FakeSettings();
     const panel = await openSettings(server);
 
-    await choose(panel, select(page(panel), 'select[name="room"]'), 'bureau');
+    await tick(panel, 'bureau');
 
-    expect(lastSaved(server)).toEqual({ ...SALON, area_ids: ['bureau'] });
+    expect(lastSaved(server)).toEqual({ ...SALON, area_ids: ['salon', 'bureau'] });
     expect(lastSaved(server).pages).toEqual(SALON.pages);
+    expect(summary(panel)).toBe('Salon and Bureau');
+    expect(() => button(page(panel), 'Regenerate from the rooms')).not.toThrow();
   });
 
-  it('can be taken off: the screen has no room then', async () => {
+  it('can all be taken off: the screen is of the whole house then', async () => {
     const server = new FakeSettings();
     const panel = await openSettings(server);
 
-    await choose(panel, select(page(panel), 'select[name="room"]'), '');
+    await tick(panel, 'salon');
 
     expect(lastSaved(server).area_ids).toEqual([]);
+    expect(summary(panel)).toBe('No room');
+    expect(() => button(page(panel), 'Regenerate from the room')).toThrow();
   });
 });
 
 describe('the panels that show the screen', () => {
-  it('says whether one is there, with the line of the list (FR-047)', async () => {
+  const withPanels = (...ids: Array<[string, number]>) => {
     const server = new FakeSettings();
     server.panels = {
       now: '2026-12-22T09:40:12+00:00',
-      panels: [
-        panelOf('k3m9x2q7v1b8n4c6', 1, {
-          name: 'Kitchen wall',
-          screen_id: 'salon',
-          seen_at: '2026-12-22T09:40:00+00:00',
-        }),
-      ],
+      panels: ids.map(([id, number]) =>
+        panelOf(id, number, { screen_id: 'salon', seen_at: '2026-12-22T09:40:00+00:00' }),
+      ),
     };
-    const panel = await openSettings(server);
-    const [short, whole] = Array.from(page(panel).querySelectorAll('zellige-ed-presence'), (one) =>
-      words(one.shadowRoot),
+    return server;
+  };
+  const group = (panel: Parameters<typeof page>[0]) =>
+    page(panel).querySelector<HTMLElement>('.panels-group')!;
+  const actions = (panel: Parameters<typeof page>[0]) =>
+    Array.from(group(panel).querySelectorAll('zellige-ed-panel-action'), (one) =>
+      words(one.shadowRoot!.querySelector('button')),
     );
 
-    expect(short).toBe('Online');
-    expect(whole).toContain('Online');
-    expect(whole).toContain('Kitchen wall');
+  it('says which one is there and whether it is online, with its ways out', async () => {
+    const panel = await openSettings(withPanels(['k3m9x2q7v1b8n4c6', 1]));
+
+    expect(words(group(panel).querySelector('strong'))).toBe('Panel 1');
+    expect(words(group(panel).querySelector('zellige-ed-presence')!.shadowRoot)).toBe('Online');
+    expect(actions(panel)).toEqual(['Delete', 'Unlink the panel']);
+    expect(button(group(panel), 'Connect a panel')).toBeDefined();
+  });
+
+  it('gives each of several panels its own ways out', async () => {
+    const panel = await openSettings(withPanels(['k3m9x2q7v1b8n4c6', 1], ['b7d2f9a4c1e8m5q3', 2]));
+
+    expect(actions(panel)).toEqual(['Unlink the panel', 'Delete', 'Unlink the panel', 'Delete']);
+  });
+
+  it('unlinks the panel of the screen, which then has none', async () => {
+    const server = withPanels(['k3m9x2q7v1b8n4c6', 1]);
+    const panel = await openSettings(server);
+
+    group(panel)
+      .querySelectorAll('zellige-ed-panel-action')[1]!
+      .shadowRoot!.querySelector('button')!
+      .click();
+    await settle(panel);
+
+    expect(server.writes).toContainEqual({
+      type: 'zellige/panels/dissociate',
+      panel_id: 'k3m9x2q7v1b8n4c6',
+    });
+    expect(words(group(panel).querySelector('zellige-ed-presence')!.shadowRoot)).toBe('No panel');
   });
 
   it('says « No panel » for a screen that nobody shows, and leads to the guide', async () => {
     const panel = await openSettings(new FakeSettings(), 'cuisine');
 
-    expect(words(page(panel).querySelector('zellige-ed-presence')!.shadowRoot)).toBe('No panel');
+    expect(words(group(panel).querySelector('zellige-ed-presence')!.shadowRoot)).toBe('No panel');
+    expect(actions(panel)).toEqual([]);
     await press(panel, page(panel), 'Connect a panel');
     expect(view(panel).localName).toBe('zellige-ed-panels');
   });
@@ -482,7 +531,7 @@ describe('the editor and the devices', () => {
 
     input(page(panel), 'input[name="mode"][value="light"]').click();
     input(page(panel), 'input[name="remind"]').click();
-    await choose(panel, select(page(panel), 'select[name="room"]'), 'cave');
+    page(panel).querySelector<HTMLInputElement>('input[name="rooms"][value="cave"]')!.click();
     await settle(panel);
 
     expect(server.callService).not.toHaveBeenCalled();

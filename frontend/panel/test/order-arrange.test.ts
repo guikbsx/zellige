@@ -23,7 +23,7 @@ const device = (id: string, size: Tile['size'] = 'small'): Tile => ({
 const screenWith = (...pages: Tile[][]): Screen => ({
   id: 'salon',
   name: 'Salon',
-  area_id: null,
+  area_ids: [],
   format: 'adaptive',
   mode: 'light',
   sleep_after: null,

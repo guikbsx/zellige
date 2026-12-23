@@ -279,7 +279,7 @@ describe('the place in dashes', () => {
 
     await press(panel, card(panel, 'Éclairage d’angle'), 'Other size');
 
-    expect(words(card(panel, 'Éclairage d’angle'))).toContain('In medium, on Salon 1.');
+    expect(words(card(panel, 'Éclairage d’angle'))).toContain('In wide, on Salon 1.');
     expect(target(panel)!.getAttribute('style')).not.toBe(small);
   });
 

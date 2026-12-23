@@ -115,7 +115,7 @@ export class ZelligeTile extends LitElement {
 
   protected override shouldUpdate(changed: PropertyValues) {
     if (!changed.has('hass') || changed.size > 1) return true;
-    // A room and « Tout éteindre » read lights that are not their own.
+    // A room reads lights that are not its own.
     if (this.tile?.kind !== 'entity') return true;
     const before = changed.get('hass') as Hass | undefined;
     const id = this.tile?.entity_id;
@@ -159,8 +159,7 @@ export class ZelligeTile extends LitElement {
     }
     // Taken out of the page and drawn once more: no interval to start for nobody.
     if (!this.isConnected) return;
-    const ticking =
-      !!this.tile && this.tile.kind !== 'lights_off' && this.shown().view.ticking === true;
+    const ticking = !!this.tile && this.shown().view.ticking === true;
     if (ticking && !this.counter) {
       this.counter = setInterval(() => this.requestUpdate(), 1000);
     } else if (!ticking && this.counter) {
@@ -205,8 +204,7 @@ export class ZelligeTile extends LitElement {
   }
 
   protected override render() {
-    // « Tout éteindre » of 0.3.0 is now in the row of actions.
-    if (!this.tile || this.tile.kind === 'lights_off') return nothing;
+    if (!this.tile) return nothing;
     const shown = this.shown();
     const { name, word, view } = shown;
     const shape = this.shape();
@@ -430,7 +428,7 @@ export class ZelligeTile extends LitElement {
   }
 
   private dragging() {
-    const shape = this.tile && this.tile.kind !== 'lights_off' ? this.shape() : undefined;
+    const shape = this.tile ? this.shape() : undefined;
     const gauge = shape ? this.shown().view.gauge : undefined;
     // A closed garage or valve on a tall tile: nothing moves, a tap asks on the full screen.
     if (!shape || !gauge || (gauge.pushOnly && shape === 'tall')) return {};

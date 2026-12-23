@@ -219,7 +219,7 @@ describe('the window « page full »', () => {
     const said = words(root(dialog));
 
     expect(said).toContain('On Salon 2');
-    expect(said).toContain('Places left there: 2. Floor lamp fits in as medium.');
+    expect(said).toContain('Places left there: 2. Floor lamp fits in as wide.');
     expect(said).toContain('On a new page');
   });
 

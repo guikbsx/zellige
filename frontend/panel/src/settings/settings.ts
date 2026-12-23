@@ -1,5 +1,5 @@
 // The settings of a screen (story 5, FR-040 to FR-042, FR-047; mockup ED-5;
-// specs/005-simplified-screens, FR-023), as rows in groups: its name and room; its format, colour
+// specs/005-simplified-screens, FR-023), as rows in groups: its name and rooms (specs/006); its format, colour
 // (specs/004-screen-formats) and mode; and folded until asked for, the measures of its header,
 // its sleep, the panels that show it and its device in Home Assistant (FR-053), with what touches
 // the whole screen: regenerate from the room, duplicate, and delete at the foot. Like every page
@@ -16,6 +16,7 @@ import { fold } from '@zellige/shared/search';
 import { sayer, type PlainKey } from '@zellige/shared/strings';
 import { DEFAULT_COLOR } from '@zellige/shared/theme';
 import type { Catalog } from '@zellige/shared/websocket/catalog-subscribe';
+import type { WallPanel } from '@zellige/shared/websocket/panels-subscribe';
 import { createScreen } from '@zellige/shared/websocket/screens-create';
 import { deleteScreen } from '@zellige/shared/websocket/screens-delete';
 
@@ -23,7 +24,9 @@ import { formatChoices, formatStyles } from '../format';
 import { iconStyles, iconSvg } from '../icon';
 import { textLanguage } from '../language';
 import { iconButtonStyles, pageBarStyles, rowStyles, srStyles } from '../look';
+import '../panels/action';
 import '../panels/line';
+import { nameOfPanel } from '../panels/presence';
 import { go } from '../route';
 import type { Saver, Target } from '../saving';
 import { errorKey } from '../errors';
@@ -60,6 +63,9 @@ const MEASURES: Array<[Slot, PlainKey]> = [
   ['humidity', 'editor_settings_header_humidity'],
   ['third', 'editor_settings_header_third'],
 ];
+
+/** The rooms a screen holds at most (the server's rule). */
+const MAX_ROOMS = 20;
 
 /** What the window that is open asks. */
 type Asking = 'delete' | 'regenerate' | 'format' | undefined;
@@ -154,6 +160,24 @@ export class ZelligeEdScreenSettings extends LitElement {
         outline: 2px solid var(--ed-text);
         outline-offset: 2px;
       }
+      .panel .who {
+        flex: 1 1 12ch;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .panel strong {
+        display: block;
+      }
+      .line.ways {
+        justify-content: stretch;
+        padding-block: 12px;
+      }
+      .ways > * {
+        flex: 1 1 12ch;
+      }
+      .ways .btn {
+        width: 100%;
+      }
       .invalid {
         margin: 0;
         padding: 0 16px 12px;
@@ -209,14 +233,17 @@ export class ZelligeEdScreenSettings extends LitElement {
         outline: 2px solid var(--ed-text);
         outline-offset: 2px;
       }
-      .remind {
+      .check {
         display: flex;
         gap: 12px;
         align-items: center;
         min-height: 36px;
         margin-top: 8px;
+        overflow-wrap: anywhere;
+        cursor: pointer;
       }
-      .remind input {
+      .check input {
+        flex: none;
         width: 20px;
         height: 20px;
         margin: 0;
@@ -226,7 +253,7 @@ export class ZelligeEdScreenSettings extends LitElement {
         .pill .face {
           min-height: 44px;
         }
-        .remind {
+        .check {
           min-height: 44px;
         }
       }
@@ -370,13 +397,9 @@ export class ZelligeEdScreenSettings extends LitElement {
   protected override updated() {
     const screen = this.saver?.current<Screen>(this.target);
     if (!screen) return;
-    const values: Array<[string, string | null]> = [
-      ['room', roomsOf(screen)[0] ?? null],
-      ...MEASURES.map(([slot]): [string, string | null] => [slot, screen.header[slot]]),
-    ];
-    for (const [name, value] of values) {
-      const select = this.renderRoot.querySelector<HTMLSelectElement>(`select[name="${name}"]`);
-      if (select) select.value = value ?? '';
+    for (const [slot] of MEASURES) {
+      const select = this.renderRoot.querySelector<HTMLSelectElement>(`select[name="${slot}"]`);
+      if (select) select.value = screen.header[slot] ?? '';
     }
   }
 
@@ -417,22 +440,15 @@ export class ZelligeEdScreenSettings extends LitElement {
     `;
   }
 
-  private renderGroup(title: PlainKey, rows: unknown) {
-    return html`<section class="group">
+  private renderGroup(title: PlainKey, rows: unknown, name = '') {
+    return html`<section class="group ${name}">
       <h2>${this.text(title)}</h2>
       <div class="rows">${rows}</div>
     </section>`;
   }
 
-  // The name and the room.
+  // The name and the rooms.
   private renderScreen(screen: Screen) {
-    const rooms = this.state?.catalog?.areas ?? [];
-    const options: Array<[string, string]> = [
-      ['', this.text('editor_settings_room_none')],
-      ...rooms.map((room): [string, string] => [room.id, room.name]),
-    ];
-    const area = roomsOf(screen)[0];
-    if (area && !rooms.some((room) => room.id === area)) options.push([area, area]);
     return this.renderGroup(
       'editor_settings_screen_title',
       html`<div>
@@ -455,15 +471,37 @@ export class ZelligeEdScreenSettings extends LitElement {
               : nothing
           }
         </div>
-        <div class="line">
-          <label for="room">${this.text('editor_settings_room')}</label>
-          <span class="choose">
-            <select id="room" name="room" @change=${this.onRoom}>
-              ${this.options(options)}
-            </select>
-            <span class="chevron" aria-hidden="true">${iconSvg('ui-chevron')}</span>
-          </span>
-        </div>`,
+        ${this.renderRooms(screen)}`,
+    );
+  }
+
+  // Several rooms, or none: the screen is then one of the whole house (FR-010).
+  private renderRooms(screen: Screen) {
+    const chosen = roomsOf(screen);
+    const areas = this.state?.catalog?.areas ?? [];
+    // A room Home Assistant has no more stays until it is taken off.
+    const gone = chosen.filter((id) => !areas.some((area) => area.id === id));
+    const rooms = [...areas, ...gone.map((id) => ({ id, name: id }))];
+    const names = chosen.map((id) => rooms.find((room) => room.id === id)!.name);
+    return this.renderFolded(
+      'editor_settings_room',
+      names.length > 0 ? this.listed(names) : this.text('editor_settings_room_none'),
+      rooms.map(
+        (room) =>
+          html`<label class="check">
+            <input
+              type="checkbox"
+              name="rooms"
+              value=${room.id}
+              .checked=${live(chosen.includes(room.id))}
+              ?disabled=${chosen.length >= MAX_ROOMS && !chosen.includes(room.id)}
+              @change=${(event: Event) =>
+                this.onRoom(room.id, (event.target as HTMLInputElement).checked)}
+            />
+            <span>${room.name}</span>
+          </label>`,
+      ),
+      'rooms-row',
     );
   }
 
@@ -500,8 +538,8 @@ export class ZelligeEdScreenSettings extends LitElement {
   }
 
   // Unfolded when it is asked for: its value says what it holds meanwhile.
-  private renderFolded(title: PlainKey, value: unknown, detail: unknown) {
-    return html`<details>
+  private renderFolded(title: PlainKey, value: unknown, detail: unknown, name = '') {
+    return html`<details class=${name}>
       <summary class="line">
         <span>${this.text(title)}</span>
         <span class="value">${value}</span>
@@ -513,7 +551,8 @@ export class ZelligeEdScreenSettings extends LitElement {
 
   private renderRest(screen: Screen, settled: boolean) {
     const sleep = this.sleep(screen);
-    return html`${this.renderGroup(
+    return html`${this.renderPanels(screen)}
+      ${this.renderGroup(
         'editor_settings_rest',
         html`${this.renderFolded(
             'editor_settings_header_title',
@@ -524,16 +563,6 @@ export class ZelligeEdScreenSettings extends LitElement {
             'editor_settings_sleep_title',
             sleep.choices.find(([value]) => value === sleep.current)?.[1],
             this.renderSleep(screen),
-          )}
-          ${this.renderFolded(
-            'editor_settings_panel_title',
-            html`<zellige-ed-presence
-              .localize=${this.localize}
-              .panels=${this.state?.panels}
-              .screenId=${screen.id}
-              .compact=${true}
-            ></zellige-ed-presence>`,
-            this.renderPanels(screen),
           )}
           ${this.renderFolded(
             'editor_device_title',
@@ -548,7 +577,11 @@ export class ZelligeEdScreenSettings extends LitElement {
                   ?disabled=${!settled || this.busy}
                   @click=${() => (this.asking = 'regenerate')}
                 >
-                  ${this.text('editor_settings_regenerate')}
+                  ${this.text(
+                    roomsOf(screen).length > 1
+                      ? 'editor_settings_regenerate_rooms'
+                      : 'editor_settings_regenerate',
+                  )}
                 </button>`
               : nothing
           }
@@ -575,8 +608,7 @@ export class ZelligeEdScreenSettings extends LitElement {
   // What would leave is told before, and nothing is written without a yes (FR-008).
   private pickFormat(screen: Screen, to: Format) {
     if (to === formatOf(screen)) return;
-    const { left, leftHome } = convertScreen(screen, to);
-    if (left.length + leftHome.length === 0) {
+    if (convertScreen(screen, to).left.length === 0) {
       this.changeFormat(to);
       return;
     }
@@ -594,17 +626,14 @@ export class ZelligeEdScreenSettings extends LitElement {
     if (to) this.changeFormat(to);
   };
 
-  private leftNames({ left, leftHome }: { left: Tile[]; leftHome: Tile[] }): string {
+  private leftNames({ left }: { left: Tile[] }): string {
     const names = {
       hass: this.hass,
       catalog: this.state?.catalog,
       screens: this.state?.layout?.screens ?? [],
       say: (key: PlainKey) => this.text(key),
     };
-    return this.listed([
-      ...left.map((tile) => labelOf(tile, names)),
-      ...leftHome.map((tile) => `${labelOf(tile, names)} (${this.text('wall_home')})`),
-    ]);
+    return this.listed(left.map((tile) => labelOf(tile, names)));
   }
 
   private sleep(screen: Screen) {
@@ -636,7 +665,7 @@ export class ZelligeEdScreenSettings extends LitElement {
           }));
         },
       )}
-      <label class="remind">
+      <label class="check">
         <input
           type="checkbox"
           name="remind"
@@ -667,17 +696,55 @@ export class ZelligeEdScreenSettings extends LitElement {
     );
   }
 
+  // The panels that show the screen, and their ways out (specs/006-home-screens, FR-050, FR-051).
   private renderPanels(screen: Screen) {
-    return html`<zellige-ed-presence
+    const panels = (this.state?.panels?.panels ?? []).filter(
+      (panel) => panel.screen_id === screen.id,
+    );
+    const alone = panels.length === 1 ? panels[0] : undefined;
+    const way = (kind: 'delete' | 'dissociate', panel: WallPanel) =>
+      html`<zellige-ed-panel-action
+        .hass=${this.hass}
         .localize=${this.localize}
-        .panels=${this.state?.panels}
-        .screenId=${screen.id}
-      ></zellige-ed-presence>
-      <div class="more">
-        <button class="btn" type="button" @click=${() => go(this, { view: 'panels' })}>
-          ${this.text('editor_panels_title')}
-        </button>
-      </div>`;
+        .kind=${kind}
+        .panel=${panel}
+        .screenName=${screen.name}
+      ></zellige-ed-panel-action>`;
+    return this.renderGroup(
+      'editor_settings_panel_title',
+      html`${
+          panels.length === 0
+            ? html`<div class="line">
+                <zellige-ed-presence
+                  .localize=${this.localize}
+                  .panels=${this.state?.panels}
+                  .screenId=${screen.id}
+                ></zellige-ed-presence>
+              </div>`
+            : panels.map(
+                (panel) =>
+                  html`<div class="line panel">
+                    <span class="who">
+                      <strong>${nameOfPanel(panel, this.text)}</strong>
+                      <zellige-ed-presence
+                        .localize=${this.localize}
+                        .panels=${this.state?.panels}
+                        .panelId=${panel.id}
+                        .compact=${true}
+                      ></zellige-ed-presence>
+                    </span>
+                    ${alone ? nothing : way('dissociate', panel)} ${way('delete', panel)}
+                  </div>`,
+              )
+        }
+        <div class="line ways">
+          <button class="btn" type="button" @click=${() => go(this, { view: 'panels' })}>
+            ${this.text('editor_panels_title')}
+          </button>
+          ${alone ? way('dissociate', alone) : nothing}
+        </div>`,
+      'panels-group',
+    );
   }
 
   // The screen is a device of Home Assistant, with three entities for its automations (FR-053).
@@ -745,7 +812,9 @@ export class ZelligeEdScreenSettings extends LitElement {
       );
       return html`<zellige-ed-ask
         .localize=${this.localize}
-        .heading=${this.text('editor_regenerate_title')}
+        .heading=${this.text(
+          roomsOf(screen).length > 1 ? 'editor_regenerate_title_rooms' : 'editor_regenerate_title',
+        )}
         .lines=${[
           this.text('editor_regenerate_explain'),
           this.text('editor_regenerate_replaces', { pages: this.listed(pages) }),
@@ -853,10 +922,12 @@ export class ZelligeEdScreenSettings extends LitElement {
     if (name === screen.name || this.write((copy) => ({ ...copy, name }))) this.typed = undefined;
   };
 
-  private readonly onRoom = (event: Event) => {
-    const area = (event.target as HTMLSelectElement).value || null;
-    this.write((copy) => ({ ...copy, area_ids: area ? [area] : [] }));
-  };
+  private onRoom(id: string, on: boolean) {
+    this.write((copy) => {
+      const others = roomsOf(copy).filter((one) => one !== id);
+      return { ...copy, area_ids: on ? [...others, id] : [...others] };
+    });
+  }
 
   private readonly onRemind = (event: Event) => {
     const remind_lights = (event.target as HTMLInputElement).checked;

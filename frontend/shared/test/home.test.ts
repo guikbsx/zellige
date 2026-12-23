@@ -15,11 +15,10 @@ const ids = (pages: Array<{ tiles: Array<{ entity_id?: string }> }>) =>
   pages.map((page) => page.tiles.map((tile) => tile.entity_id));
 
 describe('the rooms of a screen', () => {
-  it('are none, one or several, and 0.3.0 had one', () => {
+  it('are none, one or several', () => {
     expect(roomsOf(screen('a'))).toEqual([]);
     expect(roomsOf(screen('a', 'salon', 'cuisine'))).toEqual(['salon', 'cuisine']);
-    expect(roomsOf({ area_id: 'salon' })).toEqual(['salon']);
-    expect(roomsOf({ area_id: null })).toEqual([]);
+    expect(roomsOf({})).toEqual([]);
   });
 
   it('give the scope of « Tout éteindre »', () => {

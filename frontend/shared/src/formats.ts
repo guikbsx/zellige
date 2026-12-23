@@ -1,7 +1,7 @@
 // The formats of a screen (specs/004-screen-formats): what a page of each one holds, how the
 // list of an adaptive page flows on a grid, and what changes when a screen takes another
 // format. The same grids as custom_components/zellige/layout.py.
-import type { Format, GridFormat, PlacedTile, Screen, SharedHome, Size, Tile } from './layout';
+import type { Format, GridFormat, PlacedTile, Screen, Size, Tile } from './layout';
 
 export interface Grid {
   columns: number;
@@ -137,12 +137,4 @@ export function convertTiles(tiles: Tile[], from: Format, to: Format) {
     }
   }
   return { kept, left };
-}
-
-/** The tiles of the shared « Maison » in a format: its own, or else those of the square one. */
-export function homeTilesOf(home: SharedHome, format: Format): Tile[] {
-  if (format === 'square') return home.tiles;
-  const own = home.formats?.[format]?.tiles;
-  if (own) return own;
-  return format === 'adaptive' ? convertTiles(home.tiles, 'square', format).kept : home.tiles;
 }

@@ -1,7 +1,7 @@
 // The pages of the open screen as a selector above the preview (FR-036;
 // specs/005-simplified-screens, FR-021): choose one, add one (five at most), change their order by
-// dragging a tab or with Shift and the arrows, and the tab « Maison » after them. Taking a page off
-// is in the menu « … » (page-menu.ts). It changes nothing itself: each gesture is an event.
+// dragging a tab or with Shift and the arrows. Taking a page off is in the menu « … »
+// (page-menu.ts). It changes nothing itself: each gesture is an event.
 import { css, html, LitElement, nothing } from 'lit';
 
 import type { Localize } from '@zellige/shared/hass';
@@ -21,9 +21,6 @@ export class ZelligeEdTabs extends LitElement {
     page: { attribute: false },
     /** The page that a tile being dragged is over. */
     hot: { attribute: false },
-    /** The tab « Maison » is there, and whether it is the one in front. */
-    home: { attribute: false },
-    homeActive: { attribute: false },
     over: { state: true },
   };
 
@@ -73,7 +70,7 @@ export class ZelligeEdTabs extends LitElement {
         font-weight: 600;
         cursor: pointer;
       }
-      /* Five pages, « Home » and « + » on the row of a phone. */
+      /* Five pages and « + » on the row of a phone. */
       @media (max-width: 480px) {
         button {
           min-width: 40px;
@@ -116,10 +113,6 @@ export class ZelligeEdTabs extends LitElement {
   declare page?: number;
 
   declare hot?: number | undefined;
-
-  declare home?: boolean;
-
-  declare homeActive?: boolean;
 
   /** The tab that a tab dragged by the pointer is over. */
   declare private over: number | undefined;
@@ -197,7 +190,7 @@ export class ZelligeEdTabs extends LitElement {
                 data-page=${at}
                 class=${at === this.hot || (this.over === at && this.from !== at) ? 'hot' : ''}
                 aria-label=${label}
-                aria-selected=${at === this.page && !this.homeActive ? 'true' : 'false'}
+                aria-selected=${at === this.page ? 'true' : 'false'}
                 aria-keyshortcuts="Shift+ArrowLeft Shift+ArrowRight"
                 title=${this.text('editor_pages_reorder')}
                 @click=${() => this.fire('zellige-ed-page', { page: at })}
@@ -205,19 +198,6 @@ export class ZelligeEdTabs extends LitElement {
                 ${at + 1}
               </button>`,
           )}
-          ${
-            this.home
-              ? html`<button
-                  type="button"
-                  role="tab"
-                  data-home
-                  aria-selected=${this.homeActive ? 'true' : 'false'}
-                  @click=${() => this.fire('zellige-ed-page-home', {})}
-                >
-                  ${this.text('wall_home')}
-                </button>`
-              : nothing
-          }
         </div>
         <button
           class="add"

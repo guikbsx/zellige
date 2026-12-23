@@ -74,6 +74,19 @@ describe('the preview of a screen', () => {
     },
   );
 
+  it.each([
+    ['of a room', ['living'], 1],
+    ['of the whole house', [], 0],
+  ] as const)(
+    'draws the way to « Maison » as the wall does on the screen %s',
+    async (_, areas, n) => {
+      const screen = screenOf('salon', 'Salon', { area_ids: [...areas] });
+      const preview = await mount({ layout: layoutOf(screen), screen });
+
+      expect(preview.shadowRoot!.querySelectorAll('header .round.home')).toHaveLength(n);
+    },
+  );
+
   it('draws the page it is asked for', async () => {
     const salon = screenOf('salon', 'Salon', {
       pages: [

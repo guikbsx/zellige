@@ -5,18 +5,11 @@
 import { css, html, LitElement, nothing, type PropertyValues } from 'lit';
 
 import { onFontLoaded } from '@zellige/shared/draw/fit';
-import {
-  clockText,
-  fitHeader,
-  homePhrase,
-  measuresOf,
-  openBadge,
-  weatherOf,
-} from '@zellige/shared/draw/header';
+import { clockText, fitHeader, measuresOf, openBadge } from '@zellige/shared/draw/header';
 import { geometryOf, pageStyle, type Geometry, type Room } from '@zellige/shared/draw/geometry';
 import '@zellige/shared/draw/page';
 import type { PageDots, PageHead } from '@zellige/shared/draw/page';
-import { homePageOf, pagesOf, type WallPage } from '@zellige/shared/draw/pages';
+import { windowsOf, type WallPage } from '@zellige/shared/draw/pages';
 import { pageStyles } from '@zellige/shared/draw/styles';
 import type { Hass, Localize } from '@zellige/shared/hass';
 import type { Layout, Rooms, Screen } from '@zellige/shared/layout';
@@ -138,7 +131,7 @@ export class ZelligeEdOrderPreview extends LitElement {
 
   declare rooms?: Rooms;
 
-  /** The screens and the settings; the page « Maison » is the one being edited. */
+  /** The screens and the settings of the installation. */
   declare layout?: Layout;
 
   /** The adaptive screen, in the mode that is looked at. */
@@ -146,7 +139,7 @@ export class ZelligeEdOrderPreview extends LitElement {
 
   declare device?: Device;
 
-  /** What is being edited: the key of a page of the screen (`<id>:<n>`), or `home`. */
+  /** What is being edited: the key of a page of the screen (`<id>:<n>`). */
   declare anchor?: string;
 
   /** The rank of the tile in front, which is kept in sight. */
@@ -195,12 +188,18 @@ export class ZelligeEdOrderPreview extends LitElement {
     const { screen, layout, device, anchor } = this;
     if (!screen || !layout || !device) return;
     this.box = geometryOf('adaptive', device);
-    this.windows = pagesOf(layout, screen, screen, this.box);
-    // A page « Maison » with nothing on it is not turned to on the wall, but it is edited.
-    if (anchor === 'home' && !this.windows.some((page) => page.kind === 'home')) {
-      const home = screen.home ?? { weather: layout.home.weather, tiles: [] };
-      this.windows = [...this.windows, homePageOf(screen, home, this.box)];
-    }
+    this.windows = screen.pages.flatMap((page, index) =>
+      windowsOf(
+        {
+          key: `${screen.id}:${index}`,
+          kind: 'screen',
+          screen,
+          tiles: page.tiles,
+          number: index + 1,
+        },
+        this.box,
+      ),
+    );
     const mine = (page: WallPage) => (page.source ?? page.key) === anchor;
     const followed = this.windows.findIndex(
       (page) => mine(page) && page.tiles.some((tile) => tile.rank === this.follow),
@@ -289,28 +288,11 @@ export class ZelligeEdOrderPreview extends LitElement {
     </button>`;
   }
 
-  private headOf(page: WallPage): PageHead {
-    const { screen } = page;
-    const time = clockText(this.hass, new Date());
-    if (page.kind === 'home') {
-      return {
-        name: this.text('wall_home'),
-        phrase: homePhrase(this.hass, this.rooms, this.text),
-        time,
-        extras: {
-          weather: weatherOf(this.hass, page.weather ?? this.rooms?.weather[0]),
-          back: {
-            name: screen.name,
-            label: this.text('wall_back_to', { name: screen.name }),
-            go: () => undefined,
-          },
-        },
-      };
-    }
+  private headOf({ screen }: WallPage): PageHead {
     return {
       name: screen.name,
       phrase: '',
-      time,
+      time: clockText(this.hass, new Date()),
       extras: {
         measures: measuresOf(this.hass, screen.header),
         badge: openBadge(this.hass?.states, this.rooms, roomsOf(screen), this.text),

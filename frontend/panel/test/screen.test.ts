@@ -185,6 +185,20 @@ describe('the list of the devices of the room', () => {
   });
 });
 
+describe('the devices of a screen of several rooms', () => {
+  it('lists those of each room, and says which', async () => {
+    const panel = await open({ ...salon(), area_ids: ['living', 'kitchen'] });
+
+    const found = rows(panel, 'Not placed yet');
+
+    expect(names(found)).toEqual(['Éclairage d’angle', 'Kitchen light']);
+    expect(found.map((row) => words(row.querySelector('.sub')!))).toEqual([
+      'Living room',
+      'Kitchen',
+    ]);
+  });
+});
+
 describe('choosing a tile', () => {
   it('shows its settings when it is touched in the preview', async () => {
     const panel = await open();
@@ -278,7 +292,8 @@ describe('the gestures', () => {
     const radios = () =>
       Array.from(parts(panel).picker()!.querySelectorAll<HTMLInputElement>('input[type="radio"]'));
 
-    expect(radios().map((radio) => radio.disabled)).toEqual([false, true, true]);
+    // Beside the plug: no room to widen, room below to stand tall.
+    expect(radios().map((radio) => radio.disabled)).toEqual([false, true, false, true]);
     expect(words(parts(panel).picker()!)).toContain('The next place is taken by Plug.');
 
     await click(panel, hit(panel, 1));

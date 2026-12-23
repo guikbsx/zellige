@@ -1,7 +1,7 @@
 // « Regenerate from the room » (FR-020; mockup ED-12): the proposal of the room is made again
 // and shown first, with what the person would lose, and nothing is written until « Validate ».
-// Validated, it replaces the pages and only the pages: the name, the room, the mode, the sleep,
-// the header and the « Home » page stay as they are. The write is the saver's, as any gesture.
+// Validated, it replaces the pages and only the pages: the name, the rooms, the mode, the sleep,
+// the header and the row of actions stay as they are. The write is the saver's, as any gesture.
 import { css, html, LitElement, nothing } from 'lit';
 
 import { formatOf } from '@zellige/shared/formats';
@@ -24,8 +24,7 @@ export const END = 'zellige-ed-regenerate-end';
 /** The names of the tiles that go, before « and 3 more ». */
 const NAMED = 5;
 
-const keyOf = (tile: Tile) =>
-  tile.kind === 'lights_off' ? 'lights_off' : `${tile.kind}:${tile.entity_id ?? tile.screen_id}`;
+const keyOf = (tile: Tile) => `${tile.kind}:${tile.entity_id ?? tile.screen_id}`;
 
 /**
  * What the pages of the proposal take from the ones the person has: the tiles that are not in
@@ -225,7 +224,6 @@ export class ZelligeEdRegenerate extends LitElement {
 
   private nameOf(tile: Tile): string {
     if (tile.name) return tile.name;
-    if (tile.kind === 'lights_off') return this.text('wall_lights_off');
     if (tile.kind === 'screen') {
       return this.state?.layout?.screens.find((one) => one.id === tile.screen_id)?.name ?? '';
     }

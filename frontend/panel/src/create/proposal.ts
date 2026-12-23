@@ -380,8 +380,9 @@ export class ZelligeEdProposal extends LitElement {
         ? this.text('editor_list_pages_one', { count: 1 })
         : this.text('editor_list_pages_many', { count: summary.pages });
     const { catalog } = this;
-    const area = roomsOf(screen)[0];
-    const what = catalog && area ? placedWords(this.text, placedIn(catalog, area)).join(', ') : '';
+    const what = catalog
+      ? placedWords(this.text, placedIn(catalog, roomsOf(screen))).join(', ')
+      : '';
     return html`<section class="summary">
       <h2>${devices}, ${pages}</h2>
       ${what ? html`<p>${this.text('editor_create_placed', { what })}</p>` : nothing}
@@ -475,9 +476,7 @@ export class ZelligeEdProposal extends LitElement {
     const tiles = screen.pages.flatMap((page) => page.tiles);
     const found: Row[] = [];
     for (const reason of reasons) {
-      const tile: Tile | undefined = tiles.find((one) =>
-        reason.ref === 'lights_off' ? one.kind === 'lights_off' : one.entity_id === reason.ref,
-      );
+      const tile: Tile | undefined = tiles.find((one) => one.entity_id === reason.ref);
       // A reason whose tile left the draft says nothing about it.
       if (!tile) continue;
       found.push({
@@ -525,7 +524,6 @@ export class ZelligeEdProposal extends LitElement {
 
   /** What Home Assistant calls the device, else the registry, else the id. */
   private nameOfRef(ref: string): string {
-    if (ref === 'lights_off') return this.text('wall_lights_off');
     const state = this.hass?.states?.[ref];
     if (this.hass && state) return nameOf(this.hass, state);
     const registered = this.catalog?.entities.find((entity) => entity.entity_id === ref)?.name;

@@ -92,12 +92,8 @@ describe('the bar of an open screen (FR-021)', () => {
     expect(children.indexOf('zellige-ed-tabs')).toBeLessThan(children.indexOf('zellige-ed-stage'));
 
     const found = Array.from(tabs(panel).querySelectorAll<HTMLElement>('[role="tab"]'));
-    expect(found.map(words)).toEqual(['1', '2', 'Home']);
-    expect(found.map((one) => one.getAttribute('aria-label'))).toEqual([
-      'Salon 1',
-      'Salon 2',
-      null,
-    ]);
+    expect(found.map(words)).toEqual(['1', '2']);
+    expect(found.map((one) => one.getAttribute('aria-label'))).toEqual(['Salon 1', 'Salon 2']);
     expect(words(tabs(panel).querySelector('.add')!)).toBe('Add a page');
     expect(tabs(panel).querySelector('.delete')).toBeNull();
   });
@@ -137,14 +133,6 @@ describe('the bar of an open screen (FR-021)', () => {
     expect(menuItems(panel)).toEqual([]);
     expect(menu(panel).activeElement).toBe(opener);
   });
-
-  it('has no page menu on the tab « Maison », which has nothing to take off', async () => {
-    const panel = await open();
-
-    await click(panel, tabs(panel).querySelector('[data-home]'));
-
-    expect(header(panel).querySelector('zellige-ed-page-menu')).toBeNull();
-  });
 });
 
 describe('the right column (FR-022)', () => {
@@ -175,7 +163,7 @@ describe('the right column (FR-022)', () => {
     expect(names(rows(panel, 'On this page'))).toEqual(['Desk lamp']);
   });
 
-  it('shows one tile at a time: icon and name, name, three shapes, a line, the icon, remove', async () => {
+  it('shows one tile at a time: icon and name, name, the shapes, a line, the icon, remove', async () => {
     server.suggestions = { suggestions: [NEW], ignored: [] };
     const panel = await open();
 
@@ -192,7 +180,7 @@ describe('the right column (FR-022)', () => {
     expect(words(settings)).not.toContain('switch.plug');
     expect(words(settings.querySelector('.field span')!)).toBe('Name');
     const shapes = parts(panel).picker()!.querySelectorAll('.shape');
-    expect(Array.from(shapes, words)).toEqual(['Small', 'Medium']);
+    expect(Array.from(shapes, words)).toEqual(['Small One tap', 'Wide With its state']);
     expect(parts(panel).picker()!.querySelectorAll('.sentence')).toHaveLength(1);
     expect(words(settings.querySelector('.change')!)).toContain('Icon');
     const last = settings.querySelector('.remove')!;

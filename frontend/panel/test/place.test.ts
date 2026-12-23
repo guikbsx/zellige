@@ -18,13 +18,14 @@ import {
   moveTile,
   moveToPage,
   planAdd,
+  pullSide,
   resizeTile,
   sizeOptions,
   spanOf,
   tileAt,
   type AddOption,
   type Spot,
-  offered,
+  shapesOf,
 } from '../src/place';
 
 const SIZES: Size[] = ['small', 'medium', 'large'];
@@ -83,9 +84,10 @@ function pageOf(seed: number): Tile[] {
 }
 
 describe('the footprint of a size', () => {
-  it('is 1 × 1, 2 × 1 and 2 × 2', () => {
+  it('is 1 × 1, 2 × 1, 1 × 2 and 2 × 2', () => {
     expect(spanOf('small')).toEqual({ cols: 1, rows: 1 });
     expect(spanOf('medium')).toEqual({ cols: 2, rows: 1 });
+    expect(spanOf('tall')).toEqual({ cols: 1, rows: 2 });
     expect(spanOf('large')).toEqual({ cols: 2, rows: 2 });
   });
 
@@ -369,6 +371,22 @@ describe('the sizes of a tile (FR-026)', () => {
     ]);
   });
 
+  it('greys a tall tile that has no place below, on the last row or under another', () => {
+    const under = [tile(0, 0, 'small'), tile(0, 1, 'small', 'light.b')];
+
+    expect(sizeOptions(SQUARE, under, 0, ['small', 'tall'])[1]).toEqual({
+      size: 'tall',
+      fits: false,
+      blocked: 'occupied',
+      by: 1,
+    });
+    expect(sizeOptions(SQUARE, [tile(1, 2, 'small')], 0, ['tall'])[0]).toEqual({
+      size: 'tall',
+      fits: false,
+      blocked: 'edge',
+    });
+  });
+
   it('greys a size that would leave the grid', () => {
     const tiles = [tile(3, 2, 'small')];
 
@@ -402,15 +420,15 @@ describe('the sizes of a tile (FR-026)', () => {
   it('is the sizes of the table of the domains, for the 33 of them, and no others (SC-007)', () => {
     for (const [domain, entry] of Object.entries(DOMAINS)) {
       const one: Tile = { col: 0, row: 0, size: 'small', kind: 'entity', entity_id: `${domain}.x` };
-      // Not `tall` until the editor offers it (specs/006-home-screens).
-      expect(allowedSizes(one), domain).toEqual(offered(entry.sizes));
+      // Nothing is known of the device: every shape of its domain.
+      expect(allowedSizes(one), domain).toEqual(entry.sizes);
       const options = sizeOptions(SQUARE, [one], 0, allowedSizes(one));
       expect(
         options.map((option) => option.size),
         domain,
-      ).toEqual(offered(entry.sizes));
+      ).toEqual(entry.sizes);
       // Every size of the domain stands at every place that has the room, and nowhere else.
-      for (const size of offered(entry.sizes)) {
+      for (const size of entry.sizes) {
         for (const spot of freeSpots(SQUARE, [], size)) {
           expect(valid([{ ...one, ...spot, size }]), `${domain} ${size}`).toBe(true);
         }
@@ -421,8 +439,24 @@ describe('the sizes of a tile (FR-026)', () => {
     }
   });
 
-  it('gives « Tout éteindre » its small size and a room its two', () => {
-    expect(allowedSizes({ col: 0, row: 0, size: 'small', kind: 'lights_off' })).toEqual(['small']);
+  it('leaves out the gauges of a device that has none, and keeps the shape the tile has', () => {
+    const hass = {
+      states: {
+        'light.a': {
+          entity_id: 'light.a',
+          state: 'on',
+          attributes: { supported_color_modes: ['onoff'] },
+        },
+      },
+    };
+    const one: Tile = { col: 0, row: 0, size: 'small', kind: 'entity', entity_id: 'light.a' };
+
+    expect(allowedSizes(one, hass)).toEqual(['small', 'medium']);
+    expect(shapesOf(one, hass)).toEqual(['small', 'medium']);
+    expect(shapesOf({ ...one, size: 'large' }, hass)).toEqual(['small', 'medium', 'large']);
+  });
+
+  it('gives a room its two sizes', () => {
     expect(
       allowedSizes({ col: 0, row: 0, size: 'small', kind: 'screen', screen_id: 'salon' }),
     ).toEqual(['small', 'medium']);
@@ -432,6 +466,78 @@ describe('the sizes of a tile (FR-026)', () => {
     expect(
       allowedSizes({ col: 0, row: 0, size: 'medium', kind: 'entity', entity_id: 'sun.sun' }),
     ).toEqual(['medium']);
+  });
+});
+
+describe('pulling a side of a tile (specs/006-home-screens, FR-040)', () => {
+  const ALL: Size[] = ['small', 'medium', 'tall', 'large'];
+  const one = tile(1, 1, 'small', 'light.a');
+
+  it('grows from the side that is pulled, the other one staying where it is', () => {
+    expect(pullSide(SQUARE, [one], 0, 'right', 1, ALL)).toMatchObject({
+      kind: 'resize',
+      size: 'medium',
+      spot: { col: 1, row: 1 },
+    });
+    expect(pullSide(SQUARE, [one], 0, 'left', 1, ALL)).toMatchObject({
+      size: 'medium',
+      spot: { col: 0, row: 1 },
+    });
+    expect(pullSide(SQUARE, [one], 0, 'bottom', 1, ALL)).toMatchObject({
+      size: 'tall',
+      spot: { col: 1, row: 1 },
+    });
+    expect(pullSide(SQUARE, [one], 0, 'top', 1, ALL)).toMatchObject({
+      size: 'tall',
+      spot: { col: 1, row: 0 },
+    });
+  });
+
+  it('shrinks from the side that is pushed in, and never past one or two cells', () => {
+    const big = tile(0, 0, 'large', 'light.big');
+
+    expect(pullSide(SQUARE, [big], 0, 'left', -1, ALL)).toMatchObject({
+      size: 'tall',
+      spot: { col: 1, row: 0 },
+    });
+    expect(pullSide(SQUARE, [big], 0, 'top', -3, ALL)).toMatchObject({
+      size: 'medium',
+      spot: { col: 0, row: 1 },
+    });
+    expect(pullSide(SQUARE, [big], 0, 'right', 3, ALL)).toEqual({ kind: 'same' });
+  });
+
+  it('moves nothing when the place is taken, and says by which tile', () => {
+    const tiles = [one, tile(2, 1, 'small', 'light.b')];
+
+    expect(pullSide(SQUARE, tiles, 0, 'right', 1, ALL)).toEqual({
+      kind: 'refused',
+      reason: 'occupied',
+      by: 1,
+    });
+  });
+
+  it('moves nothing past the edge, nor to a shape that does not serve the device', () => {
+    expect(pullSide(SQUARE, [tile(3, 0, 'small')], 0, 'right', 1, ALL)).toEqual({
+      kind: 'refused',
+      reason: 'edge',
+    });
+    expect(pullSide(SQUARE, [one], 0, 'bottom', 1, ['small', 'medium'])).toEqual({
+      kind: 'refused',
+      reason: 'shape',
+    });
+  });
+
+  it('gives the page with the tile in its new shape, the others left as they are', () => {
+    const tiles = [one, tile(3, 0, 'small', 'light.b')];
+
+    const pulled = pullSide(SQUARE, tiles, 0, 'left', 1, ALL);
+
+    expect(pulled.kind === 'resize' && pulled.tiles).toEqual([
+      { ...one, col: 0, size: 'medium' },
+      tiles[1],
+    ]);
+    expect(tiles[0]).toBe(one);
   });
 });
 
@@ -529,11 +635,29 @@ describe('where a device is added (FR-028, FR-030, mockup ED-7)', () => {
     expect(plan.options[0]).toMatchObject({ kind: 'shrink', tile: 0, from: 'medium', to: 'small' });
   });
 
+  it('turns a large tile into a wide one before a tall one', () => {
+    const beside = [
+      [2, 0],
+      [3, 0],
+      [2, 1],
+      [3, 1],
+      [0, 2],
+      [1, 2],
+      [2, 2],
+      [3, 2],
+    ].map(([col, row]) => tile(col!, row!, 'small'));
+    const page = [tile(0, 0, 'large', 'light.big'), ...beside];
+    expect(freeCells(SQUARE, page)).toBe(0);
+
+    const plan = planAdd(SQUARE, [page], 0, SIZES, 'small');
+
+    expect(plan.kind).toBe('ask');
+    if (plan.kind !== 'ask') return;
+    expect(plan.options[0]).toMatchObject({ kind: 'shrink', from: 'large', to: 'medium' });
+  });
+
   it('does not shrink what the domain keeps in one size', () => {
-    const page = [
-      { col: 0, row: 0, size: 'small' as const, kind: 'lights_off' as const },
-      ...smalls(12).slice(1),
-    ];
+    const page = smalls(12);
 
     const plan = planAdd(SQUARE, [page], 0, SIZES, 'small');
 

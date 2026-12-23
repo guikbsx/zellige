@@ -1,6 +1,6 @@
 // The choice « Scene or action » (FR-033, FR-035; mockup ED-12): the scenes in one tab, the
-// scripts in the other, and « All lights off » with them when it means something (a screen with
-// a room, or the page « Home »). Choosing one places it as a tile; nothing is ever triggered.
+// scripts in the other. Choosing one places it as a tile; nothing is ever triggered. « Turn
+// everything off » is an action of the row above the tiles, not a tile (specs/006-home-screens).
 import { css, html, type PropertyDeclarations } from 'lit';
 
 import { domainOf } from '@zellige/shared/domains';
@@ -9,7 +9,6 @@ import type { Catalog } from '@zellige/shared/websocket/catalog-subscribe';
 
 import { CHUNK } from '../screen/devices';
 import { type Candidate, ZelligeEdPickList } from './list';
-import { LIGHTS_OFF } from './refs';
 
 type Tab = 'scenes' | 'actions';
 
@@ -20,8 +19,6 @@ const TABS: Array<[Tab, PlainKey]> = [
 
 export class ZelligeEdSceneAction extends ZelligeEdPickList {
   static override properties: PropertyDeclarations = {
-    /** « All lights off » has a meaning here. */
-    lightsOff: { attribute: false },
     tab: { state: true },
   };
 
@@ -49,8 +46,6 @@ export class ZelligeEdSceneAction extends ZelligeEdPickList {
       }
     `,
   ];
-
-  declare lightsOff?: boolean;
 
   declare private tab: Tab;
 
@@ -89,14 +84,6 @@ export class ZelligeEdSceneAction extends ZelligeEdPickList {
     const lines = catalog.entities
       .filter((entity) => domainOf(entity.entity_id) === (scenes ? 'scene' : 'script'))
       .map((entity) => this.entityLine(catalog, entity));
-    if (!scenes && this.lightsOff) {
-      lines.push({
-        ref: LIGHTS_OFF,
-        name: this.text('wall_lights_off'),
-        sub: this.text('editor_domain_lights_off'),
-        icon: 'power',
-      });
-    }
     return this.sorted(lines);
   }
 

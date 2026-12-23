@@ -1,21 +1,14 @@
 // An open screen (FR-023 to FR-030; specs/005-simplified-screens, FR-021 and FR-022): one bar,
 // the pages above the preview in the middle, and on the right one thing at a time: the devices to
-// add, the settings of the tile in front, the move that is on or the suggestions. Each gesture
+// add, the settings of the tile in front, the row of actions, the move that is on or the
+// suggestions. Each gesture
 // changes the copy of the screen that the saver holds (saving.ts) and is written on the spot; the
 // wall follows what is saved. Nothing here ever commands a device (FR-002).
 import { css, html, LitElement, nothing, unsafeCSS } from 'lit';
 
 import { formatOf } from '@zellige/shared/formats';
 import type { Hass, Localize } from '@zellige/shared/hass';
-import type {
-  HomePage,
-  NewScreen,
-  PlacedTile,
-  Screen,
-  SharedHome,
-  Size,
-  Tile,
-} from '@zellige/shared/layout';
+import type { NewScreen, RowAction, Screen, Size, Tile } from '@zellige/shared/layout';
 import { roomsOf } from '@zellige/shared/layout';
 import { openWall } from '@zellige/shared/parent';
 import { sayer } from '@zellige/shared/strings';
@@ -30,7 +23,7 @@ import { BAR_HEIGHT, type Section } from '../phone/bar';
 import '../phone/bar';
 import { PHONE_WIDTH, PhoneLayout } from '../phone/layout';
 import '../phone/sheet';
-import { isFree, resizeTile, type AddOption, type Spot } from '../place';
+import { isFree, resizeTile, shapesOf, type AddOption, type Pull, type Spot } from '../place';
 import { go } from '../route';
 import type { Saver, Target } from '../saving';
 import { edited, type Draft } from '../store/draft';
@@ -44,26 +37,15 @@ import { applyAdd, planFor, type PageFullInput } from './add';
 import './add';
 import { defaultIcon, labelOf, listing, type Names } from './devices';
 import './devices';
-import { appendTile, patchTile, tilesOf } from './edits';
-import {
-  asScreen,
-  editHome,
-  editTiles,
-  homeTileFor,
-  homeViewOf,
-  isWritten,
-  SHARED,
-  sharedBy,
-  shownHome,
-} from './home/home';
-import './home/list';
-import type { ZelligeEdHomeList } from './home/list';
-import './home/settings';
+import { patchTile, tilesOf } from './edits';
 import { addPage, canAddPage, movePage, removePage } from './pages/pages';
 import './preview';
 import { removeAt, restore } from './remove';
 import './remove';
 import './move-panel';
+import { rowLinkText, rowLinkStyles } from './row-link';
+import './row';
+import { sizeWord } from './words';
 import { orderView } from './order/order';
 import './page-menu';
 import {
@@ -137,7 +119,6 @@ export class ZelligeEdScreen extends LitElement {
     suggesting: { attribute: false },
     aim: { state: true },
     page: { state: true },
-    home: { state: true },
     picked: { state: true },
     choosingIcon: { state: true },
     choosing: { state: true },
@@ -147,6 +128,8 @@ export class ZelligeEdScreen extends LitElement {
     moving: { state: true },
     announcement: { state: true },
     section: { state: true },
+    rowOpen: { state: true },
+    note: { state: true },
   };
 
   static override styles = [
@@ -155,6 +138,7 @@ export class ZelligeEdScreen extends LitElement {
     iconButtonStyles,
     srStyles,
     pageBarStyles,
+    rowLinkStyles,
     css`
       :host {
         display: block;
@@ -163,7 +147,6 @@ export class ZelligeEdScreen extends LitElement {
         background: transparent;
       }
       zellige-ed-devices[hidden],
-      zellige-ed-home-list[hidden],
       .middle[hidden],
       .side[hidden] {
         display: none;
@@ -203,11 +186,16 @@ export class ZelligeEdScreen extends LitElement {
         border-radius: 24px;
         box-shadow: 0 0 0 1px var(--ed-line);
       }
-      .hint {
+      .hint,
+      .note {
         margin: 0;
         color: var(--ed-muted);
         font-size: 13px;
         text-align: center;
+      }
+      .note {
+        color: var(--ed-notice-text);
+        font-weight: 600;
       }
       /* The phone's layout (FR-054): one column, the settings of the tile in the sheet and the
          choice of what to look at in the bar. */
@@ -264,12 +252,6 @@ export class ZelligeEdScreen extends LitElement {
   /** The page in front, from 0. */
   declare private page: number;
 
-  /** The tab « Maison » is in front: its page is then the only page of the screen the views see. */
-  declare private home: boolean;
-
-  /** That screen, kept as long as the screen and its page are the same. */
-  private shown?: { real: Screen; home: HomePage; screen: Screen };
-
   declare private picked: Picked | undefined;
 
   declare private choosingIcon: boolean;
@@ -293,6 +275,12 @@ export class ZelligeEdScreen extends LitElement {
   /** What the bar of a phone has in front, when it is not the suggestions (those are a route). */
   declare private section: Exclude<Section, 'suggestions' | 'settings'>;
 
+  /** The row of actions is being chosen, in the place of the devices to add. */
+  declare private rowOpen: boolean;
+
+  /** Why a handle moved nothing, said under the preview. */
+  declare private note: string;
+
   private readonly layout = new PhoneLayout(this);
 
   private readonly text = sayer(() => this.localize);
@@ -301,10 +289,11 @@ export class ZelligeEdScreen extends LitElement {
     super();
     this.section = 'page';
     this.page = 0;
-    this.home = false;
     this.choosingIcon = false;
     this.refused = 0;
     this.announcement = '';
+    this.rowOpen = false;
+    this.note = '';
   }
 
   private get target(): Target {
@@ -313,25 +302,12 @@ export class ZelligeEdScreen extends LitElement {
 
   private get screen(): Screen | undefined {
     const { draft } = this;
-    if (!draft) {
-      const real = this.saver?.current<Screen>(this.target);
-      return this.home && real ? this.inHome(real) : real;
-    }
+    if (!draft) return this.saver?.current<Screen>(this.target);
     if (this.drawn?.from !== draft.screen) {
       // The previews draw a screen that has an identifier: the draft has none until it is created.
       this.drawn = { from: draft.screen, screen: { ...draft.screen, id: DRAFT_ID, rev: 0 } };
     }
     return this.drawn.screen;
-  }
-
-  /** The screen as the views of a page see it while the tab « Maison » is in front. */
-  private inHome(real: Screen): Screen {
-    const home = shownHome(this.saver!, real);
-    if (!home) return real;
-    if (this.shown?.real !== real || this.shown.home !== home) {
-      this.shown = { real, home, screen: asScreen(real, home) };
-    }
-    return this.shown.screen;
   }
 
   private names(screen: Screen): Names {
@@ -359,10 +335,7 @@ export class ZelligeEdScreen extends LitElement {
       );
       return true;
     }
-    const done =
-      (this.home
-        ? this.saver && editTiles(this.saver, this.target, next)
-        : this.saver?.edit<Screen>(this.target, next)) ?? false;
+    const done = this.saver?.edit<Screen>(this.target, next) ?? false;
     if (!done) this.refused += 1;
     return done;
   }
@@ -370,7 +343,6 @@ export class ZelligeEdScreen extends LitElement {
   override connectedCallback() {
     super.connectedCallback();
     this.addEventListener('zellige-ed-pick', this.onPick as EventListener);
-    this.addEventListener('zellige-ed-home-add', this.onHomeAdd as EventListener);
     this.addEventListener('zellige-ed-page', this.onPage as EventListener);
     this.addEventListener('zellige-ed-add', this.onAdd as EventListener);
     this.addEventListener('zellige-ed-patch', this.onPatch as EventListener);
@@ -393,6 +365,11 @@ export class ZelligeEdScreen extends LitElement {
     this.addEventListener('zellige-ed-move-page', this.onMovePage as EventListener);
     this.addEventListener('zellige-ed-move-drop', this.onMoveDrop);
     this.addEventListener('zellige-ed-move-cancel', this.onMoveCancel);
+    this.addEventListener('zellige-ed-row-open', this.onRowOpen);
+    this.addEventListener('zellige-ed-row-close', this.onRowClose);
+    this.addEventListener('zellige-ed-row-set', this.onRowSet as EventListener);
+    this.addEventListener('zellige-ed-reshape', this.onReshape as EventListener);
+    this.addEventListener('zellige-ed-reshape-refused', this.onRefused as EventListener);
     this.addEventListener('keydown', this.onKeyDown);
   }
 
@@ -401,7 +378,6 @@ export class ZelligeEdScreen extends LitElement {
     this.sheetSizes = undefined;
     this.sheetSeen = undefined;
     this.removeEventListener('zellige-ed-pick', this.onPick as EventListener);
-    this.removeEventListener('zellige-ed-home-add', this.onHomeAdd as EventListener);
     this.removeEventListener('zellige-ed-page', this.onPage as EventListener);
     this.removeEventListener('zellige-ed-add', this.onAdd as EventListener);
     this.removeEventListener('zellige-ed-patch', this.onPatch as EventListener);
@@ -424,8 +400,12 @@ export class ZelligeEdScreen extends LitElement {
     this.removeEventListener('zellige-ed-move-page', this.onMovePage as EventListener);
     this.removeEventListener('zellige-ed-move-drop', this.onMoveDrop);
     this.removeEventListener('zellige-ed-move-cancel', this.onMoveCancel);
+    this.removeEventListener('zellige-ed-row-open', this.onRowOpen);
+    this.removeEventListener('zellige-ed-row-close', this.onRowClose);
+    this.removeEventListener('zellige-ed-row-set', this.onRowSet as EventListener);
+    this.removeEventListener('zellige-ed-reshape', this.onReshape as EventListener);
+    this.removeEventListener('zellige-ed-reshape-refused', this.onRefused as EventListener);
     this.removeEventListener('keydown', this.onKeyDown);
-    this.saver?.close(SHARED);
     super.disconnectedCallback();
   }
 
@@ -476,7 +456,6 @@ export class ZelligeEdScreen extends LitElement {
   }
 
   protected override willUpdate() {
-    this.syncShared();
     const screen = this.screen;
     if (!screen) return;
     // The page or the tile may be gone after a change from elsewhere.
@@ -487,15 +466,6 @@ export class ZelligeEdScreen extends LitElement {
     if (moving && !tilesOf(screen, moving.page)[moving.index]) this.moving = undefined;
   }
 
-  // The shared page is written through a copy of its own, kept while it is the one in front.
-  private syncShared() {
-    const { saver } = this;
-    // An adaptive screen has its own view, which holds the shared page itself (order/order.ts).
-    if (saver?.current<Screen>(this.target)?.format === 'adaptive') return;
-    if (this.home && !saver?.current<Screen>(this.target)?.home) saver?.open(SHARED);
-    else saver?.close(SHARED);
-  }
-
   protected override render() {
     const screen = this.screen;
     if (!screen) return html`<p>${this.text('editor_common_loading')}</p>`;
@@ -503,35 +473,30 @@ export class ZelligeEdScreen extends LitElement {
     const format = formatOf(screen);
     if (format === 'adaptive') return orderView(this);
     const names = this.names(screen);
-    // The tabs are those of the screen, the views below them those of the page in front.
-    const real = (this.home && this.saver?.current<Screen>(this.target)) || screen;
-    const shown = this.home ? shownHome(this.saver!, real) : undefined;
     const tiles = tilesOf(screen, this.page);
     const here = this.picked?.page === this.page ? this.picked.index : undefined;
     const selected = this.picked ? tilesOf(screen, this.picked.page) : [];
     const picked = this.picked && selected[this.picked.index];
     const move = this.moving ? this.describeMove(screen, this.moving) : undefined;
     const { moving } = this;
-    const suggesting = this.suggesting && !this.draft && !this.home;
+    const suggesting = this.suggesting && !this.draft;
     const aimed = suggesting ? this.aimed(screen) : undefined;
     // On a phone the bar chooses what is in front: the page, the devices or the suggestions.
     const { phone } = this.layout;
     const pane = suggesting ? 'suggestions' : this.section;
     const listed = phone && pane === 'devices';
+    const row = this.rowOpen && !suggesting && !moving;
     // The right column shows one thing: what is in front of the devices to add takes their place.
-    const front = !phone && (!!move || !!suggesting || !!picked);
+    const front = !phone && (!!move || !!suggesting || !!picked || row);
     const devicesHidden = front || (phone && !listed);
-    return html`${this.renderHeader(screen, real)}
+    return html`${this.renderHeader(screen)}
       <div class="zones">
         <div class="middle" ?hidden=${listed}>
           <zellige-ed-tabs
             .localize=${this.localize}
-            .labels=${real.pages.map((_, at) => this.pageLabel(real, at))}
+            .labels=${screen.pages.map((_, at) => this.pageLabel(screen, at))}
             .page=${this.page}
-            .home=${!this.draft}
-            .homeActive=${this.home}
             .hot=${moving?.via === 'pointer' && moving.to !== moving.page ? moving.to : undefined}
-            @zellige-ed-page-home=${this.onHomeTab}
             @zellige-ed-page-add=${this.onPageAdd}
             @zellige-ed-page-move=${this.onPageMove}
           ></zellige-ed-tabs>
@@ -542,14 +507,27 @@ export class ZelligeEdScreen extends LitElement {
             .layout=${this.state?.layout}
             .screen=${screen}
             .index=${this.page}
-            .home=${shown && { weather: shown.weather }}
             .selected=${here}
             .names=${tiles.map((tile) => labelOf(tile, names))}
             .moving=${moving?.via === 'keyboard'}
             .lifted=${moving ? { page: moving.page, index: moving.index } : undefined}
             .target=${move?.target ?? aimed?.target}
+            .rowOpen=${row}
+            .sizes=${here !== undefined && !moving ? shapesOf(tiles[here]!, this.hass) : undefined}
           ></zellige-ed-stage>
-          <p class="hint">${this.text(phone ? 'editor_phone_hint' : 'editor_screen_hint')}</p>
+          ${this.note ? html`<p class="note">${this.note}</p>` : nothing}
+          <button class="row-link" type="button" @click=${this.onRowOpen}>
+            ${this.text(rowLinkText(screen, this.state?.rooms, this.hass))}
+          </button>
+          <p class="hint">
+            ${this.text(
+              here !== undefined && !moving
+                ? 'editor_handle_hint'
+                : phone
+                  ? 'editor_phone_hint'
+                  : 'editor_screen_hint',
+            )}
+          </p>
           ${
             aimed
               ? html`<p class="hint">
@@ -557,35 +535,10 @@ export class ZelligeEdScreen extends LitElement {
                 </p>`
               : nothing
           }
-          ${
-            shown
-              ? html`<zellige-ed-home-page
-                  .hass=${this.hass}
-                  .localize=${this.localize}
-                  .common=${!real.home}
-                  .format=${formatOf(real)}
-                  .follows=${!isWritten(this.saver?.current<SharedHome>(SHARED), formatOf(real))}
-                  .shownOn=${sharedBy(
-                    names.screens,
-                    real,
-                    this.saver?.current<SharedHome>(SHARED),
-                  ).map((one) => one.name)}
-                  .screenName=${real.name}
-                  .others=${names.screens.length - 1}
-                  .weather=${shown.weather}
-                  .weathers=${this.state?.rooms?.weather ?? []}
-                  .status=${this.saver?.status(SHARED)}
-                  @zellige-ed-home-mode=${this.onHomeMode}
-                  @zellige-ed-home-weather=${this.onHomeWeather}
-                  @zellige-ed-home-reload=${() => this.saver?.reload(SHARED)}
-                  @zellige-ed-retry=${this.onHomeRetry}
-                ></zellige-ed-home-page>`
-              : nothing
-          }
         </div>
         <div class="side" ?hidden=${phone && !listed && !suggesting}>
           ${
-            this.draft || this.home || front || suggesting || phone
+            this.draft || front || suggesting || phone
               ? nothing
               : html`<zellige-ed-suggest
                   .hass=${this.hass}
@@ -595,22 +548,8 @@ export class ZelligeEdScreen extends LitElement {
                   .banner=${true}
                 ></zellige-ed-suggest>`
           }
-          ${
-            shown
-              ? html`<zellige-ed-home-list
-                  ?hidden=${devicesHidden}
-                  .hass=${this.hass}
-                  .localize=${this.localize}
-                  .home=${shown}
-                  .screen=${real}
-                  .screens=${names.screens}
-                  .catalog=${this.state?.catalog}
-                  .selected=${this.picked}
-                ></zellige-ed-home-list>`
-              : nothing
-          }
           <zellige-ed-devices
-            ?hidden=${this.home || devicesHidden}
+            ?hidden=${devicesHidden}
             .hass=${this.hass}
             .localize=${this.localize}
             .screen=${screen}
@@ -628,9 +567,11 @@ export class ZelligeEdScreen extends LitElement {
                 ? this.renderMove(screen, move, moving, false)
                 : suggesting
                   ? this.renderSuggest(screen)
-                  : picked
-                    ? this.renderTile(selected, names)
-                    : nothing
+                  : row
+                    ? this.renderRow(screen)
+                    : picked
+                      ? this.renderTile(selected, names)
+                      : nothing
           }
         </div>
       </div>
@@ -658,7 +599,7 @@ export class ZelligeEdScreen extends LitElement {
   }
 
   // The bar: the way back, the name and what is saved, then the wall, the settings and the page.
-  private renderHeader(screen: Screen, real: Screen) {
+  private renderHeader(screen: Screen) {
     const { phone } = this.layout;
     return html`<header class="top">
       ${
@@ -704,19 +645,14 @@ export class ZelligeEdScreen extends LitElement {
                     </button>`
               }`
       }
-      ${
-        // The page « Maison » cannot be taken off or moved.
-        this.home
-          ? nothing
-          : html`<zellige-ed-page-menu
-              .localize=${this.localize}
-              .labels=${real.pages.map((_, at) => this.pageLabel(real, at))}
-              .counts=${real.pages.map((one) => one.tiles.length)}
-              .page=${this.page}
-              @zellige-ed-page-remove=${this.onPageRemove}
-              @zellige-ed-page-move=${this.onPageMove}
-            ></zellige-ed-page-menu>`
-      }
+      <zellige-ed-page-menu
+        .localize=${this.localize}
+        .labels=${screen.pages.map((_, at) => this.pageLabel(screen, at))}
+        .counts=${screen.pages.map((one) => one.tiles.length)}
+        .page=${this.page}
+        @zellige-ed-page-remove=${this.onPageRemove}
+        @zellige-ed-page-move=${this.onPageMove}
+      ></zellige-ed-page-menu>
     </header>`;
   }
 
@@ -732,6 +668,19 @@ export class ZelligeEdScreen extends LitElement {
       .keyboard=${moving.via === 'keyboard'}
       .compact=${compact}
     ></zellige-ed-move>`;
+  }
+
+  private renderRow(screen: Screen, compact = false) {
+    return html`<zellige-ed-row
+      .hass=${this.hass}
+      .localize=${this.localize}
+      .catalog=${this.state?.catalog}
+      .rooms=${this.state?.rooms}
+      .areas=${roomsOf(screen)}
+      .actions=${screen.actions}
+      .format=${formatOf(screen)}
+      .compact=${compact}
+    ></zellige-ed-row>`;
   }
 
   private renderSuggest(screen: Screen) {
@@ -755,7 +704,6 @@ export class ZelligeEdScreen extends LitElement {
       .tiles=${selected}
       .index=${this.picked?.index ?? -1}
       .again=${this.refused}
-      .home=${this.home}
       .compact=${compact}
       .grid=${gridOf(this.screen)}
     ></zellige-ed-tile>`;
@@ -773,6 +721,15 @@ export class ZelligeEdScreen extends LitElement {
         ${this.renderMove(screen, move, moving, moving.via === 'pointer')}
       </zellige-ed-sheet>`;
     }
+    if (this.rowOpen) {
+      return html`<zellige-ed-sheet
+        .localize=${this.localize}
+        .heading=${this.text('editor_row_title')}
+        @zellige-ed-sheet-close=${this.onRowClose}
+      >
+        ${this.renderRow(screen, true)}
+      </zellige-ed-sheet>`;
+    }
     const tile = picked && selected[picked.index];
     if (!tile) return nothing;
     return html`<zellige-ed-sheet
@@ -785,19 +742,17 @@ export class ZelligeEdScreen extends LitElement {
   }
 
   private renderBar(screen: Screen) {
-    const suggesting = this.suggesting && !this.draft && !this.home;
-    const unplaced = this.home
-      ? 0
-      : listing({
-          hass: this.hass,
-          screen,
-          page: this.page,
-          catalog: this.state?.catalog,
-          screens: this.state?.layout?.screens ?? [screen],
-          query: '',
-          now: Date.now(),
-          say: (key) => this.text(key),
-        }).unplaced.length;
+    const suggesting = this.suggesting && !this.draft;
+    const unplaced = listing({
+      hass: this.hass,
+      screen,
+      page: this.page,
+      catalog: this.state?.catalog,
+      screens: this.state?.layout?.screens ?? [screen],
+      query: '',
+      now: Date.now(),
+      say: (key) => this.text(key),
+    }).unplaced.length;
     return html`<zellige-ed-bar
       .localize=${this.localize}
       .section=${suggesting ? 'suggestions' : this.section}
@@ -826,9 +781,7 @@ export class ZelligeEdScreen extends LitElement {
       localize: this.localize,
       catalog: this.state?.catalog,
       pages: screen.pages.map((one) => one.tiles),
-      labels: this.home
-        ? [this.text('wall_home')]
-        : screen.pages.map((_, at) => this.pageLabel(screen, at)),
+      labels: screen.pages.map((_, at) => this.pageLabel(screen, at)),
     };
     return kind === 'scene'
       ? html`<zellige-ed-scene-action
@@ -837,7 +790,6 @@ export class ZelligeEdScreen extends LitElement {
           .catalog=${props.catalog}
           .pages=${props.pages}
           .labels=${props.labels}
-          .lightsOff=${this.home || roomsOf(screen).length > 0}
         ></zellige-ed-scene-action>`
       : html`<zellige-ed-device-picker
           .hass=${props.hass}
@@ -912,8 +864,7 @@ export class ZelligeEdScreen extends LitElement {
     const screen = this.screen;
     const tile = screen ? tilesOf(screen, page)[index] : undefined;
     if (!tile) return;
-    // The page « Maison » has no other page a tile could go to.
-    const over = client && !this.home ? this.tabs()?.pageAt(client.x, client.y) : undefined;
+    const over = client ? this.tabs()?.pageAt(client.x, client.y) : undefined;
     this.moving = {
       page,
       index,
@@ -985,10 +936,32 @@ export class ZelligeEdScreen extends LitElement {
 
   // Escape ends a move that the keys started, wherever the focus is; a drag has its own.
   private readonly onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape' && this.moving?.via === 'keyboard') {
+    if (event.key !== 'Escape') return;
+    if (this.moving?.via === 'keyboard') {
       event.preventDefault();
       this.cancelMove();
+    } else if (this.rowOpen) {
+      event.preventDefault();
+      this.rowOpen = false;
     }
+  };
+
+  private readonly onRowOpen = () => {
+    this.rowOpen = true;
+    this.note = '';
+    this.picked = undefined;
+    this.moving = undefined;
+    // On a phone the row is on the page, not in the list.
+    this.section = 'page';
+    if (this.suggesting) go(this, { view: 'screen', id: this.screenId ?? '' });
+  };
+
+  private readonly onRowClose = () => {
+    this.rowOpen = false;
+  };
+
+  private readonly onRowSet = (event: CustomEvent<{ actions: RowAction[] }>) => {
+    this.change((screen) => ({ ...screen, actions: event.detail.actions }));
   };
 
   private stepMove(direction: Direction) {
@@ -1064,9 +1037,46 @@ export class ZelligeEdScreen extends LitElement {
     return this.text('editor_screen_page_name', { name: screen.name, number: at + 1 });
   }
 
+  // A handle of the tile in front: the shape it gives, checked again on the copy that is written.
+  private readonly onReshape = (
+    event: CustomEvent<{ page: number; index: number; size: Size; col: number; row: number }>,
+  ) => {
+    const { page, index, size, col, row } = event.detail;
+    this.note = '';
+    const written = this.change((screen) =>
+      isFree(gridOf(screen), tilesOf(screen, page), { col, row }, size, index)
+        ? patchTile(screen, page, index, { size, col, row })
+        : screen,
+    );
+    const screen = this.screen;
+    const tile = screen && tilesOf(screen, page)[index];
+    if (!written || !tile) return;
+    this.announcement = this.text('editor_handle_done', {
+      name: labelOf(tile, this.names(screen)),
+      shape: this.text(sizeWord(size)).toLocaleLowerCase(),
+    });
+  };
+
+  private readonly onRefused = (event: CustomEvent<Extract<Pull, { kind: 'refused' }>>) => {
+    const refused = event.detail;
+    const screen = this.screen;
+    if (!screen) return;
+    if (refused.reason === 'occupied') {
+      const other = tilesOf(screen, this.page)[refused.by]!;
+      this.note = this.text('editor_handle_taken', { name: labelOf(other, this.names(screen)) });
+    } else {
+      this.note = this.text(
+        refused.reason === 'edge' ? 'editor_tile_blocked_edge' : 'editor_handle_shape',
+      );
+    }
+    this.announcement = this.note;
+  };
+
   private readonly onPick = (event: CustomEvent<Picked>) => {
     this.page = event.detail.page;
     this.picked = event.detail;
+    this.rowOpen = false;
+    this.note = '';
     // On a phone the settings of the tile are on the page, not in the list.
     this.section = 'page';
     // The settings of the tile take the place of the suggestions.
@@ -1078,20 +1088,14 @@ export class ZelligeEdScreen extends LitElement {
     this.page = event.detail.page;
   };
 
-  /** Back to the pages of the screen: what was picked, removed or moved was on the other page. */
+  /** To another page: what was picked, removed or moved was on the page that is left. */
   private leave(): Screen | undefined {
-    this.home = false;
+    this.note = '';
     this.picked = undefined;
     this.removed = undefined;
     this.moving = undefined;
     return this.screen;
   }
-
-  private readonly onHomeTab = () => {
-    this.leave();
-    this.home = true;
-    this.page = 0;
-  };
 
   private readonly onPageAdd = () => {
     const screen = this.leave();
@@ -1113,70 +1117,6 @@ export class ZelligeEdScreen extends LitElement {
     if (!this.change((screen) => movePage(screen, from, to))) return;
     this.page = to;
     this.announcement = this.text('editor_pages_moved', { number: to + 1, total });
-  };
-
-  // Asked by the list of the tab « Maison », and by whatever else places a tile on that page.
-  private readonly onHomeAdd = (event: CustomEvent<{ tile: Tile }>) => {
-    if (this.home) this.placeOnHome(event.detail.tile);
-  };
-
-  private placeOnHome(tile: Tile) {
-    const at = this.screen ? tilesOf(this.screen, 0).length : 0;
-    const placed = (screen: Screen) =>
-      isFree(gridOf(screen), tilesOf(screen, 0), tile as PlacedTile, tile.size)
-        ? appendTile(screen, 0, tile)
-        : screen;
-    if (this.change(placed)) {
-      this.picked = { page: 0, index: at };
-      this.section = 'page';
-    }
-  }
-
-  // The choice « Scene or action » on the page « Maison »: one page of twelve places, never full
-  // of questions. When it is full the choice closes, and the list says so.
-  private addToHome(screen: Screen, ref: string) {
-    const tiles = tilesOf(screen, 0);
-    const at = whereIs([tiles], ref);
-    if (at) {
-      this.picked = at;
-      this.section = 'page';
-      return;
-    }
-    const tile = homeTileFor(gridOf(screen), tiles, ref);
-    if (tile) {
-      this.placeOnHome(tile);
-      return;
-    }
-    this.choosing = undefined;
-    const name = labelOf(tileFor(ref, 'small', { col: 0, row: 0 }), this.names(screen));
-    this.renderRoot.querySelector<ZelligeEdHomeList>('zellige-ed-home-list')?.refuse(name);
-  }
-
-  // To an own page: a copy of the shared one, from which the two part. Back: the own page goes.
-  private readonly onHomeMode = (event: CustomEvent<{ own: boolean }>) => {
-    const shared = this.saver?.current<SharedHome>(SHARED);
-    const own = this.saver?.current<Screen>(this.target);
-    if (!shared || !own) return;
-    const { weather, tiles } = homeViewOf(shared, formatOf(own));
-    const home: HomePage | null = event.detail.own
-      ? { weather, tiles: structuredClone(tiles) }
-      : null;
-    if (this.saver?.edit<Screen>(this.target, (screen) => ({ ...screen, home }))) {
-      this.picked = undefined;
-      this.removed = undefined;
-    }
-  };
-
-  private readonly onHomeWeather = (event: CustomEvent<{ weather: string }>) => {
-    if (this.saver) {
-      editHome(this.saver, this.target, (home) => ({ ...home, weather: event.detail.weather }));
-    }
-  };
-
-  // The status inside the settings is the one of the shared page, not of the screen.
-  private readonly onHomeRetry = (event: Event) => {
-    event.stopPropagation();
-    this.saver?.retry(SHARED);
   };
 
   private readonly onPatch = (event: CustomEvent<Partial<Tile>>) => {
@@ -1263,12 +1203,8 @@ export class ZelligeEdScreen extends LitElement {
     const screen = this.screen;
     if (!screen) return;
     const { entityId, size } = event.detail;
-    if (this.home) {
-      this.addToHome(screen, entityId);
-      return;
-    }
     this.page = event.detail.page ?? this.page;
-    const plan = planFor(screen, this.page, entityId, size);
+    const plan = planFor(screen, this.page, entityId, size, this.hass);
     if (plan.kind === 'placed') {
       this.page = plan.page;
       this.section = 'page';
@@ -1326,8 +1262,6 @@ export class ZelligeEdScreen extends LitElement {
     if (section === 'settings') {
       go(this, { view: 'screen-settings', id });
     } else if (section === 'suggestions') {
-      // The suggestions are those of the pages of the screen, not of the page « Maison ».
-      if (this.home) this.leave();
       go(this, { view: 'suggestions', id });
     } else {
       this.section = section;

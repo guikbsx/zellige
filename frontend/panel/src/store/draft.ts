@@ -20,7 +20,6 @@ export function blankDraft(): Draft {
       remind_lights: true,
       header: { temperature: null, humidity: null, third: null },
       pages: [{ tiles: [] }],
-      home: null,
     },
     changed: false,
   };

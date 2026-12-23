@@ -14,7 +14,7 @@ import { iconName } from '@zellige/shared/icons';
 import type { Screen, Size, Tile } from '@zellige/shared/layout';
 import { roomsOf } from '@zellige/shared/layout';
 import { matches } from '@zellige/shared/search';
-import { type PlainKey, sayer } from '@zellige/shared/strings';
+import { type PlainKey, type Say, sayer } from '@zellige/shared/strings';
 import type { Catalog, CatalogEntity } from '@zellige/shared/websocket/catalog-subscribe';
 
 import { iconStyles, iconSvg } from '../icon';
@@ -74,7 +74,6 @@ export function tileName(hass: Hass | undefined, tile: Tile, catalog?: Catalog):
  * included (a lock that is open is not the icon of a lock that is closed).
  */
 export function defaultIcon(hass: Hass | undefined, tile: Tile): string {
-  if (tile.kind === 'lights_off') return 'power';
   if (tile.kind === 'screen') return 'home';
   const id = tile.entity_id ?? '';
   if (!hass?.states?.[id]) return iconName(domainOf(id), undefined);
@@ -103,6 +102,10 @@ export function isLit(hass: Hass | undefined, tile: Tile): boolean {
   return view.active && !view.go;
 }
 
+/** « Show 3 more », for a list cut short. */
+export const moreText = (say: Say, count: number): string =>
+  count === 1 ? say('editor_screen_more_one') : say('editor_screen_more', { count });
+
 /** What it takes to say what a tile is called. */
 export interface Names {
   hass: Hass | undefined;
@@ -113,10 +116,9 @@ export interface Names {
 }
 
 /** The name a tile has in the editor: the one written on it, or the one its device has. */
-export function labelOf(tile: Tile, { hass, catalog, screens, say }: Names): string {
+export function labelOf(tile: Tile, { hass, catalog, screens }: Names): string {
   if (tile.kind === 'entity') return tileName(hass, tile, catalog);
   if (tile.name) return tile.name;
-  if (tile.kind === 'lights_off') return say('wall_lights_off');
   return screens.find((other) => other.id === tile.screen_id)?.name ?? '';
 }
 
@@ -453,7 +455,13 @@ export class ZelligeEdDevices extends LitElement {
       ${this.renderSection('unplaced', 'editor_screen_unplaced', found.unplaced)}
       ${
         !searching && roomsOf(screen).length > 0 && this.catalog && found.unplaced.length === 0
-          ? html`<p class="none">${this.text('editor_screen_all_placed')}</p>`
+          ? html`<p class="none">
+              ${this.text(
+                roomsOf(screen).length > 1
+                  ? 'editor_screen_all_placed_rooms'
+                  : 'editor_screen_all_placed',
+              )}
+            </p>`
           : nothing
       }
       ${
@@ -528,7 +536,7 @@ export class ZelligeEdDevices extends LitElement {
                         this.limits = { ...this.limits, [id]: limit + CHUNK };
                       }}
                     >
-                      ${this.text('editor_screen_more', { count: Math.min(CHUNK, rows.length - limit) })}
+                      ${moreText(this.text, Math.min(CHUNK, rows.length - limit))}
                     </button>`
                   : nothing
               }`
@@ -549,8 +557,14 @@ export class ZelligeEdDevices extends LitElement {
             number: at.page + 1,
           })
         : '';
+    // The names of the devices of several rooms need their room to be told apart (FR-011).
+    const room = this.screen && roomsOf(this.screen).length > 1 ? row.room : undefined;
     const line = html`${iconSvg(row.icon)}
-      <span class="text"><span class="name">${row.name}</span></span>
+      <span class="text"
+        ><span class="name">${row.name}</span>${
+          room ? html`<span class="sub">${room}</span>` : nothing
+        }</span
+      >
       ${where ? html`<span class="where">${where}</span>` : nothing}
       ${row.isNew ? html`<span class="badge new">${this.text('editor_screen_new')}</span>` : nothing}`;
     return html`<li class=${on ? 'on' : ''}>

@@ -1,6 +1,6 @@
 // A question with two answers, in front of the screen: what a gesture would lose, and the
-// choice to go on or to keep what there is (the way back to the shared page « Maison », the
-// removal of a page that has tiles). It asks and changes nothing itself: the answer is an event.
+// choice to go on or to keep what there is (the removal of a page that has tiles). It asks and
+// changes nothing itself: the answer is an event.
 import { css, html, LitElement } from 'lit';
 
 import { editorStyles } from '../../styles';

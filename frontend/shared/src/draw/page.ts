@@ -261,8 +261,6 @@ export class ZelligePage extends LitElement {
     const room = page.kind === 'screen';
     const extras = this.capsules.length > 0 ? { ...head?.extras, compact: true } : head?.extras;
     const sender = this.readonly ? undefined : this.commands;
-    // « Tout éteindre » of 0.3.0 is now the first capsule of the row: its place stays free.
-    const tiles = page.tiles.filter((tile) => tile.kind !== 'lights_off');
     return html`${head ? header(head.name, head.phrase, head.time, extras, room) : nothing}
       ${drawRow(
         this.capsules,
@@ -276,7 +274,7 @@ export class ZelligePage extends LitElement {
       )}
       <div class="grid" style=${gridStyle(box) ?? nothing}>
         ${repeat(
-          tiles,
+          page.tiles,
           (tile) => keyOf(page, tile),
           (tile) => this.renderTile(page, tile, box),
         )}

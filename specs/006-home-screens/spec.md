@@ -197,7 +197,7 @@ Un panneau se supprime même branché ; on peut aussi le renvoyer à la liste de
 #### L'éditeur
 
 - **FR-040** Une case choisie dans l'aperçu montre **quatre poignées**. Tirer un côté agrandit ou réduit la case de ce côté et l'accroche à une forme permise. Si la place est prise, rien ne bouge et la case qui gêne s'entoure. Rien ne se réarrange tout seul. Un appui simple sur une poignée bascule la dimension. Zone tactile d'au moins 44 px ; le choix de la forme par boutons reste, pour le clavier et les petits écrans.
-- **FR-041** La rangée d'actions se règle en la touchant dans l'aperçu : actions choisies (ordre, retirer) et actions proposées.
+- **FR-041** La rangée d'actions se règle en la touchant dans l'aperçu : actions choisies (ordre, retirer) et actions proposées. Un bouton sous l'aperçu mène au même réglage (clavier, petit écran, écran adaptatif).
 - **FR-042** « Nouvel écran » : « Quelles pièces ? » à choix multiple, nom, format.
 
 #### Les panneaux
@@ -249,6 +249,11 @@ Posés en écrivant, à changer si la personne préfère.
 | Volets d'une action | Volet, store, rideau, auvent, toile, ou sans type déclaré. Jamais garage, portail, porte, fenêtre, trappe d'air ni vanne. |
 | Bouton qui redémarre ou installe | Jamais dans la rangée (il demande une confirmation). |
 | Ancienne case « Tout éteindre » | Retirée de la grille, sa place reste libre ; son nom et son icône passent à la capsule. |
+| Actions proposées par l'éditeur | Celles des pièces de l'écran et celles sans pièce d'abord, celles des autres pièces repliées ; huit à la fois, avec une recherche au-delà. Les entités masquées ou de réglage ne sont pas proposées. |
+| Poignées sur un écran adaptatif | Aucune : les cases y sont ordonnées, pas placées ; la forme se choisit par les boutons. |
+| Forme qu'une case a et qui ne sert plus à l'appareil | Elle reste dans le choix, cochée, jusqu'à ce qu'une autre soit prise. |
+| « Maison » dans l'éditeur | Sans aperçu : ses pièces (montrées ou masquées), sa rangée, la météo de son en-tête, ses panneaux, « Voir sur le panneau » et « Dupliquer en un écran » (nom « Ma maison », format au choix ; au-delà de 20 pièces, un écran libre). |
+| Pièce cochée d'avance dans « Nouvel écran » | La première qui n'a pas d'écran ; aucune si toutes en ont un. |
 | Page « Maison » retouchée | Elle porte une case autre que « Tout éteindre », ou un « Tout éteindre » renommé. Elle devient « Ma maison » (une par format retouché), ou « Ma maison (Salon) » pour une page propre à un écran. |
 | « Maison » sur un panneau | Un panneau peut l'avoir comme écran. Couleur de l'installation, mode auto, veille après 1 minute. |
 | « Maison » comme écran d'un panneau : quelle vue | Le résumé si la fenêtre est petite et à peu près carrée (comme le panneau de 480 px), les sections sinon. |
@@ -278,6 +283,15 @@ Posés en écrivant, à changer si la personne préfère.
 | Revenir en arrière | La flèche ramène à la page quittée. Le retour automatique ramène à la première page de l'écran du panneau. |
 | Panneau endormi, supprimé ou dissocié | Il se réveille pour le dire. |
 | « Maison » dans la liste d'un panneau | Proposée dès qu'elle a une pièce à montrer. |
+
+### Choix ajoutés au raccord du mur et de l'éditeur
+
+| Sujet | Choix |
+| --- | --- |
+| Aperçus de l'éditeur | Ils dessinent la rangée et le bouton « maison » comme le mur ; le bouton n'y mène nulle part. |
+| Actions dans l'éditeur | Mêmes icônes qu'au mur ; une scène ou un script y porte le même nom qu'au mur. Les actions que Zellige compose gardent un nom qui dit ce qu'elles font (« Tout éteindre / allumer »). |
+| Forme large sans boutons | L'éditeur dit « Avec son état » quand le mur n'y dessine aucun bouton (ventilateur, vanne, chauffe-eau, humidificateur, lumière sans variateur). |
+| Panneaux connus | Une flèche montre que la ligne s'ouvre sur le nom, « Dissocier » et « Supprimer ». |
 
 ## Ce qui ne change pas
 

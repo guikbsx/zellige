@@ -16,13 +16,12 @@ const hassAnswering = <T>(answer: T) => {
 
 const newScreen: NewScreen = {
   name: 'Bureau',
-  area_id: null,
+  area_ids: [],
   mode: 'auto',
   sleep_after: 60,
   remind_lights: true,
   header: { temperature: null, humidity: null, third: null },
   pages: [{ tiles: [] }],
-  home: null,
 };
 
 describe('the commands that write the screens', () => {
@@ -55,22 +54,8 @@ describe('the commands that write the screens', () => {
     });
   });
 
-  it('saves the home page of a format, and says which', async () => {
-    const { callWS, hass } = hassAnswering({ rev: 6 });
-    const home = { weather: null, tiles: [] };
-
-    await saveHome(hass, 5, home, 'portrait');
-
-    expect(callWS).toHaveBeenCalledWith({
-      type: 'zellige/home/save',
-      base_rev: 5,
-      home,
-      format: 'portrait',
-    });
-  });
-
-  it('saves the shared home page and the settings, each against its own revision', async () => {
-    const home = { weather: null, tiles: [] };
+  it('saves « Maison » and the settings, each against its own revision', async () => {
+    const home = { weather: null, actions: null, hidden_areas: [] };
     const settings = { color: '#FFE14D', icons: 'zellige' as const };
 
     const first = hassAnswering({ rev: 6 });

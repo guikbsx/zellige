@@ -275,16 +275,6 @@ describe('zellige-tile', () => {
     expect(root.querySelector('.handle')).not.toBeNull();
     expect(read('.figure')).toBe('0 %');
   });
-
-  it('draws nothing for « All lights off » of 0.3.0, which is now in the row', async () => {
-    const element = new ZelligeTile();
-    element.hass = fakeHass().hass;
-    element.tile = { col: 0, row: 0, size: 'small', kind: 'lights_off' };
-    document.body.append(element);
-    await element.updateComplete;
-
-    expect(element.shadowRoot!.querySelector('.tile')).toBeNull();
-  });
 });
 
 describe('a lit, a switched off and an action tile (specs/005, FR-001, FR-002)', () => {

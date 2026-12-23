@@ -71,7 +71,9 @@ describe('what the proposal takes from the pages', () => {
 
   it('loses nothing when the same devices come back', () => {
     const pages: Page[] = [
-      { tiles: [tile('light.a'), { col: 2, row: 0, size: 'small', kind: 'lights_off' }] },
+      {
+        tiles: [tile('light.a'), { col: 2, row: 0, size: 'small', kind: 'screen', screen_id: 'x' }],
+      },
     ];
 
     expect(lossOf(pages, structuredClone(pages))).toEqual({ gone: [], custom: 0 });
@@ -87,7 +89,7 @@ describe('the way in', () => {
 
     const garage = await openSettings(new FakeSettings(), 'garage');
     expect(() => button(page(garage), 'Regenerate from the room')).toThrow();
-    expect(GARAGE.area_id).toBeNull();
+    expect(GARAGE.area_ids).toEqual([]);
   });
 
   it('asks first, and says that nothing changes on the panel before the proposal is validated', async () => {
@@ -102,7 +104,7 @@ describe('the way in', () => {
       'You will see a proposal first, without anything changing on the panel.',
     );
     expect(question).toContain(
-      'If you validate it, it replaces your changes on Salon 1 and Salon 2. The Home page is not touched.',
+      'If you validate it, it replaces your changes on Salon 1 and Salon 2. The row of actions stays as it is.',
     );
     expect(proposals(server)).toHaveLength(0);
   });
@@ -134,7 +136,7 @@ describe('the proposal', () => {
 
     const notice = words(proposalOf(panel).querySelector('.notice'));
     expect(notice).toContain(
-      'Validating replaces the content of every page of “Salon”. Its name, room, mode, sleep, header and Home page stay as they are.',
+      'Validating replaces the content of every page of “Salon”. Its name, rooms, mode, sleep, header and actions stay as they are.',
     );
     // The garden light is on the pages and not in the proposal.
     expect(notice).toContain(
@@ -180,8 +182,8 @@ describe('the proposal', () => {
   });
 
   it.each([
-    ['not_found', 'This room does not exist anymore.'],
-    ['empty_area', 'This room has no device'],
+    ['not_found', 'One of the rooms does not exist anymore.'],
+    ['empty_area', 'The rooms chosen have no device'],
   ])('says so when the room cannot be proposed (%s)', async (code, sentence) => {
     const server = new FakeSettings();
     server.proposals.set('salon', { code });
@@ -198,8 +200,8 @@ describe('the proposal', () => {
 
 describe('validating', () => {
   it('replaces the pages and only the pages', async () => {
-    const own = { weather: null, tiles: GARAGE.home!.tiles };
-    const server = new FakeSettings(layoutOf({ ...SALON, home: own }, KITCHEN, GARAGE));
+    const actions = [{ kind: 'entity' as const, entity_id: 'scene.evening' }];
+    const server = new FakeSettings(layoutOf({ ...SALON, actions }, KITCHEN, GARAGE));
     const { panel } = await proposed(server);
 
     await press(panel, shown(panel)!, 'Validate');
@@ -207,7 +209,7 @@ describe('validating', () => {
     expect(saves(server)).toHaveLength(1);
     expect(lastSaved(server)).toEqual({
       ...SALON,
-      home: own,
+      actions,
       pages: salonProposal().screen.pages,
     });
     expect(server.writes.at(-1)).toMatchObject({ base_rev: 4 });
@@ -232,7 +234,7 @@ describe('validating', () => {
     const saved = lastSaved(server);
     expect(saved).toMatchObject({
       name: 'Living',
-      area_id: 'salon',
+      area_ids: ['salon'],
       mode: 'dark',
       sleep_after: null,
       remind_lights: false,

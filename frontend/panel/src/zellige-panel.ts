@@ -3,6 +3,7 @@ import { css, html, LitElement, nothing, unsafeCSS, type PropertyValues } from '
 import { installFont } from '@zellige/shared/draw/font';
 import type { Hass, Localize, PanelInfo } from '@zellige/shared/hass';
 import { setIcons } from '@zellige/shared/icons';
+import { HOME_SCREEN_ID } from '@zellige/shared/layout';
 import { loadStrings, sayer, type PlainKey } from '@zellige/shared/strings';
 import { DEFAULT_COLOR } from '@zellige/shared/theme';
 import { haDarkMode } from '@zellige/shared/theme/ha-mode';
@@ -21,6 +22,13 @@ import { viewOf } from './views';
 
 const sameTarget = (a: Target | undefined, b: Target | undefined) =>
   JSON.stringify(a) === JSON.stringify(b);
+
+/** The words of the banner of what was changed elsewhere, by what was being written. */
+const CONFLICTS: Record<Target['kind'], [PlainKey, PlainKey]> = {
+  screen: ['editor_common_conflict', 'editor_common_conflict_hint'],
+  home: ['editor_home_conflict', 'editor_home_conflict_hint'],
+  settings: ['editor_install_conflict', 'editor_install_conflict_hint'],
+};
 
 // Chrome 67 has no toggleAttribute, which Lit calls for `?attr` bindings: none of those here
 // (the editor itself is built for Chrome 100, but what it shares with the wall is not).
@@ -295,14 +303,12 @@ export class ZelligePanel extends LitElement {
 
   private renderConflict(target: Target) {
     if (this.saver.status(target).state !== 'conflict') return nothing;
-    // The common words say « this screen »: the settings of the installation have their own.
-    const settings = target.kind === 'settings';
+    // The common words say « this screen »: « Maison » and the settings have their own.
+    const [title, hint] = CONFLICTS[target.kind];
     return html`<div class="banner" role="alert">
       <p>
-        <strong>
-          ${this.text(settings ? 'editor_install_conflict' : 'editor_common_conflict')}
-        </strong>
-        ${this.text(settings ? 'editor_install_conflict_hint' : 'editor_common_conflict_hint')}
+        <strong> ${this.text(title)} </strong>
+        ${this.text(hint)}
       </p>
       <button type="button" @click=${() => this.reload(target)}>
         ${this.text('editor_common_reload')}
@@ -312,18 +318,18 @@ export class ZelligePanel extends LitElement {
 
   // Said once when a screen is opened, and before the first write that removes them (R20).
   private renderUnreadable(target: Target) {
-    if (target.kind !== 'screen') return nothing;
-    const { id } = target;
-    const count = this.store.state.unreadable?.screens[id] ?? 0;
+    if (target.kind === 'settings') return nothing;
+    const id = target.kind === 'screen' ? target.id : HOME_SCREEN_ID;
+    const unreadable = this.store.state.unreadable;
+    const count = (target.kind === 'screen' ? unreadable?.screens[id] : unreadable?.home) ?? 0;
     if (count === 0 || this.unreadableSeen === id) return nothing;
+    // What « Maison » could not read are actions of its row.
+    const [one, many] =
+      target.kind === 'screen'
+        ? (['editor_common_unreadable_one', 'editor_common_unreadable_many'] as const)
+        : (['editor_home_unreadable_one', 'editor_home_unreadable_many'] as const);
     return html`<div class="banner" role="status">
-      <p>
-        ${
-          count === 1
-            ? this.text('editor_common_unreadable_one', { count })
-            : this.text('editor_common_unreadable_many', { count })
-        }
-      </p>
+      <p>${count === 1 ? this.text(one, { count }) : this.text(many, { count })}</p>
       <button type="button" @click=${() => (this.unreadableSeen = id)}>
         ${this.text('editor_common_understood')}
       </button>

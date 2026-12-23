@@ -7,28 +7,16 @@ import type { Say } from '@zellige/shared/strings';
 import { nameOfPanel } from '../panels/presence';
 import type { EditorState } from '../store/store';
 
-/**
- * How many tiles, on the shared « Home » page of each format and on the other screens, lead to
- * this one.
- */
+/** How many tiles of the other screens lead to this one. */
 export function leadingTiles(layout: Layout, id: string): number {
   const leads = (tiles: Tile[]) =>
     tiles.filter((tile) => tile.kind === 'screen' && tile.screen_id === id).length;
-  return (
-    [layout.home, ...Object.values(layout.home.formats ?? {})].reduce(
-      (sum, page) => sum + leads(page.tiles),
+  return layout.screens
+    .filter((other) => other.id !== id)
+    .reduce(
+      (sum, other) => sum + other.pages.reduce((count, page) => count + leads(page.tiles), 0),
       0,
-    ) +
-    layout.screens
-      .filter((other) => other.id !== id)
-      .reduce(
-        (sum, other) =>
-          sum +
-          other.pages.reduce((count, page) => count + leads(page.tiles), 0) +
-          leads(other.home?.tiles ?? []),
-        0,
-      )
-  );
+    );
 }
 
 /** The sentences of the question: what is lost, what goes with it, and what stays. */

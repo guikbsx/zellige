@@ -202,7 +202,7 @@ describe('names and states', () => {
     const tabs = inside(parts(panel).root, 'zellige-ed-tabs').shadowRoot!;
     expect(
       Array.from(tabs.querySelectorAll('[role="tab"]'), (tab) => tab.getAttribute('aria-selected')),
-    ).toEqual(['true', 'false', 'false']);
+    ).toEqual(['true', 'false']);
     const bar = inside(parts(panel).root, 'zellige-ed-bar').shadowRoot!;
     expect(bar.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
     expect(
@@ -220,8 +220,8 @@ describe('names and states', () => {
     const size = parts(panel).picker()!;
 
     const radios = Array.from(size.querySelectorAll<HTMLInputElement>('input[type="radio"]'));
-    expect(radios.map((radio) => radio.checked)).toEqual([true, false, false]);
-    // The medium and the large tile do not fit beside the tile of the next place.
+    expect(radios.map((radio) => radio.checked)).toEqual([true, false, false, false]);
+    // The wide and the large tile do not fit beside the tile of the next place.
     expect(radios.filter((radio) => radio.disabled).length).toBeGreaterThan(0);
     expect(size.querySelector('.why')!.textContent!.trim()).not.toBe('');
   });
@@ -367,8 +367,13 @@ describe('touch zones of 44 px', () => {
     '.glyph',
     '.count',
     '.grip',
+    // The grip drawn on a handle, whose button is 44 px.
+    '.handle span',
+    '.handle.right span',
     '.top',
-    '.remind input',
+    '.check input',
+    // The switch of a room of « Maison », whose whole line is touched.
+    '.room input',
     // The drawings of the three sizes, inside the choice that is touched.
     '.art',
     '.box',

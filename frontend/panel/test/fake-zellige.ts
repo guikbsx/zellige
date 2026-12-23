@@ -6,6 +6,7 @@ import { vi } from 'vitest';
 import type { Hass, HassConnection } from '@zellige/shared/hass';
 import type { Layout, Rooms, Screen, Unreadable } from '@zellige/shared/layout';
 import type { Catalog } from '@zellige/shared/websocket/catalog-subscribe';
+import type { HomeEvent } from '@zellige/shared/websocket/home-subscribe';
 import type { PanelsEvent, WallPanel } from '@zellige/shared/websocket/panels-subscribe';
 import type { SuggestionsEvent } from '@zellige/shared/websocket/suggestions-subscribe';
 
@@ -26,7 +27,7 @@ export const screenOf = (id: string, name: string, extra: Partial<Screen> = {}):
   id,
   rev: 1,
   name,
-  area_id: null,
+  area_ids: [],
   mode: 'light',
   sleep_after: 60,
   remind_lights: true,
@@ -39,18 +40,21 @@ export const screenOf = (id: string, name: string, extra: Partial<Screen> = {}):
       ],
     },
   ],
-  home: null,
   ...extra,
 });
 
 export const layoutOf = (...screens: Screen[]): Layout => ({
   screens,
-  home: { rev: 1, weather: null, tiles: [] },
+  home: { rev: 1, weather: null },
   settings: { rev: 1, color: '#FFE14D', icons: 'zellige' },
 });
 
 export const STATES = {
-  'light.desk': { entity_id: 'light.desk', state: 'on', attributes: { brightness: 128 } },
+  'light.desk': {
+    entity_id: 'light.desk',
+    state: 'on',
+    attributes: { brightness: 128, supported_color_modes: ['brightness'] },
+  },
   'switch.plug': { entity_id: 'switch.plug', state: 'off', attributes: {} },
 };
 
@@ -59,7 +63,8 @@ type Feed =
   | 'zellige/rooms/subscribe'
   | 'zellige/catalog/subscribe'
   | 'zellige/panels/subscribe'
-  | 'zellige/suggestions/subscribe';
+  | 'zellige/suggestions/subscribe'
+  | 'zellige/home/subscribe';
 
 /** A panel as the server keeps it, with the defaults of one that has just arrived. */
 export const panelOf = (id: string, number: number, extra: Partial<WallPanel> = {}): WallPanel => ({
@@ -86,6 +91,9 @@ export class FakeZellige {
 
   /** The panels the server knows, and its time. */
   panels: PanelsEvent = { now: '2026-12-22T09:40:00+00:00', panels: [] };
+
+  /** The generated « Maison »: its rooms and their devices. */
+  home: HomeEvent = { rooms: [] };
 
   /** What the server suggests, and what the administrator set aside. */
   suggestions: SuggestionsEvent = { suggestions: [], ignored: [] };
@@ -143,6 +151,7 @@ export class FakeZellige {
       };
     }
     if (type === 'zellige/panels/subscribe') return this.panels;
+    if (type === 'zellige/home/subscribe') return this.home;
     if (type === 'zellige/suggestions/subscribe') return this.suggestions;
     return type === 'zellige/rooms/subscribe' ? this.rooms : this.catalog;
   }
@@ -151,6 +160,12 @@ export class FakeZellige {
   setPanels(panels: WallPanel[], now = this.panels.now) {
     this.panels = { now, panels };
     this.push('zellige/panels/subscribe');
+  }
+
+  /** The server composes « Maison » anew, and tells those who follow it. */
+  setHome(home: HomeEvent) {
+    this.home = home;
+    this.push('zellige/home/subscribe');
   }
 
   /** The server has other suggestions, and tells those who follow them. */
@@ -187,9 +202,16 @@ export class FakeZellige {
         name: message.name as string | null,
       }));
     }
-    if (message.type === 'zellige/panels/forget') {
+    if (message.type === 'zellige/panels/delete') {
       return this.changePanels(message.panel_id as string, () => undefined);
     }
+    if (message.type === 'zellige/panels/dissociate') {
+      return this.changePanels(message.panel_id as string, (panel) => ({
+        ...panel,
+        screen_id: null,
+      }));
+    }
+    if (message.type === 'zellige/home/save') return this.saveHome(message);
     if (
       message.type === 'zellige/suggestions/ignore' ||
       message.type === 'zellige/suggestions/restore'
@@ -210,6 +232,15 @@ export class FakeZellige {
     });
     return { rev };
   });
+
+  /** As `zellige/home/save` does: what is not sent is kept, and the revision moves. */
+  private saveHome(message: Record<string, unknown>) {
+    const stored = this.layout.home;
+    if ((stored.rev ?? 1) !== message.base_rev) throw { code: 'conflict' };
+    const rev = (stored.rev ?? 1) + 1;
+    this.setLayout({ ...this.layout, home: { ...stored, ...(message.home as object), rev } });
+    return { rev };
+  }
 
   /** « Ignorer » moves a card to the ones set aside, « Reprendre en compte » moves it back. */
   private mark(message: Record<string, unknown>) {

@@ -1,13 +1,14 @@
-// The list of the screens (US3, FR-009 to FR-012; specs/005-simplified-screens, FR-020): one
-// card by screen, a large drawing of its first page with the number of suggestions waiting on it,
-// and under it the name and whether a panel shows it. The whole card opens the screen. « New
-// screen » is the only button in the colour; the settings of the installation are an icon.
+// The list of the screens (US3, FR-009 to FR-012; specs/005-simplified-screens, FR-020): « Maison »
+// first, which Zellige composes by itself (specs/006-home-screens, FR-020), then one card by
+// screen, a large drawing of its first page with the number of suggestions waiting on it, and
+// under it the name and whether a panel shows it. The whole card opens the screen. « New screen »
+// is the only button in the colour; the settings of the installation are an icon.
 import { css, html, LitElement, nothing } from 'lit';
 
 import { geometryOf } from '@zellige/shared/draw/geometry';
 import { formatOf } from '@zellige/shared/formats';
 import type { Hass, Localize } from '@zellige/shared/hass';
-import type { Layout, Screen } from '@zellige/shared/layout';
+import { HOME_SCREEN_ID, type Layout, type Screen } from '@zellige/shared/layout';
 import { sayer } from '@zellige/shared/strings';
 
 import { iconStyles, iconSvg } from '../icon';
@@ -55,6 +56,31 @@ export class ZelligeEdList extends LitElement {
         padding: 0 20px;
         border-radius: 14px;
         font-size: 15px;
+      }
+      /* « Maison » is not a card: it has nothing to draw here that the screens do not. */
+      .home-card {
+        position: relative;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 16px;
+        margin-bottom: 32px;
+        padding: 16px 20px;
+        border-radius: 16px;
+        background: var(--ed-surface);
+      }
+      .home-card > svg {
+        width: 28px;
+        height: 28px;
+      }
+      .home-card .what {
+        flex: 1 1 14ch;
+        min-width: 0;
+      }
+      .home-card p {
+        margin: 2px 0 0;
+        color: var(--ed-muted);
+        font-size: 14px;
       }
       .cards {
         display: grid;
@@ -216,6 +242,7 @@ export class ZelligeEdList extends LitElement {
             : nothing
         }
       </header>
+      ${this.renderHome()}
       ${screens.length ? this.renderCards(layout, screens) : this.renderEmpty()}
       <p class="panels">
         <button class="link" type="button" @click=${() => this.go({ view: 'panels' })}>
@@ -223,6 +250,41 @@ export class ZelligeEdList extends LitElement {
         </button>
       </p>
     `;
+  }
+
+  private renderHome() {
+    const rooms = this.state?.home?.rooms;
+    if (!rooms?.length) return nothing;
+    const count = rooms.length;
+    return html`<article class="home-card">
+      ${iconSvg('home')}
+      <div class="what">
+        <h2>
+          <button
+            class="open"
+            type="button"
+            aria-label=${this.text('editor_list_edit_named', { name: this.text('wall_home') })}
+            @click=${() => this.go({ view: 'home' })}
+          >
+            ${this.text('wall_home')}
+          </button>
+        </h2>
+        <p>
+          ${this.text('editor_home_generated')} ·
+          ${
+            count === 1
+              ? this.text('editor_home_rooms_one', { count })
+              : this.text('editor_home_rooms_many', { count })
+          }
+        </p>
+      </div>
+      <zellige-ed-presence
+        .localize=${this.localize}
+        .panels=${this.state?.panels}
+        .screenId=${HOME_SCREEN_ID}
+        .compact=${true}
+      ></zellige-ed-presence>
+    </article>`;
   }
 
   private renderCards(layout: Layout, screens: Screen[]) {

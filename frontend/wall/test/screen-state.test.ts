@@ -34,7 +34,7 @@ const lastPing = (asked: Ask[]) => {
 const screen = (id: string, name: string, pages: number): Screen => ({
   id,
   name,
-  area_id: id,
+  area_ids: [id],
   mode: 'light',
   sleep_after: 60,
   header: { temperature: null, humidity: null, third: null },
@@ -43,7 +43,7 @@ const screen = (id: string, name: string, pages: number): Screen => ({
 
 const layoutOf = (screens: Screen[]): Layout => ({
   screens,
-  home: { weather: null, tiles: [] },
+  home: { weather: null },
   settings: { color: '#FFE14D', icons: 'zellige' },
 });
 

@@ -305,7 +305,7 @@ export class ZelligeEdInstallation extends LitElement {
 
   /** The layout the preview draws: the colour and the icons as they are before they are saved. */
   private preview(settings: Settings): Layout {
-    return { screens: [], home: { weather: null, tiles: [] }, settings };
+    return { screens: [], home: { weather: null }, settings };
   }
 
   /** The same screen in the two modes, written once per language. */

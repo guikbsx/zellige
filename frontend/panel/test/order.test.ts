@@ -1,12 +1,12 @@
 // @vitest-environment happy-dom
 // An adaptive screen in the whole editor (specs/004-screen-formats, histoires 3 and 5; tasks.md,
 // T030 to T033): its tiles are ordered, not placed, by the arrows, the keys and the pointer; they
-// are added, removed, sized and named; the previews show three widths; the page « Maison » of the
-// format has the same view; a suggestion goes at the end of its page. Nothing commands a device.
+// are added, removed, sized and named; the previews show three widths; a suggestion goes at the
+// end of its page. Nothing commands a device.
 import './setup';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { HomePage, Layout, Screen, SharedHome, Tile } from '@zellige/shared/layout';
+import type { Layout, Screen, Tile } from '@zellige/shared/layout';
 
 import { homeAssistantLocalize } from '../../shared/test/localize';
 import { PHONE_QUERY } from '../src/phone/layout';
@@ -15,7 +15,7 @@ import type { ZelligeEdScreen } from '../src/screen/screen-view';
 import { draftOf, type Draft } from '../src/store/draft';
 import type { ZelligePanel } from '../src/zellige-panel';
 import '../src/zellige-panel';
-import { layoutOf, NO_ROOMS, screenOf } from './fake-zellige';
+import { layoutOf, screenOf } from './fake-zellige';
 import { BROKEN, said } from './said';
 import {
   CATALOG,
@@ -40,7 +40,7 @@ const device = (entity_id: string, size: Tile['size'] = 'small'): Tile => ({
 
 const adaptive = (pages?: Tile[][], extra: Partial<Screen> = {}): Screen =>
   screenOf('salon', 'Salon', {
-    area_id: 'living',
+    area_ids: ['living'],
     format: 'adaptive',
     pages: (
       pages ?? [
@@ -53,30 +53,6 @@ const adaptive = (pages?: Tile[][], extra: Partial<Screen> = {}): Screen =>
 
 const full = (from: number) =>
   Array.from({ length: 15 }, (_, at) => device(`light.big${from + at}`, 'large'));
-
-/** `zellige/home/save` as the integration does it for a format: the square page is left alone. */
-function acceptHomeSaves() {
-  const before = server.callWS.getMockImplementation()!;
-  server.callWS.mockImplementation(async (message: Record<string, unknown>) => {
-    if (message.type !== 'zellige/home/save') return before(message);
-    server.writes.push(message);
-    const stored = server.layout.home;
-    if (stored.rev !== message.base_rev) throw { code: 'conflict' };
-    const rev = stored.rev! + 1;
-    const sent = message.home as HomePage;
-    const home: SharedHome =
-      message.format === 'adaptive'
-        ? {
-            ...stored,
-            rev,
-            weather: sent.weather,
-            formats: { ...stored.formats, adaptive: { tiles: sent.tiles } },
-          }
-        : { ...stored, ...sent, rev };
-    server.setLayout({ ...server.layout, home });
-    return { rev };
-  });
-}
 
 const plain = server.callWS.getMockImplementation()!;
 
@@ -385,8 +361,8 @@ describe('adding, sizing, naming and removing', () => {
     const panel = await openScreen();
     await click(panel, rows(panel)[0]!);
 
-    expect(sizes(panel).map((radio) => radio.disabled)).toEqual([false, false, false]);
-    await click(panel, sizes(panel)[2]!);
+    expect(sizes(panel).map((radio) => radio.disabled)).toEqual([false, false, false, false]);
+    await click(panel, sizes(panel)[3]!);
     expect(written()[0]![0]).toMatchObject({ entity_id: 'light.desk', size: 'large' });
     expect(words(order(panel))).toContain('7 of 60 places used');
 
@@ -403,11 +379,11 @@ describe('adding, sizing, naming and removing', () => {
     const panel = await openScreen(adaptive([tiles]));
     await click(panel, rows(panel)[14]!);
 
-    await click(panel, sizes(panel)[2]!);
+    await click(panel, sizes(panel)[3]!);
 
     expect(server.writes).toEqual([]);
     expect(words(inside(order(panel), '.blocked'))).toContain('a page holds 60 places at most');
-    expect(sizes(panel).map((radio) => radio.checked)).toEqual([true, false, false]);
+    expect(sizes(panel).map((radio) => radio.checked)).toEqual([true, false, false, false]);
   });
 
   it('takes a tile off and puts it back at its rank', async () => {
@@ -498,125 +474,6 @@ describe('the draft of an adaptive proposal', () => {
     ]);
     expect('id' in drafted!.screen).toBe(false);
     expect(server.writes).toEqual([]);
-  });
-});
-
-describe('the page « Home » of an adaptive screen', () => {
-  const house = (screen: Screen = adaptive()): Layout => {
-    const layout = layoutOf(screen, screenOf('cuisine', 'Cuisine', { area_id: 'kitchen' }));
-    const tiles: Tile[] = [
-      { col: 2, row: 1, size: 'small', kind: 'screen', screen_id: 'salon' },
-      { col: 0, row: 0, size: 'medium', kind: 'screen', screen_id: 'cuisine' },
-    ];
-    return { ...layout, home: { rev: 1, weather: null, tiles } };
-  };
-
-  async function openHome(layout: Layout = house()) {
-    acceptHomeSaves();
-    const panel = await openScreen(layout.screens[0]!, layout);
-    await click(panel, tab(panel, '[data-home]'));
-    return panel;
-  }
-
-  const homeWrite = () =>
-    server.writes.filter((write) => write.type === 'zellige/home/save').at(-1)! as {
-      format?: string;
-      home: HomePage;
-    };
-
-  const settingsOf = (panel: ZelligePanel) =>
-    inside<HTMLElement>(order(panel), 'zellige-ed-home-page').shadowRoot!;
-
-  it('has the same list, in the order of the square page until it is changed', async () => {
-    const panel = await openHome();
-
-    expect(names(panel)).toEqual(['Cuisine', 'Salon']);
-    expect(words(settingsOf(panel))).toContain('this page follows the square Home page');
-    // The panel of a room hides its own room from the page.
-    expect(page(previews(panel)[0]!).tiles.map((tile) => tile.screen_id)).toEqual(['cuisine']);
-  });
-
-  it('is written for the adaptive format, the square page staying as it was', async () => {
-    const panel = await openHome();
-    const square = structuredClone(server.layout.home.tiles);
-
-    await click(panel, arrow(panel, 'Move Salon up'));
-
-    expect(homeWrite().format).toBe('adaptive');
-    expect(homeWrite().home.tiles.map((tile) => tile.screen_id)).toEqual(['salon', 'cuisine']);
-    expect(placed(homeWrite().home.tiles)).toEqual([]);
-    expect(server.layout.home.tiles).toEqual(square);
-    expect(names(panel)).toEqual(['Salon', 'Cuisine']);
-    expect(words(settingsOf(panel))).toContain('This format has a Home page apart');
-    expect(words(settingsOf(panel))).not.toContain('follows the square Home page');
-    expect(server.writes.filter((write) => write.type === 'zellige/screens/save')).toEqual([]);
-  });
-
-  it('keeps a change in sight while the server has not answered, and the next one too', async () => {
-    const panel = await openHome();
-    const accept = server.callWS.getMockImplementation()!;
-    let release = () => {};
-    const gate = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    server.callWS.mockImplementation(async (message: Record<string, unknown>) => {
-      if (message.type === 'zellige/home/save') await gate;
-      return accept(message);
-    });
-
-    await click(panel, arrow(panel, 'Move Salon up'));
-    expect(names(panel)).toEqual(['Salon', 'Cuisine']);
-    await click(panel, arrow(panel, 'Move Salon down'));
-    expect(names(panel)).toEqual(['Cuisine', 'Salon']);
-    release();
-    await settle(panel);
-
-    const sent = server.writes.filter((write) => write.type === 'zellige/home/save');
-    expect(sent).toHaveLength(2);
-    expect(server.layout.home.formats!.adaptive!.tiles.map((tile) => tile.screen_id)).toEqual([
-      'cuisine',
-      'salon',
-    ]);
-  });
-
-  it('adds a room at its end, without a place', async () => {
-    const layout = house();
-    layout.home.tiles = [];
-    const panel = await openHome(layout);
-    const rooms = inside<HTMLElement>(order(panel), 'zellige-ed-home-list').shadowRoot!;
-
-    await click(panel, inside(rooms, '.plus'));
-
-    expect(homeWrite().home.tiles).toEqual([
-      { size: 'medium', kind: 'screen', screen_id: 'cuisine' },
-    ]);
-  });
-
-  it('takes another weather without writing its tiles: it still follows the square page', async () => {
-    server.rooms = { ...NO_ROOMS, weather: ['weather.home', 'weather.cabin'] };
-    const panel = await openHome();
-    const square = structuredClone(server.layout.home.tiles);
-    const select = inside<HTMLSelectElement>(settingsOf(panel), 'select');
-
-    select.value = 'weather.cabin';
-    select.dispatchEvent(new Event('change'));
-    await settle(panel);
-
-    expect(homeWrite().format).toBeUndefined();
-    expect(homeWrite().home.weather).toBe('weather.cabin');
-    expect(server.layout.home.tiles).toEqual(square);
-    expect(server.layout.home.formats).toBeUndefined();
-    expect(words(settingsOf(panel))).toContain('follows the square Home page');
-  });
-
-  it('becomes the screen its own, written with the screen and in its format', async () => {
-    const panel = await openHome();
-
-    await click(panel, settingsOf(panel).querySelectorAll('.mode button')[1]!);
-    await click(panel, arrow(panel, 'Move Salon up'));
-
-    expect(lastWrite().home!.tiles.map((tile) => tile.screen_id)).toEqual(['salon', 'cuisine']);
-    expect(placed(lastWrite().home!.tiles)).toEqual([]);
   });
 });
 
