@@ -14,7 +14,7 @@ import { sleepStyles } from '../src/sleep';
 import { wallStyles } from '../src/styles';
 import { ZelligeWall } from '../src/zellige-wall';
 import { fakeHass } from './fake';
-import { mountWall } from './mount';
+import { layout, mountWall } from './mount';
 
 vi.mock('@zellige/shared/parent', () => ({ reloadPage: vi.fn(), screenInAddress: () => null }));
 
@@ -148,8 +148,18 @@ describe('the veil on the wall', () => {
   it('stays the one of its own screen when the panel visits another room', async () => {
     const shown = await mountWall([], []);
     await levels(shown, { living: 0, kitchen: 100 });
-    (shown.wall as unknown as { visiting: string }).visiting = 'kitchen';
+    await shown.send({
+      ...layout([]),
+      screens: [
+        ...layout([]).screens,
+        { ...layout([]).screens[0]!, id: 'kitchen', name: 'Kitchen' },
+      ],
+    });
+    (shown.wall as unknown as { visit(id: string): void }).visit('kitchen');
     await shown.settle();
+    expect(shown.wall.shadowRoot!.querySelector('.view:not(.recede) h1')!.textContent).toBe(
+      'Kitchen',
+    );
 
     expect(veil(shown.wall)).toBe(String(veilOpacity(0)));
   });

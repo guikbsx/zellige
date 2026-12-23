@@ -1,17 +1,18 @@
 // The wall: the screen of this panel, on pages scaled to the room it is given
 // (research.md, R14): squares of 480 × 480, or pages of the screen's format that fill
-// the room (specs/004-screen-formats).
+// the room (specs/004-screen-formats). « Maison » and the rooms open over it, and slide back
+// (specs/006-home-screens).
 import { html, LitElement, nothing, type PropertyValues } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 
 import { installFont } from '@zellige/shared/draw/font';
 import { cancelGestures } from '@zellige/shared/draw/gestures';
-import { type Geometry, geometryOf, pageStyle } from '@zellige/shared/draw/geometry';
+import { type Geometry, geometryOf, pageStyle, withRow } from '@zellige/shared/draw/geometry';
 import {
   clockText,
+  type Extras,
   fitHeader,
   header,
-  homePhrase,
   measuresOf,
   openBadge,
   weatherOf,
@@ -19,28 +20,48 @@ import {
 import { IconFollower } from '@zellige/shared/draw/icon-follower';
 import { Spring } from '@zellige/shared/draw/motion';
 import {
+  capsulesOfPage,
   drawDots,
   holdTitles,
   type PageHead,
   pendingKey,
   scopeOf,
 } from '@zellige/shared/draw/page';
-import { keyOf, pagesOf, type WallPage } from '@zellige/shared/draw/pages';
-import { activeAlerts, type Alert, lightsOn, scopeOfRooms } from '@zellige/shared/draw/rooms';
+import { keyOf, screenPages, type WallPage } from '@zellige/shared/draw/pages';
+import {
+  activeAlerts,
+  type Alert,
+  lightsOn,
+  type Scope,
+  scopeOfRooms,
+} from '@zellige/shared/draw/rooms';
+import { capsuleCount, capsulesOf, drawRow, type Capsule } from '@zellige/shared/draw/row';
 import { nameOf } from '@zellige/shared/draw/shown';
 import type { ZelligeTile } from '@zellige/shared/draw/tile';
 import { lightsWord } from '@zellige/shared/draw/templates/room';
 import { formatOf } from '@zellige/shared/formats';
 import type { Hass, Localize, PanelInfo } from '@zellige/shared/hass';
+import { screenOfRoom } from '@zellige/shared/home';
 import { setIcons } from '@zellige/shared/icons';
-import type { Layout, PlacedTile, Rooms, Screen } from '@zellige/shared/layout';
-import { roomsOf } from '@zellige/shared/layout';
+import type { Format, Layout, PlacedTile, Rooms, Screen, Tile } from '@zellige/shared/layout';
+import { HOME_SCREEN_ID, roomsOf } from '@zellige/shared/layout';
 import { reloadPage } from '@zellige/shared/parent';
 import { loadStrings, sayer } from '@zellige/shared/strings';
 import { Subscription } from '@zellige/shared/subscription';
 import { colorOf, isDark, themeTokens } from '@zellige/shared/theme';
 import { DISPLAY_SUBSCRIBE, type DisplayEvent } from '@zellige/shared/websocket/display-subscribe';
+import {
+  HOME_SUBSCRIBE,
+  type HomeEvent,
+  type HomeRoom,
+} from '@zellige/shared/websocket/home-subscribe';
 import { LAYOUT_SUBSCRIBE, type LayoutEvent } from '@zellige/shared/websocket/layout-subscribe';
+import {
+  followPanel,
+  type PanelState,
+  type PanelStateEvent,
+} from '@zellige/shared/websocket/panels-follow';
+import { restorePanel } from '@zellige/shared/websocket/panels-restore';
 import { ROOMS_SUBSCRIBE } from '@zellige/shared/websocket/rooms-subscribe';
 
 import { askedScreen } from './address';
@@ -56,9 +77,13 @@ import {
 import { Commands } from './commands';
 import { Link, lostCard } from './connection';
 import { veilOpacity } from './dimming';
+import { composedScreen, houseScreen, whoIsHome } from './house';
+import { CARDS, cards, type House, sectionGrid, sections, tileOfDevice } from './house-view';
 import { ScreenMemory } from './memory';
+import { Navigation, type Place, type Step, type View, viewKey } from './navigation';
 import { Presence } from './presence';
 import { swipe } from './pager';
+import { removedView } from './removed';
 import type { Around, Frame } from './sheets/sheet';
 import './sheets/sheet';
 import { delayOf, SHIELD_TAIL, Sleep, sleepView } from './sleep';
@@ -69,6 +94,30 @@ const TOUCHES = ['pointerdown', 'pointermove', 'keydown'];
 
 /** The pages in sight, and the geometry each of them is drawn with. */
 type Shape = Arrangement & { box: Geometry };
+
+/** A view as it is drawn: its screen, and whether it is « Maison ». */
+interface Front {
+  screen: Screen;
+  house: boolean;
+}
+
+/** A page of the wall: one of a screen, or one of the cards of « Maison ». */
+type ViewPage = WallPage & { cards?: HomeRoom[] };
+
+/** A view to draw: the one in front, or the one that is leaving. */
+interface Layer {
+  key: string;
+  step: Step;
+  depth: number;
+  front: boolean;
+  /** How it moves; nothing when it stands still. */
+  look: '' | 'enter' | 'recede' | 'return' | 'leave';
+}
+
+const stepsOf = (shape: Shape) => ({
+  width: shape.across * shape.box.width,
+  height: shape.down * shape.box.height,
+});
 
 /** A tile of a page, by the page and its rank on an adaptive one (which the window moves). */
 interface Looked {
@@ -100,7 +149,8 @@ export class ZelligeWall extends LitElement {
     retrying: { state: true },
     picking: { state: true },
     page: { state: true },
-    visiting: { state: true },
+    removed: { state: true },
+    home: { state: true },
     shield: { state: true },
   };
 
@@ -141,8 +191,11 @@ export class ZelligeWall extends LitElement {
   /** The page in front, counted from 0. */
   declare private page: number;
 
-  /** The screen of another room that this panel is showing, if any. */
-  declare private visiting: string | undefined;
+  /** An administrator deleted this panel. */
+  declare private removed: boolean;
+
+  /** The rooms of « Maison » and their devices. */
+  declare private home: HomeRoom[] | undefined;
 
   /** The tile whose full screen is shown, and where it stands. */
   declare private open: { key: string; from: Frame } | undefined;
@@ -199,6 +252,7 @@ export class ZelligeWall extends LitElement {
   private readonly sleep = new Sleep({
     changed: () => this.slept(),
     reload: reloadPage,
+    idle: () => this.wandered(),
   });
 
   private readonly layoutFeed = new Subscription<LayoutEvent>(LAYOUT_SUBSCRIBE, (event) => {
@@ -213,6 +267,30 @@ export class ZelligeWall extends LitElement {
   private readonly displayFeed = new Subscription<DisplayEvent>(DISPLAY_SUBSCRIBE, (event) => {
     this.levels = event.levels;
   });
+
+  private readonly homeFeed = new Subscription<HomeEvent>(HOME_SUBSCRIBE, (event) => {
+    this.home = event.rooms;
+  });
+
+  /** Whether this panel was deleted or sent back to the list; none for a look at an address. */
+  private followFeed: Subscription<PanelStateEvent> | undefined;
+
+  /** The address was read: until then nothing says whether this window is a panel. */
+  private addressRead = false;
+
+  private readonly navigation = new Navigation(() => this.requestUpdate());
+
+  /** The scroll to give the view that comes back. */
+  private restore: number | undefined;
+
+  private houseKept: Screen | undefined;
+
+  private readonly composing = new Map<
+    string,
+    { room: HomeRoom; own: Screen; format: Format; screen: Screen }
+  >();
+
+  private readonly scopes = new Map<string, Scope>();
 
   // Any finger or key keeps the panel awake; the one that finds it asleep only wakes it.
   private readonly touched = (event: Event) => {
@@ -250,6 +328,7 @@ export class ZelligeWall extends LitElement {
     this.retrying = false;
     this.picking = false;
     this.page = 0;
+    this.navigation.reset();
     this.tick();
     this.follow();
     // A first connection waits for the address to be read, in `willUpdate`.
@@ -268,6 +347,9 @@ export class ZelligeWall extends LitElement {
     this.layoutFeed.stop();
     this.roomsFeed.stop();
     this.displayFeed.stop();
+    this.homeFeed.stop();
+    this.followFeed?.stop();
+    this.navigation.still();
     this.commands.clear();
     clearTimeout(this.clock);
     clearTimeout(this.retried);
@@ -292,13 +374,7 @@ export class ZelligeWall extends LitElement {
       this.follow();
       void this.loadTexts();
     }
-    if (
-      changed.has('layout') &&
-      this.visiting &&
-      !this.layout?.screens.some((s) => s.id === this.visiting)
-    ) {
-      this.visiting = undefined;
-    }
+    if (changed.has('layout') || changed.has('home')) this.prune();
     if (changed.has('hass') || changed.has('layout')) {
       setIcons(this.layout?.settings.icons ?? 'zellige', this.hass);
     }
@@ -326,7 +402,7 @@ export class ZelligeWall extends LitElement {
     const kept = this.anchor;
     const still =
       kept?.source === page.source && page.tiles.some((tile) => tile.rank === kept.rank);
-    const rank = this.found()?.tile.rank ?? (still ? kept!.rank : page.tiles[0]?.rank);
+    const rank = this.found()?.placed?.rank ?? (still ? kept!.rank : page.tiles[0]?.rank);
     return { source: page.source, rank };
   }
 
@@ -345,27 +421,26 @@ export class ZelligeWall extends LitElement {
   // would block every other full screen. One whose tile has moved goes back to where it is now.
   private followOpen() {
     if (!this.open) return;
-    const pages = this.pages();
-    const found = this.found(pages);
+    const found = this.found();
     if (!found) {
       this.open = undefined;
       return;
     }
-    const from = this.frameOf(pages, found.page, found.tile);
+    if (!found.page || !found.placed) return;
+    const from = this.frameOf(this.pages(), found.page, found.placed);
     if (!sameFrame(from, this.open.from)) this.open = { key: this.open.key, from };
   }
 
   // The address asks for a screen, for this window only: what the panel kept is not read, and
   // not written.
   private readAddress() {
+    this.addressRead = true;
     const asked = askedScreen(this.route);
     if (asked === this.asked) return;
     this.asked = asked;
     // Another screen: its first page, and nothing of the last one stays open.
-    this.open = undefined;
-    this.visiting = undefined;
     this.picking = false;
-    this.goTo(0, true);
+    this.reset();
   }
 
   protected override updated() {
@@ -374,14 +449,14 @@ export class ZelligeWall extends LitElement {
     this.listenToTitle();
     this.listenToSwipe();
     this.fitHeaders();
+    this.scrollBack();
     this.focusAlert();
     if (this.hass?.language) document.documentElement.lang = this.hass.language;
   }
 
   /** The size of the pages in sight, in the measures of the pages. */
   private stageSize() {
-    const { across, down, box } = this.shape;
-    return { width: across * box.width, height: down * box.height };
+    return stepsOf(this.shape);
   }
 
   // A header is measured again only when its words change, or here when its page takes another
@@ -395,13 +470,39 @@ export class ZelligeWall extends LitElement {
     this.fitted = width;
   }
 
+  // Two views of different sizes slide in the whole window, each at its own size.
+  private split(own: Screen | undefined): Shape | undefined {
+    const { leaving } = this.navigation;
+    if (!own || !leaving || !this.room) return undefined;
+    const shape = this.arranged(this.front(leaving.step.view, own));
+    const [one, other] = [stepsOf(shape), this.stageSize()];
+    const same =
+      one.width === other.width && one.height === other.height && shape.scale === this.shape.scale;
+    return same ? undefined : shape;
+  }
+
+  /** Where a view stands in the window, when the stage takes all of it. */
+  private placeStyle(shape: Shape): string {
+    const { width, height } = stepsOf(shape);
+    const { scale } = shape;
+    const room = this.room!;
+    return (
+      `position:absolute;left:${(room.width - width * scale) / 2}px;` +
+      `top:${(room.height - height * scale) / 2}px;width:${width}px;height:${height}px;` +
+      `transform:scale(${scale});transform-origin:0 0`
+    );
+  }
+
   protected override render() {
-    const { width, height } = this.stageSize();
+    const own = this.picking || this.removed ? undefined : this.screen();
+    const split = this.split(own);
+    const { width, height } = split ? this.room! : this.stageSize();
+    const scale = split ? 1 : this.scale;
     return html`<div
         class=${this.link.lostAt ? 'stage offline' : 'stage'}
-        style="width:${width}px;height:${height}px;margin:${-height / 2}px 0 0 ${-width / 2}px;transform:scale(${this.scale});visibility:${this.sleep.asleep ? 'hidden' : 'visible'}"
+        style="width:${width}px;height:${height}px;margin:${-height / 2}px 0 0 ${-width / 2}px;transform:scale(${scale});visibility:${this.sleep.asleep ? 'hidden' : 'visible'}"
       >
-        ${this.renderPage()}
+        ${this.removed ? removedView(this.text, () => this.replug()) : this.renderViews(own, split)}
         ${lostCard(this.hass, this.link, this.retrying, this.text, () => this.retry())}
         ${alertView(this.unseen(), this.text, () => this.markSeen())}
       </div>
@@ -441,7 +542,7 @@ export class ZelligeWall extends LitElement {
         : undefined,
       // A screen that does not want the reminder says only the time, the date and the temperature.
       lights:
-        rooms && own?.remind_lights !== false
+        rooms && !this.removed && own?.remind_lights !== false
           ? lightsWord(lightsOn(this.hass?.states, rooms, scope).length, this.text)
           : '',
       shield: !this.sleep.asleep,
@@ -453,12 +554,16 @@ export class ZelligeWall extends LitElement {
   private slept() {
     if (this.sleep.asleep) {
       cancelGestures();
-      this.open = undefined;
       this.picking = false;
-      this.visiting = undefined;
-      this.goTo(0, true);
+      this.reset();
     }
     this.requestUpdate();
+  }
+
+  // A panel that never sleeps comes back to its screen on its own (FR-026).
+  private wandered() {
+    const own = this.screen();
+    if (own && delayOf(own) === null) this.goRoot();
   }
 
   /** The detectors that are going off, whether or not the person has been told. */
@@ -508,62 +613,128 @@ export class ZelligeWall extends LitElement {
     if (button && this.shadowRoot?.activeElement !== button) button.focus();
   }
 
-  private renderPage() {
+  /** The view in front and, while it slides, the one leaving: the older one below. */
+  private layers(): Layer[] {
+    const { depth, top, leaving } = this.navigation;
+    const current: Layer = {
+      key: `${depth} ${viewKey(top.view)}`,
+      step: top,
+      depth,
+      front: true,
+      look: leaving ? (leaving.motion === 'push' ? 'enter' : 'return') : '',
+    };
+    if (!leaving) return [current];
+    const gone: Layer = {
+      key: `${leaving.depth} ${viewKey(leaving.step.view)}`,
+      step: leaving.step,
+      depth: leaving.depth,
+      front: false,
+      look: leaving.motion === 'push' ? 'recede' : 'leave',
+    };
+    return leaving.depth < depth ? [gone, current] : [current, gone];
+  }
+
+  private renderViews(own: Screen | undefined, split: Shape | undefined) {
     // Nothing until the screens arrive: the paper, not a message that flashes.
     if (!this.layout) return nothing;
-    const own = this.picking ? undefined : this.screen();
     if (!own) return this.renderWaiting();
-    const pages = this.pages();
-    const position = this.slide.value;
+    return html`${repeat(
+      this.layers(),
+      (layer) => layer.key,
+      (layer) => this.renderLayer(layer, own, split),
+    )}
+    ${this.renderSheet()}`;
+  }
+
+  private renderLayer(layer: Layer, own: Screen, split: Shape | undefined) {
+    const front = this.front(layer.step.view, own) ?? this.current(own);
+    const shape = layer.front ? this.shape : (split ?? this.shape);
+    const scrolls = front.house && !this.summary(own);
     return html`<div
-        class="track"
-        style="transform:translateX(${-position * this.shape.box.width}px)"
-      >
+      class=${layer.look ? `view ${layer.look}` : 'view'}
+      aria-hidden=${layer.front ? nothing : 'true'}
+      @animationend=${(event: Event) => {
+        if (event.target === event.currentTarget) this.navigation.still();
+      }}
+    >
+      <div class="place" style=${split ? this.placeStyle(shape) : nothing}>
+        ${
+          scrolls
+            ? this.renderSections(front, layer, own)
+            : this.renderTrack(front, layer, own, shape)
+        }
+      </div>
+    </div>`;
+  }
+
+  private renderTrack(front: Front, layer: Layer, own: Screen, shape: Shape) {
+    const pages = this.pagesFor(front, own, shape.box);
+    const position = layer.front ? this.slide.value : layer.step.page;
+    return html`<div class="track" style="transform:translateX(${-position * shape.box.width}px)">
         ${repeat(
           pages,
           (page) => page.key,
-          (page, index) => this.renderPageOf(page, index, own, position),
+          (page, index) => this.renderPageOf(page, index, own, position, layer, shape, front),
         )}
       </div>
-      ${this.renderDots(pages.length)} ${this.renderSheet(pages)}`;
+      ${this.renderDots(pages, layer, shape)}`;
   }
 
-  private renderPageOf(page: WallPage, index: number, own: Screen, position: number) {
-    const time = clockText(this.hass, this.now);
+  /** What the header of a view says beside its name. */
+  private extrasOf(front: Front, depth: number, own: Screen): Extras {
     const text = this.text;
-    const alerts = this.alerts();
-    const alert = alertPill(alerts, text, () => this.showAlert());
+    const alert = alertPill(this.alerts(), text, () => this.showAlert());
+    const back = depth > 0 ? { back: this.backTo(depth, own) } : {};
+    if (front.house) {
+      const weather = weatherOf(this.hass, this.layout?.home.weather ?? this.rooms?.weather[0]);
+      return { alert, weather, ...back };
+    }
+    const { screen } = front;
+    return {
+      alert,
+      measures: measuresOf(this.hass, screen.header),
+      badge: openBadge(this.hass?.states, this.rooms, roomsOf(screen), text),
+      ...back,
+      ...this.homeButton(screen, depth, own),
+    };
+  }
+
+  // On the screen of a room, unless the person came from « Maison » (FR-026).
+  private homeButton(screen: Screen, depth: number, own: Screen) {
+    const steps = this.navigation.steps.slice(0, depth + 1);
+    const came = steps.some((step) => step.view.kind === 'house');
+    if (came || own.id === HOME_SCREEN_ID || roomsOf(screen).length === 0) return {};
+    return { home: { label: this.text('wall_home'), go: () => this.push({ kind: 'house' }) } };
+  }
+
+  private backTo(depth: number, own: Screen) {
+    const name = this.front(this.navigation.steps[depth - 1]!.view, own)?.screen.name ?? own.name;
+    return { name, label: this.text('wall_back_to', { name }), go: () => this.back() };
+  }
+
+  private renderPageOf(
+    page: ViewPage,
+    index: number,
+    own: Screen,
+    position: number,
+    layer: Layer,
+    shape: Shape,
+    front: Front,
+  ) {
     // Only the pages in sight are there to read, touch or tab to.
-    const { across, down, box } = this.shape;
+    const { across, down, box } = shape;
     const hidden = index <= position - 1 || index >= position + across * down;
-    const hold = () => this.pick();
-    const head: PageHead =
-      page.kind === 'home'
-        ? {
-            name: this.text('wall_home'),
-            phrase: homePhrase(this.hass, this.rooms, text),
-            time,
-            hold,
-            extras: {
-              alert,
-              back: this.backTo(own),
-              weather: weatherOf(this.hass, page.weather ?? this.rooms?.weather[0]),
-            },
-          }
-        : {
-            name: page.screen.name,
-            phrase: '',
-            time,
-            hold,
-            extras: {
-              alert,
-              measures: measuresOf(this.hass, page.screen.header),
-              badge: openBadge(this.hass?.states, this.rooms, roomsOf(page.screen), text),
-              ...(page.screen.id === own.id ? {} : { back: this.backTo(own) }),
-            },
-          };
+    const place = `${pageStyle(box)}left:${down > 1 ? 0 : index * box.width}px;top:${down > 1 ? index * box.height : 0}px;visibility:${hidden ? 'hidden' : 'visible'}`;
+    const head: PageHead = {
+      name: page.screen.name,
+      phrase: '',
+      time: clockText(this.hass, this.now),
+      hold: () => this.pick(),
+      extras: this.extrasOf(front, layer.depth, own),
+    };
+    if (page.cards) return this.renderCards(page.cards, head, place, hidden, box);
     return html`<zellige-page
-      style="${pageStyle(box)}left:${down > 1 ? 0 : index * box.width}px;top:${down > 1 ? index * box.height : 0}px;visibility:${hidden ? 'hidden' : 'visible'}"
+      style=${place}
       aria-hidden=${hidden ? 'true' : nothing}
       .box=${box.format === 'square' ? undefined : box}
       .page=${page}
@@ -579,43 +750,203 @@ export class ZelligeWall extends LitElement {
     ></zellige-page>`;
   }
 
-  private renderDots(count: number) {
-    const { across, down } = this.shape;
-    const seen = across * down;
-    // Every page in sight: nothing to turn to.
-    if (count <= seen) return nothing;
-    const label = this.text('wall_page_of', { page: this.page + 1, total: count });
-    return drawDots({ count, index: this.page, seen, label });
+  /** The actions of « Maison », whose lights are those of the whole house. */
+  private houseRow(count: number): Capsule[] {
+    return capsulesOf(
+      this.hass,
+      this.rooms,
+      { actions: this.layout?.home.actions, areas: [], place: HOME_SCREEN_ID, count },
+      this.text,
+    );
   }
 
-  private backTo(own: Screen) {
+  private drawHouseRow(capsules: Capsule[], count: number, narrow = false) {
+    return drawRow(
+      capsules,
+      {
+        label: this.text('wall_actions'),
+        narrow,
+        status: (key) => this.commands.pending(key)?.status,
+        press: (key) => {
+          const command = this.houseRow(count).find((one) => one.key === key)?.command;
+          if (command && this.hass) this.commands.send(this.hass, command);
+        },
+      },
+      this.text,
+    );
+  }
+
+  private renderCards(
+    rooms: HomeRoom[],
+    head: PageHead,
+    place: string,
+    hidden: boolean,
+    box: Geometry,
+  ) {
+    const count = capsuleCount(box);
+    const capsules = this.houseRow(count);
+    const rowed = capsules.length > 0;
+    const top = (rowed ? withRow(box) : box).top;
+    return html`<div
+      class=${rowed ? 'page summary rowed' : 'page summary'}
+      style=${place}
+      aria-hidden=${hidden ? 'true' : nothing}
+    >
+      ${header(head.name, '', head.time, { ...head.extras, compact: true }, true)}
+      ${this.drawHouseRow(capsules, count)}
+      ${
+        this.home
+          ? cards(this.houseContext(), rooms, `top:${top}px`)
+          : html`<p class="loading">${this.text('wall_loading')}</p>`
+      }
+    </div>`;
+  }
+
+  private renderSections(front: Front, layer: Layer, own: Screen) {
+    const room = this.room!;
+    const grid = sectionGrid(room.width);
+    const count = Math.max(3, Math.min(8, Math.floor((grid.content + 10) / 160)));
+    const extras = this.extrasOf(front, layer.depth, own);
+    // Who is at home stands beside the weather, where there is the width for it.
+    if (room.width >= 640) extras.aside = whoIsHome(this.hass, this.rooms, this.text);
+    const top = html`${header(front.screen.name, '', clockText(this.hass, this.now), extras, true)}
+    ${this.drawHouseRow(this.houseRow(count), count, grid.content < 390)}
+    ${this.home ? nothing : html`<p class="loading">${this.text('wall_loading')}</p>`}`;
+    return sections(this.houseContext(), this.shownRooms(), grid, top);
+  }
+
+  private houseContext(): House {
     return {
-      name: own.name,
-      label: this.text('wall_back_to', { name: own.name }),
-      go: () => this.back(),
+      hass: this.hass,
+      rooms: this.rooms,
+      localize: this.localize,
+      text: this.text,
+      commands: this.commands,
+      open: (area) => this.push({ kind: 'room', area }),
+      sheet: (area, tile) => this.openSectionSheet(area, tile),
     };
   }
 
-  /** The screen in front: the room that is visited, or the one of this panel. */
-  private displayed(own: Screen): Screen {
-    return this.layout?.screens.find((screen) => screen.id === this.visiting) ?? own;
+  private renderDots(pages: ViewPage[], layer: Layer, shape: Shape) {
+    const { across, down, box } = shape;
+    const seen = across * down;
+    const count = pages.length;
+    // Every page in sight: nothing to turn to.
+    if (count <= seen) return nothing;
+    const index = layer.front ? this.page : layer.step.page;
+    const rowed = this.capsulesOn(pages[0]!, box).length > 0;
+    const label = this.text('wall_page_of', { page: index + 1, total: count });
+    const dots = drawDots({ count, index, seen, label });
+    return rowed ? html`<div class="rowed">${dots}</div>` : dots;
   }
 
-  private arranged(): Shape {
+  /** The row of a page, which moves its tiles down. */
+  private capsulesOn(page: ViewPage, box: Geometry): Capsule[] {
+    if (page.cards) return this.houseRow(capsuleCount(box));
+    return capsulesOfPage(this.hass, this.rooms, page, box, this.localize);
+  }
+
+  /** The rooms « Maison » shows: a hidden one is left out, and can still be opened. */
+  private shownRooms(): HomeRoom[] {
+    return (this.home ?? []).filter((room) => !room.hidden);
+  }
+
+  private houseScreen(): Screen {
+    const name = this.text('wall_home');
+    if (this.houseKept?.name !== name) this.houseKept = houseScreen(name);
+    return this.houseKept;
+  }
+
+  // The same screen for the same room: its tiles are not drawn again for nothing.
+  private composed(area: string, own: Screen): Screen | undefined {
+    const room = this.home?.find((one) => one.area_id === area);
+    if (!room) return undefined;
+    const format = this.summary(own) ? 'square' : 'adaptive';
+    const kept = this.composing.get(area);
+    if (kept && kept.room === room && kept.own === own && kept.format === format) {
+      return kept.screen;
+    }
+    const screen = composedScreen(room, format, own);
+    this.composing.set(area, { room, own, format, screen });
+    return screen;
+  }
+
+  private front(view: View, own: Screen): Front | undefined {
+    if (view.kind === 'root') return { screen: own, house: own.id === HOME_SCREEN_ID };
+    if (view.kind === 'house') return { screen: this.houseScreen(), house: true };
+    const screen =
+      view.kind === 'screen'
+        ? this.layout?.screens.find((one) => one.id === view.id)
+        : (screenOfRoom(this.layout?.screens ?? [], view.area) ?? this.composed(view.area, own));
+    return screen && { screen, house: false };
+  }
+
+  /** The view in front, and the screen of this panel when what was open is gone. */
+  private current(own: Screen): Front {
+    return this.front(this.navigation.top.view, own) ?? this.front({ kind: 'root' }, own)!;
+  }
+
+  // What was open and is gone, with what was opened from it, closes.
+  private prune() {
+    const own = this.screen();
+    if (!own) return;
+    const gone = this.navigation.steps.findIndex(
+      (step, at) => at > 0 && !this.front(step.view, own),
+    );
+    if (gone < 0) return;
+    this.navigation.cut(gone);
+    this.open = undefined;
+    this.goTo(this.navigation.top.page, true);
+  }
+
+  /**
+   * The square panel says each room in a card; a window that is taller, wider or large shows
+   * them one after the other, and scrolls (FR-022 and FR-023).
+   */
+  private summary(own: Screen): boolean {
+    const room = this.room;
+    if (!room) return true;
+    const long = Math.max(room.width, room.height);
+    const short = Math.min(room.width, room.height);
+    if (long / short > 1.25) return false;
+    return own.id === HOME_SCREEN_ID ? short <= 600 : formatOf(own) === 'square';
+  }
+
+  private arranged(front?: Front): Shape {
     const own = this.screen();
     const room = this.room;
     // The list of screens stands on the page of the screen that was in front.
-    const box = geometryOf(formatOf(own && this.displayed(own)), room);
+    const shown = front ?? (own && this.current(own));
+    if (room && own && shown?.house && !this.removed && !this.summary(own)) {
+      return { across: 1, down: 1, scale: 1, box: geometryOf('adaptive', room) };
+    }
+    const box = geometryOf(formatOf(this.removed ? undefined : shown?.screen), room);
     if (!room) return { across: 1, down: 1, scale: this.scale, box };
     // Square pages keep their size, one or two in sight; the others fill the room, one at a time.
     if (box.format !== 'square') return { across: 1, down: 1, scale: box.scale, box };
-    return { ...arrange(room.width, room.height, this.pages(box).length), box };
+    const count = own && shown ? this.pagesFor(shown, own, box).length : 0;
+    return { ...arrange(room.width, room.height, count), box };
   }
 
-  private pages(box = this.shape.box): WallPage[] {
-    const own = this.picking ? undefined : this.screen();
-    if (!this.layout || !own) return [];
-    return pagesOf(this.layout, own, this.displayed(own), box);
+  /** The pages of a view; none for one that scrolls. */
+  private pagesFor(front: Front, own: Screen, box: Geometry): ViewPage[] {
+    if (!this.layout) return [];
+    if (!front.house) return screenPages(front.screen, box);
+    if (!this.summary(own)) return [];
+    const rooms = this.shownRooms();
+    const pages: ViewPage[] = [];
+    for (let at = 0; at === 0 || at < rooms.length; at += CARDS) {
+      const cards = rooms.slice(at, at + CARDS);
+      pages.push({ key: `house:${at}`, kind: 'home', screen: front.screen, tiles: [], cards });
+    }
+    return pages;
+  }
+
+  /** The pages of the view in front. */
+  private pages(): ViewPage[] {
+    const own = this.picking || this.removed ? undefined : this.screen();
+    if (!own) return [];
+    return this.pagesFor(this.current(own), own, this.shape.box);
   }
 
   private goTo(index: number, now: boolean) {
@@ -625,16 +956,55 @@ export class ZelligeWall extends LitElement {
     this.requestUpdate();
   }
 
-  private back() {
+  private sectionsInFront(): HTMLElement | null {
+    return this.renderRoot.querySelector<HTMLElement>('.view:not(.leave):not(.recede) .sections');
+  }
+
+  private scrollBack() {
+    const sections = this.restore === undefined ? null : this.sectionsInFront();
+    if (!sections) return;
+    sections.scrollTop = this.restore!;
+    this.restore = undefined;
+  }
+
+  /** Where the person is in the view in front. */
+  private place(): Place {
+    return { page: this.page, scroll: this.sectionsInFront()?.scrollTop ?? 0 };
+  }
+
+  private push(view: View) {
+    if (!this.screen()) return;
     this.open = undefined;
-    this.visiting = undefined;
+    this.navigation.push(view, this.place());
     this.goTo(0, true);
   }
 
-  private visit(id: string) {
+  private back() {
+    const before = this.navigation.back(this.place());
+    if (!before) return;
     this.open = undefined;
-    this.visiting = id;
+    this.restore = before.scroll;
+    this.goTo(before.page, true);
+  }
+
+  // All the way back, to the first page of the screen of this panel.
+  private goRoot() {
+    if (!this.navigation.home(this.place())) return;
+    this.open = undefined;
     this.goTo(0, true);
+  }
+
+  /** Nothing of what was opened stays. */
+  private reset() {
+    this.open = undefined;
+    this.navigation.reset();
+    this.restore = undefined;
+    this.goTo(0, true);
+  }
+
+  /** The tile of a room, on a screen: it opens the screen of that room. */
+  private visit(id: string) {
+    this.push({ kind: 'screen', id });
   }
 
   // No screen yet, none left, or another one to give: the list of the screens.
@@ -647,7 +1017,9 @@ export class ZelligeWall extends LitElement {
         clockText(this.hass, this.now),
       );
     }
-    const screens = this.layout?.screens ?? [];
+    // « Maison » is one of them as soon as there is something in it.
+    const screens = [...(this.layout?.screens ?? [])];
+    if (this.shownRooms().length > 0) screens.push(this.houseScreen());
     const none = screens.length === 0;
     return html`${header(
       this.text(none ? 'wall_none_title' : 'wall_choose_title'),
@@ -669,9 +1041,7 @@ export class ZelligeWall extends LitElement {
   private choose(id: string) {
     this.memory.write(id);
     this.picking = false;
-    this.open = undefined;
-    this.visiting = undefined;
-    this.goTo(0, true);
+    this.reset();
     // The memory is not reactive.
     this.requestUpdate();
   }
@@ -688,6 +1058,7 @@ export class ZelligeWall extends LitElement {
   private pick() {
     if (this.asked !== null) return;
     this.open = undefined;
+    this.navigation.still();
     this.picking = true;
   }
 
@@ -713,10 +1084,10 @@ export class ZelligeWall extends LitElement {
     });
   }
 
-  private renderSheet(pages: WallPage[]) {
-    const found = this.found(pages);
+  private renderSheet() {
+    const found = this.found();
     if (!found) return nothing;
-    const { page, tile } = found;
+    const { tile, scope, pending } = found;
     const place = this.sheetSpot();
     return html`<zellige-sheet
       style=${this.sheetBox(place)}
@@ -724,10 +1095,10 @@ export class ZelligeWall extends LitElement {
       .hass=${this.hass}
       .tile=${tile}
       .rooms=${this.rooms}
-      .scope=${scopeOf(page)}
+      .scope=${scope}
       .from=${this.open!.from}
       .commands=${this.commands}
-      .pending=${this.commands.pending(pendingKey(page, tile))}
+      .pending=${this.commands.pending(pending)}
       .localize=${this.localize}
       @zellige-closed=${() => (this.open = undefined)}
     ></zellige-sheet>`;
@@ -755,20 +1126,40 @@ export class ZelligeWall extends LitElement {
     return { x: x / scale, y: y / scale, width: width / scale, height: height / scale };
   }
 
-  /** The open full screen's tile, and the page it is on. */
-  private found(pages = this.pages()): { page: WallPage; tile: PlacedTile } | undefined {
+  /** The open full screen's tile, and where it is: a page, or a section of « Maison ». */
+  private found():
+    | { tile: Tile; scope: Scope; pending: string; page?: ViewPage; placed?: PlacedTile }
+    | undefined {
     const key = this.open?.key;
     if (!key) return undefined;
-    for (const page of pages) {
-      for (const tile of page.tiles) if (keyOf(page, tile) === key) return { page, tile };
+    for (const room of this.shownRooms()) {
+      for (const device of room.devices) {
+        if (key !== `section ${room.area_id} ${device.entity_id}`) continue;
+        const tile = tileOfDevice(device);
+        return { tile, scope: this.scopeIn(room.area_id), pending: device.entity_id };
+      }
+    }
+    for (const page of this.pages()) {
+      for (const tile of page.tiles) {
+        if (keyOf(page, tile) !== key) continue;
+        return { tile, scope: scopeOf(page), pending: pendingKey(page, tile), page, placed: tile };
+      }
     }
     return undefined;
   }
 
+  private scopeIn(area: string): Scope {
+    let scope = this.scopes.get(area);
+    if (!scope) this.scopes.set(area, (scope = { kind: 'room', area }));
+    return scope;
+  }
+
   /** Where a tile stands, in the measures of the full screen. */
-  private frameOf(pages: WallPage[], page: WallPage, tile: PlacedTile): Frame {
-    const { box, down } = this.shape;
-    const index = pages.indexOf(page);
+  private frameOf(pages: ViewPage[], page: ViewPage, tile: PlacedTile): Frame {
+    const { down } = this.shape;
+    const rowed = this.capsulesOn(page, this.shape.box).length > 0;
+    const box = rowed ? withRow(this.shape.box) : this.shape.box;
+    const index = pages.findIndex((one) => one.key === page.key);
     const place = tilePlace(box, tile);
     const sheet = this.sheetSpot();
     const x = place.x + (down > 1 ? 0 : (index - this.slide.value) * box.width);
@@ -778,11 +1169,11 @@ export class ZelligeWall extends LitElement {
       y: (y - sheet.y) / sheet.scale,
       width: place.width / sheet.scale,
       height: place.height / sheet.scale,
-      radius: (tile.size === 'large' ? 24 : 20) / sheet.scale,
+      radius: (tile.size === 'large' || tile.size === 'tall' ? 24 : 20) / sheet.scale,
     };
   }
 
-  private openSheet(from: WallPage, element: ZelligeTile) {
+  private openSheet(from: ViewPage, element: ZelligeTile) {
     if (this.open) return;
     const pages = this.pages();
     const key = keyOf(from, element.tile!);
@@ -794,6 +1185,25 @@ export class ZelligeWall extends LitElement {
     }
   }
 
+  // A section scrolls: its tile is where the browser drew it.
+  private openSectionSheet(area: string, element: ZelligeTile) {
+    const stage = this.renderRoot.querySelector<HTMLElement>('.stage');
+    if (this.open || !stage) return;
+    const at = element.getBoundingClientRect();
+    const base = stage.getBoundingClientRect();
+    const sheet = this.sheetSpot();
+    this.open = {
+      key: `section ${area} ${element.tile!.entity_id}`,
+      from: {
+        x: (at.left - base.left - sheet.x) / sheet.scale,
+        y: (at.top - base.top - sheet.y) / sheet.scale,
+        width: at.width / sheet.scale,
+        height: at.height / sheet.scale,
+        radius: 20 / sheet.scale,
+      },
+    };
+  }
+
   private retry() {
     this.link.retry(this.hass);
     this.follow();
@@ -803,10 +1213,10 @@ export class ZelligeWall extends LitElement {
   }
 
   private screen(): Screen | undefined {
-    const screens = this.layout?.screens ?? [];
     const chosen = this.asked ?? this.memory.read();
+    if (chosen === HOME_SCREEN_ID) return this.houseScreen();
     // Not the first one when it is gone: the panel asks again (FR-026).
-    return screens.find((screen) => screen.id === chosen);
+    return this.layout?.screens.find((screen) => screen.id === chosen);
   }
 
   // A window opened on the address of a screen is a look at it: it never says it is a panel.
@@ -817,21 +1227,55 @@ export class ZelligeWall extends LitElement {
     });
   }
 
-  /** `1` to `5`, or `home`: the page in front, when it is one of the screen this panel was given. */
+  /** `1` to `5`, or `home` on « Maison »: the page in front, when it is one of this panel's. */
   private shownPage(): string | null {
     // The pages of another room, the list of screens and the look at an address are not it.
-    if (this.visiting || this.picking || this.asked !== null) return null;
+    if (this.picking || this.removed || this.asked !== null) return null;
+    const own = this.screen();
+    if (!own) return null;
+    if (this.current(own).house) return 'home';
+    if (this.navigation.depth > 0) return null;
     const page = this.pages()[this.page];
     if (!page) return null;
     // An adaptive page may take several pages of the window: the number is the screen's.
-    return page.kind === 'home' ? 'home' : String(page.number ?? this.page + 1);
+    return String(page.number ?? this.page + 1);
   }
 
   private follow() {
     this.layoutFeed.update(this.hass);
     this.roomsFeed.update(this.hass);
     this.displayFeed.update(this.hass);
+    this.homeFeed.update(this.hass);
+    // As the signal of presence, which only a panel sends.
+    if (this.addressRead && this.asked === null && this.hass?.callWS) {
+      this.followFeed ??= new Subscription<PanelStateEvent>(
+        followPanel(this.presence.id()),
+        (event) => this.panelState(event.state),
+      );
+      this.followFeed.update(this.hass);
+    } else this.followFeed?.stop();
     if (this.hass) this.commands.update(this.hass);
+  }
+
+  // Deleted, the panel says so; sent back to the list, it forgets its screen (FR-050, FR-051).
+  private panelState(state: PanelState) {
+    if (state === 'linked') this.removed = false;
+    if (state !== 'deleted' && state !== 'dissociated') return;
+    cancelGestures();
+    this.memory.forget();
+    this.picking = false;
+    this.reset();
+    this.removed = state === 'deleted';
+    this.sleep.touch();
+    // The server waits to be told the panel shows no screen.
+    if (state === 'dissociated') this.presence.again();
+    this.requestUpdate();
+  }
+
+  private replug() {
+    if (!this.hass) return;
+    // The feed says when it is done; a failure leaves the button to press again.
+    void restorePanel(this.hass, this.presence.id()).catch(() => {});
   }
 
   // The colours live on the host, where the tiles inherit them.
@@ -840,7 +1284,7 @@ export class ZelligeWall extends LitElement {
     const dark = isDark(own?.mode ?? 'auto', this.hass?.states);
     // The colour of the screen in front, a visited room's own one included; the mode stays
     // the panel's.
-    const color = colorOf(own && this.displayed(own), this.layout?.settings);
+    const color = colorOf(own && this.current(own).screen, this.layout?.settings);
     if (`${dark} ${color}` === this.theme) return;
     this.theme = `${dark} ${color}`;
     for (const [name, value] of Object.entries(themeTokens(dark, color))) {

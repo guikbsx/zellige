@@ -1,7 +1,10 @@
 <div class="stage" style="width:480px;height:480px;margin:-240px 0 0 -240px;transform:scale(1);visibility:visible">
-  <div class="track" style="transform:translateX(0px)">
-    <zellige-page class="page" style="left:0px;top:0px;visibility:visible">
-      <header class="room" data-written="
+  <div class="view">
+    <div class="place">
+      <div class="track" style="transform:translateX(0px)">
+        <zellige-page class="page rowed" style="left:0px;top:0px;visibility:visible">
+          <header class="room" data-written="
+    
     
       Atelier
       
@@ -11,109 +14,24 @@
       
       
       
+      
       10:04
+      
     
   ">
-        <div class="title">
-          <h1>
-            Atelier
-        <div class="side">
-          <span class="clock">
-            10:04
-      <div class="grid">
-    <zellige-page aria-hidden="true" class="page" style="left:480px;top:0px;visibility:hidden">
-      <header data-written="
-    
-      Home
-      alix at home
-    
-    
-      
-      
-      12 unit
-      
-              Atelier
-            
-      10:04
-    
-  ">
-        <div class="title">
-          <h1>
-            Home
-          <span class="state">
-            alix at home
-        <div class="side">
-          <span class="pill weather">
-            <svg viewBox="0 0 24 24">
-              <circle cx="12" cy="12" r="3.5">
-              <path d="87:743e93f6">
-            12 unit
-          <button aria-label="Back to Atelier" class="pill back" type="button">
-            <svg viewBox="0 0 24 24">
-              <path d="14:6111bc1">
-            Atelier
-          <span class="clock">
-            10:04
-      <div class="grid">
-        <zellige-tile style="grid-column:1 / span 2;grid-row:1 / span 1">
-          #shadow
-            <div class="tile medium  lit  nav     ">
-              <div aria-hidden="true" class="face">
-                <span class="top">
-                  <span class="circle on">
-                    <svg viewBox="0 0 24 24">
-                      <path d="40:dbf1096a">
-                      <path d="46:6f28fbd9">
-                      <path d="7:4e2ea24">
-                      <path d="8:b46aa727">
-                  <span class="figure">
-                    21.4 unit
-                <span class="label">
-                  <span class="name">
-                    Salon
-                  <span class="word">
-                    1 light on
-                <span aria-hidden="true" class="chevron">
-                  <svg viewBox="0 0 24 24">
-                    <path d="12:4dab1c3c">
-              <button aria-label="Salon, 1 light on, 21.4 unit" class="main" type="button">
-              <button aria-label="Salon: Salon" class="hit" type="button">
-        <zellige-tile style="grid-column:3 / span 2;grid-row:1 / span 1">
-          #shadow
-            <div class="tile medium  lit  nav     ">
-              <div aria-hidden="true" class="face">
-                <span class="top">
-                  <span class="circle on">
-                    <svg viewBox="0 0 24 24">
-                      <path d="13:f1b6a07b">
-                      <path d="14:e2d12ed0">
-                  <span class="figure">
-                    21.4 unit
-                <span class="label">
-                  <span class="name">
-                    Chambre
-                  <span class="word">
-                    1 light on
-                <span aria-hidden="true" class="chevron">
-                  <svg viewBox="0 0 24 24">
-                    <path d="12:4dab1c3c">
-              <button aria-label="Chambre, 1 light on, 21.4 unit" class="main" type="button">
-              <button aria-label="Chambre: Chambre" class="hit" type="button">
-        <zellige-tile style="grid-column:4 / span 1;grid-row:3 / span 1">
-          #shadow
-            <div class="tile small         ">
-              <div aria-hidden="true" class="face">
-                <span class="top">
-                  <span class="circle">
-                    <svg viewBox="0 0 24 24">
-                      <path d="7:fb5141fb">
-                      <path d="25:a1edf48e">
-                <span class="label">
-                  <span class="name">
-                    All lights off
-                  <span class="word">
-              <button aria-label="All lights off" class="main" type="button">
-              <button aria-label="All lights off: All lights off" class="hit" type="button">
-  <div aria-label="Page 1 of 2" class="dots" role="img">
-    <span class="dot on">
-    <span class="dot">
+            <div class="title">
+              <h1>
+                Atelier
+            <div class="side">
+              <span class="clock">
+                10:04
+          <div aria-label="Actions" class="row" role="group">
+            <button aria-label="All lights off" class="capsule" type="button">
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="6:87c7d21b">
+                <path d="26:f9b5821c">
+                <path d="7:6e392eeb">
+                <path d="27:3ba91fa3">
+              <span>
+                All lights off
+          <div class="grid" style="top:116px">

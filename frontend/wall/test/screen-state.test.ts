@@ -41,13 +41,13 @@ const screen = (id: string, name: string, pages: number): Screen => ({
   pages: Array.from({ length: pages }, () => ({ tiles: [tile('light.ceiling')] })),
 });
 
-const layoutOf = (screens: Screen[], home: boolean): Layout => ({
+const layoutOf = (screens: Screen[]): Layout => ({
   screens,
-  home: { weather: null, tiles: home ? [tile('light.ceiling')] : [] },
+  home: { weather: null, tiles: [] },
   settings: { color: '#FFE14D', icons: 'zellige' },
 });
 
-async function mount(pages: number, home: boolean) {
+async function mount(pages: number) {
   const home_ = server();
   const shown = await mountWall([entity('light.ceiling', 'on')], [], { callWS: home_.callWS });
   // What Home Assistant puts on the element of a panel, besides `hass` (B-02).
@@ -55,7 +55,7 @@ async function mount(pages: number, home: boolean) {
   shown.wall.route = { prefix: '/zellige_wall', path: '' };
   shown.wall.panel = { config: { version: '0.0.0' } };
   await shown.send(
-    layoutOf([screen('living', 'Living room', pages), screen('kitchen', 'Kitchen', 2)], home),
+    layoutOf([screen('living', 'Living room', pages), screen('kitchen', 'Kitchen', 2)]),
   );
   const goTo = async (index: number) => {
     (shown.wall as unknown as { goTo(index: number, now: boolean): void }).goTo(index, true);
@@ -77,13 +77,13 @@ afterEach(() => {
 
 describe('the page in front', () => {
   it('is the first one when the screens come', async () => {
-    const wall = await mount(3, false);
+    const wall = await mount(3);
 
     expect(lastPing(wall.asked)).toMatchObject({ page: '1', asleep: false });
   });
 
   it('follows the finger from one page to the next, by number', async () => {
-    const wall = await mount(3, false);
+    const wall = await mount(3);
 
     await wall.goTo(1);
     expect(lastPing(wall.asked).page).toBe('2');
@@ -92,7 +92,7 @@ describe('the page in front', () => {
   });
 
   it('is said at once, not at the next signal', async () => {
-    const wall = await mount(3, false);
+    const wall = await mount(3);
     wall.asked.length = 0;
 
     await wall.goTo(1);
@@ -100,25 +100,30 @@ describe('the page in front', () => {
     expect(pings(wall.asked)).toHaveLength(1);
   });
 
-  it('is `home` on the page « Home » that comes after the pages of the screen', async () => {
-    const wall = await mount(2, true);
-
+  it('is `home` while « Home » is in front, and the page left once back', async () => {
+    const wall = await mount(2);
     await wall.goTo(1);
+
+    (wall.wall as unknown as { push(view: { kind: 'house' }): void }).push({ kind: 'house' });
+    await wall.settle();
+    expect(lastPing(wall.asked)).toMatchObject({ screen_id: 'living', page: 'home' });
+
+    (wall.wall as unknown as { back(): void }).back();
+    await wall.settle();
     expect(lastPing(wall.asked).page).toBe('2');
-    await wall.goTo(2);
-    expect(lastPing(wall.asked).page).toBe('home');
   });
 
-  it('is the number of the page when there is no « Home » after it', async () => {
-    const wall = await mount(2, false);
+  it('is `home` on a panel given « Home » as its screen', async () => {
+    const wall = await mount(2);
 
-    await wall.goTo(1);
+    (wall.wall as unknown as { choose(id: string): void }).choose('_home');
+    await wall.settle();
 
-    expect(lastPing(wall.asked).page).toBe('2');
+    expect(lastPing(wall.asked)).toMatchObject({ screen_id: '_home', page: 'home' });
   });
 
   it('is nothing while the panel visits another room, and comes back with it', async () => {
-    const wall = await mount(3, false);
+    const wall = await mount(3);
     await wall.goTo(1);
 
     (wall.wall as unknown as { visit(id: string): void }).visit('kitchen');
@@ -127,11 +132,12 @@ describe('the page in front', () => {
 
     (wall.wall as unknown as { back(): void }).back();
     await wall.settle();
-    expect(lastPing(wall.asked).page).toBe('1');
+    // The page the room was opened from.
+    expect(lastPing(wall.asked).page).toBe('2');
   });
 
   it('is nothing while the list of screens is shown', async () => {
-    const wall = await mount(3, false);
+    const wall = await mount(3);
 
     (wall.wall as unknown as { pick(): void }).pick();
     await wall.settle();
@@ -156,7 +162,7 @@ describe('the page in front', () => {
 
 describe('the sleep', () => {
   it('is said when the panel falls asleep, and when it wakes', async () => {
-    const wall = await mount(3, false);
+    const wall = await mount(3);
     await wall.goTo(1);
     wall.asked.length = 0;
 
@@ -175,7 +181,7 @@ describe('the sleep', () => {
 
 describe('the signal of the clock', () => {
   it('carries what is true now', async () => {
-    const wall = await mount(3, false);
+    const wall = await mount(3);
     await wall.goTo(2);
     wall.asked.length = 0;
 

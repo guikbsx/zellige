@@ -73,22 +73,22 @@ describe('the names on the page of a room', () => {
     expect((await wall.part(0, '.main')).getAttribute('aria-label')).toBe('Ceiling, word on, 60 %');
   });
 
+  it('stay whole on a screen of several rooms (specs/006, FR-011)', async () => {
+    const wall = await mount();
+    const document_ = layout([tile('light.ceiling')]);
+    document_.screens[0]!.name = 'Downstairs';
+    document_.screens[0]!.area_ids = ['living', 'kitchen'];
+    await wall.send(document_);
+
+    expect(wall.wall.shadowRoot!.querySelector('h1')!.textContent).toBe('Downstairs');
+    expect((await wall.part(0, '.name')).textContent).toBe('Living room ceiling');
+  });
+
   it('are the titles of the full screens too', async () => {
     const wall = await mount();
 
     await wall.hold(0);
 
     expect(wall.read('h1')).toBe('Ceiling');
-  });
-
-  it('stay whole on the page of the house', async () => {
-    const wall = await mount([tile('light.desk')]);
-    const document_ = layout([tile('light.desk')]);
-    document_.home.tiles = [tile('light.ceiling', { size: 'medium' })];
-    await wall.send(document_);
-    wall.feeds['zellige/rooms/subscribe']!(ROOMS);
-    await wall.settle();
-
-    expect((await wall.part(1, '.name')).textContent).toBe('Living room ceiling');
   });
 });

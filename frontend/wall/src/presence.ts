@@ -81,6 +81,11 @@ export class Presence {
     this.sent = undefined;
   }
 
+  /** To call before the next `update` when the server waits for this wall to say it again. */
+  again() {
+    this.sent = undefined;
+  }
+
   private signal() {
     if (!this.eligible || !this.hass || Date.now() < this.holdUntil) return;
     this.sent = this.words();
@@ -98,7 +103,8 @@ export class Presence {
     return `${this.screen}|${this.shown.page}|${this.shown.asleep}`;
   }
 
-  private id(): string {
+  /** The identifier this panel drew, and keeps: what it follows its own state by. */
+  id(): string {
     if (this.kept !== null) return this.kept;
     let id: string | null = null;
     try {

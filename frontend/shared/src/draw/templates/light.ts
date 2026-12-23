@@ -7,6 +7,9 @@ import { number, onOff, stateWord, type Template, type View } from './types';
 
 const WITHOUT_BRIGHTNESS = ['onoff', 'unknown'];
 
+/** How far a press of « less » or « more » moves the intensity, in percent. */
+const STEP = 10;
+
 export function percent(state: HassState): number | undefined {
   const { brightness } = state.attributes;
   if (state.state !== 'on' || typeof brightness !== 'number') return undefined;
@@ -63,6 +66,21 @@ export const light: Template = ({ hass, entityId, state, level, text }) => {
     figure: (value) => ({ value: String(Math.round(value * 100)), unit: '%' }),
     set: (value) => intensity(entityId, Math.round(value * 100)),
   };
+  const now = on ? (shown ?? 100) : 0;
+  view.buttons = [
+    {
+      label: text('wall_lower'),
+      icon: 'ui-minus',
+      command: now > 0 ? intensity(entityId, Math.max(0, now - STEP)) : undefined,
+    },
+    {
+      label: text('wall_raise'),
+      icon: 'ui-plus',
+      // From off, it comes back on at the intensity it had.
+      command:
+        now === 0 ? toggle : now < 100 ? intensity(entityId, Math.min(100, now + STEP)) : undefined,
+    },
+  ];
   return view;
 };
 

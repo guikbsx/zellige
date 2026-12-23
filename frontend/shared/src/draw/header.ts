@@ -12,6 +12,7 @@ import { clockText } from './clock';
 import { openCount, openingsOpen, scopeOfRooms } from './rooms';
 import { nameOf } from './shown';
 import { degrees } from './templates/room';
+import { touch } from './touch';
 
 export { clockText };
 
@@ -154,14 +155,20 @@ export function openBadge(
 }
 
 export interface Extras {
-  /** The way back to the screen of this panel, from another room or from « Maison ». */
+  /** The way back to where the person came from, a round arrow before the name. */
   back?: { name: string; label: string; go: () => void };
+  /** The way to « Maison », a round button after the time. */
+  home?: { label: string; go: () => void };
   weather?: Weather | undefined;
   measures?: Measure[];
   /** Replaces the line of state: what stands open in the room. */
   badge?: string;
   /** An alert that was seen and is still going: the way to see it again. */
   alert?: unknown;
+  /** A row of actions stands below: what stands open goes beside the name, not under it. */
+  compact?: boolean;
+  /** Who is at home, on a header wide enough to say it. */
+  aside?: string;
 }
 
 /**
@@ -190,6 +197,17 @@ export function fitHeader(header: HTMLElement, again = false) {
     header.setAttribute('data-fit', 'tight');
 }
 
+/** A round button of a header. A finger that moves off it presses nothing. */
+const round = (look: string, label: string, drawing: string, go: () => void) =>
+  html`<button
+    type="button"
+    class=${`round ${look}`}
+    aria-label=${label}
+    ${touch(() => ({ tap: go }))}
+  >
+    ${icon(drawing)}
+  </button>`;
+
 /** `room` is the page of a room: its line under the name is for what stands open only. */
 export const header = (
   name: string,
@@ -198,14 +216,19 @@ export const header = (
   extras: Extras = {},
   room = false,
 ) => {
-  const line = extras.badge ? html`<span class="badge">${extras.badge}</span>` : room ? '' : phrase;
+  const badge = extras.badge ? html`<span class="badge">${extras.badge}</span>` : '';
+  const aside = extras.compact && badge;
+  const line = badge && !aside ? badge : room ? '' : phrase;
   return html`<header class=${room ? 'room' : nothing}>
+    ${extras.back ? round('back', extras.back.label, 'ui-back', extras.back.go) : nothing}
     <div class="title">
       <h1>${name}</h1>
       ${line ? html`<span class="state">${line}</span>` : nothing}
     </div>
     <div class="side">
       ${extras.alert ?? nothing}
+      ${extras.aside ? html`<span class="aside">${extras.aside}</span>` : nothing}
+      ${aside ? badge : nothing}
       ${(extras.measures ?? []).map(
         (measure) =>
           html`<span class=${`measure ${measure.look}`} aria-label=${measure.label}
@@ -219,22 +242,8 @@ export const header = (
             >`
           : nothing
       }
-      ${
-        extras.back
-          ? html`<button
-              type="button"
-              class="pill back"
-              aria-label=${extras.back.label}
-              @click=${(event: Event) => {
-                (event.currentTarget as HTMLElement).blur();
-                extras.back!.go();
-              }}
-            >
-              ${icon('ui-back')}${extras.back.name}
-            </button>`
-          : nothing
-      }
       <span class="clock">${time}</span>
+      ${extras.home ? round('home', extras.home.label, 'home', extras.home.go) : nothing}
     </div>
   </header>`;
 };

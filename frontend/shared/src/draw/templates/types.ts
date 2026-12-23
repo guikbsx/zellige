@@ -35,6 +35,16 @@ export interface Gauge {
   figure: (value: number) => Figure;
   /** Nothing when letting go here asks nothing of the device. */
   set: (value: number) => Command | undefined;
+  /** A closed garage or valve: only the large tile opens it, pushed to the top (FR-011). */
+  pushOnly?: boolean;
+}
+
+/** A round button of a wide tile (specs/006-home-screens, FR-032). */
+export interface Button {
+  label: string;
+  icon: string;
+  /** Nothing when a press would change nothing; 'sheet' asks on the full screen. */
+  command: Command | 'sheet' | undefined;
 }
 
 /** What the circle of a tile does, in words and in a drawing. */
@@ -57,6 +67,8 @@ export interface View {
   /** The figure is shown on a medium tile even when the circle is not lit. */
   reading?: boolean;
   gauge?: Gauge;
+  /** On a wide tile, beside its name. */
+  buttons?: Button[];
   /** What a tap does; 'sheet' opens the full screen, 'visit' the screen of a room. */
   tap?: Command | 'sheet' | 'visit';
   circle?: Command | 'sheet' | 'visit';
