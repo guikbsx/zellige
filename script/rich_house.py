@@ -24,6 +24,24 @@ from homeassistant.util import slugify
 NOOP: Final = [{"delay": {"seconds": 0}}]
 
 FLOORS: Final = {"Rez-de-chaussée": 0, "Étage": 1}
+# name: colour, and the names of the entities that wear it.
+LABELS: Final = {
+    "Ambiance": (
+        "amber",
+        (
+            "Lampe d'appoint du canapé",
+            "Lampe de lecture",
+            "Spots du plan de travail",
+            "Lampe de chevet droite",
+            "Guirlande de la terrasse",
+        ),
+    ),
+    "Veille": (
+        "teal",
+        ("Prise de la télévision", "Prise de la console", "Prise de l'ordinateur"),
+    ),
+    "Sécurité": ("red", ("Éclairage de l'allée", "Veilleuse du palier")),
+}
 # name, floor (None: outside), icon. "Salon", "Cuisine" and "Chambre" are the rooms
 # a new Home Assistant makes for itself: they are kept, not doubled.
 ROOMS: Final = {
