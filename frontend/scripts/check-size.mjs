@@ -1,5 +1,5 @@
-// Fails when the built interface is too heavy for a wall panel. Each surface (the tab, the wall)
-// is a folder, opened on its own. What its browser downloads is the gzip copy of a file, or the
+// Fails when the built interface is too heavy for a wall panel. Each surface (the tab, the wall,
+// the card) is a folder, opened on its own. What its browser downloads is the gzip copy of a file, or the
 // file itself when it has none.
 import { readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
@@ -11,7 +11,12 @@ import { COMPRESSIBLE, STATIC_DIR } from './compress.mjs';
 // administrator on a computer or a phone: its budget is larger (maintainer's accord of
 // 2026-12-22, specs/003-editor/research.md, R3).
 const WALL_LIMITS = { all: 200_000, scripts: 100_000 };
-const LIMITS = { panel: { all: 260_000, scripts: 160_000 } };
+// The loader of the dashboard card is downloaded by every page of Home Assistant, whether or not
+// anyone has a Zellige dashboard (specs/007, plan.md).
+const LIMITS = {
+  card: { all: 5_000, scripts: 5_000 },
+  panel: { all: 260_000, scripts: 160_000 },
+};
 
 const limitsOf = (surface) => LIMITS[surface] ?? WALL_LIMITS;
 
