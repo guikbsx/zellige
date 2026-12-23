@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { placesOf } from '../src/formats';
+import { GRIDS, placesOf } from '../src/formats';
 import { pagesFor, screenOfRoom } from '../src/home';
 import { roomsOf, type Screen } from '../src/layout';
 import { scopeOfRooms } from '../src/draw/rooms';
@@ -56,15 +56,60 @@ describe('the pages of the devices of rooms', () => {
 
   it('keeps five pages, one at least per room, and says what does not fit', () => {
     const { pages, left } = pagesFor([room('a', 60), room('b', 1), room('c', 1)], 'square');
-    expect(pages.map((page) => page.tiles.length)).toEqual([12, 12, 12, 1, 1]);
-    expect(left).toHaveLength(24);
+    // Three pages of its own, then the places the two other rooms left free.
+    expect(pages.map((page) => page.tiles.length)).toEqual([12, 12, 12, 12, 12]);
+    expect(pages[3]!.tiles[1]).toMatchObject({ col: 1, row: 0, entity_id: 'light.a_36' });
+    expect(left).toEqual(['light.a_58', 'light.a_59']);
+  });
+
+  it('gives the rooms past five the places left on any page', () => {
     const many = pagesFor(
       Array.from({ length: 7 }, (_, at) => room(`r${at}`, 1)),
       'square',
     );
-    expect(ids(many.pages)).toHaveLength(5);
-    expect(ids(many.pages)[4]).toEqual(['light.r4_0', 'light.r5_0', 'light.r6_0']);
+    expect(ids(many.pages)).toEqual([
+      ['light.r0_0', 'light.r5_0', 'light.r6_0'],
+      ['light.r1_0'],
+      ['light.r2_0'],
+      ['light.r3_0'],
+      ['light.r4_0'],
+    ]);
     expect(many.left).toEqual([]);
+  });
+
+  // The fifth page is full, and a first room is longer than its page: nothing is left out
+  // while there is a place somewhere.
+  it.each(['square', 'portrait', 'landscape', 'adaptive'] as const)(
+    'leaves no device out of a %s screen while a page has a place',
+    (format) => {
+      const rooms = [30, 1, 1, 1, 12, 5, 5].map((count, at) => room(`r${at}`, count));
+      for (const some of [5, 7]) {
+        const { pages, left } = pagesFor(rooms.slice(0, some), format);
+        const laid = pages.flatMap((page) => page.tiles.map((tile) => tile.entity_id));
+
+        expect(pages.length).toBeLessThanOrEqual(5);
+        expect(left).toEqual([]);
+        expect(new Set(laid).size).toBe(some === 5 ? 45 : 55);
+      }
+    },
+  );
+
+  it('never lays a tile over another one', () => {
+    const rooms = [7, 1, 1, 1, 12, 9, 9].map((count, at) =>
+      room(`r${at}`, count, at % 2 ? 'medium' : 'small'),
+    );
+    for (const format of ['square', 'portrait', 'landscape'] as const) {
+      for (const { tiles } of pagesFor(rooms, format).pages) {
+        const cells = tiles.flatMap(({ col, row, size }) =>
+          size === 'medium' ? [`${col}/${row}`, `${col! + 1}/${row}`] : [`${col}/${row}`],
+        );
+        expect(new Set(cells).size).toBe(cells.length);
+        for (const { col, row, size } of tiles) {
+          expect(col! + (size === 'medium' ? 2 : 1)).toBeLessThanOrEqual(GRIDS[format].columns);
+          expect(row!).toBeLessThan(GRIDS[format].rows);
+        }
+      }
+    }
   });
 
   it('is one empty page when there is nothing', () => {
