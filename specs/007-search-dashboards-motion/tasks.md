@@ -19,12 +19,12 @@ Les tests s'écrivent avant le code (constitution V). Un lot = une branche et un
 
 **Essai** : scénarios 1 à 6 de l'histoire 1, à l'ordinateur et au téléphone.
 
-- [ ] T010 [US1] Tester `frontend/panel/test/search.test.ts` : pastilles, types, panneau, lignes, états vides, clavier et lecteur d'écran (FR-001 à FR-013, FR-017)
-- [ ] T011 [US1] Écrire `frontend/panel/src/search/search.ts`, `panel.ts` et `rows.ts`
-- [ ] T012 [P] [US1] Écrire les textes dans `custom_components/zellige/translations/en.json` et `fr.json` (FR-016)
-- [ ] T013 [US1] Brancher la recherche dans `frontend/panel/src/screen/devices.ts`, `screen-view.ts`, `screen/order/order.ts` et la feuille « Appareils » de `phone/`
-- [ ] T014 [US1] Garder les filtres de l'écran ouvert dans `frontend/panel/src/zellige-panel.ts`, avec son test (FR-014)
-- [ ] T015 [US1] Vérifier dans un Home Assistant de développement les noms de classes (`entity_component`) et les couleurs d'étiquettes (research.md, R2)
+- [X] T010 [US1] Tester `frontend/panel/test/search.test.ts` : pastilles, types, panneau, lignes, états vides, clavier et lecteur d'écran (FR-001 à FR-013, FR-017)
+- [X] T011 [US1] Écrire `frontend/panel/src/search/search.ts`, `panel.ts` et `rows.ts`
+- [X] T012 [P] [US1] Écrire les textes dans `custom_components/zellige/translations/en.json` et `fr.json` (FR-016)
+- [X] T013 [US1] Brancher la recherche dans `frontend/panel/src/screen/devices.ts`, `screen-view.ts`, `screen/order/order.ts` et la feuille « Appareils » de `phone/`
+- [X] T014 [US1] Garder les filtres de l'écran ouvert dans `frontend/panel/src/zellige-panel.ts`, avec son test (FR-014)
+- [X] T015 [US1] Vérifier dans un Home Assistant de développement les noms de classes (`entity_component`) et les couleurs d'étiquettes (research.md, R2)
 
 ## Lot 3 - Une seule recherche partout (US1)
 

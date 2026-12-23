@@ -15,11 +15,13 @@ Vérifié dans Home Assistant 2026.12.3 et son interface 20261125.7 installés, 
 | Étages | `floor_registry.async_list_floors()`, `AreaEntry.floor_id` | L'ordre du registre est celui que la personne a choisi. Écouter `EVENT_FLOOR_REGISTRY_UPDATED`. |
 | Étiquettes | `label_registry.async_list_labels()` ; `RegistryEntry.labels` et `DeviceEntry.labels` | Couleur : un nom de couleur du thème ou un code ; l'éditeur, dans son iframe, tient une petite table des noms, et ne met pas de point pour un nom inconnu. Écouter `EVENT_LABEL_REGISTRY_UPDATED`. |
 | Intégration | `RegistryEntry.platform` ; nom par `loader.async_get_loaded_integration`, sinon l'identifiant | Une entité sans entrée au registre n'en a pas. |
-| Classe d'appareil | `device_class` de l'entrée, sinon celle d'origine, sinon celle de l'état | Le nom affiché vient des traductions de Home Assistant (`entity_component`), sinon l'identifiant. À vérifier au lot 2. |
+| Classe d'appareil | `device_class` de l'entrée, sinon celle d'origine, sinon celle de l'état | Le nom affiché vient des traductions de Home Assistant (`entity_component`), sinon l'identifiant. Vérifié au lot 2 dans un Home Assistant de développement. |
 | Masquage | déjà là : `why = "hidden"` | |
 | Catégorie | les entités de diagnostic ne sont jamais envoyées ; « configuration » est déjà dite par `why` | Aucun filtre par catégorie n'est demandé. |
 
 `rooms.async_listen` n'écoute que pièces, appareils, entités et états : le catalogue y ajoute étages et étiquettes.
+
+Au lot 2 : `hass.loadBackendTranslation("title", …)` et `("entity_component", …)`, documentés, donnent les noms d'intégration et de classe en français ; les couleurs d'étiquettes (ambre, rouge, sarcelle) sont celles de la page Étiquettes.
 
 ## R3. Les capteurs n'ont pas de case
 

@@ -68,6 +68,7 @@ Ils s'ajoutent à ceux du [socle](../../001-foundation/contracts/names.md) et de
 | Écran adaptatif (004, lot A) : éléments internes | `zellige-ed-order` (la vue d'un écran adaptatif, à la place de la grille), `zellige-ed-order-list` (les cellules d'une page, dans leur ordre), `zellige-ed-order-preview` (l'aperçu à une largeur : téléphone, tablette, ordinateur) |
 | Écran adaptatif (004, lot A) : événements internes | `zellige-ed-order-step` (`{ index, delta }` : un cran plus haut ou plus bas) et `zellige-ed-order-drag` (`{ phase, index, to, client }`). Ils ne sortent pas de `zellige-ed-order`, qui réemploie aussi ceux de la grille (`zellige-ed-pick`, `-move-start`, `-move-key`…) |
 | Écran adaptatif (004, lot A) : textes | `editor_order_*` (la liste, ses annonces, la limite des 60 places, l'aperçu) |
+| Recherche filtrée (007, lot 2) : éléments et événements internes | `zellige-ed-search` (« Ajouter un appareil », à la place de `zellige-ed-devices`) et `zellige-ed-filter-panel` (le panneau des filtres). `zellige-ed-filters` (`{ screenId, filters }`, ce que la page garde tant que l'écran est ouvert) monte jusqu'à `zellige-panel` ; `zellige-ed-filters-change` et `zellige-ed-filters-close` vont du panneau à la recherche et ne montent pas. |
 
 ## Ce qui n'est pas figé
 

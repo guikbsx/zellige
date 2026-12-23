@@ -43,7 +43,7 @@ const FIELDS: Field[] = [
 ];
 
 /** Lists that may be long: a choice that would give nothing is left out. */
-const LEFT_OUT = new Set<Field>(['devices', 'integrations']);
+const LEFT_OUT = new Set<Field>(['domains', 'classes', 'devices', 'integrations']);
 
 export class ZelligeEdFilterPanel extends LitElement {
   static override properties = {
