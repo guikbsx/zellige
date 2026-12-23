@@ -5,9 +5,10 @@ import { css, html, LitElement, nothing } from 'lit';
 
 import type { Hass, Localize } from '@zellige/shared/hass';
 import { sayer } from '@zellige/shared/strings';
+import { deletePanel } from '@zellige/shared/websocket/panels-delete';
+import { dissociatePanel } from '@zellige/shared/websocket/panels-dissociate';
 import type { WallPanel } from '@zellige/shared/websocket/panels-subscribe';
 
-import { deletePanel, dissociatePanel } from '../foundations';
 import '../settings/ask';
 import { editorStyles } from '../styles';
 import { nameOfPanel } from './presence';

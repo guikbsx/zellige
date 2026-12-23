@@ -20,16 +20,7 @@ import { pullSide, spanOf, type Pull, type Side, type Spot } from '../place';
 import '../preview';
 import { editorStyles } from '../styles';
 import { tilesOf } from './edits';
-import {
-  boxOf,
-  CELL,
-  cellAt,
-  cornerOf,
-  cornersOf,
-  extentOf,
-  percentOf,
-  styleOfBox,
-} from './grid';
+import { boxOf, CELL, cellAt, cornerOf, cornersOf, extentOf, percentOf, styleOfBox } from './grid';
 import type { Target } from './moves';
 
 export class ZelligeEdStage extends LitElement {

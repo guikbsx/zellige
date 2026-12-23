@@ -10,8 +10,8 @@ import type { Hass, Localize } from '@zellige/shared/hass';
 import { HOME_SCREEN_ID, type RowAction, type SharedHome } from '@zellige/shared/layout';
 import { openWall } from '@zellige/shared/parent';
 import { sayer } from '@zellige/shared/strings';
+import type { HomeRoom } from '@zellige/shared/websocket/home-subscribe';
 
-import type { HomeRoom } from '../foundations';
 import { iconStyles, iconSvg } from '../icon';
 import { iconButtonStyles, pageBarStyles, rowStyles, srStyles } from '../look';
 import '../panels/line';

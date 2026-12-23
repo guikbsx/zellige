@@ -6,10 +6,10 @@ import { css, html, LitElement, nothing } from 'lit';
 import { DOMAINS, domainOf } from '@zellige/shared/domains';
 import type { Hass, Localize } from '@zellige/shared/hass';
 import type { Screen, Size } from '@zellige/shared/layout';
+import { usefulSizes } from '@zellige/shared/shapes';
 import { sayer } from '@zellige/shared/strings';
 
 import { gridOf } from '../format';
-import { usefulSizes } from '../foundations';
 import {
   fitSize,
   planAdd,

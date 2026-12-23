@@ -5,6 +5,7 @@ import type { Hass } from '@zellige/shared/hass';
 import type { Layout, Rooms, Unreadable } from '@zellige/shared/layout';
 import { Subscription } from '@zellige/shared/subscription';
 import { CATALOG_SUBSCRIBE, type Catalog } from '@zellige/shared/websocket/catalog-subscribe';
+import { HOME_SUBSCRIBE, type HomeEvent } from '@zellige/shared/websocket/home-subscribe';
 import { LAYOUT_SUBSCRIBE, type LayoutEvent } from '@zellige/shared/websocket/layout-subscribe';
 import { PANELS_SUBSCRIBE, type PanelsEvent } from '@zellige/shared/websocket/panels-subscribe';
 import { ROOMS_SUBSCRIBE } from '@zellige/shared/websocket/rooms-subscribe';
@@ -13,7 +14,6 @@ import {
   type SuggestionsEvent,
 } from '@zellige/shared/websocket/suggestions-subscribe';
 
-import { HOME_SUBSCRIBE, type HomeEvent } from '../foundations';
 import type { PanelsState } from '../panels/presence';
 
 export interface EditorState {

@@ -5,7 +5,7 @@ import './setup';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import type { Layout, NewScreen, SharedHome } from '@zellige/shared/layout';
-import type { HomeEvent } from '../../shared/src/websocket/home-subscribe';
+import type { HomeEvent } from '@zellige/shared/websocket/home-subscribe';
 
 import { homeAssistantLocalize } from '../../shared/test/localize';
 import { go } from '../src/route';

@@ -238,10 +238,7 @@ describe('the row of actions in the editor', () => {
   });
 
   it('calls and draws an action as the wall does', async () => {
-    const actions: RowAction[] = [
-      { kind: 'entity', entity_id: 'scene.movie' },
-      { kind: 'lights' },
-    ];
+    const actions: RowAction[] = [{ kind: 'entity', entity_id: 'scene.movie' }, { kind: 'lights' }];
     const panel = await mount({ ...salon(), actions });
     // The scene is named after the room of the screen: the wall does not say it again.
     const named = { ...STATES, 'scene.movie': scene('scene.movie', 'Living room movie') };
@@ -256,10 +253,7 @@ describe('the row of actions in the editor', () => {
     await settle(panel);
     await openRow(panel);
 
-    expect(chosen(panel).map(([name]) => name)).toEqual([
-      'Movie',
-      'Turn everything off or on',
-    ]);
+    expect(chosen(panel).map(([name]) => name)).toEqual(['Movie', 'Turn everything off or on']);
     const drawn = (selector: string) =>
       Array.from(row(panel)!.querySelectorAll(selector), (line) => line.innerHTML);
     const capsules = parts(panel)

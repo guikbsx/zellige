@@ -9,6 +9,7 @@ import { css, html, LitElement, nothing } from 'lit';
 import { ADAPTIVE_PLACES, formatOf, placesOf } from '@zellige/shared/formats';
 import type { Hass, Localize } from '@zellige/shared/hass';
 import type { Screen, Size, Tile } from '@zellige/shared/layout';
+import { usefulSizes } from '@zellige/shared/shapes';
 import { sayer, type PlainKey, type ValuedKey } from '@zellige/shared/strings';
 import { ignoreSuggestion } from '@zellige/shared/websocket/suggestions-ignore';
 import { restoreSuggestion } from '@zellige/shared/websocket/suggestions-restore';
@@ -19,7 +20,6 @@ import type {
 } from '@zellige/shared/websocket/suggestions-subscribe';
 
 import { gridOf } from '../format';
-import { usefulSizes } from '../foundations';
 import { iconStyles, iconSvg } from '../icon';
 import { iconButtonStyles, srStyles } from '../look';
 import { agoText } from '../panels/presence';

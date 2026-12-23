@@ -1,6 +1,7 @@
 // What the row of actions of a screen is offered, and what each action is called (specs/006,
 // FR-003 and FR-004): what goes with the rooms of the screen first, the rest of the house apart.
 // Pure functions of what the editor follows.
+import { ACTION_DOMAINS, allowedEntity, targetsOf } from '@zellige/shared/actions';
 import { domainOf } from '@zellige/shared/domains';
 import { type Capsule, capsulesOf, ROW_ICONS } from '@zellige/shared/draw/row';
 import { nameOf } from '@zellige/shared/draw/shown';
@@ -9,8 +10,6 @@ import { iconName } from '@zellige/shared/icons';
 import type { Rooms, RowAction } from '@zellige/shared/layout';
 import type { PlainKey, Say } from '@zellige/shared/strings';
 import type { Catalog, CatalogEntity } from '@zellige/shared/websocket/catalog-subscribe';
-
-import { ACTION_DOMAINS, allowedEntity, targetsOf } from '../foundations';
 
 export interface RowInput {
   hass: Hass | undefined;

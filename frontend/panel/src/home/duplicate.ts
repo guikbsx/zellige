@@ -5,14 +5,15 @@ import { css, html, LitElement, nothing } from 'lit';
 
 import { nameOf } from '@zellige/shared/draw/shown';
 import type { Hass, Localize } from '@zellige/shared/hass';
+import { pagesFor } from '@zellige/shared/home';
 import type { Format, NewScreen, RowAction, Screen } from '@zellige/shared/layout';
 import { sayer, type PlainKey } from '@zellige/shared/strings';
+import type { HomeRoom } from '@zellige/shared/websocket/home-subscribe';
 import { createScreen } from '@zellige/shared/websocket/screens-create';
 
 import { freeName } from '../create/names';
 import { windowStyles } from '../create/new-screen';
 import { errorKey } from '../errors';
-import { type HomeRoom, pagesFor } from '../foundations';
 import { formatChoices, formatStyles } from '../format';
 import { go } from '../route';
 import { MAX_NAME } from '../settings/duplicate';

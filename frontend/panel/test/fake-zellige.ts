@@ -6,7 +6,7 @@ import { vi } from 'vitest';
 import type { Hass, HassConnection } from '@zellige/shared/hass';
 import type { Layout, Rooms, Screen, Unreadable } from '@zellige/shared/layout';
 import type { Catalog } from '@zellige/shared/websocket/catalog-subscribe';
-import type { HomeEvent } from '../../shared/src/websocket/home-subscribe';
+import type { HomeEvent } from '@zellige/shared/websocket/home-subscribe';
 import type { PanelsEvent, WallPanel } from '@zellige/shared/websocket/panels-subscribe';
 import type { SuggestionsEvent } from '@zellige/shared/websocket/suggestions-subscribe';
 

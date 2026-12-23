@@ -8,8 +8,7 @@ import { DOMAINS, domainOf } from '@zellige/shared/domains';
 import { placesOf, SPANS, type Grid } from '@zellige/shared/formats';
 import type { Hass } from '@zellige/shared/hass';
 import type { PlacedTile, Size, Tile } from '@zellige/shared/layout';
-
-import { usefulSizes } from './foundations';
+import { usefulSizes } from '@zellige/shared/shapes';
 
 /** A screen holds at most five pages (the server checks it too). */
 export const MAX_PAGES = 5;

@@ -10,10 +10,8 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { DOMAINS } from '@zellige/shared/domains';
-
-import { usefulSizes } from '../src/foundations';
-
 import type { Screen, Tile } from '@zellige/shared/layout';
+import { usefulSizes } from '@zellige/shared/shapes';
 import { type PlainKey, sayer } from '@zellige/shared/strings';
 import type { Catalog } from '@zellige/shared/websocket/catalog-subscribe';
 

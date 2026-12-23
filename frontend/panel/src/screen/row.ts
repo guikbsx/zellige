@@ -4,6 +4,7 @@
 // itself: each gesture gives the whole row as it would be (`zellige-ed-row-set`).
 import { css, html, LitElement, nothing } from 'lit';
 
+import { MAX_ACTIONS, rowOf, shownCount, targetsOf } from '@zellige/shared/actions';
 import { IconFollower } from '@zellige/shared/draw/icon-follower';
 import type { Hass, Localize } from '@zellige/shared/hass';
 import type { Format, Rooms, RowAction } from '@zellige/shared/layout';
@@ -11,7 +12,6 @@ import { matches } from '@zellige/shared/search';
 import { sayer } from '@zellige/shared/strings';
 import type { Catalog } from '@zellige/shared/websocket/catalog-subscribe';
 
-import { MAX_ACTIONS, rowOf, shownCount, targetsOf } from '../foundations';
 import { iconStyles, iconSvg } from '../icon';
 import { iconButtonStyles, srStyles } from '../look';
 import { editorStyles } from '../styles';

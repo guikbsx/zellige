@@ -8,9 +8,8 @@ import { live } from 'lit/directives/live.js';
 import { DOMAINS, domainOf } from '@zellige/shared/domains';
 import type { Hass, Localize } from '@zellige/shared/hass';
 import type { Size, Tile } from '@zellige/shared/layout';
+import { hasWideButtons } from '@zellige/shared/shapes';
 import { sayer, type PlainKey } from '@zellige/shared/strings';
-
-import { hasWideButtons } from '../foundations';
 
 import type { SizeOption } from '../place';
 import { sentenceFor, sizeWord } from '../screen/words';
