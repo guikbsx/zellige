@@ -20,17 +20,20 @@ export const entityOf = (
   level: 1,
   why: null,
   added: null,
+  platform: null,
+  device_class: null,
+  labels: [],
   ...extra,
 });
 
 /** Five rooms: one with a screen, one without any device, three to start from. */
 export const HOUSE: Catalog = {
   areas: [
-    { id: 'bureau', name: 'Bureau' },
-    { id: 'cave', name: 'Cave' },
-    { id: 'cuisine', name: 'Cuisine' },
-    { id: 'entree', name: 'Entrée' },
-    { id: 'salon', name: 'Salon' },
+    { id: 'bureau', name: 'Bureau', floor_id: null },
+    { id: 'cave', name: 'Cave', floor_id: null },
+    { id: 'cuisine', name: 'Cuisine', floor_id: null },
+    { id: 'entree', name: 'Entrée', floor_id: null },
+    { id: 'salon', name: 'Salon', floor_id: null },
   ],
   entities: [
     entityOf('light.desk', 'bureau', { name: 'Desk lamp' }),
@@ -55,6 +58,9 @@ export const HOUSE: Catalog = {
     entityOf('switch.garden', null, { name: 'Garden plug' }),
   ],
   sensors: [],
+  floors: [],
+  labels: [],
+  integrations: [],
 };
 
 /** The screen of the kitchen: the only room that has one. */

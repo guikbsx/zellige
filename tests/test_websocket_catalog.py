@@ -7,6 +7,8 @@ from unittest.mock import patch
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import floor_registry as fr
+from homeassistant.helpers import label_registry as lr
 from homeassistant.util import dt as dt_util
 import pytest
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
@@ -14,7 +16,7 @@ from pytest_homeassistant.typing import MockHAClientWebSocket, WebSocketGenerato
 
 from custom_components.zellige import rooms
 
-from .registry import add_area, add_device, add_entity
+from .registry import add_area, add_device, add_entity, add_floor, add_label
 
 SUBSCRIBE = {"type": "zellige/catalog/subscribe"}
 
@@ -71,7 +73,10 @@ async def test_rooms_devices_and_sensors(
 
     catalog = await _follow(client)
 
-    assert catalog["areas"] == [{"id": room, "name": "Salon"}]
+    assert catalog["areas"] == [{"id": room, "name": "Salon", "floor_id": None}]
+    assert catalog["floors"] == []
+    assert catalog["labels"] == []
+    assert catalog["integrations"] == [{"domain": "test", "name": "test"}]
     assert {
         entity["entity_id"]: (entity["level"], entity["why"])
         for entity in catalog["entities"]
@@ -123,7 +128,9 @@ async def test_changes_are_pushed(
     await _follow(client)
 
     areas.async_update(room, name="Séjour")
-    assert (await _next(hass, client))["areas"] == [{"id": room, "name": "Séjour"}]
+    assert (await _next(hass, client))["areas"] == [
+        {"id": room, "name": "Séjour", "floor_id": None}
+    ]
 
     entry = add_entity(hass, "light.new", area_id=room)
     event = await _next(hass, client)
@@ -140,6 +147,40 @@ async def test_changes_are_pushed(
     er.async_get(hass).async_remove(entry.entity_id)
     hass.states.async_remove(entry.entity_id)
     assert (await _next(hass, client))["entities"] == []
+
+
+@pytest.mark.usefixtures("static_dir")
+async def test_floors_and_labels_are_followed(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+) -> None:
+    """A floor or a label that is created, renamed, coloured or reordered is sent."""
+    room = add_area(hass, "Salon")
+    await _setup(hass, config_entry)
+    client = await hass_ws_client(hass)
+    await _follow(client)
+    floors = fr.async_get(hass)
+    labels = lr.async_get(hass)
+
+    ground = add_floor(hass, "Rez-de-chaussée")
+    assert (await _next(hass, client))["floors"] == [
+        {"id": ground, "name": "Rez-de-chaussée"}
+    ]
+    ar.async_get(hass).async_update(room, floor_id=ground)
+    assert (await _next(hass, client))["areas"][0]["floor_id"] == ground
+
+    attic = add_floor(hass, "Combles")
+    assert len((await _next(hass, client))["floors"]) == 2
+    floors.async_reorder([attic, ground])
+    assert [f["id"] for f in (await _next(hass, client))["floors"]] == [attic, ground]
+
+    mood = add_label(hass, "Ambiance", "amber")
+    assert (await _next(hass, client))["labels"] == [
+        {"id": mood, "name": "Ambiance", "color": "amber"}
+    ]
+    labels.async_update(mood, color="teal")
+    assert (await _next(hass, client))["labels"][0]["color"] == "teal"
 
 
 @pytest.mark.usefixtures("static_dir")
@@ -162,7 +203,9 @@ async def test_a_change_the_editor_does_not_show_is_not_sent(
     await hass.async_block_till_done()
     areas.async_update(room, name="Séjour")
 
-    assert (await _next(hass, client))["areas"] == [{"id": room, "name": "Séjour"}]
+    assert (await _next(hass, client))["areas"] == [
+        {"id": room, "name": "Séjour", "floor_id": None}
+    ]
 
 
 @pytest.mark.usefixtures("static_dir")
@@ -207,7 +250,7 @@ async def test_a_burst_of_changes_is_one_event(
     event = await _next(hass, client)
     hass.states.async_set("light.next", "off")
 
-    assert event["areas"] == [{"id": room, "name": "Séjour"}]
+    assert event["areas"] == [{"id": room, "name": "Séjour", "floor_id": None}]
     assert [e["entity_id"] for e in event["entities"]] == ["light.lamp"]
     assert [e["entity_id"] for e in (await _next(hass, client))["entities"]] == [
         "light.lamp",

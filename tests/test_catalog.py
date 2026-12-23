@@ -5,12 +5,16 @@ from typing import Any
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import area_registry as ar
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import floor_registry as fr
+from homeassistant.loader import async_get_integration
 import pytest
 
 from custom_components.zellige import catalog, domains
 from custom_components.zellige.domains import Domains
 
-from .registry import add_area, add_device, add_entity
+from .registry import add_area, add_device, add_entity, add_floor, add_label
 
 
 @pytest.fixture(name="table", scope="module")
@@ -40,8 +44,8 @@ def test_the_rooms_are_listed_by_name(hass: HomeAssistant, table: Domains) -> No
     bedroom = add_area(hass, "Chambre")
 
     assert catalog.async_snapshot(hass, table)["areas"] == [
-        {"id": bedroom, "name": "Chambre"},
-        {"id": kitchen, "name": "Cuisine"},
+        {"id": bedroom, "name": "Chambre", "floor_id": None},
+        {"id": kitchen, "name": "Cuisine", "floor_id": None},
     ]
 
 
@@ -70,6 +74,9 @@ def test_the_main_entity_of_a_device_is_level_one(
         "level": 1,
         "why": None,
         "added": entities["light.ceiling"]["added"],
+        "platform": "test",
+        "device_class": None,
+        "labels": [],
     }
     assert entities["switch.ceiling_night"]["level"] == 2
     assert entities["switch.ceiling_night"]["why"] == "secondary"
@@ -230,6 +237,9 @@ def test_an_entity_without_a_registry_entry_follows_its_domain(
         "level": 1,
         "why": None,
         "added": None,
+        "platform": None,
+        "device_class": None,
+        "labels": [],
     }
     assert _levels(hass, table)["select.yaml_mode"] == (2, "hand")
     assert _levels(hass, table)["scene.yaml_scene"] == (2, "no_area")
@@ -365,5 +375,121 @@ def test_a_renamed_room_is_found_again(hass: HomeAssistant, table: Domains) -> N
     ar.async_get(hass).async_update(room, name="Séjour")
 
     assert catalog.async_snapshot(hass, table)["areas"] == [
-        {"id": room, "name": "Séjour"}
+        {"id": room, "name": "Séjour", "floor_id": None}
     ]
+
+
+def test_the_floors_come_in_the_order_of_home_assistant(
+    hass: HomeAssistant, table: Domains
+) -> None:
+    """The order the person chose, not the alphabet; each room says its floor."""
+    ground = add_floor(hass, "Rez-de-chaussée")
+    attic = add_floor(hass, "Combles")
+    lounge = add_area(hass, "Salon", floor_id=ground)
+    garden = add_area(hass, "Jardin")
+
+    read = catalog.async_snapshot(hass, table)
+
+    assert read["floors"] == [
+        {"id": ground, "name": "Rez-de-chaussée"},
+        {"id": attic, "name": "Combles"},
+    ]
+    assert read["areas"] == [
+        {"id": garden, "name": "Jardin", "floor_id": None},
+        {"id": lounge, "name": "Salon", "floor_id": ground},
+    ]
+
+    fr.async_get(hass).async_reorder([attic, ground])
+
+    assert [f["id"] for f in catalog.async_snapshot(hass, table)["floors"]] == [
+        attic,
+        ground,
+    ]
+
+
+def test_the_labels_of_an_entity_and_of_its_device(
+    hass: HomeAssistant, table: Domains
+) -> None:
+    """Both, once each, sorted; the labels are listed by name with their colour."""
+    zone = add_label(hass, "Zone", "#ff0000")
+    mood = add_label(hass, "Ambiance", "amber")
+    plain = add_label(hass, "Veille")
+    lamp = add_device(hass, "Lampe")
+    dr.async_get(hass).async_update_device(lamp.id, labels={zone, mood})
+    add_entity(hass, "light.lamp", device=lamp, has_entity_name=True)
+    er.async_get(hass).async_update_entity("light.lamp", labels={mood, plain})
+    add_entity(hass, "light.alone")
+
+    read = catalog.async_snapshot(hass, table)
+
+    assert read["labels"] == [
+        {"id": mood, "name": "Ambiance", "color": "amber"},
+        {"id": plain, "name": "Veille", "color": None},
+        {"id": zone, "name": "Zone", "color": "#ff0000"},
+    ]
+    assert {e["entity_id"]: e["labels"] for e in read["entities"]} == {
+        "light.alone": [],
+        "light.lamp": sorted([mood, plain, zone]),
+    }
+
+
+def test_the_integrations_of_the_entities_sent(
+    hass: HomeAssistant, table: Domains
+) -> None:
+    """Only those of a line of the list, by name; the identifier when not loaded."""
+    entities = er.async_get(hass)
+    add_entity(hass, "light.lamp")
+    for platform, object_id in (("websocket_api", "a"), ("websocket_api", "b")):
+        entry = entities.async_get_or_create("switch", platform, object_id)
+        hass.states.async_set(entry.entity_id, "off")
+    # A sensor has no line, so its integration is not listed.
+    entities.async_get_or_create("sensor", "only_sensors", "c")
+    # A diagnostic entity is never sent.
+    entities.async_get_or_create(
+        "switch", "only_diagnostic", "d", entity_category=EntityCategory.DIAGNOSTIC
+    )
+    hass.states.async_set("light.yaml", "off")
+
+    read = catalog.async_snapshot(hass, table)
+
+    assert read["integrations"] == [
+        {"domain": "test", "name": "test"},
+        {"domain": "websocket_api", "name": "websocket_api"},
+    ]
+    assert {e["entity_id"]: e["platform"] for e in read["entities"]}[
+        "light.yaml"
+    ] is None
+
+
+async def test_an_integration_that_is_loaded_is_called_by_its_name(
+    hass: HomeAssistant, table: Domains
+) -> None:
+    """The name of its manifest."""
+    integration = await async_get_integration(hass, "websocket_api")
+    entry = er.async_get(hass).async_get_or_create("switch", "websocket_api", "a")
+    hass.states.async_set(entry.entity_id, "off")
+
+    assert catalog.async_snapshot(hass, table)["integrations"] == [
+        {"domain": "websocket_api", "name": integration.name}
+    ]
+
+
+def test_the_class_of_a_device(hass: HomeAssistant, table: Domains) -> None:
+    """The one set by the person, else of the integration, else of the state."""
+    add_entity(hass, "cover.original", device_class="shutter")
+    add_entity(hass, "cover.chosen", device_class="shutter")
+    er.async_get(hass).async_update_entity("cover.chosen", device_class="garage")
+    add_entity(hass, "cover.stated", attributes={"device_class": "gate"})
+    add_entity(hass, "cover.bare")
+    hass.states.async_set("switch.yaml", "off", {"device_class": "outlet"})
+
+    assert {
+        entity_id: entity["device_class"]
+        for entity_id, entity in _entities(hass, table).items()
+    } == {
+        "cover.original": "shutter",
+        "cover.chosen": "garage",
+        "cover.stated": "gate",
+        "cover.bare": None,
+        "switch.yaml": "outlet",
+    }

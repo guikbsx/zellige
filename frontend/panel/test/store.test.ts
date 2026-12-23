@@ -62,8 +62,11 @@ describe('the state of the page', () => {
     server.unreadable = { screens: { salon: 2 }, home: 0 };
     server.rooms = { ...server.rooms, areas: [{ id: 'salon', name: 'Salon' }] };
     server.catalog = {
-      areas: [{ id: 'salon', name: 'Salon' }],
+      areas: [{ id: 'salon', name: 'Salon', floor_id: null }],
       entities: [],
+      floors: [],
+      labels: [],
+      integrations: [],
       sensors: [],
     };
     const { store } = follow();
@@ -74,7 +77,7 @@ describe('the state of the page', () => {
     expect(store.state.layout).toBe(server.layout);
     expect(store.state.unreadable).toEqual({ screens: { salon: 2 }, home: 0 });
     expect(store.state.rooms!.areas).toEqual([{ id: 'salon', name: 'Salon' }]);
-    expect(store.state.catalog!.areas).toEqual([{ id: 'salon', name: 'Salon' }]);
+    expect(store.state.catalog!.areas).toEqual([{ id: 'salon', name: 'Salon', floor_id: null }]);
   });
 
   it('reads an event without the count of unreadable tiles as none unreadable', async () => {
@@ -114,12 +117,17 @@ describe('the state of the page', () => {
 
     server.rooms = { ...server.rooms, persons: ['person.alix'] };
     server.push('zellige/rooms/subscribe');
-    server.catalog = { ...server.catalog, areas: [{ id: 'cuisine', name: 'Cuisine' }] };
+    server.catalog = {
+      ...server.catalog,
+      areas: [{ id: 'cuisine', name: 'Cuisine', floor_id: null }],
+    };
     server.push('zellige/catalog/subscribe');
 
     expect(seen).toEqual(['rooms', 'catalog']);
     expect(store.state.rooms!.persons).toEqual(['person.alix']);
-    expect(store.state.catalog!.areas).toEqual([{ id: 'cuisine', name: 'Cuisine' }]);
+    expect(store.state.catalog!.areas).toEqual([
+      { id: 'cuisine', name: 'Cuisine', floor_id: null },
+    ]);
   });
 
   it('is not stopped by a feed Home Assistant refuses: the others go on', async () => {

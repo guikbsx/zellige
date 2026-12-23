@@ -51,6 +51,9 @@ const HOUSE: Catalog = {
     entity('script.tidy', 'Tidy up', 'kitchen'),
     level(entity('light.diagnostic', 'Diagnostic lamp', 'living'), { level: 3 as never }),
   ],
+  floors: [],
+  labels: [],
+  integrations: [],
   sensors: [],
 };
 
@@ -190,7 +193,9 @@ describe('the search', () => {
     const many = Array.from({ length: 60 }, (_, at) =>
       entity(`switch.s${String(at).padStart(2, '0')}`, `Plug ${String(at).padStart(2, '0')}`, null),
     );
-    const picker = await mount({ catalog: { areas: [], entities: many, sensors: [] } });
+    const picker = await mount({
+      catalog: { areas: [], entities: many, floors: [], labels: [], integrations: [], sensors: [] },
+    });
 
     expect(rowsOf(picker)).toHaveLength(50);
     Array.from(root(picker).querySelectorAll('button'))
