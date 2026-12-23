@@ -324,6 +324,27 @@ describe('the row of actions in the editor', () => {
     expect(offered(panel)).toHaveLength(20);
   });
 
+  it('says « the next one » when one is left, and drops the note of a handle', async () => {
+    const scripts = Array.from({ length: 9 }, (_, at) => entity(`script.s${at}`, `Do ${at}`, null));
+    const states = Object.fromEntries(
+      scripts.map((one) => [one.entity_id, state(one.entity_id, one.name, 'off')]),
+    );
+    server.rooms = NO_ROOMS;
+    const panel = await open(salon(), { ...CATALOG, entities: scripts });
+    panel.hass = hass({
+      states: { ...STATES, ...states },
+      language: 'fr',
+      loadBackendTranslation: async () => homeAssistantLocalize('fr'),
+    });
+    await settle(panel);
+    const view = parts(panel).screen as unknown as { note: string };
+    view.note = 'taken';
+    await openRow(panel);
+
+    expect(view.note).toBe('');
+    expect(words(row(panel)!.querySelector('.more')!)).toBe('Afficher le suivant');
+  });
+
   it('proposes nothing more to a row of eight', async () => {
     const actions: RowAction[] = Array.from({ length: 8 }, (_, at) => ({
       kind: 'entity' as const,

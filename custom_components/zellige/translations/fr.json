@@ -269,6 +269,7 @@
     "editor_screen_unplaced": "Pas encore placés",
     "editor_screen_new": "Nouveau",
     "editor_screen_more": "Afficher les {count} suivants",
+    "editor_screen_more_one": "Afficher le suivant",
     "editor_screen_other_rooms": "Appareils d'autres pièces",
     "editor_screen_pages": "Pages",
     "editor_screen_page_name": "{name} {number}",

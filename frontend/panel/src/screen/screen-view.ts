@@ -948,6 +948,7 @@ export class ZelligeEdScreen extends LitElement {
 
   private readonly onRowOpen = () => {
     this.rowOpen = true;
+    this.note = '';
     this.picked = undefined;
     this.moving = undefined;
     // On a phone the row is on the page, not in the list.

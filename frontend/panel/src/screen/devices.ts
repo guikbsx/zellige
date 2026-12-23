@@ -14,7 +14,7 @@ import { iconName } from '@zellige/shared/icons';
 import type { Screen, Size, Tile } from '@zellige/shared/layout';
 import { roomsOf } from '@zellige/shared/layout';
 import { matches } from '@zellige/shared/search';
-import { type PlainKey, sayer } from '@zellige/shared/strings';
+import { type PlainKey, type Say, sayer } from '@zellige/shared/strings';
 import type { Catalog, CatalogEntity } from '@zellige/shared/websocket/catalog-subscribe';
 
 import { iconStyles, iconSvg } from '../icon';
@@ -101,6 +101,10 @@ export function isLit(hass: Hass | undefined, tile: Tile): boolean {
   });
   return view.active && !view.go;
 }
+
+/** « Show 3 more », for a list cut short. */
+export const moreText = (say: Say, count: number): string =>
+  count === 1 ? say('editor_screen_more_one') : say('editor_screen_more', { count });
 
 /** What it takes to say what a tile is called. */
 export interface Names {
@@ -532,7 +536,7 @@ export class ZelligeEdDevices extends LitElement {
                         this.limits = { ...this.limits, [id]: limit + CHUNK };
                       }}
                     >
-                      ${this.text('editor_screen_more', { count: Math.min(CHUNK, rows.length - limit) })}
+                      ${moreText(this.text, Math.min(CHUNK, rows.length - limit))}
                     </button>`
                   : nothing
               }`

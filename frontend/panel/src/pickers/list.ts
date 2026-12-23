@@ -21,7 +21,7 @@ import { type PlainKey, sayer } from '@zellige/shared/strings';
 import type { Catalog, CatalogEntity } from '@zellige/shared/websocket/catalog-subscribe';
 
 import { iconStyles, iconSvg } from '../icon';
-import { CHUNK, defaultIcon } from '../screen/devices';
+import { CHUNK, defaultIcon, moreText } from '../screen/devices';
 import { domainWord } from '../screen/words';
 import { editorStyles } from '../styles';
 import { whereIs } from './refs';
@@ -298,9 +298,7 @@ export abstract class ZelligeEdPickList extends LitElement {
                 this.limit += CHUNK;
               }}
             >
-              ${this.text('editor_screen_more', {
-                count: Math.min(CHUNK, found.length - this.limit),
-              })}
+              ${moreText(this.text, Math.min(CHUNK, found.length - this.limit))}
             </button>`
           : nothing
       }

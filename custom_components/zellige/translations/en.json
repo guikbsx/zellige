@@ -269,6 +269,7 @@
     "editor_screen_unplaced": "Not placed yet",
     "editor_screen_new": "New",
     "editor_screen_more": "Show {count} more",
+    "editor_screen_more_one": "Show 1 more",
     "editor_screen_other_rooms": "Devices from other rooms",
     "editor_screen_pages": "Pages",
     "editor_screen_page_name": "{name} {number}",

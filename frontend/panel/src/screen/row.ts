@@ -15,6 +15,7 @@ import type { Catalog } from '@zellige/shared/websocket/catalog-subscribe';
 import { iconStyles, iconSvg } from '../icon';
 import { iconButtonStyles, srStyles } from '../look';
 import { editorStyles } from '../styles';
+import { moreText } from './devices';
 import {
   actionIcon,
   actionKey,
@@ -365,9 +366,7 @@ export class ZelligeEdRow extends LitElement {
             ${
               near.length > limit
                 ? html`<button class="more" type="button" @click=${() => (this.limit += CHUNK)}>
-                    ${this.text('editor_screen_more', {
-                      count: Math.min(CHUNK, near.length - limit),
-                    })}
+                    ${moreText(this.text, Math.min(CHUNK, near.length - limit))}
                   </button>`
                 : nothing
             }`
