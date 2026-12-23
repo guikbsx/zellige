@@ -310,7 +310,7 @@ export class ZelligeEdOrderList extends LitElement {
     </li>`;
   }
 
-  // The way of a move for who started it with « Move to… » and has no arrows on a keyboard.
+  // The buttons of a move started with M, for who would rather not press the arrows.
   private renderMoving() {
     const key = (action: KeyAction) => () => this.fire('zellige-ed-move-key', { action });
     const button = (name: string, label: string, action: KeyAction) =>

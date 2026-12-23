@@ -1,5 +1,5 @@
 // Moving a tile without dragging (FR-056; research.md, R17): the tile has the focus, the arrows
-// pass from one tile to the next, M (or « Move to… ») starts a move, the arrows choose the
+// pass from one tile to the next, M starts a move, the arrows choose the
 // place, Enter puts the tile there, Escape drops the move. Only the choices are here, as
 // functions: the screen applies them and says each step to a screen reader.
 import type { Grid } from '@zellige/shared/formats';

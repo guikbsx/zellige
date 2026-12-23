@@ -39,8 +39,8 @@ Les tests s'écrivent avant le code (constitution V). Un lot = une branche et un
 
 **Essai** : scénarios de l'histoire 2.
 
-- [ ] T030 [US2] Adapter `frontend/panel/test/keys.test.ts`, `order.test.ts` et `phone.test.ts` : le bouton n'existe plus, la touche M, le glissé et l'appui long restent
-- [ ] T031 [US2] Retirer le bouton de `frontend/panel/src/screen/tile-settings.ts` et le texte `editor_drag_start` des deux traductions s'il ne sert plus (FR-020)
+- [X] T030 [US2] Adapter `frontend/panel/test/keys.test.ts`, `order.test.ts` et `phone.test.ts` : le bouton n'existe plus, la touche M, le glissé et l'appui long restent
+- [X] T031 [US2] Retirer le bouton de `frontend/panel/src/screen/tile-settings.ts` et le texte `editor_drag_start` des deux traductions s'il ne sert plus (FR-020)
 
 ## Lot 5 - La carte et la stratégie (US3)
 

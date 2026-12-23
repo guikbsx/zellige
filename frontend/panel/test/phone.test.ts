@@ -422,22 +422,13 @@ describe('a long press on a phone', () => {
     expect(server.writes).toEqual([]);
   });
 
-  it('offers the way without dragging: « Move to… » in the sheet gives the arrows and the buttons', async () => {
+  it('has no button to move in the sheet of a tile: the long press is the way', async () => {
     window360();
     const panel = await open();
     await click(panel, hit(panel, 0));
 
-    await click(panel, tileRoot(panel).querySelector('.btn.move'));
-
-    const side = inside(parts(panel).root, 'zellige-ed-move').shadowRoot!;
-    expect(side.querySelector('.pad')).not.toBeNull();
-    expect(
-      Array.from(
-        side.querySelectorAll('button'),
-        (button) => button.getAttribute('aria-label') ?? button.textContent!.trim(),
-      ),
-    ).toEqual(expect.arrayContaining(['Cancel the move', 'Place it here']));
-    expect(sheet(panel)!.shadowRoot!.querySelector('button.top')).toBeNull();
+    expect(tileRoot(panel).querySelector('.btn.move')).toBeNull();
+    expect(tileRoot(panel).textContent).not.toContain('Move to');
   });
 });
 
