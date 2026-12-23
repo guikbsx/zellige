@@ -22,6 +22,7 @@ import { isRef, tileFor, whereIs } from '../pickers/refs';
 import { editorStyles } from '../styles';
 import { appendPage, appendTile, patchTile } from './edits';
 import { lostWord, sizeWord } from './words';
+import { windowMotion, withMotion } from '../motion';
 
 export type Plan = AddPlan | { kind: 'placed'; page: number };
 
@@ -192,6 +193,7 @@ export class ZelligeEdPageFull extends LitElement {
         gap: 8px;
       }
     `,
+    windowMotion,
   ];
 
   declare localize?: Localize;
@@ -222,6 +224,7 @@ export class ZelligeEdPageFull extends LitElement {
         : this.text('editor_place_full_size', { page, name: input.name });
     return html`<div
       class="box"
+      data-motion="window"
       role="dialog"
       aria-modal="true"
       aria-labelledby="title"
@@ -309,18 +312,22 @@ export class ZelligeEdPageFull extends LitElement {
   private confirm() {
     const option = this.input?.plan.options[this.chosen];
     if (!option) return;
-    this.dispatchEvent(
-      new CustomEvent('zellige-ed-place-choose', {
-        detail: { option },
-        bubbles: true,
-        composed: true,
-      }),
+    withMotion('window-out', () =>
+      this.dispatchEvent(
+        new CustomEvent('zellige-ed-place-choose', {
+          detail: { option },
+          bubbles: true,
+          composed: true,
+        }),
+      ),
     );
   }
 
   private cancel() {
-    this.dispatchEvent(
-      new CustomEvent('zellige-ed-place-cancel', { bubbles: true, composed: true }),
+    withMotion('window-out', () =>
+      this.dispatchEvent(
+        new CustomEvent('zellige-ed-place-cancel', { bubbles: true, composed: true }),
+      ),
     );
   }
 }

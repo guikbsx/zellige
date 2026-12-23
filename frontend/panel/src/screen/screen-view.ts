@@ -61,6 +61,7 @@ import type { ZelligeEdStage } from './preview';
 import './tabs';
 import type { ZelligeEdTabs } from './tabs';
 import './tile-settings';
+import { columnMotion } from '../motion';
 
 /** The identifier the previews give a screen that is not created yet (as the proposal does). */
 const DRAFT_ID = 'proposal';
@@ -219,6 +220,7 @@ export class ZelligeEdScreen extends LitElement {
         }
       }
     `,
+    columnMotion,
   ];
 
   declare hass?: Hass;
@@ -501,6 +503,8 @@ export class ZelligeEdScreen extends LitElement {
             @zellige-ed-page-move=${this.onPageMove}
           ></zellige-ed-tabs>
           <zellige-ed-stage
+            data-motion="hero"
+            data-hero=${screen.id}
             .hass=${this.hass}
             .localize=${this.localize}
             .rooms=${this.state?.rooms}
@@ -666,6 +670,7 @@ export class ZelligeEdScreen extends LitElement {
 
   private renderRow(screen: Screen, compact = false) {
     return html`<zellige-ed-row
+      data-motion="column"
       .hass=${this.hass}
       .localize=${this.localize}
       .catalog=${this.state?.catalog}
@@ -679,6 +684,7 @@ export class ZelligeEdScreen extends LitElement {
 
   private renderSuggest(screen: Screen) {
     return html`<zellige-ed-suggest
+      data-motion="column"
       .hass=${this.hass}
       .localize=${this.localize}
       .state=${this.state}
@@ -691,6 +697,7 @@ export class ZelligeEdScreen extends LitElement {
 
   private renderTile(selected: Tile[], names: Names, compact = false) {
     return html`<zellige-ed-tile
+      data-motion="column"
       .hass=${this.hass}
       .localize=${this.localize}
       .catalog=${this.state?.catalog}

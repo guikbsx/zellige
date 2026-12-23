@@ -11,6 +11,7 @@ import { haDarkMode } from '@zellige/shared/theme/ha-mode';
 import { browserName } from './browser';
 import { DASHBOARDS_CHANGED } from './dashboards/window';
 import { textLanguage } from './language';
+import { withMotion, type Motion } from './motion';
 import { BAR_HEIGHT } from './phone/bar';
 import { PHONE_WIDTH, TOUCH_QUERY } from './phone/layout';
 import { BACK, GO, targetOf, visit, type Route } from './route';
@@ -25,6 +26,27 @@ import { viewOf } from './views';
 
 const sameTarget = (a: Target | undefined, b: Target | undefined) =>
   JSON.stringify(a) === JSON.stringify(b);
+
+/** A screen and its suggestions, which are two faces of the same view. */
+const sameScreen = (a: Route, b: Route) =>
+  (a.view === 'screen' || a.view === 'suggestions') &&
+  (b.view === 'screen' || b.view === 'suggestions') &&
+  a.id === b.id;
+
+/**
+ * What moves from a view to the next (contracts/motion.md). Nothing for what appears by
+ * itself: the window « New screen » and the suggestions in their column.
+ */
+function motionOf(from: Route, to: Route, back: boolean): Motion | undefined {
+  if (sameScreen(from, to))
+    return to.view === 'screen' && from.view !== 'screen' ? 'column' : undefined;
+  if (from.view === to.view && ('id' in from ? from.id : '') === ('id' in to ? to.id : '')) return;
+  if (to.view === 'create') return;
+  if (from.view === 'create' && to.view === 'list') return 'new-down';
+  if (from.view === 'list' && to.view === 'screen') return 'grow';
+  if (from.view === 'screen' && to.view === 'list') return 'shrink';
+  return back ? 'pop' : 'push';
+}
 
 /** The words of the banner of what was changed elsewhere, by what was being written. */
 const CONFLICTS: Record<Target['kind'], [PlainKey, PlainKey]> = {
@@ -190,6 +212,11 @@ export class ZelligePanel extends LitElement {
 
   /** The views gone through, the last one being `current`. */
   private trail: Route[] = [{ view: 'list' }];
+
+  /** How many views deep the page shown is, and where each view below was scrolled. */
+  private depth = 1;
+
+  private scrolls: number[] = [];
 
   private readonly saver = new Saver(
     () => {
@@ -452,6 +479,14 @@ export class ZelligePanel extends LitElement {
   };
 
   private show(route: Route) {
+    const from = this.current;
+    const kind = motionOf(from, route, visit(this.trail, route).length < this.depth);
+    const hero = 'id' in route ? route.id : 'id' in from ? from.id : undefined;
+    if (kind) withMotion(kind, () => this.change(route), hero);
+    else this.change(route);
+  }
+
+  private change(route: Route) {
     const before = targetOf(this.current);
     const after = targetOf(route);
     if (!sameTarget(before, after)) {
@@ -460,13 +495,26 @@ export class ZelligePanel extends LitElement {
       // A screen that is not there cannot be opened: the list is where to go.
       if (after && !this.saver.open(after)) route = { view: 'list' };
     }
+    const from = this.current;
     this.trail = visit(this.trail, route);
     this.current = route;
+    this.keepPlace(from, route);
     // The filters last as long as their screen stays open: somewhere on the way (FR-014).
     const kept = this.searched?.screenId;
     if (!this.trail.some((one) => 'id' in one && one.id === kept)) this.searched = undefined;
     // Made or deleted in Home Assistant since they were last read.
     if (['list', 'home', 'screen-settings'].indexOf(route.view) >= 0) this.readDashboards();
+  }
+
+  // A view opens at its top, and comes back where it was left: the card a screen shrinks
+  // into is then in sight.
+  private keepPlace(from: Route, to: Route) {
+    const left = this.depth;
+    this.depth = this.trail.length;
+    if (from.view === to.view || sameScreen(from, to)) return;
+    if (this.depth > left) this.scrolls[left - 1] = window.scrollY;
+    const at = this.depth < left ? (this.scrolls[this.depth - 1] ?? 0) : 0;
+    void this.updateComplete.then(() => window.scrollTo(0, at));
   }
 
   private readonly readDashboards = () => this.store.readDashboards();

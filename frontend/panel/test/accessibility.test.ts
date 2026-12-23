@@ -78,6 +78,19 @@ describe('less motion', () => {
 
     expect(moving).toEqual([]);
   });
+
+  // The view transitions are not cut by a style of a view: one file starts them, and only
+  // when the device does not ask for less motion (motion.test.ts).
+  it('starts a view transition from motion.ts only, under « no-preference »', () => {
+    const starting = sources(SRC).filter((path) =>
+      readFileSync(path, 'utf8').includes('startViewTransition('),
+    );
+    expect(starting).toEqual([join(SRC, 'motion.ts')]);
+
+    const motion = readFileSync(join(SRC, 'motion.ts'), 'utf8');
+    expect(motion).toContain('matchMedia?.(WHEN).matches');
+    expect(motion).toContain("'(prefers-reduced-motion: no-preference)'");
+  });
 });
 
 /** The name a screen reader gives a control, as far as the page says it. */

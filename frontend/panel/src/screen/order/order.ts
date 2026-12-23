@@ -66,6 +66,7 @@ import './list';
 import type { ZelligeEdOrderList } from './list';
 import './preview';
 import { DEVICES, type Device } from './preview';
+import { columnMotion } from '../../motion';
 
 /** What screen-view.ts shows for an adaptive screen, with what it was given to show passed on. */
 export const orderView = (view: ZelligeEdScreen) =>
@@ -298,6 +299,7 @@ export class ZelligeEdOrder extends LitElement {
         }
       }
     `,
+    columnMotion,
   ];
 
   declare hass?: Hass;
@@ -1070,6 +1072,8 @@ export class ZelligeEdOrder extends LitElement {
           // The list below is what is edited: the previews leave it on the screen.
           const tall = phone ? 300 : 220;
           return html`<zellige-ed-order-preview
+            data-motion="hero"
+            data-hero=${real.id}
             data-device=${device.id}
             style="flex:${shape} 1 0;min-width:${phone ? 0 : 168}px;--ed-frame-width:${Math.round(shape * tall)}px"
             .hass=${this.hass}
@@ -1132,6 +1136,7 @@ export class ZelligeEdOrder extends LitElement {
       this.alone.set(tile, placed);
     }
     return html`<zellige-ed-tile
+      data-motion="column"
       .hass=${this.hass}
       .localize=${this.localize}
       .catalog=${this.state?.catalog}
@@ -1145,6 +1150,7 @@ export class ZelligeEdOrder extends LitElement {
 
   private renderRow(screen: Screen, compact: boolean) {
     return html`<zellige-ed-row
+      data-motion="column"
       .hass=${this.hass}
       .localize=${this.localize}
       .catalog=${this.state?.catalog}
@@ -1158,6 +1164,7 @@ export class ZelligeEdOrder extends LitElement {
 
   private renderSuggest(screen: Screen) {
     return html`<zellige-ed-suggest
+      data-motion="column"
       .hass=${this.hass}
       .localize=${this.localize}
       .state=${this.state}

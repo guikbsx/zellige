@@ -20,6 +20,7 @@ import { shapesOf, sizeOptions } from '../place';
 import { editorStyles } from '../styles';
 import { defaultIcon, homeAssistantName, isLit, labelOf } from './devices';
 import { iconWord } from './words';
+import { withMotion } from '../motion';
 
 export class ZelligeEdTile extends LitElement {
   static override properties = {
@@ -187,7 +188,7 @@ export class ZelligeEdTile extends LitElement {
                 class="icon-btn close"
                 type="button"
                 title=${this.text('wall_close')}
-                @click=${() => this.ask('zellige-ed-tile-close')}
+                @click=${() => withMotion('column', () => this.ask('zellige-ed-tile-close'))}
               >
                 ${iconSvg('ui-close')}<span class="sr">${this.text('wall_close')}</span>
               </button>`

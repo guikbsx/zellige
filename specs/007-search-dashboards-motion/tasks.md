@@ -77,11 +77,11 @@ Les tests s'écrivent avant le code (constitution V). Un lot = une branche et un
 
 **Essai** : scénarios 1, 2, 5 et 6 de l'histoire 4.
 
-- [ ] T070 [US4] Essayer d'abord, dans Chrome et Safari, un `view-transition-name` dans une racine d'ombre ; noter le résultat dans research.md, R10, et prendre le repli s'il le faut
-- [ ] T071 [US4] Tester `frontend/panel/test/motion.test.ts` : immédiat sans la fonction et sous « moins de mouvement » ; aucun autre appel ; rien de flou (FR-044, FR-045, SC-007)
-- [ ] T072 [US4] Écrire `frontend/panel/src/motion.ts` et ses styles ; `push`, `pop`, `grow`, `shrink` (FR-040, FR-041)
-- [ ] T073 [US4] Menus, fenêtres, feuilles, « Nouvel écran » et réglage d'une case, à l'ouverture et à la fermeture (FR-043)
-- [ ] T074 [US4] Vérifier que le mur n'a pas changé (FR-046) et ajouter `motion.ts` à la garde de `accessibility.test.ts`
+- [x] T070 [US4] Essayer d'abord, dans Chrome et Safari, un `view-transition-name` dans une racine d'ombre ; noter le résultat dans research.md, R10, et prendre le repli s'il le faut
+- [x] T071 [US4] Tester `frontend/panel/test/motion.test.ts` : immédiat sans la fonction et sous « moins de mouvement » ; aucun autre appel ; rien de flou (FR-044, FR-045, SC-007)
+- [x] T072 [US4] Écrire `frontend/panel/src/motion.ts` et ses styles ; `push`, `pop`, `grow`, `shrink` (FR-040, FR-041)
+- [x] T073 [US4] Menus, fenêtres, feuilles, « Nouvel écran » et réglage d'une case, à l'ouverture et à la fermeture (FR-043)
+- [x] T074 [US4] Vérifier que le mur n'a pas changé (FR-046) et ajouter `motion.ts` à la garde de `accessibility.test.ts`
 
 ## Lot 9 - Vérification et version
 

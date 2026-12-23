@@ -11,6 +11,7 @@ import { sayer, type PlainKey } from '@zellige/shared/strings';
 
 import { windowStyles } from '../create/new-screen';
 import { editorStyles } from '../styles';
+import { withMotion } from '../motion';
 
 export const CLOSE = 'zellige-ed-dashboard-close';
 
@@ -133,7 +134,7 @@ export class ZelligeEdDashboardWindow extends LitElement {
   }
 
   protected override render() {
-    return html`<dialog aria-labelledby="title" @cancel=${this.onCancel}>
+    return html`<dialog data-motion="window" aria-labelledby="title" @cancel=${this.onCancel}>
       <div class="sheet">${this.created ? this.renderDone() : this.renderForm()}</div>
     </dialog>`;
   }
@@ -231,7 +232,8 @@ export class ZelligeEdDashboardWindow extends LitElement {
     dashboardsChanged(this);
   }
 
-  private readonly close = () => this.dispatchEvent(new CustomEvent(CLOSE));
+  private readonly close = () =>
+    withMotion('window-out', () => this.dispatchEvent(new CustomEvent(CLOSE)));
 
   private readonly onCancel = (event: Event) => {
     event.preventDefault();

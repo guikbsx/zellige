@@ -15,6 +15,7 @@ import { formatChoices, formatStyles } from '../format';
 import { iconButtonStyles } from '../look';
 import { iconStyles, iconSvg } from '../icon';
 import { textLanguage } from '../language';
+import { riseMotion, windowMotion } from '../motion';
 import { editorStyles } from '../styles';
 import { EMPTY, nameTaken, type Empty } from './empty';
 import { freeName, nameOfRooms } from './names';
@@ -58,6 +59,7 @@ export const windowStyles = css`
     font-size: 24px;
     font-weight: 700;
   }
+  ${windowMotion}
 `;
 
 export class ZelligeEdNewScreen extends LitElement {
@@ -267,6 +269,7 @@ export class ZelligeEdNewScreen extends LitElement {
         }
       }
     `,
+    riseMotion,
   ];
 
   declare hass?: Hass;
@@ -328,7 +331,12 @@ export class ZelligeEdNewScreen extends LitElement {
     const chosen = rooms ? this.selected(rooms) : [];
     const name = this.nameFor(chosen).trim();
     const taken = !!this.layout && name !== '' && nameTaken(this.layout.screens, name);
-    return html`<dialog aria-labelledby="title" @cancel=${this.onCancel} @click=${this.onBackdrop}>
+    return html`<dialog
+      data-motion="sheet"
+      aria-labelledby="title"
+      @cancel=${this.onCancel}
+      @click=${this.onBackdrop}
+    >
       <div class="sheet">
         <header>
           <h2 id="title">${this.text('editor_create_title')}</h2>

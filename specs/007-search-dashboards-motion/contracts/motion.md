@@ -1,22 +1,28 @@
 # Contrat : navigation et transitions de l'éditeur
 
-## Un seul point d'entrée
+## Deux moyens, tous deux en CSS
 
-`panel/src/motion.ts` : `withMotion(kind, change)`. Il appelle `change()` tout de suite quand le navigateur n'a pas `document.startViewTransition` ou demande moins de mouvement ; sinon il note `kind` sur la racine du document, lance la transition, et `change` rend la promesse du dessin fini. Aucun autre fichier n'appelle `startViewTransition`.
+- **Ce qui apparaît** (menu, fenêtre, « Nouvel écran », feuille, colonne) joue une animation d'entrée, écrite dans `motion.ts` et ajoutée aux styles de l'élément. Rien à appeler à l'ouverture.
+- **Ce qui change ou disparaît** passe par `panel/src/motion.ts` : `withMotion(kind, change, hero)`. Il appelle `change()` tout de suite quand le navigateur n'a pas `document.startViewTransition` ou demande moins de mouvement ; sinon il nomme ce qui bouge (`data-motion` dans les vues, `::part` depuis le document, research.md R10), note `kind` sur la racine du document (`data-moving`) et lance la transition. Aucun autre fichier n'appelle `startViewTransition`.
 
 ## Les mouvements
 
-| `kind` | Ce qui bouge |
+| Mouvement | Ce qui bouge |
 | --- | --- |
 | `push` | la vue entre par la droite ; l'ancienne recule de 30 % et s'assombrit |
 | `pop` | l'inverse |
 | `grow`, `shrink` | l'aperçu entre sa carte et l'éditeur, le reste en fondu |
-| `sheet-up`, `sheet-down` | « Nouvel écran » et les feuilles du téléphone ; la page recule sous « Nouvel écran » |
-| `window-in`, `window-out` | une fenêtre, avec un ressort à l'entrée |
-| `menu-in`, `menu-out` | un menu, depuis son bouton |
-| `column` | le réglage d'une case, dans la colonne |
+| `new-down` | « Nouvel écran » redescend, la page revient en avant (à l'entrée, en CSS : il monte et la page recule) |
+| `sheet-down` | une feuille du téléphone redescend |
+| `window-out` | une fenêtre s'en va (à l'entrée, en CSS, avec un ressort) |
+| `menu-out` | un menu se replie vers son bouton |
+| `column` | le réglage d'une case, la rangée ou les suggestions quittent la colonne |
 
-Durée 0,5 s, courbe `cubic-bezier(0.32, 0.72, 0, 1)`, celles du mur. Position, taille et opacité seulement. Les styles sont posés dans le document de l'iframe, sous `@media (prefers-reduced-motion: no-preference)`.
+Un menu remplacé par ce qu'on a choisi dedans disparaît sans se replier. Un écran et ses suggestions sont deux faces d'une même vue : la page ne pousse pas.
+
+Durée 0,5 s, courbe `cubic-bezier(0.32, 0.72, 0, 1)`, celles du mur ; le ressort des fenêtres et des menus est `cubic-bezier(0.34, 1.4, 0.64, 1)`, celui des maquettes. Position, taille et opacité seulement. Tout est sous `@media (prefers-reduced-motion: no-preference)`.
+
+Une vue s'ouvre en haut de la page ; au retour, elle revient où on l'avait laissée, ce qui remet la carte d'un écran sous les yeux.
 
 ## Le retour
 
