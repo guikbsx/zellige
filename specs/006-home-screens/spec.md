@@ -260,6 +260,7 @@ Posés en écrivant, à changer si la personne préfère.
 | Double de « Maison » | Les pièces montrées avec leurs appareils recommandés, et la rangée de « Maison » ; ensuite un écran ordinaire. |
 | Ordre des pièces de « Maison » | Celui de Home Assistant. |
 | Appareils recommandés | Lumières, chauffage, volets, musique, serrures ; plus, au plus quatre autres appareils utilisés depuis 30 jours ; si une pièce n'a rien de tout cela, ses quatre premiers appareils. Rangés par sorte puis par nom : rien ne bouge parce que l'usage change. |
+| Appareil qui pilote plusieurs lumières | Toutes sont montrées, comme « Tout éteindre » les atteint ; pas les entités de diagnostic ou de réglage (un voyant), ni les masquées. Pour les autres sortes, l'entité principale de l'appareil. |
 | Pièce masquée | Cachée de « Maison » seulement ; elle s'ouvre toujours ailleurs. |
 | « Son écran » d'une pièce | L'écran de cette seule pièce, sinon le premier qui la contient. |
 | Plusieurs pièces | Cinq pages au plus, les pièces dans l'ordre choisi ; au-delà de cinq pièces, les dernières partagent les places libres. |

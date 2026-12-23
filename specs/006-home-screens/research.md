@@ -24,7 +24,7 @@
 
 ## R5. Appareils recommandés
 
-- **Decision** : le niveau 1 « device » de la règle 7 (`catalog.py`), le même que la proposition. L'historique (`usage.py`) ne sert qu'à choisir les autres appareils (prises, ventilateurs…), et n'est relu qu'une fois par jour.
+- **Decision** : le niveau 1 « device » de la règle 7 (`catalog.py`), le même que la proposition, plus les autres lumières de chaque appareil (entités secondaires, sans catégorie et non masquées) : la rangée « Tout éteindre » les atteint, « Maison » les montre. L'historique (`usage.py`) ne sert qu'à choisir les autres appareils (prises, ventilateurs…), et n'est relu qu'une fois par jour. La proposition et les suggestions ne changent pas.
 - **Alternatives** : classer tout par usage, ce qui ferait bouger les cases de « Maison » d'un jour à l'autre (constitution II).
 
 ## R6. Le message au mur

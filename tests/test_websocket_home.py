@@ -4,6 +4,7 @@ from typing import Any
 
 from homeassistant.auth.models import User
 from homeassistant.components.recorder import Recorder
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import area_registry as ar
 import pytest
@@ -83,6 +84,40 @@ async def test_each_room_shows_what_it_uses_without_a_setting(
     assert _devices(kitchen) == [
         ("switch.kettle", "small"),
         ("switch.coffee", "small"),
+    ]
+
+
+@pytest.mark.usefixtures("static_dir")
+async def test_every_light_a_device_drives_is_shown(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+) -> None:
+    """What « All lights off » reaches is seen, not one entity by device (FR-021).
+
+    Neither an indicator kept as a setting, a diagnostic or a hidden one, nor the
+    other secondary entities.
+    """
+    office = add_area(hass, "Bureau")
+    module = add_device(hass, "Module", area_id=office)
+    add_entity(hass, "light.desk", device=module, name="Bureau")
+    add_entity(hass, "light.shelf", device=module, name="Étagère")
+    add_entity(hass, "light.indicator", device=module, category=EntityCategory.CONFIG)
+    add_entity(hass, "light.status", device=module, category=EntityCategory.DIAGNOSTIC)
+    add_entity(hass, "light.spare", device=module, hidden=True)
+    add_entity(hass, "switch.relay", device=module, name="Relais")
+    # A fan is the main entity of its device: its light is shown all the same.
+    fan = add_device(hass, "Ventilateur", area_id=office)
+    add_entity(hass, "fan.ceiling", device=fan, name="Ventilateur")
+    add_entity(hass, "light.ceiling", device=fan, name="Plafond")
+    await setup_entry(hass, config_entry)
+
+    (room,) = (await _follow(Session(await hass_ws_client(hass))))["rooms"]
+
+    assert _devices(room) == [
+        ("light.desk", "small"),
+        ("light.shelf", "small"),
+        ("light.ceiling", "small"),
     ]
 
 

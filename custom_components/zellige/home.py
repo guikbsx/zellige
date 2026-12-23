@@ -105,6 +105,18 @@ def _domain(entity: Entity) -> str:
     return split_entity_id(entity["entity_id"])[0]
 
 
+def _shown(entity: Entity) -> bool:
+    """Say if a device entity may be in a room of the "Home" screen.
+
+    The main entity of its device, as a proposal takes it (rule 7, level 1),
+    and every other light the device drives: « All lights off » reaches them.
+    A setting, a diagnostic or a hidden entity is neither.
+    """
+    if entity["level"] == 1:
+        return True
+    return entity["why"] == "secondary" and _domain(entity) == "light"
+
+
 def _order(entity: Entity) -> tuple[int, str, str]:
     domain = _domain(entity)
     rank = ORDER.index(domain) if domain in ORDER else len(ORDER)
@@ -169,11 +181,10 @@ async def async_compose(
         return everything or user.permissions.check_entity(entity_id, POLICY_READ)
 
     snapshot = catalog.async_snapshot(hass, domains)
-    # The same main entity of each device as a proposal (rule 7, level 1).
     devices = [
         entity
         for entity in snapshot["entities"]
-        if entity["level"] == 1
+        if _shown(entity)
         and entity["area_id"]
         and domains[_domain(entity)]["find"] == "device"
         and readable(entity["entity_id"])
