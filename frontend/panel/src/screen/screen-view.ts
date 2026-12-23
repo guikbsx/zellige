@@ -25,6 +25,7 @@ import { PHONE_WIDTH, PhoneLayout } from '../phone/layout';
 import '../phone/sheet';
 import { isFree, resizeTile, shapesOf, type AddOption, type Pull, type Spot } from '../place';
 import { go } from '../route';
+import type { Filters } from '../search/filters';
 import type { Saver, Target } from '../saving';
 import { edited, type Draft } from '../store/draft';
 import type { EditorState } from '../store/store';
@@ -35,9 +36,9 @@ import { placeFor, waiting, type Aim } from '../suggestions/suggest';
 import '../suggestions/suggest';
 import { applyAdd, planFor, type PageFullInput } from './add';
 import './add';
-import { defaultIcon, labelOf, listing, type Names } from './devices';
-import './devices';
+import { defaultIcon, labelOf, type Names, unplacedCount } from './devices';
 import { patchTile, tilesOf } from './edits';
+import '../search/search';
 import { addPage, canAddPage, movePage, removePage } from './pages/pages';
 import './preview';
 import { removeAt, restore } from './remove';
@@ -115,6 +116,7 @@ export class ZelligeEdScreen extends LitElement {
     saver: { attribute: false },
     revision: { attribute: false },
     screenId: { attribute: false },
+    filters: { attribute: false },
     draft: { attribute: false },
     suggesting: { attribute: false },
     aim: { state: true },
@@ -146,7 +148,7 @@ export class ZelligeEdScreen extends LitElement {
       .wall {
         background: transparent;
       }
-      zellige-ed-devices[hidden],
+      zellige-ed-search[hidden],
       .middle[hidden],
       .side[hidden] {
         display: none;
@@ -233,6 +235,9 @@ export class ZelligeEdScreen extends LitElement {
 
   /** The screen that is open. */
   declare screenId?: string;
+
+  /** What the search of this screen was left with. */
+  declare filters?: Filters | undefined;
 
   /**
    * A screen that exists only in the page (« Touch up first » of a proposal): the gestures
@@ -548,16 +553,16 @@ export class ZelligeEdScreen extends LitElement {
                   .banner=${true}
                 ></zellige-ed-suggest>`
           }
-          <zellige-ed-devices
+          <zellige-ed-search
             ?hidden=${devicesHidden}
             .hass=${this.hass}
             .localize=${this.localize}
             .screen=${screen}
-            .screens=${names.screens}
             .catalog=${this.state?.catalog}
             .page=${this.page}
+            .filters=${this.filters}
             .selected=${this.picked}
-          ></zellige-ed-devices>
+          ></zellige-ed-search>
           ${
             phone
               ? suggesting
@@ -745,20 +750,10 @@ export class ZelligeEdScreen extends LitElement {
 
   private renderBar(screen: Screen) {
     const suggesting = this.suggesting && !this.draft;
-    const unplaced = listing({
-      hass: this.hass,
-      screen,
-      page: this.page,
-      catalog: this.state?.catalog,
-      screens: this.state?.layout?.screens ?? [screen],
-      query: '',
-      now: Date.now(),
-      say: (key) => this.text(key),
-    }).unplaced.length;
     return html`<zellige-ed-bar
       .localize=${this.localize}
       .section=${suggesting ? 'suggestions' : this.section}
-      .devices=${unplaced}
+      .devices=${unplacedCount(screen, this.state?.catalog)}
       .suggestions=${this.draft ? 0 : waiting(this.state?.suggestions, this.screenId).length}
       .sections=${this.draft ? ['page', 'devices'] : undefined}
       @zellige-ed-bar=${this.onBar}

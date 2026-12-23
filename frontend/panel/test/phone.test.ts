@@ -82,7 +82,7 @@ const barItem = (panel: ZelligePanel, name: string) =>
 const sheet = (panel: ZelligePanel) => parts(panel).root.querySelector('zellige-ed-sheet');
 const tileRoot = (panel: ZelligePanel) => parts(panel).tile;
 const devices = (panel: ZelligePanel) =>
-  inside<HTMLElement>(parts(panel).root, 'zellige-ed-devices');
+  inside<HTMLElement>(parts(panel).root, 'zellige-ed-search');
 
 beforeEach(() => {
   resetScreenTests();

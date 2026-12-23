@@ -48,7 +48,7 @@ describe('an open screen', () => {
     expect(screen.localName).toBe('zellige-ed-screen');
     expect(words(inside(root, 'h1'))).toBe('Salon');
     expect(inside(root, '.middle zellige-ed-stage')).not.toBeNull();
-    expect(inside(root, '.side zellige-ed-devices')).not.toBeNull();
+    expect(inside(root, '.side zellige-ed-search')).not.toBeNull();
     expect(root.querySelector('zellige-ed-tile')).toBeNull();
     expect(words(root)).toContain('Drag a tile to move it.');
   });
@@ -85,47 +85,43 @@ describe('an open screen', () => {
 });
 
 describe('the list of the devices of the room', () => {
-  const unfold = async (panel: ZelligePanel) =>
-    click(panel, inside(parts(panel).devices, 'section[aria-label="On another page"] h3 button'));
-
-  it('has the devices to add, and folded those of another page, with their number', async () => {
+  it('has the devices of the room, those of the page last, and those of another page', async () => {
     const panel = await open();
     const { devices } = parts(panel);
 
-    const headings = Array.from(devices.querySelectorAll('h3')).map(words);
+    const headings = Array.from(devices.querySelectorAll('h3'), words);
 
-    expect(headings).toEqual(['On another page 1']);
-    expect(rows(panel, 'On another page')).toEqual([]);
-    expect(names(rows(panel, 'Not placed yet'))).toEqual(['Éclairage d’angle']);
+    expect(headings).toEqual(['Living room · 4']);
+    expect(names(Array.from(devices.querySelectorAll<HTMLElement>('li')))).toEqual([
+      'Éclairage d’angle',
+      'Shutter',
+      'Desk lamp',
+      'Plug',
+    ]);
     expect(words(inside(devices, 'h2'))).toBe('Add a device');
-
-    await unfold(panel);
-    expect(names(rows(panel, 'On another page'))).toEqual(['Shutter']);
   });
 
   it('shows each device by its name and icon, and the page of one that is placed', async () => {
     const panel = await open();
-    await unfold(panel);
 
     const [corner] = rows(panel, 'Not placed yet');
     const [shutter] = rows(panel, 'On another page');
+    const [lamp] = rows(panel, 'On this page');
 
     expect(corner!.querySelector('svg')).not.toBeNull();
-    expect(words(shutter!)).toBe('Shutter Salon 2');
+    expect(words(shutter!.querySelector('.sub')!)).toContain('on the page Salon 2');
+    expect(words(lamp!.querySelector('.sub')!)).toContain('already on this page');
   });
 
-  it('says so when every device of the room is on the screen', async () => {
-    const panel = await open();
-    await click(panel, inside(parts(panel).devices, '.plus'));
-
-    expect(words(parts(panel).devices)).toContain('Every device of this room is on the screen.');
-  });
-
-  it('keeps the devices of other rooms out of the list: a choice of their own offers them', async () => {
+  it('keeps the devices of other rooms out of the list, and says how many there are', async () => {
     const panel = await open();
 
     expect(names(rows(panel, 'Not placed yet'))).not.toContain('Kitchen light');
-    expect(inside(parts(panel).devices, 'button[data-picker="device"]')).not.toBeNull();
+    expect(words(inside(parts(panel).devices, '.others'))).toContain('1 other in other rooms');
+
+    await click(panel, inside(parts(panel).devices, '.show-all'));
+
+    expect(names(rows(panel, 'Not placed yet'))).toContain('Kitchen light');
   });
 
   it('marks what arrived in the last fourteen days, and that only', async () => {
@@ -134,7 +130,6 @@ describe('the list of the devices of the room', () => {
     const [corner] = rows(panel, 'Not placed yet');
 
     expect(words(corner!)).toContain('New');
-    await unfold(panel);
     expect(words(rows(panel, 'On another page')[0]!)).not.toContain('New');
   });
 
@@ -151,7 +146,7 @@ describe('the list of the devices of the room', () => {
     expect(words(rows(panel, 'Not placed yet')[0]!)).not.toContain('New');
   });
 
-  it('searches without capitals or accents, in every section', async () => {
+  it('searches without capitals or accents, wherever the device is', async () => {
     const panel = await open();
     const search = inside<HTMLInputElement>(parts(panel).devices, 'input[type="search"]');
 
@@ -164,7 +159,7 @@ describe('the list of the devices of the room', () => {
     expect(names(rows(panel, 'Not placed yet'))).toEqual([]);
 
     await type(panel, search, 'zzzz');
-    expect(words(parts(panel).devices)).toContain('No device matches.');
+    expect(words(parts(panel).devices)).toContain('No line matches the current filters.');
   });
 
   it('cuts a long list into pieces of 50', async () => {
@@ -172,30 +167,27 @@ describe('the list of the devices of the room', () => {
       entity(`light.bulk${at}`, `Bulb ${String(at).padStart(3, '0')}`, 'living', 90),
     );
     const panel = await open(salon(), { ...CATALOG, entities: [...CATALOG.entities, ...bulk] });
+    const listed = () => parts(panel).devices.querySelectorAll('li');
 
-    expect(rows(panel, 'Not placed yet')).toHaveLength(50);
-    const more = () => inside<HTMLButtonElement>(parts(panel).devices, '.more');
+    expect(listed()).toHaveLength(50);
+    const more = () => inside<HTMLButtonElement>(parts(panel).devices, '.next');
     expect(words(more())).toBe('Show 50 more');
     await click(panel, more());
-    expect(rows(panel, 'Not placed yet')).toHaveLength(100);
-    expect(words(more())).toBe('Show 21 more');
+    expect(listed()).toHaveLength(100);
+    expect(words(more())).toBe('Show 24 more');
     await click(panel, more());
-    expect(rows(panel, 'Not placed yet')).toHaveLength(121);
-    expect(parts(panel).devices.querySelector('.more')).toBeNull();
+    expect(listed()).toHaveLength(124);
+    expect(parts(panel).devices.querySelector('.next')).toBeNull();
   });
 });
 
 describe('the devices of a screen of several rooms', () => {
-  it('lists those of each room, and says which', async () => {
+  it('lists those of each room, under its name', async () => {
     const panel = await open({ ...salon(), area_ids: ['living', 'kitchen'] });
 
-    const found = rows(panel, 'Not placed yet');
+    const headings = Array.from(parts(panel).devices.querySelectorAll('h3'), words);
 
-    expect(names(found)).toEqual(['Éclairage d’angle', 'Kitchen light']);
-    expect(found.map((row) => words(row.querySelector('.sub')!))).toEqual([
-      'Living room',
-      'Kitchen',
-    ]);
+    expect(headings).toEqual(['Living room · 4', 'Kitchen · 1']);
   });
 });
 
@@ -211,12 +203,7 @@ describe('choosing a tile', () => {
 
   it('shows its settings when it is chosen in the list, and goes to its page', async () => {
     const panel = await open();
-    await click(
-      panel,
-      inside(parts(panel).devices, 'section[aria-label="On another page"] button'),
-    );
-
-    await click(panel, inside(rows(panel, 'On another page')[0]!, '.row'));
+    await click(panel, inside(rows(panel, 'On another page')[0]!, '.show'));
 
     expect(titled(panel)).toBe('Shutter');
     const tabs = inside(parts(panel).root, 'zellige-ed-tabs').shadowRoot!;
@@ -450,7 +437,10 @@ describe('adding a device', () => {
     const panel = await open();
     await click(panel, plus(panel, 'Éclairage d’angle'));
 
-    expect(parts(panel).devices.querySelector('button.plus')).toBeNull();
+    expect(
+      parts(panel).devices.querySelector('button[aria-label="Add Éclairage d’angle"]'),
+    ).toBeNull();
+    expect(names(rows(panel, 'On this page'))).toContain('Éclairage d’angle');
   });
 });
 
@@ -467,7 +457,7 @@ describe('removing a tile', () => {
       'Plug removed from the page.',
     );
     expect(parts(panel).root.querySelector('zellige-ed-tile')).toBeNull();
-    expect(inside<HTMLElement>(parts(panel).root, 'zellige-ed-devices').hidden).toBe(false);
+    expect(inside<HTMLElement>(parts(panel).root, 'zellige-ed-search').hidden).toBe(false);
   });
 
   it('puts it back when the removal is undone, and writes that too', async () => {

@@ -111,7 +111,7 @@ Comme sur un iPhone : la vue ouverte pousse la précédente, un retour porte le 
 - **FR-004** La recherche ignore majuscules et accents ; chaque mot doit se trouver dans le nom, l'appareil, la pièce, l'étage, le domaine, l'intégration, une étiquette ou l'identifiant.
 - **FR-005** La ligne de types porte « Tout » puis Lumières, Interrupteurs, Volets, Thermostats, Multimédia, Scènes, puis les autres domaines présents, chacun avec son nombre ; un type sans rien n'y est pas.
 - **FR-006** Le panneau des filtres remplace la liste, en sections à déplier : **Pièces** (par étage, la case de l'étage à trois états ; « Aucune pièce »), **Dans Zellige** (Pas encore placées, Sur cette page, Sur une autre page, Nouvelles), **Domaines**, **Classe d'appareil**, **Appareils** (avec une recherche au-delà de 8), **Intégrations**, **Étiquettes** (avec leur couleur), **État** (Disponible, Indisponible, Cachée). En bas, « Effacer » et « Afficher N résultats ».
-- **FR-007** Chaque choix porte le nombre de lignes qu'il donnerait avec les autres filtres ; un choix à zéro est grisé (ou absent, dans les listes longues).
+- **FR-007** Chaque choix porte le nombre de lignes qu'il donnerait avec les autres filtres ; un choix à zéro est grisé (ou absent, dans les listes longues : domaines, classes d'appareil, appareils, intégrations).
 - **FR-008** Les filtres se cumulent : **et** entre deux filtres, **ou** à l'intérieur d'un filtre.
 - **FR-009** Une entité masquée dans Home Assistant ne sort que si « Cachée » est cochée.
 - **FR-010** Dès deux lettres qui ressemblent au nom d'une pièce, d'un étage, d'un domaine, d'une intégration ou d'une étiquette, la recherche propose « Filtrer par … » (trois au plus) ; le choisir pose le filtre et vide le texte.

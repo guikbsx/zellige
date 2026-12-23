@@ -51,7 +51,7 @@ const menu = (panel: ZelligePanel) => inside(parts(panel).root, 'zellige-ed-page
 const menuItems = (panel: ZelligePanel) =>
   Array.from(menu(panel).querySelectorAll<HTMLButtonElement>('[role="menuitem"]'));
 const devices = (panel: ZelligePanel) =>
-  inside<HTMLElement>(parts(panel).root, 'zellige-ed-devices');
+  inside<HTMLElement>(parts(panel).root, 'zellige-ed-search');
 
 describe('the bar of an open screen (FR-021)', () => {
   it('has the way back, the name, what is saved, the wall, the settings and the page menu', async () => {
@@ -145,19 +145,16 @@ describe('the right column (FR-022)', () => {
     const shown = Array.from(side.children)
       .filter((child) => !child.hasAttribute('hidden'))
       .map((child) => child.localName);
-    expect(shown).toEqual(['zellige-ed-suggest', 'zellige-ed-devices']);
+    expect(shown).toEqual(['zellige-ed-suggest', 'zellige-ed-search']);
     expect(words(devices(panel).shadowRoot!.querySelector('h2')!)).toBe('Add a device');
     const headings = Array.from(devices(panel).shadowRoot!.querySelectorAll('h3'), words);
-    expect(headings).toEqual(['On another page 1']);
-    expect(rows(panel, 'On another page')).toEqual([]);
+    expect(headings).toEqual(['Living room · 4']);
     expect(names(rows(panel, 'Not placed yet'))).toEqual(['Éclairage d’angle']);
   });
 
-  it('finds the devices of the page in front only when they are searched for', async () => {
+  it('marks the devices of the page in front, and finds them by a search too', async () => {
     const panel = await open();
-    const found = () =>
-      devices(panel).shadowRoot!.querySelector('section[aria-label="On this page"]');
-    expect(found()).toBeNull();
+    expect(names(rows(panel, 'On this page'))).toEqual(['Desk lamp', 'Plug']);
 
     await type(panel, inside(devices(panel).shadowRoot!, 'input[type="search"]'), 'lamp');
 

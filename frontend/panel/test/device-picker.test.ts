@@ -305,12 +305,9 @@ describe('on an open screen', () => {
     expect(words(selected)).toContain('Kitchen light');
   });
 
-  it('serves as the list of a screen without a room, which lists nothing by itself', async () => {
+  it('serves a screen without a room too, whose list has the whole house', async () => {
     const garage = screenOf('garage', 'Garage', { pages: [{ tiles: [] }] });
     const panel = await open(garage, HOUSE);
-
-    expect(parts(panel).devices.querySelectorAll('li')).toHaveLength(0);
-    expect(words(parts(panel).devices)).toContain('This screen has no room');
 
     await click(panel, button(panel));
     expect(rowsIn(picker(panel)!)).toContain('Desk lamp');
@@ -325,7 +322,6 @@ describe('on an open screen', () => {
     );
 
     expect(listed).not.toContain('Kitchen light');
-    expect(words(parts(panel).devices)).not.toContain('This screen has no room');
   });
 });
 

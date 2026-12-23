@@ -15,6 +15,8 @@ import { BAR_HEIGHT } from './phone/bar';
 import { PHONE_WIDTH, TOUCH_QUERY } from './phone/layout';
 import { GO, targetOf, type Route } from './route';
 import { Saver, type Target } from './saving';
+import type { Filters } from './search/filters';
+import { FILTERS_KEPT, type KeptFilters } from './search/search';
 import { RETRY } from './status';
 import { EditorStore } from './store/store';
 import { editorStyles } from './styles';
@@ -193,6 +195,9 @@ export class ZelligePanel extends LitElement {
     () => this.store.state.layout,
   );
 
+  /** What the search of the open screen was left with, until another one is opened (FR-014). */
+  private searched: KeptFilters | undefined;
+
   private language: string | undefined;
 
   private resizes: ResizeObserver | undefined;
@@ -213,6 +218,7 @@ export class ZelligePanel extends LitElement {
     this.addEventListener(RETRY, this.onRetry);
     this.addEventListener(DASHBOARDS_CHANGED, this.readDashboards);
     this.ownerDocument.addEventListener('visibilitychange', this.readDashboards);
+    this.addEventListener(FILTERS_KEPT, this.onFilters);
   }
 
   override disconnectedCallback() {
@@ -221,6 +227,7 @@ export class ZelligePanel extends LitElement {
     this.removeEventListener(RETRY, this.onRetry);
     this.removeEventListener(DASHBOARDS_CHANGED, this.readDashboards);
     this.ownerDocument.removeEventListener('visibilitychange', this.readDashboards);
+    this.removeEventListener(FILTERS_KEPT, this.onFilters);
     this.store.stop();
     super.disconnectedCallback();
   }
@@ -265,6 +272,7 @@ export class ZelligePanel extends LitElement {
           saver: this.saver,
           revision: this.revision,
           status: target ? this.renderStatus(target) : nothing,
+          filters: this.filtersOf(target),
         })}
       </main>
       ${
@@ -395,10 +403,22 @@ export class ZelligePanel extends LitElement {
     if (target) this.saver.retry(target);
   };
 
+  private filtersOf(target: Target | undefined): Filters | undefined {
+    const kept = this.searched;
+    return target?.kind === 'screen' && kept?.screenId === target.id ? kept.filters : undefined;
+  }
+
+  // The element that holds the search keeps them too: nothing is drawn again for this.
+  private readonly onFilters = (event: Event) => {
+    event.stopPropagation();
+    this.searched = (event as CustomEvent<KeptFilters>).detail;
+  };
+
   private show(route: Route) {
     const before = targetOf(this.current);
     const after = targetOf(route);
     if (!sameTarget(before, after)) {
+      this.searched = undefined;
       if (before) this.saver.close(before);
       this.unreadableSeen = undefined;
       // A screen that is not there cannot be opened: the list is where to go.

@@ -25,6 +25,7 @@ import '../../pickers/scene-action';
 import { tileFor, whereIs } from '../../pickers/refs';
 import type { AddOption, DirectPlan } from '../../place';
 import { go } from '../../route';
+import type { Filters } from '../../search/filters';
 import type { Saver, Target } from '../../saving';
 import { edited, type Draft } from '../../store/draft';
 import type { EditorState } from '../../store/store';
@@ -33,12 +34,12 @@ import '../../suggestions/suggest';
 import { waiting } from '../../suggestions/suggest';
 import '../add';
 import type { PageFullInput } from '../add';
-import { defaultIcon, labelOf, listing, type Names } from '../devices';
-import '../devices';
+import { defaultIcon, labelOf, type Names, unplacedCount } from '../devices';
 import { patchTile, removeTile } from '../edits';
 import '../page-menu';
 import { rowLinkStyles, rowLinkText } from '../row-link';
 import '../row';
+import '../../search/search';
 import { addPage, canAddPage, movePage, removePage } from '../pages/pages';
 import '../remove';
 import type { ZelligeEdScreen } from '../screen-view';
@@ -70,6 +71,7 @@ export const orderView = (view: ZelligeEdScreen) =>
     .saver=${view.saver}
     .revision=${view.revision}
     .screenId=${view.screenId}
+    .filters=${view.filters}
     .draft=${view.draft}
     .suggesting=${view.suggesting}
     ><slot name="status" slot="status"></slot
@@ -118,6 +120,7 @@ export class ZelligeEdOrder extends LitElement {
     saver: { attribute: false },
     revision: { attribute: false },
     screenId: { attribute: false },
+    filters: { attribute: false },
     draft: { attribute: false },
     suggesting: { attribute: false },
     page: { state: true },
@@ -254,7 +257,7 @@ export class ZelligeEdOrder extends LitElement {
         color: var(--ed-danger);
         font-size: 14px;
       }
-      zellige-ed-devices[hidden],
+      zellige-ed-search[hidden],
       .previews[hidden],
       .middle[hidden],
       .side[hidden] {
@@ -302,6 +305,9 @@ export class ZelligeEdOrder extends LitElement {
   declare revision?: number;
 
   declare screenId?: string;
+
+  /** What the search of this screen was left with. */
+  declare filters?: Filters | undefined;
 
   declare draft?: Draft | undefined;
 
@@ -893,7 +899,6 @@ export class ZelligeEdOrder extends LitElement {
     const screen = this.screen;
     if (!screen) return html`<p>${this.text('editor_common_loading')}</p>`;
     const { moving, picked } = this;
-    const names = this.names(screen);
     // Over the tab of another page, the list stays as it is: the line has not left yet.
     const staying = !moving || moving.via === 'keyboard' || moving.to.page === moving.from.page;
     const shown = staying ? this.moved()! : screen;
@@ -941,16 +946,16 @@ export class ZelligeEdOrder extends LitElement {
                   .banner=${true}
                 ></zellige-ed-suggest>`
           }
-          <zellige-ed-devices
+          <zellige-ed-search
             ?hidden=${devicesHidden}
             .hass=${this.hass}
             .localize=${this.localize}
             .screen=${screen}
-            .screens=${names.screens}
             .catalog=${this.state?.catalog}
             .page=${this.page}
+            .filters=${this.filters}
             .selected=${picked}
-          ></zellige-ed-devices>
+          ></zellige-ed-search>
           ${
             suggesting
               ? this.renderSuggest(screen)
@@ -1175,20 +1180,10 @@ export class ZelligeEdOrder extends LitElement {
 
   private renderBar(screen: Screen) {
     const suggesting = this.suggesting && !this.draft;
-    const unplacedCount = listing({
-      hass: this.hass,
-      screen,
-      page: this.page,
-      catalog: this.state?.catalog,
-      screens: this.state?.layout?.screens ?? [screen],
-      query: '',
-      now: Date.now(),
-      say: (key) => this.text(key),
-    }).unplaced.length;
     return html`<zellige-ed-bar
       .localize=${this.localize}
       .section=${suggesting ? 'suggestions' : this.section}
-      .devices=${unplacedCount}
+      .devices=${unplacedCount(screen, this.state?.catalog)}
       .suggestions=${this.draft ? 0 : waiting(this.state?.suggestions, this.screenId).length}
       .sections=${this.draft ? ['page', 'devices'] : undefined}
     ></zellige-ed-bar>`;

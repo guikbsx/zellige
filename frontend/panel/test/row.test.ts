@@ -187,9 +187,9 @@ describe('the row of actions in the editor', () => {
     // Never set: the row of its own accord, « Turn everything off ».
     expect(chosen(panel)).toEqual([['Turn everything off or on', 'Lights of the room']]);
     expect(offered(panel)).toEqual(['Movie', 'Open the shutters', 'Close the shutters', 'Leaving']);
-    expect(
-      inside<HTMLElement>(parts(panel).root, 'zellige-ed-devices').hasAttribute('hidden'),
-    ).toBe(true);
+    expect(inside<HTMLElement>(parts(panel).root, 'zellige-ed-search').hasAttribute('hidden')).toBe(
+      true,
+    );
     expect(server.writes).toEqual([]);
   });
 

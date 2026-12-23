@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { keyAction, neighbour, stepFrom } from '../src/keys';
 import { editorStyles } from '../src/styles';
 import { ZelligeEdIconPicker } from '../src/pickers/icon';
-import { ZelligeEdDevices } from '../src/screen/devices';
+import { ZelligeEdSearch } from '../src/search/search';
 import { ZelligeEdMove } from '../src/screen/move-panel';
 import { ZelligeEdUndo } from '../src/screen/remove';
 import { ZelligeEdScreen } from '../src/screen/screen-view';
@@ -299,7 +299,7 @@ describe('the touch targets of the open screen (FR-056)', () => {
     const parts = [
       ZelligeEdScreen,
       ZelligeEdTabs,
-      ZelligeEdDevices,
+      ZelligeEdSearch,
       ZelligeEdTile,
       ZelligeEdUndo,
       ZelligeEdIconPicker,

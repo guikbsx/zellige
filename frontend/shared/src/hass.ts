@@ -29,7 +29,10 @@ export interface Hass {
   user?: { is_admin?: boolean };
   connection?: HassConnection;
   localize?: Localize;
-  loadBackendTranslation?: (category: string, integration?: string) => Promise<Localize>;
+  loadBackendTranslation?: (
+    category: string,
+    integrations?: string | string[],
+  ) => Promise<Localize>;
   /** `state` formats another state than the entity's. */
   formatEntityState?: (stateObj: HassState, state?: string) => string;
   formatEntityAttributeValue?: (stateObj: HassState, attribute: string, value?: unknown) => string;

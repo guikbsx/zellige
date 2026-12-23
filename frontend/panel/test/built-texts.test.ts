@@ -55,4 +55,23 @@ describe.each(['en', 'fr'])('the built texts, in %s', (language) => {
       sorted(sentences),
     );
   });
+
+  it('name each domain in the plural for the search, and each value of its filters', () => {
+    expect(keysOf(language, 'editor_search_domain_')).toEqual(
+      sorted(Object.keys(DOMAINS).map((domain) => `editor_search_domain_${domain}`)),
+    );
+    expect(keysOf(language, 'editor_search_place_')).toEqual(
+      sorted(['free', 'here', 'elsewhere', 'new'].map((one) => `editor_search_place_${one}`)),
+    );
+    expect(keysOf(language, 'editor_search_state_')).toEqual(
+      sorted(['available', 'unavailable', 'hidden'].map((one) => `editor_search_state_${one}`)),
+    );
+    expect(keysOf(language, 'editor_search_kind_')).toEqual(
+      sorted(
+        ['room', 'floor', 'domain', 'integration', 'label'].map(
+          (one) => `editor_search_kind_${one}`,
+        ),
+      ),
+    );
+  });
 });
