@@ -250,11 +250,12 @@ describe('ordering the tiles', () => {
     expect(ids(written()[0]!)).toEqual(['light.desk', 'cover.shutter', 'switch.plug']);
   });
 
-  it('offers the move from the settings of a tile, with buttons for a finger', async () => {
+  it('has no button to move in the settings of a tile; M gives buttons beside the list', async () => {
     const panel = await openScreen();
     await click(panel, rows(panel)[0]!);
+    expect(settings(panel).querySelector('.move')).toBeNull();
 
-    await click(panel, inside(settings(panel), '.move'));
+    await key(panel, rows(panel)[0]!, 'm');
     await click(panel, inside(list(panel), '.later'));
     await click(panel, inside(list(panel), '.later'));
     await click(panel, inside(list(panel), '.drop'));

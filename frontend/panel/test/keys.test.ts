@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // Moving a tile without dragging (tasks.md, T096; FR-056; research.md, R17): Tab to a tile, M or
-// « Move to… », the arrows, Enter, Escape, each step said in a live region, every command
+// the arrows, Enter, Escape, each step said in a live region, every command
 // with a name, and touch targets of 44 px.
 import './setup';
 import { GRIDS } from '@zellige/shared/formats';
@@ -227,23 +227,23 @@ describe('moving a tile with the keys, in the open screen', () => {
     expect(tabs.querySelector('[aria-selected="true"]')!.getAttribute('data-page')).toBe('0');
   });
 
-  it('starts from « Move to… » in the settings of the tile, and gives the focus to the tile', async () => {
+  it('has no button in the settings of the tile: the key M starts the move', async () => {
     const panel = await open();
     await click(panel, hit(panel, 0));
-    const button = inside(parts(panel).tile, '.move');
-    expect(words(button)).toBe('Move to…');
+    const settings = parts(panel).tile;
+    expect(settings.querySelector('.move')).toBeNull();
+    expect(words(settings)).not.toContain('Move to');
 
-    await click(panel, button);
+    await press(panel, hit(panel, 0), 'm');
 
     expect(said(panel)).toBe('Moving Desk lamp. Use the arrow keys to choose a place.');
     expect(sides(panel).querySelectorAll('li')).toHaveLength(4);
     expect(focused(panel)).toBe(hit(panel, 0));
   });
 
-  it('offers the same moves as buttons, for whoever cannot drag or press the keys', async () => {
+  it('offers the same moves as buttons, for whoever cannot press the arrows', async () => {
     const panel = await open();
-    await click(panel, hit(panel, 0));
-    await click(panel, inside(parts(panel).tile, '.move'));
+    await press(panel, hit(panel, 0), 'm');
 
     await click(panel, sides(panel).querySelector('button[aria-label="Down"]'));
     await click(panel, sides(panel).querySelector('button[aria-label="Down"]'));

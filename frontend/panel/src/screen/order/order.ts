@@ -353,8 +353,8 @@ export class ZelligeEdOrder extends LitElement {
     'zellige-ed-pick': (detail: Rank) => this.pick(detail),
     'zellige-ed-order-step': (detail: { index: number; delta: -1 | 1 }) => this.step(detail),
     'zellige-ed-order-drag': (detail: DragDetail) => this.dragged(detail),
-    'zellige-ed-move-start': (detail: { page?: number; index?: number }) =>
-      this.startMove(detail?.page ?? this.picked?.page, detail?.index ?? this.picked?.index),
+    'zellige-ed-move-start': (detail: { page: number; index: number }) =>
+      this.startMove(detail.page, detail.index),
     'zellige-ed-move-key': (detail: { action: KeyAction }) => this.moveKey(detail.action),
     'zellige-ed-page': (detail: { page: number }) => {
       this.leave();
@@ -613,13 +613,9 @@ export class ZelligeEdOrder extends LitElement {
     void this.focusRow(to, delta);
   }
 
-  private startMove(
-    page: number | undefined,
-    index: number | undefined,
-    via: Moving['via'] = 'keyboard',
-  ) {
+  private startMove(page: number, index: number, via: Moving['via'] = 'keyboard') {
     const screen = this.screen;
-    if (!screen || page === undefined || index === undefined) return;
+    if (!screen) return;
     const tiles = listOf(screen, page);
     const tile = tiles[index];
     if (!tile) return;
