@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { DOMAINS } from '@zellige/shared/domains';
+
+import { offered } from '../src/place';
 import { iconNames } from '@zellige/shared/icons';
 
 const TRANSLATIONS = fileURLToPath(
@@ -32,7 +34,8 @@ const shapes = new Map<string, Set<string>>([
 ]);
 for (const { template, sizes } of Object.values(DOMAINS)) {
   const known = shapes.get(template) ?? new Set<string>();
-  sizes.forEach((size) => known.add(size));
+  // Not `tall` until the editor offers it (specs/006-home-screens, `offered`).
+  offered(sizes).forEach((size) => known.add(size));
   shapes.set(template, known);
 }
 const sentences = [...shapes].flatMap(([shape, sizes]) =>

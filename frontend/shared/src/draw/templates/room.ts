@@ -1,10 +1,10 @@
 // The tile of a room, on the page « Maison » (FR-020): what is lit there and
 // how warm it is. A touch shows the screen of that room.
 import type { Hass, HassState } from '../../hass';
-import type { Rooms, Screen, Tile } from '../../layout';
+import { roomsOf, type Rooms, type Screen, type Tile } from '../../layout';
 import type { Say } from '../../strings';
 
-import { lightsOn } from '../rooms';
+import { lightsOn, scopeOfRooms } from '../rooms';
 import type { Shown } from '../shown';
 import { type Figure, NOTHING, type View } from './types';
 
@@ -45,11 +45,13 @@ export function room({ hass, tile, rooms, target, text }: Room): Shown {
       view: NOTHING,
     };
   }
-  const lit = lightsOn(hass.states, rooms, { kind: 'room', area: target.area_id });
+  const areas = roomsOf(target);
+  // A screen without a room has no lights of its own to count here.
+  const lit = areas.length > 0 ? lightsOn(hass.states, rooms, scopeOfRooms(areas)) : [];
   const sensor = target.header.temperature ? hass.states?.[target.header.temperature] : undefined;
   const figure = sensor && reading(hass, sensor);
   const view: View = {
-    word: rooms && target.area_id ? lightsWord(lit.length, text) : '',
+    word: rooms && areas.length > 0 ? lightsWord(lit.length, text) : '',
     // A neutral tile says that everything is off.
     quiet: lit.length === 0,
     active: lit.length > 0,

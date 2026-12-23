@@ -19,7 +19,13 @@ SUBSCRIBE = {"type": "zellige/layout/subscribe"}
 
 EMPTY = {
     "screens": [],
-    "home": {"rev": 1, "weather": None, "tiles": []},
+    "home": {
+        "rev": 1,
+        "weather": None,
+        "tiles": [],
+        "actions": None,
+        "hidden_areas": [],
+    },
     "settings": {"rev": 1, "color": "#FFE14D", "icons": "zellige"},
 }
 NOTHING_UNREADABLE = {"screens": {}, "home": 0}
@@ -31,7 +37,7 @@ LAYOUT: dict[str, Any] = {
             "id": "living_room",
             "rev": 1,
             "name": "Salon",
-            "area_id": "living_room",
+            "area_ids": ["living_room"],
             "mode": "dark",
             "sleep_after": None,
             "remind_lights": True,
@@ -59,26 +65,30 @@ LAYOUT: dict[str, Any] = {
                             "name": "Ventilo",
                             "icon": "fan",
                         },
-                        {"col": 3, "row": 2, "size": "small", "kind": "lights_off"},
+                        {
+                            "col": 3,
+                            "row": 2,
+                            "size": "small",
+                            "kind": "entity",
+                            "entity_id": "switch.plug",
+                        },
                     ]
-                }
+                },
+                {
+                    "tiles": [
+                        {
+                            "col": 0,
+                            "row": 0,
+                            "size": "medium",
+                            "kind": "screen",
+                            "screen_id": "living_room",
+                        }
+                    ]
+                },
             ],
-            "home": None,
         }
     ],
-    "home": {
-        "rev": 1,
-        "weather": "weather.home",
-        "tiles": [
-            {
-                "col": 0,
-                "row": 0,
-                "size": "medium",
-                "kind": "screen",
-                "screen_id": "living_room",
-            }
-        ],
-    },
+    "home": {"rev": 1, "weather": "weather.home", "tiles": []},
     "settings": {"rev": 1, "color": "#4DB6FF", "icons": "home_assistant"},
 }
 
@@ -87,11 +97,13 @@ LAYOUT: dict[str, Any] = {
 # the settings were already there, with their defaults, and have changed.
 SAVED: dict[str, Any] = {
     **LAYOUT,
-    # The server says of each screen that it is square, with no colour of its own.
+    # The server says of each screen that it is square, with no colour of its own,
+    # and with the row of actions of its own accord.
     "screens": [
-        {"format": "square", "color": None, **screen} for screen in LAYOUT["screens"]
+        {"format": "square", "color": None, "actions": None, **screen}
+        for screen in LAYOUT["screens"]
     ],
-    "home": {**LAYOUT["home"], "rev": 2},
+    "home": {**LAYOUT["home"], "rev": 2, "actions": None, "hidden_areas": []},
     "settings": {**LAYOUT["settings"], "rev": 2},
 }
 
@@ -176,15 +188,15 @@ async def test_defaults_are_filled_in(
                 "id": "hall",
                 "rev": 1,
                 "name": "Entrée",
-                "area_id": None,
+                "area_ids": [],
                 "format": "square",
                 "color": None,
                 "mode": "auto",
                 "sleep_after": 60,
                 "remind_lights": True,
                 "header": {"temperature": None, "humidity": None, "third": None},
+                "actions": None,
                 "pages": [{"tiles": []}],
-                "home": None,
             }
         ],
     }
@@ -235,12 +247,12 @@ async def test_saving_needs_an_administrator(
 
 
 @pytest.mark.usefixtures("static_dir")
-async def test_a_wall_of_version_1_1_reads_the_event_it_knows(
+async def test_a_document_of_version_1_1_is_taken_as_the_migration_takes_it(
     hass: HomeAssistant,
     config_entry: MockConfigEntry,
     hass_ws_client: WebSocketGenerator,
 ) -> None:
-    """The fields of 1.1 keep their name, type and meaning (contracts/wall.md)."""
+    """A tool may still send one: its "Home" page becomes a screen."""
     await _setup(hass, config_entry)
     client = await hass_ws_client(hass)
     published = json.loads(REFERENCE.read_text(encoding="utf-8"))["data"]
@@ -248,16 +260,20 @@ async def test_a_wall_of_version_1_1_reads_the_event_it_knows(
 
     layout = (await _follow(client))["layout"]
 
-    added = ("rev", "remind_lights", "home", "format", "color")
-    assert {
-        **layout,
-        "screens": [
-            {key: value for key, value in screen.items() if key not in added}
-            for screen in layout["screens"]
-        ],
-        "home": {k: v for k, v in layout["home"].items() if k != "rev"},
-        "settings": {k: v for k, v in layout["settings"].items() if k != "rev"},
-    } == published
+    *screens, home = layout["screens"]
+    for screen, before in zip(screens, published["screens"], strict=True):
+        area = before["area_id"]
+        assert screen["area_ids"] == ([] if area is None else [area])
+        assert [page["tiles"] for page in screen["pages"]] == [
+            [tile for tile in page["tiles"] if tile["kind"] != "lights_off"]
+            for page in before["pages"]
+        ]
+    assert home["name"] == "My home"
+    assert home["pages"][0]["tiles"] == [
+        tile for tile in published["home"]["tiles"] if tile["kind"] != "lights_off"
+    ]
+    assert layout["home"]["weather"] == published["home"]["weather"]
+    assert layout["home"]["tiles"] == []
 
 
 @pytest.mark.usefixtures("static_dir")
@@ -313,6 +329,10 @@ def _tiles(layout: dict[str, Any]) -> list[dict[str, Any]]:
     return _screen(layout)["pages"][0]["tiles"]
 
 
+def _room(layout: dict[str, Any]) -> dict[str, Any]:
+    return _screen(layout)["pages"][1]["tiles"][0]
+
+
 type Change = Callable[[dict[str, Any]], None]
 
 
@@ -324,8 +344,7 @@ def _set(target: str, **values: object) -> Change:
             "screen": _screen(layout),
             "large": _tiles(layout)[0],
             "medium": _tiles(layout)[1],
-            "off": _tiles(layout)[2],
-            "room": layout["home"]["tiles"][0],
+            "room": _room(layout),
             "home": layout["home"],
             "settings": layout["settings"],
             "header": _screen(layout)["header"],
@@ -337,7 +356,7 @@ def _set(target: str, **values: object) -> Change:
 
 def _drop(target: str, key: str) -> Change:
     def change(layout: dict[str, Any]) -> None:
-        parts = {"large": _tiles(layout)[0], "room": layout["home"]["tiles"][0]}
+        parts = {"large": _tiles(layout)[0], "room": _room(layout)}
         parts[target].pop(key)
 
     return change
@@ -349,7 +368,13 @@ def _twice(layout: dict[str, Any]) -> None:
 
 def _overlap(layout: dict[str, Any]) -> None:
     _tiles(layout).append(
-        {"col": 1, "row": 1, "size": "small", "kind": "lights_off"},
+        {
+            "col": 1,
+            "row": 1,
+            "size": "small",
+            "kind": "entity",
+            "entity_id": "light.other",
+        },
     )
 
 
@@ -361,7 +386,7 @@ def _overlap(layout: dict[str, Any]) -> None:
         pytest.param(_twice, "id", id="id used twice"),
         pytest.param(_set("screen", name=""), "name", id="no name"),
         pytest.param(_set("screen", name="a" * 101), "name", id="name too long"),
-        pytest.param(_set("screen", area_id=3), "area_id", id="room not a text"),
+        pytest.param(_set("screen", area_ids=[3]), "area_ids", id="room not a text"),
         pytest.param(_set("screen", mode="dim"), "mode", id="unknown mode"),
         pytest.param(_set("screen", sleep_after=5), "sleep_after", id="sleeps at once"),
         pytest.param(_set("screen", sleep_after="60"), "sleep_after", id="text delay"),
@@ -395,10 +420,6 @@ def _overlap(layout: dict[str, Any]) -> None:
             _set("large", entity_id="sensor.power"),
             "entity_id",
             id="domain without a tile",
-        ),
-        pytest.param(_set("off", size="medium", col=2), "size", id="large lights off"),
-        pytest.param(
-            _set("off", entity_id="light.a"), "entity_id", id="lights off with entity"
         ),
         pytest.param(_drop("room", "screen_id"), "screen_id", id="room without screen"),
         pytest.param(

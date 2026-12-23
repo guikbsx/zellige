@@ -8,7 +8,7 @@ export interface WallPanel {
   number: number;
   /** `null` until an administrator gives it one. */
   name: string | null;
-  /** `null` when the panel shows no screen, or one that is gone. */
+  /** `null` when the panel shows no screen, or one that is gone; `_home` for « Maison ». */
   screen_id: string | null;
   /** The server's time of the last signal, with its zone. */
   seen_at: string;

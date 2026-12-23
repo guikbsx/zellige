@@ -121,13 +121,12 @@ export function salonProposal(extra: Partial<Proposal> = {}): Proposal {
   return {
     screen: {
       name: 'Salon',
-      area_id: 'salon',
+      area_ids: ['salon'],
       mode: 'auto',
       sleep_after: 60,
       remind_lights: true,
       header: { temperature: 'sensor.salon_temperature', humidity: null, third: null },
       pages: [{ tiles: first }, { tiles: second }],
-      home: null,
     },
     unplaced: [],
     reasons,
@@ -177,7 +176,7 @@ export class FakeCreating extends FakeZellige {
   private async propose(message: Record<string, unknown>) {
     this.writes.push(message);
     await this.hold;
-    const answer = this.proposals.get(message.area_id as string);
+    const answer = this.proposals.get((message.area_ids as string[])[0]!);
     if (!answer) throw { code: 'not_found' };
     if ('code' in answer) throw answer;
     return answer;

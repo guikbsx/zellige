@@ -24,6 +24,7 @@ import {
   tileAt,
   type AddOption,
   type Spot,
+  offered,
 } from '../src/place';
 
 const SIZES: Size[] = ['small', 'medium', 'large'];
@@ -401,14 +402,15 @@ describe('the sizes of a tile (FR-026)', () => {
   it('is the sizes of the table of the domains, for the 33 of them, and no others (SC-007)', () => {
     for (const [domain, entry] of Object.entries(DOMAINS)) {
       const one: Tile = { col: 0, row: 0, size: 'small', kind: 'entity', entity_id: `${domain}.x` };
-      expect(allowedSizes(one), domain).toEqual(entry.sizes);
+      // Not `tall` until the editor offers it (specs/006-home-screens).
+      expect(allowedSizes(one), domain).toEqual(offered(entry.sizes));
       const options = sizeOptions(SQUARE, [one], 0, allowedSizes(one));
       expect(
         options.map((option) => option.size),
         domain,
-      ).toEqual(entry.sizes);
+      ).toEqual(offered(entry.sizes));
       // Every size of the domain stands at every place that has the room, and nowhere else.
-      for (const size of entry.sizes) {
+      for (const size of offered(entry.sizes)) {
         for (const spot of freeSpots(SQUARE, [], size)) {
           expect(valid([{ ...one, ...spot, size }]), `${domain} ${size}`).toBe(true);
         }

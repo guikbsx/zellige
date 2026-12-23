@@ -1,6 +1,7 @@
 // The scenes, actions and buttons (docs/produit/domaines.md). They run at a
 // tap. A button that restarts a device, or installs its firmware, asks first, by
 // a gauge to push on its full screen (FR-011).
+import { RISKY_BUTTONS } from '../../actions';
 import { domainOf } from '../../domains';
 import type { HassState } from '../../hass';
 import type { PlainKey } from '../../strings';
@@ -15,12 +16,9 @@ const WORDS: Record<string, PlainKey> = {
   input_button: 'wall_button',
 };
 
-/** The classes of button with a risky meaning: `update` installs a firmware. */
-const PUSHED = ['restart', 'update'];
-
 export const needsPush = (state: HassState) =>
   domainOf(state.entity_id) === 'button' &&
-  PUSHED.includes(state.attributes.device_class as string);
+  RISKY_BUTTONS.includes(state.attributes.device_class as string);
 
 export function run(entityId: string, state: HassState): Command {
   const domain = domainOf(entityId);

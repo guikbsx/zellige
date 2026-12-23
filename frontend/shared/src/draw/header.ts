@@ -9,7 +9,7 @@ import type { Rooms, Screen } from '../layout';
 import type { Say } from '../strings';
 
 import { clockText } from './clock';
-import { openCount, openingsOpen } from './rooms';
+import { openCount, openingsOpen, scopeOfRooms } from './rooms';
 import { nameOf } from './shown';
 import { degrees } from './templates/room';
 
@@ -144,10 +144,12 @@ export function measuresOf(hass: Hass | undefined, header: Screen['header']): Me
 export function openBadge(
   states: States | undefined,
   rooms: Rooms | undefined,
-  areaId: string | null,
+  areas: readonly string[],
   text: Say,
 ): string {
-  const open = openingsOpen(states, rooms, { kind: 'room', area: areaId });
+  // A screen without a room counts none: the openings of the house are not its own.
+  const scope = areas.length > 0 ? scopeOfRooms(areas) : ({ kind: 'room', area: null } as const);
+  const open = openingsOpen(states, rooms, scope);
   return open === 0 ? '' : `${open} ${text(open === 1 ? 'wall_open_one' : 'wall_open_many')}`;
 }
 

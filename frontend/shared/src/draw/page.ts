@@ -6,13 +6,13 @@ import { repeat } from 'lit/directives/repeat.js';
 
 import { formatOf, SPANS } from '../formats';
 import type { Hass, Localize } from '../hass';
-import type { PlacedTile, Rooms, Screen, Tile } from '../layout';
+import { roomsOf, type PlacedTile, type Rooms, type Screen, type Tile } from '../layout';
 import type { Sender } from './commands';
 import { type Geometry, geometryOf, gridStyle, largeHeight } from './geometry';
 import { type Extras, fitHeader, header } from './header';
 import { listen } from './gestures';
 import { keyOf, type WallPage } from './pages';
-import { roomName, type Scope } from './rooms';
+import { roomName, type Scope, scopeOfRooms } from './rooms';
 import { lightsOffKey } from './templates/lights-off';
 import type { ZelligeTile } from './tile';
 import './tile';
@@ -73,11 +73,13 @@ const SCOPES = new Map<string, Scope>();
  * time: a tile is redrawn when what it is given changes.
  */
 export function scopeOf(page: WallPage): Scope {
-  const area = page.kind === 'home' ? undefined : page.screen.area_id;
-  const key = area === undefined ? 'house' : `room ${area ?? ''}`;
+  const areas = page.kind === 'home' ? undefined : roomsOf(page.screen);
+  const key = areas === undefined ? 'house' : `rooms ${areas.join(' ')}`;
   let scope = SCOPES.get(key);
   if (!scope) {
-    scope = area === undefined ? { kind: 'house' } : { kind: 'room', area };
+    // The tile of 0.3.0 on a screen without a room keeps turning nothing off.
+    if (areas === undefined) scope = { kind: 'house' };
+    else scope = areas.length > 0 ? scopeOfRooms(areas) : { kind: 'room', area: null };
     SCOPES.set(key, scope);
   }
   return scope;
@@ -217,8 +219,12 @@ export class ZelligePage extends LitElement {
     const device = tile.kind === 'entity';
     const sender = this.readonly ? undefined : this.commands;
     const key = pendingKey(page, tile);
+    // A screen of one room need not say its name again on each device; several must (FR-011).
+    const areas = roomsOf(page.screen);
     const room =
-      device && page.kind === 'screen' ? roomName(this.rooms, page.screen.area_id) : undefined;
+      device && page.kind === 'screen' && areas.length === 1
+        ? roomName(this.rooms, areas[0])
+        : undefined;
     return html`<zellige-tile
       style="grid-column:${tile.col + 1} / span ${cols};grid-row:${tile.row + 1} / span ${rows}"
       .inner=${tile.size === 'large' ? largeHeight(box.gapY) : undefined}

@@ -92,7 +92,7 @@ function roomsOf(layout: Layout): Rooms {
     for (const page of screen.pages) {
       for (const tile of page.tiles) {
         if (tile.entity_id?.startsWith('light.')) {
-          lights.push({ entity_id: tile.entity_id, area_id: screen.area_id });
+          lights.push({ entity_id: tile.entity_id, area_id: screen.area_id ?? null });
         }
       }
     }

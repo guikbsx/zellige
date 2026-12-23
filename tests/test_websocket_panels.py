@@ -1,6 +1,8 @@
 """Test the panels: the signal a wall sends, and what the editor follows and decides."""
 
 from datetime import timedelta
+import json
+from pathlib import Path
 from typing import Any
 
 from freezegun.api import FrozenDateTimeFactory
@@ -14,13 +16,12 @@ from .panels import KEY, OTHER, PANEL, START, THIRD, panel, seen, stored
 
 SCREEN: dict[str, Any] = {
     "name": "Salon",
-    "area_id": None,
+    "area_ids": [],
     "mode": "auto",
     "sleep_after": 60,
     "remind_lights": True,
     "header": {"temperature": None, "humidity": None, "third": None},
     "pages": [{"tiles": []}],
-    "home": None,
 }
 
 
@@ -269,6 +270,8 @@ async def test_one_that_has_been_silent_for_ninety_days_makes_room(
         ("panels/subscribe", {}),
         ("panels/rename", {"panel_id": PANEL, "name": "Cuisine"}),
         ("panels/forget", {"panel_id": PANEL}),
+        ("panels/delete", {"panel_id": PANEL}),
+        ("panels/dissociate", {"panel_id": PANEL}),
     ],
 )
 async def test_the_rest_is_for_administrators(
@@ -294,6 +297,10 @@ async def test_the_rest_is_for_administrators(
         ("panels/subscribe", {}),
         ("panels/rename", {"panel_id": PANEL, "name": "Cuisine"}),
         ("panels/forget", {"panel_id": PANEL}),
+        ("panels/delete", {"panel_id": PANEL}),
+        ("panels/dissociate", {"panel_id": PANEL}),
+        ("panels/restore", {"panel_id": PANEL}),
+        ("panels/follow", {"panel_id": PANEL}),
     ],
 )
 async def test_an_unloaded_zellige_answers_that_it_is_not_there(
@@ -404,34 +411,139 @@ async def test_a_name_that_is_not_a_name_is_refused(
     assert (await _follow(admin))["panels"][0]["name"] is None
 
 
-async def test_a_panel_that_is_not_known_cannot_be_renamed_nor_forgotten(
-    admin: Session,
+@pytest.mark.parametrize(
+    ("command", "data"),
+    [
+        ("panels/rename", {"name": "Cuisine"}),
+        ("panels/forget", {}),
+        ("panels/delete", {}),
+        ("panels/dissociate", {}),
+    ],
+)
+async def test_a_panel_that_is_not_known_cannot_be_changed(
+    admin: Session, command: str, data: dict[str, Any]
 ) -> None:
     """`not_found`, and no panel is made by asking."""
-    renamed = await admin.call("panels/rename", panel_id=PANEL, name="Cuisine")
-    forgotten = await admin.call("panels/forget", panel_id=PANEL)
+    reply = await admin.call(command, panel_id=PANEL, **data)
 
-    assert renamed["error"]["code"] == "not_found"
-    assert forgotten["error"]["code"] == "not_found"
+    assert reply["error"]["code"] == "not_found"
     assert (await _follow(admin))["panels"] == []
 
 
-async def test_a_panel_that_was_forgotten_comes_back_with_a_new_number(
-    admin: Session,
+async def _states(wall: Session) -> list[str]:
+    """Return the states the wall was told since the last look."""
+    # Restoring a panel nobody deleted does nothing: it only answers after the events.
+    await wall.call("panels/restore", panel_id=THIRD)
+    states = [event["event"]["state"] for event in wall.events]
+    wall.events.clear()
+    return states
+
+
+async def _follow_state(wall: Session, panel_id: str = PANEL) -> str:
+    assert (await wall.call("panels/follow", panel_id=panel_id))["success"]
+    return (await wall.event())["state"]
+
+
+@pytest.mark.parametrize("command", ["panels/delete", "panels/forget"])
+async def test_a_deleted_panel_does_not_come_back_by_itself(
+    admin: Session, command: str
 ) -> None:
-    """A number is never used twice, not even the highest one that was forgotten."""
+    """Online or not; its signal is taken for nothing, its number is never reused."""
     await _ping(admin, PANEL)
     await _ping(admin, OTHER)
-    await admin.call("panels/forget", panel_id=OTHER)
-    await admin.call("panels/rename", panel_id=PANEL, name="Cuisine")
+    assert (await admin.call(command, panel_id=OTHER))["success"]
     await _follow(admin)
 
-    await _ping(admin, OTHER)
+    assert (await _ping(admin, OTHER))["success"]
+    assert await _nothing(admin)
+    await _ping(admin, THIRD)
 
-    assert (await admin.event())["panels"] == [
-        panel(PANEL, 1, "Cuisine"),
-        panel(OTHER, 3),
+    assert (await admin.event())["panels"] == [panel(PANEL, 1), panel(THIRD, 3)]
+
+
+async def test_a_wall_learns_that_it_was_deleted_and_comes_back_when_asked(
+    admin: Session, wall: Session
+) -> None:
+    """« Le rebrancher » gives it back its number and name, with no screen."""
+    await admin.call("screens/create", screen=SCREEN)
+    await _ping(wall, PANEL, "salon")
+    await admin.call("panels/rename", panel_id=PANEL, name="Cuisine")
+    assert await _follow_state(wall) == "linked"
+
+    await admin.call("panels/delete", panel_id=PANEL)
+    assert await _states(wall) == ["deleted"]
+    assert (await _follow(admin))["panels"] == []
+
+    assert (await wall.call("panels/restore", panel_id=PANEL))["success"]
+    assert await _states(wall) == ["linked"]
+    assert (await admin.event())["panels"] == [panel(PANEL, 1, "Cuisine")]
+
+
+async def test_a_dissociated_wall_keeps_its_place_and_loses_its_screen(
+    hass: HomeAssistant,
+    admin: Session,
+    wall: Session,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Its old screen is not taken back until it has said it shows none."""
+    await admin.call("screens/create", screen=SCREEN)
+    await _ping(wall, PANEL, "salon")
+    assert await _follow_state(wall) == "linked"
+
+    await admin.call("panels/dissociate", panel_id=PANEL)
+    assert await _states(wall) == ["dissociated"]
+    assert (await _follow(admin))["panels"] == [panel(PANEL, 1)]
+
+    # It had not heard yet.
+    await _pass(hass, freezer, 30)
+    await _ping(wall, PANEL, "salon")
+    assert await _states(wall) == []
+    await _pass(hass, freezer, 1)
+    await _ping(wall, PANEL, None)
+    assert await _states(wall) == ["linked"]
+
+    await _pass(hass, freezer, 6)
+    admin.events.clear()
+    await _ping(wall, PANEL, "salon")
+    assert (await admin.event())["panels"][0]["screen_id"] == "salon"
+
+
+async def test_a_panel_may_show_the_home_screen(admin: Session) -> None:
+    """The generated screen is one a panel can be given."""
+    await _ping(admin, PANEL, "_home")
+
+    assert (await _follow(admin))["panels"][0]["screen_id"] == "_home"
+
+
+@pytest.mark.usefixtures("static_dir")
+async def test_the_panels_of_0_3_0_are_read_and_a_deletion_is_kept(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+    hass_storage: dict[str, Any],
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """The file of version 1.1 loads as it is; version 1.2 adds the mark."""
+    published = json.loads(
+        (Path(__file__).parent / "data" / "editor_1_1.json").read_text("utf-8")
+    )
+    hass_storage[KEY] = published
+    await setup_entry(hass, config_entry)
+    session = Session(await hass_ws_client(hass))
+    first, second = published["data"]["panels"]
+
+    assert (await _follow(session))["panels"] == [first, second]
+    await session.call("panels/delete", panel_id=second["id"])
+    await _pass(hass, freezer, 61)
+
+    assert hass_storage[KEY]["minor_version"] == 2
+    assert [p.get("deleted") for p in hass_storage[KEY]["data"]["panels"]] == [
+        None,
+        True,
     ]
+    assert await hass.config_entries.async_reload(config_entry.entry_id)
+    again = Session(await hass_ws_client(hass))
+    assert (await _follow(again))["panels"] == [first]
 
 
 async def test_the_name_is_kept_when_the_panel_says_it_is_there_again(

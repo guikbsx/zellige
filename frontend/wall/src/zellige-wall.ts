@@ -26,7 +26,7 @@ import {
   scopeOf,
 } from '@zellige/shared/draw/page';
 import { keyOf, pagesOf, type WallPage } from '@zellige/shared/draw/pages';
-import { activeAlerts, type Alert, lightsOn, type Scope } from '@zellige/shared/draw/rooms';
+import { activeAlerts, type Alert, lightsOn, scopeOfRooms } from '@zellige/shared/draw/rooms';
 import { nameOf } from '@zellige/shared/draw/shown';
 import type { ZelligeTile } from '@zellige/shared/draw/tile';
 import { lightsWord } from '@zellige/shared/draw/templates/room';
@@ -34,6 +34,7 @@ import { formatOf } from '@zellige/shared/formats';
 import type { Hass, Localize, PanelInfo } from '@zellige/shared/hass';
 import { setIcons } from '@zellige/shared/icons';
 import type { Layout, PlacedTile, Rooms, Screen } from '@zellige/shared/layout';
+import { roomsOf } from '@zellige/shared/layout';
 import { reloadPage } from '@zellige/shared/parent';
 import { loadStrings, sayer } from '@zellige/shared/strings';
 import { Subscription } from '@zellige/shared/subscription';
@@ -427,7 +428,7 @@ export class ZelligeWall extends LitElement {
   private renderSleep() {
     const own = this.screen();
     const rooms = this.rooms;
-    const scope: Scope = own?.area_id ? { kind: 'room', area: own.area_id } : { kind: 'house' };
+    const scope = own ? scopeOfRooms(roomsOf(own)) : ({ kind: 'house' } as const);
     return sleepView({
       hass: this.hass,
       now: this.now,
@@ -557,7 +558,7 @@ export class ZelligeWall extends LitElement {
             extras: {
               alert,
               measures: measuresOf(this.hass, page.screen.header),
-              badge: openBadge(this.hass?.states, this.rooms, page.screen.area_id, text),
+              badge: openBadge(this.hass?.states, this.rooms, roomsOf(page.screen), text),
               ...(page.screen.id === own.id ? {} : { back: this.backTo(own) }),
             },
           };

@@ -9,7 +9,7 @@ import { formatOf, homeTilesOf, type Grid } from '@zellige/shared/formats';
 import type { Format, HomePage, Screen, SharedHome, Size, Tile } from '@zellige/shared/layout';
 
 import { LIGHTS_OFF } from '../../pickers/refs';
-import { largestFit } from '../../place';
+import { largestFit, offered } from '../../place';
 import type { Saver, Target } from '../../saving';
 
 /** What the saver calls the shared page. */
@@ -122,7 +122,7 @@ export function homeTileFor(grid: Grid, tiles: Tile[], ref: string): Tile | unde
     grid,
     tiles,
     { kind: 'entity', entity_id: ref },
-    domain?.sizes ?? ['small'],
+    offered(domain?.sizes ?? ['small']),
     domain?.proposed ?? 'small',
   );
 }

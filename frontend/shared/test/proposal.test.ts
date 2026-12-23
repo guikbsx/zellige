@@ -13,7 +13,10 @@ describe('the proposal of a room', () => {
 
     expect(await getProposal(hass, 'living_room')).toBe(answer);
 
-    expect(callWS).toHaveBeenCalledWith({ type: 'zellige/proposal/get', area_id: 'living_room' });
+    expect(callWS).toHaveBeenCalledWith({
+      type: 'zellige/proposal/get',
+      area_ids: ['living_room'],
+    });
   });
 
   it('asks in a format when it is not the square one', async () => {
@@ -23,8 +26,8 @@ describe('the proposal of a room', () => {
     await getProposal({ callWS }, 'living_room', 'square');
 
     expect(callWS.mock.calls).toEqual([
-      [{ type: 'zellige/proposal/get', area_id: 'living_room', format: 'adaptive' }],
-      [{ type: 'zellige/proposal/get', area_id: 'living_room' }],
+      [{ type: 'zellige/proposal/get', area_ids: ['living_room'], format: 'adaptive' }],
+      [{ type: 'zellige/proposal/get', area_ids: ['living_room'] }],
     ]);
   });
 

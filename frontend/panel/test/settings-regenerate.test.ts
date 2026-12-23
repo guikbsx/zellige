@@ -123,7 +123,7 @@ describe('the proposal', () => {
   it('is asked for the room of the screen, and written nowhere', async () => {
     const { server, panel } = await proposed();
 
-    expect(proposals(server)).toEqual([{ type: 'zellige/proposal/get', area_id: 'salon' }]);
+    expect(proposals(server)).toEqual([{ type: 'zellige/proposal/get', area_ids: ['salon'] }]);
     expect(saves(server)).toHaveLength(0);
     expect(words(shown(panel)!.querySelector('h1'))).toBe('Salon');
     expect(words(shown(panel))).toContain('Proposal');

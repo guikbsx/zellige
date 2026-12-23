@@ -72,7 +72,7 @@ async def test_everything_the_wall_shows(
     hass_ws_client: WebSocketGenerator,
     hass_read_only_access_token: str,
 ) -> None:
-    """Rooms, lights to turn off, openings, safety, alarms, people and weather."""
+    """Rooms, what the row of actions reaches, openings, safety, people, weather."""
     hall = ar.async_get(hass).async_create("Hall").id
     _add(hass, "light.ceiling", area_id=hall)
     _add(hass, "light.yaml_lamp")
@@ -93,6 +93,11 @@ async def test_everything_the_wall_shows(
     _add(hass, "person.alix", "home")
     _add(hass, "weather.home", "sunny")
     _add(hass, "switch.plug", area_id=hall)
+    _add(hass, "cover.shutter", "open", area_id=hall)
+    _add(hass, "cover.hidden", "open", area_id=hall, hidden=True)
+    _add(hass, "media_player.speaker", "idle", area_id=hall)
+    _add(hass, "media_player.setting", entity_category=EntityCategory.CONFIG)
+    _add(hass, "lock.door", "locked")
     await _setup(hass, config_entry)
     client = await hass_ws_client(hass, hass_read_only_access_token)
 
@@ -102,6 +107,9 @@ async def test_everything_the_wall_shows(
             {"entity_id": "light.ceiling", "area_id": hall},
             {"entity_id": "light.yaml_lamp", "area_id": None},
         ],
+        "covers": [{"entity_id": "cover.shutter", "area_id": hall}],
+        "players": [{"entity_id": "media_player.speaker", "area_id": hall}],
+        "locks": [{"entity_id": "lock.door", "area_id": None}],
         "openings": [{"entity_id": "binary_sensor.door", "area_id": hall}],
         "safety": [
             {"entity_id": "binary_sensor.smoke", "area_id": None, "kind": "smoke"}
@@ -224,6 +232,9 @@ async def test_a_restricted_account_learns_only_what_it_may_read(
     assert await _follow(await hass_ws_client(hass)) == {
         "areas": [{"id": hall, "name": "Hall"}],
         "lights": [{"entity_id": "light.allowed", "area_id": hall}],
+        "covers": [],
+        "players": [],
+        "locks": [],
         "openings": [],
         "safety": [],
         "alarms": [],

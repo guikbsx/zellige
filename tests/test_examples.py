@@ -11,7 +11,7 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.typing import WebSocketGenerator
 
-from custom_components.zellige import domains, layout, storage
+from custom_components.zellige import domains, layout, storage, upgrade
 from script.load_examples import (
     AREAS,
     CONFIGURATIONS,
@@ -32,14 +32,21 @@ from script.load_examples import (
     write_storage,
 )
 
+NAMES = upgrade.Names("My home", {})
+
+
+def _current(data: object) -> object:
+    """Return the examples as the server takes them: they are written as 0.3.0 did."""
+    return upgrade.upgrade(data, NAMES)
+
 
 def test_the_example_screens_are_valid() -> None:
     """Every tile is kept, and every device it shows is placed in its room."""
-    document = layout.validate(
-        json.loads(Path(SCREENS).read_text(encoding="utf-8")), domains.load()
-    )
+    examples = _examples()
+    document = layout.validate(_current(examples), domains.load())
 
-    for screen in document["screens"]:
+    # The last screen is made of the "Home" page, which shows rooms, not devices.
+    for screen in document["screens"][: len(examples["screens"])]:
         shown = {
             tile["entity_id"]
             for page in screen["pages"]
@@ -52,9 +59,7 @@ def test_the_example_screens_are_valid() -> None:
 def test_the_example_screens_cover_the_domains() -> None:
     """FR-030: every domain shows, but the one the demo makes no device of."""
     table = domains.load()
-    document = layout.validate(
-        json.loads(Path(SCREENS).read_text(encoding="utf-8")), table
-    )
+    document = layout.validate(_current(_examples()), table)
     shown = {
         tile["entity_id"].partition(".")[0]
         for screen in document["screens"]
@@ -103,29 +108,24 @@ def test_the_legacy_file_has_the_shape_the_published_version_wrote() -> None:
 def test_the_legacy_file_reads_as_the_examples_do() -> None:
     """What 1.1 wrote and what the server migrates is the same screens."""
     table = domains.load()
-    examples = layout.validate(_examples(), table)
+    examples = layout.validate(_current(_examples()), table)
 
     migrated = layout.validate(
-        storage.migrate(stored_document(_examples(), 1)["data"]), table
+        _current(storage.migrate(stored_document(_examples(), 1)["data"])), table
     )
 
     assert migrated == examples
 
 
-def test_the_current_file_is_the_examples_written_in_full() -> None:
-    """Version 1.3 is what the server keeps: defaults and revisions included.
-
-    A square screen with no colour of its own writes neither (specs/004).
-    """
+def test_the_file_of_the_script_is_brought_up_to_date_as_the_examples_are() -> None:
+    """A file written as 1.3, which Zellige migrates at its next start."""
     table = domains.load()
 
     stored = stored_document(_examples(), minor=CURRENT_MINOR)
 
-    assert stored["minor_version"] == storage.STORAGE_MINOR_VERSION == 3
-    kept = layout.validate(_examples(), table)
-    for screen in kept["screens"]:
-        assert (screen.pop("format"), screen.pop("color")) == ("square", None)
-    assert stored["data"] == kept
+    assert stored["minor_version"] == CURRENT_MINOR < storage.STORAGE_MINOR_VERSION
+    migrated = layout.validate(_current(stored["data"]), table)
+    assert migrated == layout.validate(_current(_examples()), table)
 
 
 def test_the_unreadable_file_has_two_tiles_that_cannot_be_read() -> None:
@@ -134,7 +134,7 @@ def test_the_unreadable_file_has_two_tiles_that_cannot_be_read() -> None:
         "data"
     ]
 
-    loaded, problems = layout.load(document, domains.load())
+    loaded, problems = layout.load(_current(document), domains.load())
 
     assert len(problems) == 2
     assert layout.unreadable(loaded, problems) == {loaded["screens"][0]["id"]: 2}
@@ -148,7 +148,7 @@ def test_no_screens_keeps_the_settings_and_the_weather() -> None:
     assert document["home"]["tiles"] == []
     assert document["home"]["weather"] == _examples()["home"]["weather"]
     assert document["settings"] == {"color": "#3366FF"}
-    layout.validate(document, domains.load())
+    layout.validate(_current(document), domains.load())
 
 
 def test_the_file_is_written_where_zellige_keeps_it(
@@ -173,10 +173,11 @@ def _formats() -> dict[str, Any]:
 def test_the_screens_of_the_other_formats_are_valid_and_full_of_their_rooms() -> None:
     """One of each, every tile kept, and a room's screen shows only its devices."""
     examples = _examples()
+    written = with_formats(examples, _formats())
 
-    document = layout.validate(with_formats(examples, _formats()), domains.load())
+    layout.validate(_current(written), domains.load())
 
-    added = document["screens"][len(examples["screens"]) :]
+    added = written["screens"][len(examples["screens"]) :]
     assert [screen["format"] for screen in added] == [
         "portrait",
         "landscape",
@@ -197,18 +198,20 @@ def test_the_screens_of_the_other_formats_are_valid_and_full_of_their_rooms() ->
     # Enough for several pages on a phone (specification, story 3).
     assert len(added[2]["pages"][0]["tiles"]) == 20
     # One screen has a colour of its own, to see it beside the others.
-    assert [screen["color"] for screen in added] == [None, "#4C8DFF", None]
+    assert [screen.get("color") for screen in added] == [None, "#4C8DFF", None]
 
 
 def test_the_home_page_leads_to_the_screens_of_the_other_formats() -> None:
     """The ones of the examples stay, and the added rooms can be visited."""
     examples = _examples()
 
-    document = layout.validate(with_formats(examples, _formats()), domains.load())
+    document = layout.validate(
+        _current(with_formats(examples, _formats())), domains.load()
+    )
 
     shown = [
         tile["screen_id"]
-        for tile in document["home"]["tiles"]
+        for tile in document["screens"][-1]["pages"][0]["tiles"]
         if tile["kind"] == "screen"
     ]
     assert shown == ["salon", "chambre", "cuisine_portrait", "salon_paysage"]

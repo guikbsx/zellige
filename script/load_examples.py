@@ -193,7 +193,8 @@ def shared_config(root: Path = ROOT) -> Path:
 CONFIG = Path(os.environ.get("ZELLIGE_DEV_CONFIG") or shared_config())
 ACCOUNTS = CONFIG / "test-accounts.txt"
 STORAGE = CONFIG / ".storage" / "zellige.layout"
-# The minor version of the file that Zellige writes now.
+# The minor version of the file this script writes; Zellige brings it up to date
+# at its next start.
 CURRENT_MINOR = 3
 
 

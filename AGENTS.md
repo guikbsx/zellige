@@ -44,12 +44,13 @@ Le socle est en place : l'intégration, son onglet, l'outillage et les contrôle
 Détail et statuts dans `docs/produit/decisions.md`.
 
 - Des carreaux carrés, disposés selon le format de l'écran : carré 4 × 3, portrait 4 × 6, paysage 6 × 3 (colonnes × rangées), grilles fixes et les mêmes sur tous les appareils ; ou adaptatif, où les carreaux gardent leur ordre et la fenêtre décide des colonnes et des rangées. Sur un écran de 480 × 480 px, les maquettes donnent des carreaux de 104 px et une gouttière de 10 px. En dehors du carré, la page remplit l'appareil sans déformer les carreaux. Jamais de défilement de haut en bas.
-- Trois tailles de carreau : petit (1 × 1, un appui), moyen (2 × 1, un appui et un état), grand (2 × 2, une jauge verticale).
+- Quatre formes de carreau : petit (1 × 1, un appui), large (2 × 1, un appui, un état, des boutons), haut (1 × 2, une jauge fine), grand (2 × 2, une jauge verticale).
 - Un appui agit, un appui long ouvre un sous-écran plein écran, que le carreau rejoint en s'agrandissant jusqu'aux bords. Aucun curseur horizontal.
 - Une jauge montre toujours sa poignée : à zéro ou éteinte, une bande grise reste en bas. Les changements d'état sont animés avec des ressorts.
 - Le rond de l'icône allume ou éteint sur chaque carreau, radiateur compris, sans ouvrir le sous-écran.
 - Le sens sûr part au premier appui (verrouiller, fermer, arrêter). Le sens risqué (déverrouiller, ouvrir un garage, déclencher une sirène) ouvre le sous-écran, où il faut pousser la jauge jusqu'en haut. Sur le grand carreau d'une ouverture fermée, pousser jusqu'en haut suffit.
-- Une page par pièce et une page « Maison ». Un panneau choisit son écran sur place et s'en souvient.
+- Un écran a aucune, une ou plusieurs pièces. Un écran « Maison » est généré par l'application, pièce par pièce ; sa vue en sections est la seule qui défile de haut en bas.
+- Entre le titre et les carreaux, une rangée d'actions en capsules, sans action à sens risqué. Un panneau choisit son écran sur place et s'en souvient.
 - « Tout éteindre » n'éteint que des lumières.
 - Un seul thème, Citron, en clair et en sombre. Sa couleur (jaune par défaut) se choisit par écran, parmi une liste ou librement ; un écran sans couleur à lui suit celle de l'installation. Le texte posé dessus passe en noir ou en blanc selon sa clarté.
 - Les icônes sont au trait (les nôtres, par défaut) ou celles de Home Assistant, au choix.

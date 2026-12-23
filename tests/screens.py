@@ -32,7 +32,6 @@ def screen(
         "remind_lights": True,
         "header": {"temperature": None, "humidity": None, "third": None},
         "pages": [{"tiles": tiles} for tiles in pages] or [{"tiles": []}],
-        "home": None,
     }
 
 
@@ -40,7 +39,7 @@ def document(*screens: dict[str, Any]) -> dict[str, Any]:
     """Return the file, at the version the editor writes."""
     return {
         "version": 1,
-        "minor_version": 2,
+        "minor_version": 4,
         "key": LAYOUT_KEY,
         "data": {
             "screens": list(screens),

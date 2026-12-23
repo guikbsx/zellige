@@ -9,7 +9,14 @@ import type { Screen, Size } from '@zellige/shared/layout';
 import { sayer } from '@zellige/shared/strings';
 
 import { gridOf } from '../format';
-import { planAdd, type AddOption, type AddPlan, type AskPlan, type DirectPlan } from '../place';
+import {
+  offered,
+  planAdd,
+  type AddOption,
+  type AddPlan,
+  type AskPlan,
+  type DirectPlan,
+} from '../place';
 import { isRef, tileFor, whereIs } from '../pickers/refs';
 import { editorStyles } from '../styles';
 import { appendPage, appendTile, patchTile } from './edits';
@@ -21,7 +28,7 @@ export type Plan = AddPlan | { kind: 'placed'; page: number };
 function shapeOf(entityId: string): { allowed: Size[]; proposed: Size } {
   const domain = DOMAINS[domainOf(entityId)];
   return domain
-    ? { allowed: [...domain.sizes], proposed: domain.proposed }
+    ? { allowed: offered(domain.sizes), proposed: domain.proposed }
     : { allowed: ['small'], proposed: 'small' };
 }
 

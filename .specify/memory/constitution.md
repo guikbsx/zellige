@@ -15,11 +15,12 @@ Pourquoi : Home Assistant change tous les mois. Une intégration qui suit ses r�
 
 ### II. Grille figée, gestes simples
 
-- Une page DOIT être donnée par le format de l'écran : une grille fixe de 4 colonnes sur 3 rangées (carré), 4 sur 6 (portrait) ou 6 sur 3 (paysage), ou, en adaptatif, une liste ordonnée que la fenêtre répartit en colonnes et en rangées. Les carreaux ont trois tailles : 1 × 1, 2 × 1 et 2 × 2.
-- La taille d'un carreau DOIT fixer son niveau de contrôle : un appui, un appui et un état, une jauge verticale. Un appui long ouvre le contrôle en plein écran.
+- Une page DOIT être donnée par le format de l'écran : une grille fixe de 4 colonnes sur 3 rangées (carré), 4 sur 6 (portrait) ou 6 sur 3 (paysage), ou, en adaptatif, une liste ordonnée que la fenêtre répartit en colonnes et en rangées. Les carreaux ont quatre formes : 1 × 1, 2 × 1, 1 × 2 et 2 × 2.
+- La forme d'un carreau DOIT fixer son niveau de contrôle : un appui (1 × 1) ; un appui, un état et, quand l'appareil s'y prête, des boutons (2 × 1) ; une jauge verticale (1 × 2 et 2 × 2). Un appui long ouvre le contrôle en plein écran.
 - La grille NE DOIT PAS contenir de curseur horizontal.
 - Le sens sûr d'une action DOIT partir au premier appui. Le sens risqué DOIT demander une confirmation dans le sous-écran. Seule exception : sur le grand carreau d'une ouverture fermée (garage, portail, vanne), la jauge poussée jusqu'en haut vaut confirmation ; relâchée avant, rien ne part.
-- Un écran NE DOIT PAS se réorganiser tout seul : sur une grille fixe aucun carreau ne change de place, en adaptatif aucun ne change de rang. Une page NE DOIT PAS défiler de haut en bas.
+- Un écran NE DOIT PAS se réorganiser tout seul : sur une grille fixe aucun carreau ne change de place, en adaptatif aucun ne change de rang. Une page NE DOIT PAS défiler de haut en bas. Seule exception : la vue en sections de l'écran « Maison », sur un écran qui défile ; elle NE DOIT porter ni jauge verticale ni forme haute, pour que le doigt fasse défiler sans rien régler.
+- L'écran « Maison » est généré et suit la maison : ce n'est pas un écran que la personne a composé. L'ordre de ses appareils DOIT être fixé par leur sorte et leur nom, jamais par leur usage.
 - Une spécification NE DOIT PAS redécider un point marqué « Décidé » dans `docs/produit/decisions.md`. Elle DOIT faire valider par le mainteneur toute « Hypothèse » sur laquelle elle s'appuie.
 
 Pourquoi : c'est la promesse du produit. Sur un petit écran au mur, on agit d'un geste, sans chercher.
@@ -93,4 +94,4 @@ Pourquoi : un choix fait en passant devient une contrainte que personne n'a voul
 - La version suit trois niveaux. Majeur : un principe retiré ou redéfini. Mineur : un principe ou une section ajoutés. Correctif : une précision de rédaction.
 - Chaque plan et chaque pull request vérifient leur conformité. `/speckit-analyze` se lance avant `/speckit-implement`.
 
-**Version**: 2.0.0 | **Ratified**: 2026-12-21 | **Last Amended**: 2026-12-22
+**Version**: 3.0.0 | **Ratified**: 2026-12-21 | **Last Amended**: 2026-12-22

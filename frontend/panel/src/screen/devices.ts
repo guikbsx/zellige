@@ -12,6 +12,7 @@ import { DOMAINS, domainOf } from '@zellige/shared/domains';
 import type { Hass, Localize } from '@zellige/shared/hass';
 import { iconName } from '@zellige/shared/icons';
 import type { Screen, Size, Tile } from '@zellige/shared/layout';
+import { roomsOf } from '@zellige/shared/layout';
 import { matches } from '@zellige/shared/search';
 import { type PlainKey, sayer } from '@zellige/shared/strings';
 import type { Catalog, CatalogEntity } from '@zellige/shared/websocket/catalog-subscribe';
@@ -163,7 +164,7 @@ export function listing(input: ListingInput): Listing {
   // The devices of the room of the screen: the others are found with « Devices from other rooms »,
   // which is the whole list of a screen that has no room.
   const inScope = (entity: CatalogEntity) =>
-    screen.area_id !== null && entity.area_id === screen.area_id;
+    entity.area_id !== null && roomsOf(screen).includes(entity.area_id);
   const unplaced = (catalog?.entities ?? [])
     .filter((entity) => !placed.has(entity.entity_id) && inScope(entity))
     .filter((entity) => domainOf(entity.entity_id) in DOMAINS)
@@ -451,7 +452,7 @@ export class ZelligeEdDevices extends LitElement {
       ${searching ? this.renderSection('on_page', 'editor_screen_on_page', found.onPage) : nothing}
       ${this.renderSection('unplaced', 'editor_screen_unplaced', found.unplaced)}
       ${
-        !searching && screen.area_id !== null && this.catalog && found.unplaced.length === 0
+        !searching && roomsOf(screen).length > 0 && this.catalog && found.unplaced.length === 0
           ? html`<p class="none">${this.text('editor_screen_all_placed')}</p>`
           : nothing
       }
@@ -466,7 +467,7 @@ export class ZelligeEdDevices extends LitElement {
           : nothing
       }
       ${
-        screen.area_id === null
+        roomsOf(screen).length === 0
           ? html`<p class="none">${this.text('editor_empty_list_hint')}</p>`
           : nothing
       }

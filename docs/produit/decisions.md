@@ -22,17 +22,17 @@ Chaque point porte un statut :
 | Point | Statut |
 |---|---|
 | Un écran a un format, qui dit comment ses pages se disposent : carré 4 colonnes × 3 rangées, portrait 4 × 6, paysage 6 × 3, ou adaptatif (tablette, ordinateur). Les carreaux sont toujours carrés. | Décidé le 2026-12-22 (remplace « une page reste un carré », du 2026-12-21) |
-| Trois tailles de cellule : petit 1×1, moyen 2×1, grand 2×2, les mêmes dans les trois formats. | Décidé |
+| Quatre formes de cellule, les mêmes dans tous les formats : petit 1×1, large 2×1, haut 1×2, grand 2×2. Seules les formes utiles à un appareil sont proposées. | Décidé le 2026-12-22 (remplace « trois tailles ») |
 | Sur un écran de 480 × 480 px : carreau de 104 px, gouttière de 10 px, en-tête au-dessus. | Valeurs des maquettes |
 | En carré, portrait et paysage, la grille d'un format est la même sur tous les appareils : les cellules ne changent jamais de place d'un appareil à l'autre. | Décidé le 2026-12-22 |
 | En adaptatif, les cellules gardent leur taille et leur ordre, et la fenêtre décide du nombre de colonnes et de rangées. Dans l'éditeur, on les ordonne au lieu de les placer, avec un aperçu à plusieurs largeurs. | Décidé le 2026-12-22 |
-| Une page ne défile jamais de haut en bas, car les jauges se glissent verticalement : ce qui ne tient pas passe sur la page suivante, balayée sur le côté. | Décidé le 2026-12-22 |
+| Une page ne défile jamais de haut en bas, car les jauges se glissent verticalement : ce qui ne tient pas passe sur la page suivante, balayée sur le côté. Seule exception, la vue en sections de l'écran « Maison », qui n'a pas de jauge. | Décidé le 2026-12-22 |
 | Le carré ne change pas : un écran plus grand l'agrandit ou en montre deux pages. | Décidé le 2026-12-21 et le 2026-12-22 |
 | En portrait et en paysage, les cellules prennent la plus grande taille possible en restant carrées ; la page va jusqu'aux bords (fond, en-tête sur toute la largeur) ; la place qui reste élargit un peu les espaces entre les cellules jusqu'à une limite, puis les marges ; la grille reste centrée. Pas de bandes vides. | Décidé le 2026-12-22 |
 | Le format se choisit à la création d'un écran et se change dans ses réglages. Un écran existant est carré. | Décidé le 2026-12-22 |
 | Vers un format plus grand, chaque cellule garde sa place. Vers un format plus petit, les cellules qui ne tiennent plus retournent dans « Pas encore placés » après confirmation ; rien ne se réarrange sans le dire. | Décidé le 2026-12-22 |
 | Un écran peut avoir plusieurs pages, feuilletées d'un glissé sur le côté. | Valeurs des maquettes |
-| Un petit carreau « Tout éteindre » éteint les lumières de la pièce, ou toutes celles de la maison sur la page « Maison » ; jamais les prises, les radiateurs ni les médias. | Décidé le 2026-12-21 |
+| « Tout éteindre » est la première capsule de la rangée d'actions (« Tout allumer » quand tout est éteint) : les lumières des pièces de l'écran, ou de la maison s'il n'en a aucune ; jamais les prises, les radiateurs ni les médias. | Décidé le 2026-12-21, en capsule le 2026-12-22 |
 
 ## Hiérarchie
 
@@ -50,7 +50,8 @@ Demandé après le premier essai en vrai, sur maquettes. Le détail est dans [sp
 La taille de la cellule fixe le niveau de contrôle. **Décidé.**
 
 - Petit 1×1 : un appui.
-- Moyen 2×1 : un appui, et l'état affiché.
+- Large 2×1 : un appui, l'état affiché, et des boutons quand l'appareil s'y prête (volet, thermostat, musique, lumière), décidé le 2026-12-22.
+- Haut 1×2 : une jauge verticale fine, sa poignée sur le côté droit, décidé le 2026-12-22.
 - Grand 2×2 : une jauge verticale à glisser. Elle part de sa valeur et suit le doigt, sans sauter à l'endroit touché ; un frôlement ne change rien (décidé le 2026-12-21, choix délégué).
 - Appui long : le contrôle en plein écran (le sous-écran).
 - Pas de curseur horizontal dans la grille.
@@ -75,9 +76,12 @@ Le détail par domaine d'entité, avec le sens sûr et le sens risqué, est dans
 
 | Point | Statut |
 |---|---|
-| Un écran s'ouvre sur sa pièce. Une page « Maison » complète les pages de pièce. | Décidé |
-| La page « Maison » est commune à tous les écrans, et chaque panneau y masque sa propre pièce. Une page propre à un écran se choisit dans l'éditeur, qui offre « Commune » ou « Propre à cet écran » (copie de la commune au départ). | Décidé le 2026-12-21 ; la page propre le 2026-12-22 (spécification de l'éditeur) |
-| La page « Maison » a une version par format, remplie au départ comme la carrée. La page commune et la page propre à un écran gardent leur sens, par format. | Décidé le 2026-12-22 |
+| Un écran a aucune, une ou plusieurs pièces ; sans pièce, il est libre, pour toute la maison. | Décidé le 2026-12-22 |
+| La page « Maison » faite à la main disparaît : l'application génère un écran « Maison », qu'on ne retouche pas. On peut y masquer une pièce ou le dupliquer. Une page retouchée en 0.3.0 devient un écran à part. | Décidé le 2026-12-22 (remplace les pages « Maison » commune, propre et par format) |
+| « Maison » résume chaque pièce en une carte sur le panneau carré, et montre des sections qui défilent ailleurs. Toucher une pièce l'ouvre, composée s'il n'y a pas d'écran pour elle. | Décidé le 2026-12-22 |
+| Un bouton « maison » dans l'en-tête ouvre « Maison » ; l'ouverture et le retour glissent comme sur iOS, et l'on revient tout seul après un moment sans toucher. | Décidé le 2026-12-22 |
+| Entre le titre et les cases, une rangée d'actions en capsules (lumières, scène, script, automatisation, bouton, volets, musique en pause), jamais d'action à sens risqué. | Décidé le 2026-12-22 |
+| Un panneau se supprime même branché (« Panneau supprimé », « Le rebrancher ») ou se dissocie et revient à la liste des écrans. | Décidé le 2026-12-22 |
 | Un panneau apprend son écran sur place : la première fois, on touche son nom dans une liste. Un appui long sur le nom de la pièce la rouvre. | Décidé le 2026-12-21 |
 
 ## Créer un écran
@@ -128,7 +132,7 @@ Tout ce qui suit vient du premier jet des maquettes, validé avec la spécificat
 
 - Un habillage clair et neutre plutôt qu'une copie de l'interface de Home Assistant.
 - L'aperçu de l'écran en taille réelle, 480 × 480 pour un carré, au format de l'écran sinon, au centre.
-- La taille d'une cellule se choisit dans le panneau de droite.
+- La taille d'une cellule se choisit dans le panneau de droite, ou se tire par quatre poignées sur la case choisie (décidé le 2026-12-22) ; la rangée d'actions se règle en la touchant.
 - L'éditeur s'utilise aussi dans une petite fenêtre et au téléphone, et suit le thème sombre de Home Assistant.
 
 Ce que la construction de l'éditeur a fixé, **décidé le 2026-12-22** (détail dans `specs/003-editor/research.md`) :

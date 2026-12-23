@@ -21,6 +21,7 @@ export function domainWord(tile: Tile): PlainKey | undefined {
 const SIZE_WORDS: Record<Size, PlainKey> = {
   small: 'editor_tile_small',
   medium: 'editor_tile_medium',
+  tall: 'editor_tile_tall',
   large: 'editor_tile_large',
 };
 

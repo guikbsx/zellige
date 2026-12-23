@@ -118,7 +118,7 @@ describe('the screen that is written', () => {
   it('keeps the room, and lets go of the spaces around the name', () => {
     const screen = emptyScreen({ name: '  Garage  ', areaId: 'salon', format: 'square' });
 
-    expect(screen).toMatchObject({ name: 'Garage', area_id: 'salon', mode: 'auto' });
+    expect(screen).toMatchObject({ name: 'Garage', area_ids: ['salon'], mode: 'auto' });
     expect(screen.pages).toEqual([{ tiles: [] }]);
   });
 });

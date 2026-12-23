@@ -2,7 +2,9 @@
 
 A wall sends a signal every 30 seconds (R14). For each wall the server keeps an
 identifier the wall drew at random, a number, a name the administrator may give, the
-screen it shows and the time. The marks are the suggestions the administrator set
+screen it shows and the time; and, since 1.2, whether it was deleted or sent back to
+the list of screens (specs/006-home-screens). The marks are the suggestions the
+administrator set
 aside, « Ignorer » or « Garder ». It is a file of its own, `zellige.editor`, so that
 a signal or a mark never moves the version of a screen that someone is editing (R6),
 and it is written late: a restart loses a minute at most (A-19).
@@ -24,7 +26,8 @@ from .const import DOMAIN
 
 STORAGE_KEY: Final = f"{DOMAIN}.editor"
 STORAGE_VERSION: Final = 1
-STORAGE_MINOR_VERSION: Final = 1
+# 1.2 adds the marks of a deleted and of a dissociated panel, absent when false.
+STORAGE_MINOR_VERSION: Final = 2
 
 MAX_PANELS: Final = 50
 # A panel that has said nothing for this long is forgotten.
@@ -56,6 +59,11 @@ class Panel(TypedDict):
     name: str | None
     screen_id: str | None
     seen_at: str
+    # Removed by the administrator: not listed, and kept so that it does not come
+    # back by itself, until it is restored (FR-050).
+    deleted: NotRequired[bool]
+    # Sent back to the list of screens, until it says it shows none (FR-051).
+    dissociated: NotRequired[bool]
 
 
 class Mark(TypedDict):
@@ -141,6 +149,8 @@ _PANEL = probatio.Schema(
         probatio.Optional("name", default=None): probatio.Any(None, _NAME),
         probatio.Optional("screen_id", default=None): probatio.Any(None, str),
         probatio.Required("seen_at"): _time,
+        probatio.Optional("deleted"): bool,
+        probatio.Optional("dissociated"): bool,
     },
     extra=probatio.REMOVE_EXTRA,
 )
@@ -202,6 +212,19 @@ def _read_marks(data: object) -> dict[str, list[Mark]]:
     return marks
 
 
+class _MemoryStore(Store[Mapping[str, Any]]):
+    """The `Store` of the panels and marks (A-17)."""
+
+    async def _async_migrate_func(
+        self,
+        old_major_version: int,  # noqa: ARG002
+        old_minor_version: int,  # noqa: ARG002
+        old_data: Mapping[str, Any],
+    ) -> Mapping[str, Any]:
+        """Keep the content: what 1.2 adds is absent from every panel of 1.1."""
+        return old_data
+
+
 class Memory:
     """The panels, kept in memory and written late.
 
@@ -220,6 +243,7 @@ class Memory:
         self._listeners: set[Callable[[], None]] = set()
         self._mark_listeners: set[Callable[[], None]] = set()
         self._live_listeners: set[Callable[[], None]] = set()
+        self._state_listeners: set[Callable[[], None]] = set()
         # What each wall says of the page in front and of its sleep. It is what a panel
         # shows now, not what Home Assistant must remember: it is not in the file.
         self._shown: dict[str, tuple[str | None, bool | None]] = {}
@@ -229,8 +253,25 @@ class Memory:
 
     @property
     def panels(self) -> list[Panel]:
-        """Return the panels, in the order of their arrival."""
-        return [Panel(**panel) for panel in self._panels]
+        """Return the panels not deleted, in the order of their arrival."""
+        return [
+            Panel(
+                id=panel["id"],
+                number=panel["number"],
+                name=panel["name"],
+                screen_id=panel["screen_id"],
+                seen_at=panel["seen_at"],
+            )
+            for panel in self._panels
+            if not panel.get("deleted")
+        ]
+
+    def state_of(self, panel_id: str) -> str:
+        """Say what a wall has to do: nothing (`linked`), or what was asked of it."""
+        panel = self._find(panel_id) or {}
+        if panel.get("deleted"):
+            return "deleted"
+        return "dissociated" if panel.get("dissociated") else "linked"
 
     @property
     def marks(self) -> dict[str, list[Mark]]:
@@ -271,10 +312,22 @@ class Memory:
         """
         now = dt_util.utcnow()
         panel = self._find(panel_id)
+        if panel and panel.get("deleted"):
+            # Its mark lasts as long as the wall speaks; nothing else changes.
+            panel["seen_at"] = _stamp(now)
+            self._touch()
+            return
+        if panel and panel.get("dissociated"):
+            if screen_id is None:
+                del panel["dissociated"]
+                self._touch()
+                self._notify_states()
+            # It has not heard yet: the screen it still shows is not taken back.
+            screen_id = None
         shown = (page, asleep)
         if panel is None:
             self._forget_the_silent(now)
-            if len(self._panels) >= MAX_PANELS:
+            if len(self.panels) >= MAX_PANELS:
                 msg = f"{MAX_PANELS} panels are known"
                 raise LimitReachedError(msg)
             panel = Panel(
@@ -333,13 +386,41 @@ class Memory:
         self.async_notify()
 
     @callback
-    def async_forget(self, panel_id: str) -> None:
-        """Forget a panel: the next signal it sends makes it a new one."""
-        self._panels.remove(self._known(panel_id))
-        self._shown.pop(panel_id, None)
+    def async_delete(self, panel_id: str) -> None:
+        """Delete a panel, online or not: it stays out until it is restored."""
+        panel = self._known(panel_id)
+        panel["deleted"] = True
+        panel.pop("dissociated", None)
+        self._unlink(panel)
+
+    @callback
+    def async_dissociate(self, panel_id: str) -> None:
+        """Send a panel back to the list of screens; it stays known."""
+        panel = self._known(panel_id)
+        panel["dissociated"] = True
+        self._unlink(panel)
+
+    @callback
+    def async_restore(self, panel_id: str) -> None:
+        """Take a deleted panel back, with no screen; any other is left as it is."""
+        panel = self._find(panel_id)
+        if not panel or not panel.get("deleted"):
+            return
+        del panel["deleted"]
+        panel["seen_at"] = _stamp(dt_util.utcnow())
+        self._touch()
+        self.async_notify()
+        self._notify_states()
+
+    @callback
+    def _unlink(self, panel: Panel) -> None:
+        """Take its screen from a panel, and tell everyone who follows."""
+        panel["screen_id"] = None
+        self._shown.pop(panel["id"], None)
         self._touch()
         self.async_notify()
         self._notify_live()
+        self._notify_states()
 
     @callback
     def async_mark(
@@ -445,6 +526,18 @@ class Memory:
         self.async_notify()
         self._notify_marks()
         self._notify_live()
+        self._notify_states()
+
+    @callback
+    def async_listen_states(self, listener: Callable[[], None]) -> CALLBACK_TYPE:
+        """Call `listener` when a panel may have been deleted or dissociated."""
+        self._state_listeners.add(listener)
+
+        @callback
+        def unsubscribe() -> None:
+            self._state_listeners.discard(listener)
+
+        return unsubscribe
 
     @callback
     def async_listen(self, listener: Callable[[], None]) -> CALLBACK_TYPE:
@@ -473,6 +566,11 @@ class Memory:
         for listener in list(self._mark_listeners):
             listener()
 
+    @callback
+    def _notify_states(self) -> None:
+        for listener in list(self._state_listeners):
+            listener()
+
     def _set_marks(self, screen_id: str, marks: list[Mark]) -> None:
         if marks:
             self._marks[screen_id] = marks
@@ -483,7 +581,7 @@ class Memory:
         return next((panel for panel in self._panels if panel["id"] == panel_id), None)
 
     def _known(self, panel_id: str) -> Panel:
-        if (panel := self._find(panel_id)) is None:
+        if (panel := self._find(panel_id)) is None or panel.get("deleted"):
             msg = "no panel has this identifier"
             raise NotFoundError(msg)
         return panel
@@ -509,7 +607,7 @@ class Memory:
     def _to_write(self) -> dict[str, Any]:
         self._write_planned = False
         return {
-            "panels": self.panels,
+            "panels": [Panel(**panel) for panel in self._panels],
             "next_number": self._next_number,
             "suggestions": self.marks,
         }
@@ -527,7 +625,7 @@ async def async_remove(hass: HomeAssistant) -> None:
         await _store(hass).async_remove()
 
 
-def _store(hass: HomeAssistant) -> Store[Mapping[str, Any]]:
-    return Store(
+def _store(hass: HomeAssistant) -> _MemoryStore:
+    return _MemoryStore(
         hass, STORAGE_VERSION, STORAGE_KEY, minor_version=STORAGE_MINOR_VERSION
     )

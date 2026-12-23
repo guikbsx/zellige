@@ -1,0 +1,239 @@
+{
+  "version": 1,
+  "minor_version": 3,
+  "key": "zellige.layout",
+  "data": {
+    "screens": [
+      {
+        "id": "salon",
+        "name": "Salon",
+        "area_id": "salon",
+        "mode": "dark",
+        "sleep_after": 120,
+        "header": {
+          "temperature": "sensor.salon_temperature",
+          "humidity": null,
+          "third": null
+        },
+        "pages": [
+          {
+            "tiles": [
+              {
+                "col": 0,
+                "row": 0,
+                "size": "large",
+                "kind": "entity",
+                "entity_id": "light.plafonnier",
+                "name": "Plafonnier"
+              },
+              {
+                "col": 2,
+                "row": 0,
+                "size": "medium",
+                "kind": "entity",
+                "entity_id": "climate.salon",
+                "icon": "radiator"
+              },
+              {
+                "col": 2,
+                "row": 1,
+                "size": "small",
+                "kind": "entity",
+                "entity_id": "switch.guirlande"
+              },
+              {
+                "col": 3,
+                "row": 1,
+                "size": "small",
+                "kind": "lights_off",
+                "name": "Tout le salon",
+                "icon": "light-group"
+              },
+              {
+                "col": 0,
+                "row": 2,
+                "size": "medium",
+                "kind": "entity",
+                "entity_id": "media_player.enceinte"
+              },
+              {
+                "col": 2,
+                "row": 2,
+                "size": "small",
+                "kind": "entity",
+                "entity_id": "scene.cinema"
+              }
+            ]
+          },
+          {
+            "tiles": [
+              {
+                "col": 0,
+                "row": 0,
+                "size": "medium",
+                "kind": "entity",
+                "entity_id": "cover.volet"
+              }
+            ]
+          }
+        ],
+        "home": {
+          "weather": "weather.maison",
+          "tiles": [
+            {
+              "col": 0,
+              "row": 0,
+              "size": "medium",
+              "kind": "screen",
+              "screen_id": "chambre"
+            },
+            {
+              "col": 2,
+              "row": 0,
+              "size": "small",
+              "kind": "lights_off"
+            }
+          ]
+        },
+        "rev": 2,
+        "remind_lights": true
+      },
+      {
+        "name": "Chambre",
+        "area_id": "chambre",
+        "format": "portrait",
+        "color": "#4C8DFF",
+        "remind_lights": false,
+        "pages": [
+          {
+            "tiles": [
+              {
+                "col": 0,
+                "row": 0,
+                "size": "medium",
+                "kind": "entity",
+                "entity_id": "light.chevet"
+              },
+              {
+                "col": 2,
+                "row": 0,
+                "size": "small",
+                "kind": "lights_off"
+              }
+            ]
+          }
+        ],
+        "id": "chambre",
+        "rev": 1,
+        "mode": "auto",
+        "sleep_after": 60,
+        "header": {
+          "temperature": null,
+          "humidity": null,
+          "third": null
+        },
+        "home": null
+      },
+      {
+        "name": "Entrée",
+        "area_id": null,
+        "format": "adaptive",
+        "sleep_after": null,
+        "pages": [
+          {
+            "tiles": [
+              {
+                "size": "small",
+                "kind": "entity",
+                "entity_id": "lock.porte"
+              },
+              {
+                "size": "small",
+                "kind": "lights_off"
+              }
+            ]
+          }
+        ],
+        "id": "entree",
+        "rev": 1,
+        "mode": "auto",
+        "remind_lights": true,
+        "header": {
+          "temperature": null,
+          "humidity": null,
+          "third": null
+        },
+        "home": null
+      }
+    ],
+    "home": {
+      "weather": "weather.maison",
+      "tiles": [
+        {
+          "col": 0,
+          "row": 0,
+          "size": "medium",
+          "kind": "screen",
+          "screen_id": "salon",
+          "icon": "room-living"
+        },
+        {
+          "col": 2,
+          "row": 0,
+          "size": "medium",
+          "kind": "screen",
+          "screen_id": "chambre"
+        },
+        {
+          "col": 0,
+          "row": 1,
+          "size": "small",
+          "kind": "entity",
+          "entity_id": "scene.depart"
+        },
+        {
+          "col": 1,
+          "row": 1,
+          "size": "small",
+          "kind": "lights_off",
+          "name": "Tout"
+        }
+      ],
+      "rev": 4,
+      "formats": {
+        "portrait": {
+          "tiles": [
+            {
+              "col": 0,
+              "row": 0,
+              "size": "medium",
+              "kind": "screen",
+              "screen_id": "salon"
+            },
+            {
+              "col": 0,
+              "row": 1,
+              "size": "medium",
+              "kind": "screen",
+              "screen_id": "chambre"
+            }
+          ]
+        },
+        "adaptive": {
+          "tiles": [
+            {
+              "size": "small",
+              "kind": "screen",
+              "screen_id": "entree"
+            }
+          ]
+        }
+      }
+    },
+    "settings": {
+      "color": "#FFB020",
+      "icons": "home_assistant",
+      "rev": 2
+    }
+  }
+}

@@ -18,6 +18,7 @@ import { pageStyles } from '@zellige/shared/draw/styles';
 import { formatOf } from '@zellige/shared/formats';
 import type { Hass, Localize } from '@zellige/shared/hass';
 import type { Layout, Rooms, Screen } from '@zellige/shared/layout';
+import { roomsOf } from '@zellige/shared/layout';
 import { sayer } from '@zellige/shared/strings';
 import { colorOf, isDark, themeTokens } from '@zellige/shared/theme';
 
@@ -146,7 +147,7 @@ export class ZelligeEdPreview extends LitElement {
           time,
           extras: {
             measures: measuresOf(this.hass, screen.header),
-            badge: openBadge(this.hass?.states, this.rooms, screen.area_id, this.text),
+            badge: openBadge(this.hass?.states, this.rooms, roomsOf(screen), this.text),
           },
         };
     // Where the page stands among the others, as the dots at the foot of the wall say it.

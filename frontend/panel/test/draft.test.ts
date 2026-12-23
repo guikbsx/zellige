@@ -20,7 +20,7 @@ describe('a draft', () => {
 
     expect(screen).toEqual({
       name: '',
-      area_id: null,
+      area_ids: [],
       mode: 'auto',
       sleep_after: 60,
       remind_lights: true,

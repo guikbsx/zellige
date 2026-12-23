@@ -40,6 +40,10 @@ const quoted = new Set(
 // a size. `panel/test/built-texts.test.ts` pairs them with the files and the table that name them.
 const BUILT = /^editor_(icon|domain|size)_/;
 
+// Names the server reads for the screens it makes of the « Home » pages of 0.3.0
+// (custom_components/zellige/upgrade.py, tested by tests/test_upgrade.py).
+const SERVER = /^server_/;
+
 describe('the texts of the interface (FR-036, SC-009)', () => {
   it('are in both languages, every one filled in and none left over', () => {
     expect(Object.keys(french).sort()).toEqual(Object.keys(english).sort());
@@ -51,7 +55,9 @@ describe('the texts of the interface (FR-036, SC-009)', () => {
   });
 
   it('all have a place in the interface, and the interface asks for no other', () => {
-    const unused = Object.keys(english).filter((key) => !quoted.has(key) && !BUILT.test(key));
+    const unused = Object.keys(english).filter(
+      (key) => !quoted.has(key) && !BUILT.test(key) && !SERVER.test(key),
+    );
     // Texts of the panel are all written with a prefix: wall_ for the wall, editor_ for the editor.
     const asked = Array.from(quoted).filter((word) => /^(wall|editor)_/.test(word));
     const missing = asked.filter((word) => !(word in english));

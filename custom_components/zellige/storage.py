@@ -1,6 +1,7 @@
 """The screens, kept in `.storage` and pushed to the walls that follow them."""
 
 from collections.abc import Callable, Collection, Mapping
+from copy import deepcopy
 import logging
 from typing import Any, Final
 
@@ -8,17 +9,19 @@ from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.helpers.storage import Store
 from homeassistant.util.hass_dict import HassKey
 
-from . import layout
+from . import layout, upgrade
 from .const import DOMAIN
 from .domains import Domains
 from .layout import DEFAULT_FORMAT, HOME_OBJECT, Home, Layout, Screen, Unreadable
 
 STORAGE_KEY: Final = f"{DOMAIN}.layout"
-# 1.2 and 1.3 add fields that all have a default: a new major version is for a change
-# that the code could not read without converting the file first. A minor one also
-# lets 0.1.0 take the file back: it rewrites the header and reads what it knows.
+# The file of 0.3.0 and before, as it was, kept once for whoever goes back to it.
+BACKUP_KEY: Final = f"{DOMAIN}.layout_before_0_4"
+# A new major version is for a change that an older code could not take back. A minor
+# one lets 0.3.0 and before have the file: it rewrites the header and reads what it
+# knows (specs/006-home-screens/research.md, R1).
 STORAGE_VERSION: Final = 1
-STORAGE_MINOR_VERSION: Final = 3
+STORAGE_MINOR_VERSION: Final = 4
 # The first minor version that needs nothing posed: 1.3 changes no content of 1.2.
 _COMPLETE_MINOR_VERSION: Final = 2
 
@@ -26,7 +29,7 @@ _LOGGER = logging.getLogger(__name__)
 
 
 def migrate(data: object) -> object:
-    """Bring a document of an earlier version to 1.3, and leave the rest as it is.
+    """Bring a document of 1.1 to the fields of 1.3, and leave the rest as it is.
 
     Version 1.2 gives each screen, the shared "Home" page and the settings a `rev`,
     and each screen `remind_lights`. Version 1.3 poses nothing: a screen without a
@@ -55,14 +58,25 @@ class LayoutStore(Store[Mapping[str, Any]]):
 
     async def _async_migrate_func(
         self,
-        old_major_version: int,  # noqa: ARG002
+        old_major_version: int,
         old_minor_version: int,
         old_data: object,
     ) -> object:
-        """Migrate an older file; Home Assistant writes the result straight away."""
+        """Migrate an older file; Home Assistant writes the result straight away.
+
+        The file is copied aside first: the conversion of 1.4 makes screens of the
+        "Home" pages, and 0.3.0 has no way to make pages of them again.
+        """
+        backup: Store[object] = Store(
+            self.hass, old_major_version, BACKUP_KEY, minor_version=old_minor_version
+        )
+        # Once: a file that 0.3.0 set back and that comes again is already converted.
+        if await backup.async_load() is None:
+            await backup.async_save(deepcopy(old_data))
+        data = old_data
         if old_minor_version < _COMPLETE_MINOR_VERSION:
-            return migrate(old_data)
-        return old_data
+            data = migrate(data)
+        return upgrade.upgrade(data, await upgrade.async_names(self.hass))
 
 
 class Screens:
@@ -176,29 +190,39 @@ class Screens:
             listener()
 
 
-# What 0.1.0 does not know stays out of the file until it is used, so that going
-# back to 0.1.0 still reads it (specs/004-screen-formats).
+# What an earlier version does not know stays out of the file until it is used, so
+# that going back to 0.3.0 still reads it (specs/004, specs/006).
 def _screen_to_keep(screen: Screen) -> Mapping[str, Any]:
     kept: dict[str, Any] = dict(screen)
+    # One room or none is written as 0.3.0 wrote it.
+    if len(screen["area_ids"]) <= 1:
+        del kept["area_ids"]
+        kept["area_id"] = next(iter(screen["area_ids"]), None)
     if kept["format"] == DEFAULT_FORMAT:
         del kept["format"]
     if kept["color"] is None:
         del kept["color"]
+    if kept["actions"] is None:
+        del kept["actions"]
     return kept
 
 
 def _home_to_keep(home: Home) -> Mapping[str, Any]:
-    if home.get("formats", True):
-        return home
-    return {key: value for key, value in home.items() if key != "formats"}
+    kept: dict[str, Any] = dict(home)
+    if kept["actions"] is None:
+        del kept["actions"]
+    if not kept["hidden_areas"]:
+        del kept["hidden_areas"]
+    return kept
 
 
 SCREENS: HassKey[Screens] = HassKey(f"{DOMAIN}_screens")
 
 
 async def async_remove(hass: HomeAssistant) -> None:
-    """Delete the file, even if the entry never loaded."""
+    """Delete the file and its copy, even if the entry never loaded."""
     await _store(hass).async_remove()
+    await Store(hass, STORAGE_VERSION, BACKUP_KEY).async_remove()
     if screens := hass.data.get(SCREENS):
         screens.async_reset()
 

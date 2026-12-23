@@ -11,6 +11,7 @@ import { live } from 'lit/directives/live.js';
 import { formatOf } from '@zellige/shared/formats';
 import type { Hass, Localize } from '@zellige/shared/hass';
 import type { Format, Mode, Screen, Tile } from '@zellige/shared/layout';
+import { roomsOf } from '@zellige/shared/layout';
 import { fold } from '@zellige/shared/search';
 import { sayer, type PlainKey } from '@zellige/shared/strings';
 import { DEFAULT_COLOR } from '@zellige/shared/theme';
@@ -370,7 +371,7 @@ export class ZelligeEdScreenSettings extends LitElement {
     const screen = this.saver?.current<Screen>(this.target);
     if (!screen) return;
     const values: Array<[string, string | null]> = [
-      ['room', screen.area_id],
+      ['room', roomsOf(screen)[0] ?? null],
       ...MEASURES.map(([slot]): [string, string | null] => [slot, screen.header[slot]]),
     ];
     for (const [name, value] of values) {
@@ -430,9 +431,8 @@ export class ZelligeEdScreenSettings extends LitElement {
       ['', this.text('editor_settings_room_none')],
       ...rooms.map((room): [string, string] => [room.id, room.name]),
     ];
-    if (screen.area_id && !rooms.some((room) => room.id === screen.area_id)) {
-      options.push([screen.area_id, screen.area_id]);
-    }
+    const area = roomsOf(screen)[0];
+    if (area && !rooms.some((room) => room.id === area)) options.push([area, area]);
     return this.renderGroup(
       'editor_settings_screen_title',
       html`<div>
@@ -541,7 +541,7 @@ export class ZelligeEdScreenSettings extends LitElement {
             this.renderDevice(screen),
           )}
           ${
-            screen.area_id
+            roomsOf(screen).length > 0
               ? html`<button
                   class="line"
                   type="button"
@@ -798,7 +798,7 @@ export class ZelligeEdScreenSettings extends LitElement {
     const fit = (catalog?.sensors ?? [])
       .filter((sensor) => sensor.slot === slot)
       .sort((a, b) => a.name.localeCompare(b.name));
-    const own = (area: string | null) => screen.area_id !== null && area === screen.area_id;
+    const own = (area: string | null) => area !== null && roomsOf(screen).includes(area);
     const area = (id: string | null) => catalog?.areas.find((one) => one.id === id)?.name;
     const options: Array<[string, string]> = [
       ['', this.text('editor_settings_header_none')],
@@ -855,7 +855,7 @@ export class ZelligeEdScreenSettings extends LitElement {
 
   private readonly onRoom = (event: Event) => {
     const area = (event.target as HTMLSelectElement).value || null;
-    this.write((copy) => ({ ...copy, area_id: area }));
+    this.write((copy) => ({ ...copy, area_ids: area ? [area] : [] }));
   };
 
   private readonly onRemind = (event: Event) => {

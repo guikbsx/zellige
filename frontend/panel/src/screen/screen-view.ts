@@ -16,6 +16,7 @@ import type {
   Size,
   Tile,
 } from '@zellige/shared/layout';
+import { roomsOf } from '@zellige/shared/layout';
 import { openWall } from '@zellige/shared/parent';
 import { sayer } from '@zellige/shared/strings';
 
@@ -836,7 +837,7 @@ export class ZelligeEdScreen extends LitElement {
           .catalog=${props.catalog}
           .pages=${props.pages}
           .labels=${props.labels}
-          .lightsOff=${this.home || screen.area_id !== null}
+          .lightsOff=${this.home || roomsOf(screen).length > 0}
         ></zellige-ed-scene-action>`
       : html`<zellige-ed-device-picker
           .hass=${props.hass}

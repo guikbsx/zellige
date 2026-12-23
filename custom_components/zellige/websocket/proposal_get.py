@@ -1,4 +1,4 @@
-"""`zellige/proposal/get`: the screen a room would make; nothing is kept."""
+"""`zellige/proposal/get`: the screen some rooms would make; nothing is kept."""
 
 from typing import Any
 
@@ -15,18 +15,24 @@ from .common import require_loaded
 # Reads the registries and the history, and keeps nothing.
 ERRORS = {
     proposal.NOT_FOUND: "This room does not exist",
-    proposal.EMPTY_AREA: "This room has no device to propose",
+    proposal.EMPTY_AREA: "These rooms have no device to propose",
 }
+_AREA = probatio.All(str, probatio.Length(max=255))
 
 
 @websocket_api.require_admin
 @websocket_api.websocket_command(
     {
         probatio.Required("type"): f"{DOMAIN}/proposal/get",
-        probatio.Required("area_id"): probatio.All(str, probatio.Length(max=255)),
+        probatio.Optional("area_ids"): probatio.All(
+            [_AREA], probatio.Length(min=1, max=layout.MAX_ROOMS)
+        ),
+        # A 0.3.0 editor names its one room this way.
+        probatio.Optional("area_id"): _AREA,
         probatio.Optional("format", default=layout.DEFAULT_FORMAT): probatio.In(
             layout.FORMATS
         ),
+        probatio.Optional("name"): probatio.All(str, probatio.Length(min=1, max=100)),
     }
 )
 @require_loaded
@@ -36,12 +42,21 @@ async def get(
     connection: websocket_api.ActiveConnection,
     msg: dict[str, Any],
 ) -> None:
-    """Answer the proposal of the room, or why there is none."""
+    """Answer the proposal of the rooms, or why there is none."""
+    area_ids = msg.get("area_ids") or ([msg["area_id"]] if "area_id" in msg else [])
+    if not area_ids:
+        connection.send_error(msg["id"], "invalid_format", "area_ids is required")
+        return
     screens = hass.data[SCREENS]
     taken = {fold(screen["name"]) for screen in screens.layout["screens"]}
     try:
         result = await proposal.async_propose(
-            hass, screens.domains, msg["area_id"], taken, msg["format"]
+            hass,
+            screens.domains,
+            area_ids,
+            taken,
+            msg["format"],
+            name=msg.get("name"),
         )
     except proposal.ProposalError as err:
         connection.send_error(msg["id"], err.code, ERRORS[err.code])

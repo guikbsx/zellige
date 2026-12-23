@@ -87,6 +87,8 @@
     "editor_create_sizes_title": "How the sizes are chosen",
     "editor_create_size_large": "Large",
     "editor_create_size_large_hint": "What is adjusted often: brightness, shutter, setpoint.",
+    "editor_create_size_tall": "Tall",
+    "editor_create_size_tall_hint": "A thin gauge: brightness, shutter.",
     "editor_create_size_medium": "Medium",
     "editor_create_size_medium_hint": "What you read at a glance.",
     "editor_create_size_small": "Small",
@@ -324,6 +326,7 @@
     "editor_tile_small": "Small",
     "editor_tile_medium": "Medium",
     "editor_tile_large": "Large",
+    "editor_tile_tall": "Tall",
     "editor_tile_blocked_occupied": "The next place is taken by {name}.",
     "editor_tile_blocked_edge": "Too close to the edge of the grid.",
     "editor_tile_icon": "Icon",
@@ -991,7 +994,11 @@
     "wall_alert_seen": "I have seen it",
     "wall_alert_more": "and {count} more",
     "wall_alert_pill": "{count} alerts",
-    "wall_alert_show": "Show the alert"
+    "wall_alert_show": "Show the alert",
+    "server_home_screen": "My home",
+    "server_home_portrait": "portrait",
+    "server_home_landscape": "landscape",
+    "server_home_adaptive": "adaptive"
   },
   "exceptions": {
     "frontend_missing": {

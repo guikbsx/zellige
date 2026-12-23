@@ -20,6 +20,7 @@ import { homePageOf, pagesOf, type WallPage } from '@zellige/shared/draw/pages';
 import { pageStyles } from '@zellige/shared/draw/styles';
 import type { Hass, Localize } from '@zellige/shared/hass';
 import type { Layout, Rooms, Screen } from '@zellige/shared/layout';
+import { roomsOf } from '@zellige/shared/layout';
 import { sayer, type PlainKey } from '@zellige/shared/strings';
 import { colorOf, isDark, themeTokens } from '@zellige/shared/theme';
 
@@ -312,7 +313,7 @@ export class ZelligeEdOrderPreview extends LitElement {
       time,
       extras: {
         measures: measuresOf(this.hass, screen.header),
-        badge: openBadge(this.hass?.states, this.rooms, screen.area_id, this.text),
+        badge: openBadge(this.hass?.states, this.rooms, roomsOf(screen), this.text),
       },
     };
   }

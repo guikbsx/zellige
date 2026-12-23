@@ -63,7 +63,7 @@ export function exampleScreen(mode: Mode, say: Say): Screen {
   return {
     id: 'example',
     name: say('editor_install_example_name'),
-    area_id: null,
+    area_ids: [],
     mode,
     sleep_after: null,
     header: { temperature: 'sensor.example_temperature', humidity: null, third: null },

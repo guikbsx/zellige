@@ -1,4 +1,4 @@
-"""`zellige/panels/forget`: forget a panel."""
+"""`zellige/panels/forget`: what a 0.3.0 editor calls to remove a panel."""
 
 from typing import Any
 
@@ -25,5 +25,5 @@ def forget(
     connection: websocket_api.ActiveConnection,
     msg: dict[str, Any],
 ) -> None:
-    """Forget it: if it says it is there again, it is a new panel with a new number."""
-    remember(connection, msg, lambda: hass.data[MEMORY].async_forget(msg["panel_id"]))
+    """Delete it, as `zellige/panels/delete` does."""
+    remember(connection, msg, lambda: hass.data[MEMORY].async_delete(msg["panel_id"]))

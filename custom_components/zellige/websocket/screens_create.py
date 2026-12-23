@@ -9,7 +9,7 @@ import probatio
 from .. import edit
 from ..const import DOMAIN
 from ..storage import SCREENS
-from .common import require_loaded, write
+from .common import refuse_risky, require_loaded, write
 
 
 @websocket_api.require_admin
@@ -28,6 +28,9 @@ async def create(
 ) -> None:
     """Check the whole document with the new screen, then keep it."""
     screens = hass.data[SCREENS]
+    row = msg["screen"].get("actions")
+    if refuse_risky(hass, connection, msg, "invalid_screen", row):
+        return
     await write(
         connection,
         msg,

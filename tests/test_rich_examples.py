@@ -18,7 +18,7 @@ from pytest_homeassistant.common import MockConfigEntry
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 
-from custom_components.zellige import domains, layout, usage
+from custom_components.zellige import domains, layout, upgrade, usage
 from script import load_rich, rich_history
 from script.rich_house import (
     BIG_ROOM,
@@ -117,11 +117,15 @@ def test_the_hard_cases_are_all_there() -> None:
 
 def test_the_screens_are_valid_and_show_only_what_the_room_holds() -> None:
     """Every tile is kept by the layout, and its device is in the room of its screen."""
-    document = layout.validate(house_layout(), domains.load())
+    names = upgrade.Names("My home", {})
+    document = layout.validate(upgrade.upgrade(house_layout(), names), domains.load())
     by_id = {entity: item for item in EVERYTHING for entity in entity_ids(item)}
 
-    assert len(document["screens"]) == 5
-    for screen in document["screens"]:
+    # Five rooms have a screen; the "Home" page of the house becomes a sixth one.
+    *rooms, home = document["screens"]
+    assert len(rooms) == 5
+    assert home["name"] == "My home"
+    for screen in rooms:
         for page in screen["pages"]:
             for tile in page["tiles"]:
                 if tile["kind"] != "entity":
