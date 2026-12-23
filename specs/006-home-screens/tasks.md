@@ -107,29 +107,31 @@ Les tests s'écrivent avant le code (constitution V). Quatre lots : **Fondations
 
 ### US2 - La rangée d'actions
 
-- [ ] T050 [US2] Toucher la rangée dans l'aperçu : actions choisies (ordre, retirer) et proposées (`frontend/panel/src/screen/`, FR-003, FR-041)
+- [X] T050 [US2] Toucher la rangée dans l'aperçu : actions choisies (ordre, retirer) et proposées (`frontend/panel/src/screen/`, FR-003, FR-041)
 
 ### US3 - L'écran « Maison »
 
-- [ ] T051 [US3] « Maison » dans la liste : masquer une pièce, ajouter une action, dupliquer (`frontend/panel/src/`, FR-020)
-- [ ] T052 [US3] Retirer l'onglet et la page « Maison » (`frontend/panel/src/screen/home/`)
+- [X] T051 [US3] « Maison » dans la liste : masquer une pièce, ajouter une action, dupliquer (`frontend/panel/src/`, FR-020)
+- [X] T052 [US3] Retirer l'onglet et la page « Maison » (`frontend/panel/src/screen/home/`)
 
 ### US5 - Aucune, une ou plusieurs pièces
 
-- [ ] T053 [US5] « Quelles pièces ? » à choix multiple, nom proposé, format (`frontend/panel/src/create/`, FR-010, FR-012, FR-042)
-- [ ] T054 [US5] Pièces d'un écran dans ses réglages et ses listes d'appareils (`frontend/panel/src/settings/`, `screen/devices.ts`, FR-011, FR-013)
+- [X] T053 [US5] « Quelles pièces ? » à choix multiple, nom proposé, format (`frontend/panel/src/create/`, FR-010, FR-012, FR-042)
+- [X] T054 [US5] Pièces d'un écran dans ses réglages et ses listes d'appareils (`frontend/panel/src/settings/`, `screen/devices.ts`, FR-011, FR-013)
 
 ### US6 - Les formes
 
-- [ ] T055 [US6] Proposer les quatre formes utiles à l'appareil, et les placer (`frontend/panel/src/place.ts`, `screen/tile-settings.ts`, FR-033)
+- [X] T055 [US6] Proposer les quatre formes utiles à l'appareil, et les placer (`frontend/panel/src/place.ts`, `screen/tile-settings.ts`, FR-033)
 
 ### US7 - Les poignées
 
-- [ ] T056 [US7] Quatre poignées sur la case choisie : accroche, place prise, appui simple, clavier (`frontend/panel/src/screen/`, FR-040)
+- [X] T056 [US7] Quatre poignées sur la case choisie : accroche, place prise, appui simple, clavier (`frontend/panel/src/screen/`, FR-040)
 
 ### US8 - Panneaux
 
-- [ ] T057 [US8] « Supprimer » avec confirmation et « Dissocier le panneau » (`frontend/panel/src/panels/`, `settings/`, FR-050, FR-051)
+- [X] T057 [US8] « Supprimer » avec confirmation et « Dissocier le panneau » (`frontend/panel/src/panels/`, `settings/`, FR-050, FR-051)
+
+Lot vérifié seul, sans le dessin du lot Mur : `script/check` (hassfest sur GitHub), et chaque écran regardé dans un Home Assistant temporaire. À revoir après la fusion des deux (T060) : la rangée et la forme haute dessinées dans les aperçus, la zone de la rangée et les poignées sur la grille descendue (`withRow`, `rowArea` de `draw/geometry.ts`), « Voir sur le panneau » de « Maison ».
 
 ## Lot Vérification
 
