@@ -11,6 +11,7 @@ import { getAccountsSummary } from '@zellige/shared/websocket/accounts-summary';
 import { renamePanel } from '@zellige/shared/websocket/panels-rename';
 import type { WallPanel } from '@zellige/shared/websocket/panels-subscribe';
 
+import { iconStyles, iconSvg } from '../icon';
 import { go } from '../route';
 import type { EditorState } from '../store/store';
 import { editorStyles } from '../styles';
@@ -44,6 +45,7 @@ export class ZelligeEdPanels extends LitElement {
 
   static override styles = [
     editorStyles,
+    iconStyles,
     css`
       :host {
         display: block;
@@ -184,6 +186,15 @@ export class ZelligeEdPanels extends LitElement {
       }
       .known summary p {
         margin: 0;
+      }
+      /* The row opens: its name, and the ways out. */
+      .known .chevron {
+        display: inline-flex;
+        margin-left: auto;
+        color: var(--ed-muted);
+      }
+      .known details[open] .chevron {
+        transform: rotate(90deg);
       }
       .ways {
         display: flex;
@@ -458,6 +469,7 @@ export class ZelligeEdPanels extends LitElement {
                 : this.text('editor_panels_shows_none')
             }
           </p>
+          <span class="chevron" aria-hidden="true">${iconSvg('ui-chevron')}</span>
         </summary>
         ${this.renderName(panel)}
         <div class="ways">
