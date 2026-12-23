@@ -20,7 +20,7 @@ import {
   presenceOf,
   type PanelsState,
 } from '../src/panels/presence';
-import { GO, type Route } from '../src/route';
+import { BACK, GO, type Route } from '../src/route';
 import type { EditorState } from '../src/store/store';
 import { FakeZellige, layoutOf, NO_ROOMS, panelOf, screenOf } from './fake-zellige';
 
@@ -318,6 +318,8 @@ async function open(
   );
   document.body.append(guide);
   const routes: Route[] = [];
+  const backs: Event[] = [];
+  guide.addEventListener(BACK, (event) => backs.push(event));
   guide.addEventListener(GO, (event) => routes.push((event as CustomEvent<Route>).detail));
   const settle = async () => {
     await vi.advanceTimersByTimeAsync(0);
@@ -329,7 +331,7 @@ async function open(
     server.setPanels(panels);
     await settle();
   };
-  return { guide, server, routes, settle, hear };
+  return { guide, server, routes, backs, settle, hear };
 }
 
 const root = (guide: ZelligeEdPanels) => guide.shadowRoot!;
@@ -503,11 +505,13 @@ describe('the guide in four steps (FR-046)', () => {
   });
 
   it('closes on « Later »', async () => {
-    const { guide, routes } = await open();
+    const { guide, routes, backs } = await open();
 
     button(guide, 'Later').click();
 
-    expect(routes).toEqual([{ view: 'list' }]);
+    // Back to the view that opened the guide (specs/007, FR-042).
+    expect(backs).toHaveLength(1);
+    expect(routes).toEqual([]);
   });
 });
 
@@ -630,12 +634,14 @@ describe('the wait for the panel (FR-046, FR-048)', () => {
   });
 
   it('closes on « Done » once the panel is there', async () => {
-    const { guide, routes, hear } = await open();
+    const { guide, routes, backs, hear } = await open();
     await hear([seen(ONE, 1, 2, { screen_id: 'salon' })]);
 
     button(guide, 'Done').click();
 
-    expect(routes).toEqual([{ view: 'list' }]);
+    // Back to the view that opened the guide (specs/007, FR-042).
+    expect(backs).toHaveLength(1);
+    expect(routes).toEqual([]);
   });
 });
 

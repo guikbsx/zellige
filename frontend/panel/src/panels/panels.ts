@@ -12,7 +12,8 @@ import { renamePanel } from '@zellige/shared/websocket/panels-rename';
 import type { WallPanel } from '@zellige/shared/websocket/panels-subscribe';
 
 import { iconStyles, iconSvg } from '../icon';
-import { go } from '../route';
+import { backButton, backStyles, pageBarStyles, srStyles } from '../look';
+import { goBack } from '../route';
 import type { EditorState } from '../store/store';
 import { editorStyles } from '../styles';
 import './action';
@@ -32,6 +33,7 @@ type Accounts = 'checking' | 'found' | 'missing' | 'unknown';
 
 export class ZelligeEdPanels extends LitElement {
   static override properties = {
+    backName: { attribute: false },
     hass: { attribute: false },
     localize: { attribute: false },
     state: { attribute: false },
@@ -46,13 +48,21 @@ export class ZelligeEdPanels extends LitElement {
   static override styles = [
     editorStyles,
     iconStyles,
+    srStyles,
+    pageBarStyles,
+    backStyles,
     css`
       :host {
         display: block;
         max-width: 640px;
         margin: 0 auto;
       }
-      h1 {
+      header.top {
+        margin: 0 0 8px;
+        padding: 0;
+        border: 0;
+      }
+      h1.title {
         margin: 8px 0 0;
         font-size: 28px;
         font-weight: 700;
@@ -214,6 +224,9 @@ export class ZelligeEdPanels extends LitElement {
 
   declare localize?: Localize;
 
+  /** Where the way back leads, by name. */
+  declare backName?: string;
+
   declare state?: EditorState;
 
   declare private accounts: Accounts;
@@ -284,17 +297,14 @@ export class ZelligeEdPanels extends LitElement {
     const panels = this.state?.panels?.panels ?? [];
     const arrived = panels.find((panel) => panel.id === this.arrivedId);
     return html`
-      <h1>${this.text('editor_panels_title')}</h1>
+      <header class="top">${backButton(this.text, this.backName, () => goBack(this))}</header>
+      <h1 class="title">${this.text('editor_panels_title')}</h1>
       <ol class="steps">
         ${this.renderAccount()} ${this.renderScreen(screen?.id, screens)}
         ${this.renderAddress(!arrived)} ${this.renderWaiting(screen?.name, arrived)}
       </ol>
       <div class="footer">
-        <button
-          class=${arrived ? 'btn primary' : 'btn'}
-          type="button"
-          @click=${() => go(this, { view: 'list' })}
-        >
+        <button class=${arrived ? 'btn primary' : 'btn'} type="button" @click=${() => goBack(this)}>
           ${this.text(arrived ? 'editor_panels_done' : 'editor_panels_later')}
         </button>
       </div>

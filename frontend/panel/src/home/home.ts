@@ -14,10 +14,17 @@ import type { HomeRoom } from '@zellige/shared/websocket/home-subscribe';
 
 import { dashboardGroup, dashboardGroupStyles } from '../dashboards/group';
 import '../dashboards/window';
-import { iconStyles, iconSvg } from '../icon';
-import { iconButtonStyles, pageBarStyles, rowStyles, srStyles } from '../look';
+import { iconStyles } from '../icon';
+import {
+  backButton,
+  backStyles,
+  iconButtonStyles,
+  pageBarStyles,
+  rowStyles,
+  srStyles,
+} from '../look';
 import { panelRows, panelRowsStyles } from '../panels/rows';
-import { go } from '../route';
+import { go, goBack } from '../route';
 import type { Saver, Target } from '../saving';
 import '../screen/row';
 import type { EditorState } from '../store/store';
@@ -28,6 +35,7 @@ const HOME: Target = { kind: 'home' };
 
 export class ZelligeEdHome extends LitElement {
   static override properties = {
+    backName: { attribute: false },
     hass: { attribute: false },
     localize: { attribute: false },
     state: { attribute: false },
@@ -43,6 +51,7 @@ export class ZelligeEdHome extends LitElement {
     iconButtonStyles,
     srStyles,
     pageBarStyles,
+    backStyles,
     rowStyles,
     panelRowsStyles,
     dashboardGroupStyles,
@@ -119,6 +128,9 @@ export class ZelligeEdHome extends LitElement {
 
   declare localize?: Localize;
 
+  /** Where the way back leads, by name. */
+  declare backName?: string;
+
   declare state?: EditorState;
 
   declare saver?: Saver;
@@ -164,14 +176,7 @@ export class ZelligeEdHome extends LitElement {
     const status = this.saver!.status(HOME).state;
     const open = this.state?.connected !== false && status !== 'conflict' && status !== 'offline';
     return html`<header class="top">
-        <button
-          class="icon-btn back"
-          type="button"
-          title=${this.text('editor_common_back')}
-          @click=${() => go(this, { view: 'list' })}
-        >
-          ${iconSvg('ui-back')}<span class="sr">${this.text('editor_common_back')}</span>
-        </button>
+        ${backButton(this.text, this.backName, () => goBack(this))}
         <h1>${this.text('wall_home')}</h1>
         <slot name="status"></slot>
         <span class="spacer"></span>

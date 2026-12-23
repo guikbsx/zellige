@@ -14,7 +14,14 @@ import { sayer } from '@zellige/shared/strings';
 
 import { iconStyles, iconSvg } from '../../icon';
 import type { KeyAction } from '../../keys';
-import { iconButtonStyles, pageBarStyles, rowStyles, srStyles } from '../../look';
+import {
+  backButton,
+  backStyles,
+  iconButtonStyles,
+  pageBarStyles,
+  rowStyles,
+  srStyles,
+} from '../../look';
 import { BAR_HEIGHT, type Section } from '../../phone/bar';
 import '../../phone/bar';
 import { PHONE_WIDTH, PhoneLayout } from '../../phone/layout';
@@ -22,7 +29,7 @@ import '../../phone/sheet';
 import '../../pickers/icon';
 import { tileFor, whereIs } from '../../pickers/refs';
 import type { AddOption, DirectPlan } from '../../place';
-import { go } from '../../route';
+import { go, goBack } from '../../route';
 import type { Filters } from '../../search/filters';
 import type { Saver, Target } from '../../saving';
 import { edited, type Draft } from '../../store/draft';
@@ -112,6 +119,7 @@ interface Asking {
 
 export class ZelligeEdOrder extends LitElement {
   static override properties = {
+    backName: { attribute: false },
     hass: { attribute: false },
     localize: { attribute: false },
     state: { attribute: false },
@@ -141,6 +149,7 @@ export class ZelligeEdOrder extends LitElement {
     iconButtonStyles,
     srStyles,
     pageBarStyles,
+    backStyles,
     rowStyles,
     rowLinkStyles,
     css`
@@ -294,6 +303,9 @@ export class ZelligeEdOrder extends LitElement {
   declare hass?: Hass;
 
   declare localize?: Localize;
+
+  /** Where the way back leads, by name. */
+  declare backName?: string;
 
   declare state?: EditorState;
 
@@ -874,14 +886,8 @@ export class ZelligeEdOrder extends LitElement {
     }
   }
 
-  private back() {
-    if (this.draft) {
-      this.dispatchEvent(
-        new CustomEvent('zellige-ed-draft-back', { bubbles: true, composed: true }),
-      );
-      return;
-    }
-    go(this, { view: 'list' });
+  private backToProposal() {
+    this.dispatchEvent(new CustomEvent('zellige-ed-draft-back', { bubbles: true, composed: true }));
   }
 
   protected override render() {
@@ -983,17 +989,10 @@ export class ZelligeEdOrder extends LitElement {
     return html`<header class="top">
       ${
         this.draft
-          ? html`<button class="btn back" type="button" @click=${() => this.back()}>
+          ? html`<button class="btn back" type="button" @click=${() => this.backToProposal()}>
               ${iconSvg('ui-back')}${this.text('editor_screen_back_proposal')}
             </button>`
-          : html`<button
-              class="icon-btn back"
-              type="button"
-              title=${this.text('editor_common_back')}
-              @click=${() => this.back()}
-            >
-              ${iconSvg('ui-back')}<span class="sr">${this.text('editor_common_back')}</span>
-            </button>`
+          : backButton(this.text, this.backName, () => goBack(this))
       }
       <h1>${screen.name}</h1>
       <slot name="status"></slot>

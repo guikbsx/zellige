@@ -26,9 +26,16 @@ import { dashboardsChanged } from '../dashboards/window';
 import { formatChoices, formatStyles } from '../format';
 import { iconStyles, iconSvg } from '../icon';
 import { textLanguage } from '../language';
-import { iconButtonStyles, pageBarStyles, rowStyles, srStyles } from '../look';
+import {
+  backButton,
+  backStyles,
+  iconButtonStyles,
+  pageBarStyles,
+  rowStyles,
+  srStyles,
+} from '../look';
 import { panelRows, panelRowsStyles } from '../panels/rows';
-import { go } from '../route';
+import { go, goBack } from '../route';
 import type { Saver, Target } from '../saving';
 import { errorKey } from '../errors';
 import type { EditorState } from '../store/store';
@@ -73,6 +80,7 @@ type Asking = 'delete' | 'regenerate' | 'format' | 'dashboard' | undefined;
 
 export class ZelligeEdScreenSettings extends LitElement {
   static override properties = {
+    backName: { attribute: false },
     hass: { attribute: false },
     localize: { attribute: false },
     state: { attribute: false },
@@ -93,6 +101,7 @@ export class ZelligeEdScreenSettings extends LitElement {
     iconButtonStyles,
     srStyles,
     pageBarStyles,
+    backStyles,
     rowStyles,
     formatStyles,
     colorStyles,
@@ -331,6 +340,9 @@ export class ZelligeEdScreenSettings extends LitElement {
 
   declare localize?: Localize;
 
+  /** Where the way back leads, by name. */
+  declare backName?: string;
+
   declare state?: EditorState;
 
   declare saver?: Saver;
@@ -406,14 +418,7 @@ export class ZelligeEdScreenSettings extends LitElement {
     const open = this.state?.connected !== false && status !== 'conflict' && status !== 'offline';
     return html`
       <header class="top">
-        <button
-          class="icon-btn back"
-          type="button"
-          title=${this.text('editor_common_back')}
-          @click=${this.back}
-        >
-          ${iconSvg('ui-back')}<span class="sr">${this.text('editor_common_back')}</span>
-        </button>
+        ${backButton(this.text, this.backName, () => goBack(this))}
         <h1>${screen.name}</h1>
         <span class="subtitle">${this.text('editor_settings_title')}</span>
         <slot name="status"></slot>
