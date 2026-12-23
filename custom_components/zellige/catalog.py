@@ -15,6 +15,9 @@ from homeassistant.core import HomeAssistant, State, callback, split_entity_id
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import floor_registry as fr
+from homeassistant.helpers import label_registry as lr
+from homeassistant.loader import IntegrationNotLoaded, async_get_loaded_integration
 
 from .domains import Domains
 from .rooms import area_id_of
@@ -33,9 +36,32 @@ CUMULATIVE: Final = frozenset({"total", "total_increasing"})
 
 
 class Area(TypedDict):
-    """A room."""
+    """A room, and the floor it is on."""
 
     id: str
+    name: str
+    floor_id: str | None
+
+
+class Floor(TypedDict):
+    """A floor of the house."""
+
+    id: str
+    name: str
+
+
+class Label(TypedDict):
+    """A label, and its colour: a name of the theme, a code, or none."""
+
+    id: str
+    name: str
+    color: str | None
+
+
+class Integration(TypedDict):
+    """An integration that provides some of the entities."""
+
+    domain: str
     name: str
 
 
@@ -53,6 +79,11 @@ class Entity(TypedDict):
     why: str | None
     # When it entered the registry; None for an entity written in a file.
     added: str | None
+    # The integration that provides it; None without a registry entry.
+    platform: str | None
+    device_class: str | None
+    # Its own labels and those of its device, sorted.
+    labels: list[str]
 
 
 class Sensor(TypedDict):
@@ -68,6 +99,9 @@ class Catalog(TypedDict):
     """Everything the editor may propose."""
 
     areas: list[Area]
+    floors: list[Floor]
+    labels: list[Label]
+    integrations: list[Integration]
     entities: list[Entity]
     sensors: list[Sensor]
 
@@ -100,6 +134,21 @@ class _Item:
 
     def attribute(self, key: str) -> object:
         return self.state.attributes.get(key) if self.state else None
+
+    @property
+    def device_class(self) -> str | None:
+        """The one the person chose, else of the integration, else of the state."""
+        entry = self.entry
+        value = (
+            entry and (entry.device_class or entry.original_device_class)
+        ) or self.attribute("device_class")
+        return value if isinstance(value, str) else None
+
+    @property
+    def labels(self) -> list[str]:
+        own = self.entry.labels if self.entry else set()
+        of_device = self.device.labels if self.device else set()
+        return sorted(own | of_device)
 
 
 @callback
@@ -188,21 +237,25 @@ def _level(item: _Item, domains: Domains, mains: set[str]) -> tuple[int, str | N
 
 def _slot(item: _Item) -> str | None:
     """Return the place of the header a sensor may fill, or None."""
-    device_class = item.attribute("device_class")
+    device_class = item.device_class
     state_class = item.attribute("state_class")
     if item.entry:
-        device_class = (
-            item.entry.device_class or item.entry.original_device_class or device_class
-        )
         state_class = (item.entry.capabilities or {}).get("state_class") or state_class
     if (
         item.hidden
         or item.category is not None
         or state_class in CUMULATIVE
-        or not isinstance(device_class, str)
+        or device_class is None
     ):
         return None
     return HEADER_SLOTS.get(device_class)
+
+
+def _integration_name(hass: HomeAssistant, domain: str) -> str:
+    try:
+        return async_get_loaded_integration(hass, domain).name
+    except IntegrationNotLoaded:
+        return domain
 
 
 @callback
@@ -228,6 +281,9 @@ def async_snapshot(hass: HomeAssistant, domains: Domains) -> Catalog:
                 "level": level,
                 "why": why,
                 "added": item.entry.created_at.isoformat() if item.entry else None,
+                "platform": item.entry.platform if item.entry else None,
+                "device_class": item.device_class,
+                "labels": item.labels,
             }
         )
     sensors: list[Sensor] = [
@@ -240,13 +296,34 @@ def async_snapshot(hass: HomeAssistant, domains: Domains) -> Catalog:
         for item in items
         if item.domain == SENSOR and (slot := _slot(item))
     ]
+    platforms = {entity["platform"] for entity in entities}
     return {
         "areas": sorted(
             (
-                {"id": area.id, "name": area.name}
+                {"id": area.id, "name": area.name, "floor_id": area.floor_id}
                 for area in ar.async_get(hass).async_list_areas()
             ),
             key=lambda area: (area["name"].casefold(), area["id"]),
+        ),
+        # The order of the registry is the one the person chose.
+        "floors": [
+            {"id": floor.floor_id, "name": floor.name}
+            for floor in fr.async_get(hass).async_list_floors()
+        ],
+        "labels": sorted(
+            (
+                {"id": label.label_id, "name": label.name, "color": label.color}
+                for label in lr.async_get(hass).async_list_labels()
+            ),
+            key=lambda label: (label["name"].casefold(), label["id"]),
+        ),
+        "integrations": sorted(
+            (
+                {"domain": domain, "name": _integration_name(hass, domain)}
+                for domain in platforms
+                if domain is not None
+            ),
+            key=lambda one: (one["name"].casefold(), one["domain"]),
         ),
         "entities": sorted(entities, key=lambda entity: entity["entity_id"]),
         "sensors": sorted(sensors, key=lambda sensor: sensor["entity_id"]),

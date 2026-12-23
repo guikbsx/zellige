@@ -1,10 +1,10 @@
 """Make the house of `rich_house.py` in the Home Assistant of `script/develop`.
 
 Called by `script/examples --rich`, once the accounts and Zellige are there. It makes
-the floors, rooms, helpers and devices through the same doors the interface of Home
-Assistant uses (the configuration flows and the WebSocket API), puts everything in its
-room and gives each entity the state its past ends in. Running it again makes nothing
-twice. Nothing here goes to the Internet: the pictures are drawn on the spot.
+the floors, rooms, labels, helpers and devices through the same doors the interface of
+Home Assistant uses (the configuration flows and the WebSocket API), puts everything in
+its room and gives each entity the state its past ends in. Running it again makes
+nothing twice. Nothing here goes to the Internet: the pictures are drawn on the spot.
 """
 
 import asyncio
@@ -335,6 +335,38 @@ async def place(
                 )
 
 
+async def label(api: Api, items: Iterable[Item], problems: Problems) -> None:
+    """Make the coloured labels and put them on what wears them."""
+    known = {
+        one["name"]: one["label_id"]
+        for one in await api.call("config/label_registry/list")
+    }
+    worn: dict[str, list[str]] = {}
+    for name, (color, wearers) in rich_house.LABELS.items():
+        if name not in known:
+            made = await api.call(
+                "config/label_registry/create", name=name, color=color
+            )
+            known[name] = made["label_id"]
+        for wearer in wearers:
+            worn.setdefault(wearer, []).append(known[name])
+    entries, _devices = await _snapshot(api)
+    for item in items:
+        if item.name not in worn:
+            continue
+        entry = entries.get(item.entity_id)
+        if entry is None:
+            problems.append(f"{item.entity_id}: not in the registry, not labelled")
+            continue
+        labels = set(entry.get("labels", []))
+        if not labels.issuperset(worn[item.name]):
+            await api.call(
+                "config/entity_registry/update",
+                entity_id=item.entity_id,
+                labels=sorted(labels.union(worn[item.name])),
+            )
+
+
 async def settle(api: Api, items: Iterable[Item], problems: Problems) -> None:
     """Put every entity in the state its past ends in, with the services that do it."""
     for item in items:
@@ -397,6 +429,7 @@ async def make(
     await wait_for(api, ready)
     await align(api, rich_house.ITEMS, problems)
     await place(api, ready, rooms, problems)
+    await label(api, ready, problems)
     await settle(api, ready, problems)
     await map_vacuum(api, rooms[rich_house.BIG_ROOM], problems)
     return problems

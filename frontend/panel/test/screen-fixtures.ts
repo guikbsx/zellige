@@ -27,6 +27,9 @@ export const entity = (
   level: 1,
   why: null,
   added: added === null ? null : new Date(Date.now() - added * DAY).toISOString(),
+  platform: null,
+  device_class: null,
+  labels: [],
 });
 
 export const state = (id: string, friendly: string, on = 'on') => ({
@@ -54,8 +57,8 @@ export const STATES_NAMED = {
 
 export const CATALOG: Catalog = {
   areas: [
-    { id: 'living', name: 'Living room' },
-    { id: 'kitchen', name: 'Kitchen' },
+    { id: 'living', name: 'Living room', floor_id: null },
+    { id: 'kitchen', name: 'Kitchen', floor_id: null },
   ],
   entities: [
     entity('light.desk', 'Desk lamp', 'living', 90),
@@ -64,6 +67,9 @@ export const CATALOG: Catalog = {
     entity('cover.shutter', 'Shutter', 'living', 90),
     entity('light.kitchen', 'Kitchen light', 'kitchen', 90),
   ],
+  floors: [],
+  labels: [],
+  integrations: [],
   sensors: [],
 };
 

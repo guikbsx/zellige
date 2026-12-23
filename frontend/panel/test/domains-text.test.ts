@@ -47,10 +47,13 @@ const STATES = Object.fromEntries(
   ]),
 );
 const CATALOG: Catalog = {
-  areas: [{ id: 'living', name: 'Living room' }],
+  areas: [{ id: 'living', name: 'Living room', floor_id: null }],
   entities: DOMAIN_NAMES.map((domain) =>
     entity(entityOf(domain), `Sample ${domain.replaceAll('_', ' ')}`, 'living', 90),
   ),
+  floors: [],
+  labels: [],
+  integrations: [],
   sensors: [],
 };
 

@@ -40,6 +40,9 @@ const HOUSE: Catalog = {
     entity('script.tidy', 'Tidy up', 'kitchen'),
     entity('script.bedtime', 'Bedtime', 'living'),
   ],
+  floors: [],
+  labels: [],
+  integrations: [],
   sensors: [],
 };
 
@@ -170,7 +173,7 @@ describe('the search', () => {
 
   it('says that Home Assistant has none, when it has none', async () => {
     const picker = await mount({
-      catalog: { areas: [], entities: [], sensors: [] },
+      catalog: { areas: [], entities: [], floors: [], labels: [], integrations: [], sensors: [] },
     });
 
     expect(words(root(picker))).toContain('Home Assistant has no scene.');
@@ -182,7 +185,9 @@ describe('the search', () => {
     const many = Array.from({ length: 60 }, (_, at) =>
       entity(`scene.s${String(at).padStart(2, '0')}`, `Scene ${String(at).padStart(2, '0')}`, null),
     );
-    const picker = await mount({ catalog: { areas: [], entities: many, sensors: [] } });
+    const picker = await mount({
+      catalog: { areas: [], entities: many, floors: [], labels: [], integrations: [], sensors: [] },
+    });
 
     expect(rowsOf(picker)).toHaveLength(50);
     const more = Array.from(root(picker).querySelectorAll('button')).find((one) =>

@@ -4,7 +4,7 @@ Vérifié dans Home Assistant 2026.12.3 et son interface 20261125.7 installés, 
 
 ## R1. Filtrer dans le navigateur, à partir du catalogue
 
-- **Decision** : le serveur ajoute au catalogue ce qui manque (étages, étiquettes, intégrations, classe d'appareil) ; tout le filtrage se fait dans l'éditeur, avec `matches` de `shared/src/search.ts`. L'état (disponible ou non) se lit dans `hass.states`.
+- **Decision** : le serveur ajoute au catalogue ce qui manque (étages, étiquettes, intégrations, classe d'appareil) ; tout le filtrage se fait dans l'éditeur, avec la comparaison de `shared/src/search.ts` (`fold` ; le texte de chaque ligne est préparé une fois, pas à chaque lettre). L'état (disponible ou non) se lit dans `hass.states`.
 - **Rationale** : l'éditeur ne lit pas `hass.entities`, `hass.devices` ni `hass.areas` (003, R9). Quelques centaines de lignes se filtrent sans index.
 - **Alternatives** : filtrer au serveur (un aller-retour par lettre) ; une bibliothèque de recherche floue (nouvelle dépendance).
 
