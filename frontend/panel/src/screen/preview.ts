@@ -1,18 +1,21 @@
 // The preview of an open screen with the layer that selects (FR-002, FR-024): the page the
 // wall draws, read-only, and above each tile a button that picks it. Touching a gauge or the
 // round icon of a tile only selects it: the page below never hears the touch, and nothing
-// here sends a command (constitution III; SC-005).
+// here sends a command (constitution III; SC-005). The tile picked has a handle on each side,
+// which changes its shape (specs/006-home-screens, FR-040).
 import { css, html, LitElement, nothing } from 'lit';
 
 import { geometryOf, type Geometry } from '@zellige/shared/draw/geometry';
 import { formatOf } from '@zellige/shared/formats';
 import type { Hass, Localize } from '@zellige/shared/hass';
-import type { Layout, PlacedTile, Rooms, Screen, Tile } from '@zellige/shared/layout';
-import { sayer } from '@zellige/shared/strings';
+import type { Layout, PlacedTile, Rooms, Screen, Size, Tile } from '@zellige/shared/layout';
+import { sayer, type PlainKey } from '@zellige/shared/strings';
 import { isDark } from '@zellige/shared/theme';
 
 import { DragGesture, type DragHandlers, type Point } from '../drag';
+import { gridOf } from '../format';
 import { keyAction, neighbour } from '../keys';
+import { pullSide, spanOf, type Pull, type Side, type Spot } from '../place';
 import '../preview';
 import { editorStyles } from '../styles';
 import { tilesOf } from './edits';
@@ -33,7 +36,10 @@ export class ZelligeEdStage extends LitElement {
     lifted: { attribute: false },
     target: { attribute: false },
     rowOpen: { attribute: false },
+    sizes: { attribute: false },
     ghost: { state: true },
+    shape: { state: true },
+    blocker: { state: true },
   };
 
   static override styles = [
@@ -109,10 +115,60 @@ export class ZelligeEdStage extends LitElement {
         outline-offset: 2px;
       }
       .target,
-      .ghost {
+      .ghost,
+      .reshape,
+      .blocker {
         position: absolute;
         box-sizing: border-box;
         pointer-events: none;
+      }
+      /* The shape the tile would take, and the tile that keeps it from it. */
+      .reshape {
+        border: 3px solid var(--ed-accent-edge);
+        background: rgba(128, 128, 128, 0.12);
+      }
+      .blocker {
+        border: 3px solid var(--ed-danger);
+      }
+      /* A finger's worth of handle on the middle of each side, its grip drawn small. */
+      .handle {
+        position: absolute;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        margin: -22px 0 0 -22px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        /* The finger on a handle pulls it, and does not scroll the page. */
+        touch-action: none;
+      }
+      .handle.top,
+      .handle.bottom {
+        cursor: ns-resize;
+      }
+      .handle.left,
+      .handle.right {
+        cursor: ew-resize;
+      }
+      .handle span {
+        display: block;
+        width: 30px;
+        height: 7px;
+        border-radius: 4px;
+        background: var(--ed-ring, var(--ed-text));
+        box-shadow: 0 0 0 2px var(--ed-ring-edge, var(--ed-bg));
+      }
+      .handle.left span,
+      .handle.right span {
+        width: 7px;
+        height: 30px;
+      }
+      .handle:focus-visible {
+        outline: 3px solid var(--ed-accent-edge);
+        border-radius: 12px;
       }
       .target {
         border: 3px solid var(--ed-accent-edge);
@@ -164,6 +220,20 @@ export class ZelligeEdStage extends LitElement {
   /** The row of actions is what is being chosen. */
   declare rowOpen?: boolean;
 
+  /** The shapes of the tile in front: with them, its handles are there. */
+  declare sizes?: Size[] | undefined;
+
+  /** The shape a handle that is dragged would give. */
+  declare private shape: { spot: Spot; size: Size } | undefined;
+
+  /** The tile that keeps another one from growing, ringed for a moment. */
+  declare private blocker: number | undefined;
+
+  private pressed:
+    { id: number; side: Side; x: number; y: number; unit: Point; moved: boolean } | undefined;
+
+  private ringed: ReturnType<typeof setTimeout> | undefined;
+
   /** The tile that follows the pointer: its place in the page, and where its corner is. */
   declare private ghost?:
     { index: number; left: number; top: number; size: Tile['size'] } | undefined;
@@ -189,6 +259,7 @@ export class ZelligeEdStage extends LitElement {
   };
 
   override disconnectedCallback() {
+    clearTimeout(this.ringed);
     this.gesture?.disconnect();
     this.gesture = undefined;
     this.host = undefined;
@@ -293,15 +364,151 @@ export class ZelligeEdStage extends LitElement {
     );
   }
 
+  /** The tile whose handles are shown: the one in front, when nothing is being moved. */
+  private get front(): PlacedTile | undefined {
+    if (this.selected === undefined || this.moving || this.ghost || !this.sizes) return undefined;
+    return this.tiles[this.selected];
+  }
+
+  private pulled(side: Side, cells: number): Pull {
+    const sizes = this.sizes ?? [];
+    return pullSide(gridOf(this.screen), this.tiles, this.selected!, side, cells, sizes);
+  }
+
+  // A handle that is dragged gives the shape as the pointer goes, and writes it at the release;
+  // touched without moving, it toggles its dimension.
+  private readonly grab = (side: Side, event: PointerEvent) => {
+    const { gapX, gapY, width } = this.page;
+    const shown = this.renderRoot.querySelector('.stage')!.getBoundingClientRect().width;
+    const scale = shown > 0 ? shown / width : 1;
+    const handle = event.currentTarget as HTMLElement;
+    try {
+      handle.setPointerCapture(event.pointerId);
+    } catch {
+      // A pointer that is gone: the drag goes on without the capture.
+    }
+    this.pressed = {
+      id: event.pointerId,
+      side,
+      x: event.clientX,
+      y: event.clientY,
+      unit: { x: (CELL + gapX) * scale, y: (CELL + gapY) * scale },
+      moved: false,
+    };
+  };
+
+  /** How many cells the pointer has gone, outwards from the side. */
+  private cells(event: PointerEvent): number {
+    const { side, x, y, unit } = this.pressed!;
+    const across = (event.clientX - x) / unit.x;
+    const down = (event.clientY - y) / unit.y;
+    const gone = { left: -across, right: across, top: -down, bottom: down }[side];
+    return Math.round(gone);
+  }
+
+  private readonly pull = (event: PointerEvent) => {
+    const { pressed } = this;
+    if (!pressed || event.pointerId !== pressed.id || !this.front) return;
+    pressed.moved ||= distance(event, pressed) > TAP;
+    if (!pressed.moved) return;
+    const outcome = this.pulled(pressed.side, this.cells(event));
+    this.shape = outcome.kind === 'resize' ? outcome : undefined;
+    this.ring(outcome.kind === 'refused' && outcome.reason === 'occupied' ? outcome.by : undefined);
+  };
+
+  private readonly release = (event: PointerEvent) => {
+    const { pressed } = this;
+    if (!pressed || event.pointerId !== pressed.id) return;
+    if (this.front) {
+      if (pressed.moved) this.settle(pressed.side, this.cells(event));
+      else this.toggle(pressed.side);
+    }
+    this.pressed = undefined;
+    this.shape = undefined;
+  };
+
+  private readonly lose = () => {
+    this.pressed = undefined;
+    this.shape = undefined;
+    this.ring(undefined);
+  };
+
+  // A click without a pointer is a key on the handle: a pointer has been handled already.
+  private tap(side: Side, event: MouseEvent) {
+    if (event.detail === 0) this.toggle(side);
+  }
+
+  private toggle(side: Side) {
+    const tile = this.front;
+    if (!tile) return;
+    const { cols, rows } = spanOf(tile.size);
+    this.settle(side, (side === 'left' || side === 'right' ? cols : rows) === 1 ? 1 : -1);
+  }
+
+  private onHandleKey(side: Side, event: KeyboardEvent) {
+    const cells = OUTWARDS[side].indexOf(event.key) === 0 ? 1 : -1;
+    if (!OUTWARDS[side].includes(event.key) || !this.front) return;
+    event.preventDefault();
+    this.settle(side, cells);
+  }
+
+  private settle(side: Side, cells: number) {
+    const outcome = this.pulled(side, cells);
+    const index = this.selected!;
+    this.ring(outcome.kind === 'refused' && outcome.reason === 'occupied' ? outcome.by : undefined);
+    if (outcome.kind === 'resize') {
+      const { size, spot } = outcome;
+      this.fire('zellige-ed-reshape', { page: this.index ?? 0, index, size, ...spot });
+    } else if (outcome.kind === 'refused') {
+      this.fire('zellige-ed-reshape-refused', outcome);
+    }
+  }
+
+  private ring(blocker: number | undefined) {
+    clearTimeout(this.ringed);
+    this.blocker = blocker;
+    if (blocker !== undefined) this.ringed = setTimeout(() => (this.blocker = undefined), RING_FOR);
+  }
+
+  private renderHandles(box: Geometry, tile: PlacedTile) {
+    const { left, top, width, height } = boxOf(box, tile, tile.size);
+    const places: Array<[Side, number, number]> = [
+      ['top', left + width / 2, top],
+      ['right', left + width, top + height / 2],
+      ['bottom', left + width / 2, top + height],
+      ['left', left, top + height / 2],
+    ];
+    return places.map(
+      ([side, x, y]) =>
+        html`<button
+          class="handle ${side}"
+          type="button"
+          style="left:${x}%;top:${y}%"
+          aria-label=${this.text(HANDLES[side])}
+          @pointerdown=${(event: PointerEvent) => this.grab(side, event)}
+          @pointermove=${this.pull}
+          @pointerup=${this.release}
+          @pointercancel=${this.lose}
+          @click=${(event: MouseEvent) => this.tap(side, event)}
+          @keydown=${(event: KeyboardEvent) => this.onHandleKey(side, event)}
+        >
+          <span></span>
+        </button>`,
+    );
+  }
+
   protected override render() {
     const { screen } = this;
     if (!screen) return nothing;
     const page = this.index ?? 0;
     const tiles = tilesOf(screen, page);
-    const { ghost, target, lifted } = this;
+    const { ghost, target, lifted, shape, blocker } = this;
     const box = this.page;
-    const ring = isDark(screen.mode, this.hass?.states) ? '#f4f4ee' : '#111210';
-    return html`<div class="stage" style="--ed-ring:${ring}">
+    const dark = isDark(screen.mode, this.hass?.states);
+    const [ring, edge] = dark ? ['#f4f4ee', '#111210'] : ['#111210', '#f4f4ee'];
+    const blocked = blocker !== undefined ? tiles[blocker] : undefined;
+    const front = this.front;
+    return html`<div class="stage" style="--ed-ring:${ring};--ed-ring-edge:${edge}">
       <zellige-ed-preview
         .hass=${this.hass}
         .localize=${this.localize}
@@ -349,6 +556,23 @@ export class ZelligeEdStage extends LitElement {
             : nothing
         }
       </div>
+      ${
+        shape
+          ? html`<div
+              class="reshape"
+              style="${styleOfBox(boxOf(box, shape.spot, shape.size))};${cornersOf(box, shape.size)}"
+            ></div>`
+          : nothing
+      }
+      ${
+        blocked
+          ? html`<div
+              class="blocker"
+              style="${styleOfBox(boxOf(box, blocked, blocked.size))};${cornersOf(box, blocked.size)}"
+            ></div>`
+          : nothing
+      }
+      ${front ? this.renderHandles(box, front) : nothing}
     </div>`;
   }
 
@@ -383,6 +607,30 @@ export class ZelligeEdStage extends LitElement {
     this.fire('zellige-ed-pick', { page, index });
   }
 }
+
+/** A handle that moves no further than this is only touched. */
+const TAP = 6;
+
+/** How long the tile in the way stays ringed. */
+const RING_FOR = 1500;
+
+const distance = (event: PointerEvent, from: { x: number; y: number }) =>
+  Math.hypot(event.clientX - from.x, event.clientY - from.y);
+
+const HANDLES: Record<Side, PlainKey> = {
+  top: 'editor_handle_top',
+  right: 'editor_handle_right',
+  bottom: 'editor_handle_bottom',
+  left: 'editor_handle_left',
+};
+
+/** The arrows that pull a side outwards, then inwards. */
+const OUTWARDS: Record<Side, [string, string]> = {
+  top: ['ArrowUp', 'ArrowDown'],
+  right: ['ArrowRight', 'ArrowLeft'],
+  bottom: ['ArrowDown', 'ArrowUp'],
+  left: ['ArrowLeft', 'ArrowRight'],
+};
 
 const ghostStyle = (
   page: Geometry,

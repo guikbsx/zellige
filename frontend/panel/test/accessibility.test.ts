@@ -367,6 +367,9 @@ describe('touch zones of 44 px', () => {
     '.glyph',
     '.count',
     '.grip',
+    // The grip drawn on a handle, whose button is 44 px.
+    '.handle span',
+    '.handle.right span',
     '.top',
     '.check input',
     // The switch of a room of « Maison », whose whole line is touched.

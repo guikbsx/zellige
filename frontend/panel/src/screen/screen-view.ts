@@ -23,7 +23,7 @@ import { BAR_HEIGHT, type Section } from '../phone/bar';
 import '../phone/bar';
 import { PHONE_WIDTH, PhoneLayout } from '../phone/layout';
 import '../phone/sheet';
-import { resizeTile, type AddOption, type Spot } from '../place';
+import { isFree, resizeTile, shapesOf, type AddOption, type Pull, type Spot } from '../place';
 import { go } from '../route';
 import type { Saver, Target } from '../saving';
 import { edited, type Draft } from '../store/draft';
@@ -45,6 +45,7 @@ import './remove';
 import './move-panel';
 import { rowLinkText, rowLinkStyles } from './row-link';
 import './row';
+import { sizeWord } from './words';
 import { orderView } from './order/order';
 import './page-menu';
 import {
@@ -128,6 +129,7 @@ export class ZelligeEdScreen extends LitElement {
     announcement: { state: true },
     section: { state: true },
     rowOpen: { state: true },
+    note: { state: true },
   };
 
   static override styles = [
@@ -184,11 +186,16 @@ export class ZelligeEdScreen extends LitElement {
         border-radius: 24px;
         box-shadow: 0 0 0 1px var(--ed-line);
       }
-      .hint {
+      .hint,
+      .note {
         margin: 0;
         color: var(--ed-muted);
         font-size: 13px;
         text-align: center;
+      }
+      .note {
+        color: var(--ed-notice-text);
+        font-weight: 600;
       }
       /* The phone's layout (FR-054): one column, the settings of the tile in the sheet and the
          choice of what to look at in the bar. */
@@ -271,6 +278,9 @@ export class ZelligeEdScreen extends LitElement {
   /** The row of actions is being chosen, in the place of the devices to add. */
   declare private rowOpen: boolean;
 
+  /** Why a handle moved nothing, said under the preview. */
+  declare private note: string;
+
   private readonly layout = new PhoneLayout(this);
 
   private readonly text = sayer(() => this.localize);
@@ -283,6 +293,7 @@ export class ZelligeEdScreen extends LitElement {
     this.refused = 0;
     this.announcement = '';
     this.rowOpen = false;
+    this.note = '';
   }
 
   private get target(): Target {
@@ -357,6 +368,8 @@ export class ZelligeEdScreen extends LitElement {
     this.addEventListener('zellige-ed-row-open', this.onRowOpen);
     this.addEventListener('zellige-ed-row-close', this.onRowClose);
     this.addEventListener('zellige-ed-row-set', this.onRowSet as EventListener);
+    this.addEventListener('zellige-ed-reshape', this.onReshape as EventListener);
+    this.addEventListener('zellige-ed-reshape-refused', this.onRefused as EventListener);
     this.addEventListener('keydown', this.onKeyDown);
   }
 
@@ -390,6 +403,8 @@ export class ZelligeEdScreen extends LitElement {
     this.removeEventListener('zellige-ed-row-open', this.onRowOpen);
     this.removeEventListener('zellige-ed-row-close', this.onRowClose);
     this.removeEventListener('zellige-ed-row-set', this.onRowSet as EventListener);
+    this.removeEventListener('zellige-ed-reshape', this.onReshape as EventListener);
+    this.removeEventListener('zellige-ed-reshape-refused', this.onRefused as EventListener);
     this.removeEventListener('keydown', this.onKeyDown);
     super.disconnectedCallback();
   }
@@ -498,11 +513,21 @@ export class ZelligeEdScreen extends LitElement {
             .lifted=${moving ? { page: moving.page, index: moving.index } : undefined}
             .target=${move?.target ?? aimed?.target}
             .rowOpen=${row}
+            .sizes=${here !== undefined && !moving ? shapesOf(tiles[here]!, this.hass) : undefined}
           ></zellige-ed-stage>
+          ${this.note ? html`<p class="note">${this.note}</p>` : nothing}
           <button class="row-link" type="button" @click=${this.onRowOpen}>
             ${this.text(rowLinkText(screen, this.state?.rooms, this.hass?.states))}
           </button>
-          <p class="hint">${this.text(phone ? 'editor_phone_hint' : 'editor_screen_hint')}</p>
+          <p class="hint">
+            ${this.text(
+              here !== undefined && !moving
+                ? 'editor_handle_hint'
+                : phone
+                  ? 'editor_phone_hint'
+                  : 'editor_screen_hint',
+            )}
+          </p>
           ${
             aimed
               ? html`<p class="hint">
@@ -1011,10 +1036,46 @@ export class ZelligeEdScreen extends LitElement {
     return this.text('editor_screen_page_name', { name: screen.name, number: at + 1 });
   }
 
+  // A handle of the tile in front: the shape it gives, checked again on the copy that is written.
+  private readonly onReshape = (
+    event: CustomEvent<{ page: number; index: number; size: Size; col: number; row: number }>,
+  ) => {
+    const { page, index, size, col, row } = event.detail;
+    this.note = '';
+    const written = this.change((screen) =>
+      isFree(gridOf(screen), tilesOf(screen, page), { col, row }, size, index)
+        ? patchTile(screen, page, index, { size, col, row })
+        : screen,
+    );
+    const screen = this.screen;
+    const tile = screen && tilesOf(screen, page)[index];
+    if (!written || !tile) return;
+    this.announcement = this.text('editor_handle_done', {
+      name: labelOf(tile, this.names(screen)),
+      shape: this.text(sizeWord(size)).toLocaleLowerCase(),
+    });
+  };
+
+  private readonly onRefused = (event: CustomEvent<Extract<Pull, { kind: 'refused' }>>) => {
+    const refused = event.detail;
+    const screen = this.screen;
+    if (!screen) return;
+    if (refused.reason === 'occupied') {
+      const other = tilesOf(screen, this.page)[refused.by]!;
+      this.note = this.text('editor_handle_taken', { name: labelOf(other, this.names(screen)) });
+    } else {
+      this.note = this.text(
+        refused.reason === 'edge' ? 'editor_tile_blocked_edge' : 'editor_handle_shape',
+      );
+    }
+    this.announcement = this.note;
+  };
+
   private readonly onPick = (event: CustomEvent<Picked>) => {
     this.page = event.detail.page;
     this.picked = event.detail;
     this.rowOpen = false;
+    this.note = '';
     // On a phone the settings of the tile are on the page, not in the list.
     this.section = 'page';
     // The settings of the tile take the place of the suggestions.
@@ -1028,6 +1089,7 @@ export class ZelligeEdScreen extends LitElement {
 
   /** To another page: what was picked, removed or moved was on the page that is left. */
   private leave(): Screen | undefined {
+    this.note = '';
     this.picked = undefined;
     this.removed = undefined;
     this.moving = undefined;

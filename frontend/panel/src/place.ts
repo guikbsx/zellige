@@ -218,6 +218,56 @@ export function resizeTile(
   return tiles.map((tile, at_) => (at_ === index ? { ...tile, size } : tile));
 }
 
+/** A side of a tile that can be pulled, by its handle. */
+export type Side = 'top' | 'right' | 'bottom' | 'left';
+
+export type Pull =
+  | { kind: 'same' }
+  | { kind: 'resize'; size: Size; spot: Spot; tiles: Tile[] }
+  | { kind: 'refused'; reason: 'shape' | 'edge' }
+  | { kind: 'refused'; reason: 'occupied'; by: number };
+
+/** The size of so many columns and rows. */
+const shaped = (cols: number, rows: number): Size =>
+  rows > 1 ? (cols > 1 ? 'large' : 'tall') : cols > 1 ? 'medium' : 'small';
+
+/**
+ * A side of a tile pulled by `cells`, outwards when positive (specs/006-home-screens, FR-040):
+ * the tile takes the shape of the size it would have, the other side staying where it is. It
+ * snaps to a shape of `sizes`, and nothing moves past the edge nor onto another tile.
+ */
+export function pullSide(
+  grid: Grid,
+  tiles: Tile[],
+  index: number,
+  side: Side,
+  cells: number,
+  sizes: readonly Size[],
+): Pull {
+  const tile = placed(tiles[index]!);
+  const span = SPANS[tile.size];
+  const along = side === 'left' || side === 'right';
+  const pulled = Math.min(Math.max((along ? span.cols : span.rows) + cells, 1), 2);
+  const cols = along ? pulled : span.cols;
+  const rows = along ? span.rows : pulled;
+  const size = shaped(cols, rows);
+  if (size === tile.size) return { kind: 'same' };
+  if (!sizes.includes(size)) return { kind: 'refused', reason: 'shape' };
+  const spot = {
+    col: side === 'left' ? tile.col + span.cols - cols : tile.col,
+    row: side === 'top' ? tile.row + span.rows - rows : tile.row,
+  };
+  if (!insideGrid(grid, spot, size)) return { kind: 'refused', reason: 'edge' };
+  const by = covered(tiles, spot, size, index)[0];
+  if (by !== undefined) return { kind: 'refused', reason: 'occupied', by };
+  return {
+    kind: 'resize',
+    size,
+    spot,
+    tiles: tiles.map((one, at_) => (at_ === index ? { ...at(one, spot), size } : one)),
+  };
+}
+
 const byRank = (sizes: readonly Size[]) => [...sizes].sort((one, other) => RANK[other] - RANK[one]);
 
 /** The biggest size, among those allowed and no bigger than `proposed`, that fits a page. */
