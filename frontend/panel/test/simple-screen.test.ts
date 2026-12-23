@@ -163,7 +163,7 @@ describe('the right column (FR-022)', () => {
     expect(names(rows(panel, 'On this page'))).toEqual(['Desk lamp']);
   });
 
-  it('shows one tile at a time: icon and name, name, three shapes, a line, the icon, remove', async () => {
+  it('shows one tile at a time: icon and name, name, the shapes, a line, the icon, remove', async () => {
     server.suggestions = { suggestions: [NEW], ignored: [] };
     const panel = await open();
 
@@ -180,7 +180,7 @@ describe('the right column (FR-022)', () => {
     expect(words(settings)).not.toContain('switch.plug');
     expect(words(settings.querySelector('.field span')!)).toBe('Name');
     const shapes = parts(panel).picker()!.querySelectorAll('.shape');
-    expect(Array.from(shapes, words)).toEqual(['Small', 'Medium']);
+    expect(Array.from(shapes, words)).toEqual(['Small One tap', 'Wide With its state']);
     expect(parts(panel).picker()!.querySelectorAll('.sentence')).toHaveLength(1);
     expect(words(settings.querySelector('.change')!)).toContain('Icon');
     const last = settings.querySelector('.remove')!;

@@ -744,7 +744,7 @@ export class ZelligeEdOrder extends LitElement {
     if (!screen) return;
     // A suggestion, which names a page: it goes at the end of the first page with room (T033).
     if (page !== undefined) this.page = pageWithRoom(screen, size ?? 'small') ?? this.page;
-    const plan = planAdaptive(screen, this.page, entityId, size);
+    const plan = planAdaptive(screen, this.page, entityId, size, this.hass);
     if (plan.kind === 'placed') {
       this.page = plan.page;
       this.section = 'page';

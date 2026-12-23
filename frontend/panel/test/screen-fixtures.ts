@@ -37,7 +37,15 @@ export const state = (id: string, friendly: string, on = 'on') => ({
 
 export const STATES_NAMED = {
   ...STATES,
-  'light.desk': state('light.desk', 'Desk lamp'),
+  // A dimmer: every shape serves it.
+  'light.desk': {
+    ...state('light.desk', 'Desk lamp'),
+    attributes: {
+      friendly_name: 'Desk lamp',
+      brightness: 128,
+      supported_color_modes: ['brightness'],
+    },
+  },
   'switch.plug': state('switch.plug', 'Plug', 'off'),
   'light.corner': state('light.corner', 'Éclairage d’angle'),
   'cover.shutter': state('cover.shutter', 'Shutter', 'closed'),

@@ -178,7 +178,7 @@ describe('the proposal', () => {
     expect(words(root(view).querySelector('.how h2'))).toBe('How the sizes are chosen');
     expect(Array.from(root(view).querySelectorAll('.how dt'), (term) => words(term))).toEqual([
       'Large',
-      'Medium',
+      'Wide',
       'Small',
     ]);
     expect(words(root(view).querySelector('.how dd'))).toBe(
@@ -224,7 +224,7 @@ describe('why these sizes', () => {
       [
         '',
         'shutter',
-        'Medium',
+        'Wide',
         'Adjusted 23 times in 30 days, but a page holds two large tiles at most',
       ],
       ['', 'TV plug', 'Small', 'On and off, nothing to adjust'],

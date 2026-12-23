@@ -3,11 +3,13 @@
 // (`edits.ts`), these give the next screen and never change the one they are given.
 import { DOMAINS, domainOf } from '@zellige/shared/domains';
 import { ADAPTIVE_PLACES, placesOf, unplaced } from '@zellige/shared/formats';
+import type { Hass } from '@zellige/shared/hass';
 import type { Screen, Size, Tile } from '@zellige/shared/layout';
 
 import { LIGHTS_OFF, tileFor, whereIs } from '../../pickers/refs';
 import {
   allowedSizes,
+  fitSize,
   MAX_PAGES,
   SIZES,
   type AddOption,
@@ -63,16 +65,16 @@ export function moveTile(screen: Screen, from: Rank, to: Rank): Screen {
   return insert(withPage(screen, from.page, left), to, tile);
 }
 
-/** The sizes a device may take, the one proposed, and the one asked for or proposed. */
-function sizesOf(ref: string, asked?: Size) {
-  const allowed = allowedSizes(tileFor(ref, 'small', { col: 0, row: 0 }));
+/** The sizes that serve a device, and the one asked for or proposed for it. */
+function sizesOf(ref: string, asked?: Size, hass?: Hass) {
+  const allowed = allowedSizes(tileFor(ref, 'small', { col: 0, row: 0 }), hass);
   const proposed = ref === LIGHTS_OFF ? 'small' : (DOMAINS[domainOf(ref)]?.proposed ?? 'small');
-  return { allowed, size: asked ?? proposed };
+  return { allowed, size: fitSize(allowed, asked ?? proposed) };
 }
 
 /** The largest allowed size, no bigger than `size`, that a page has room for. */
-export function fitting(tiles: Tile[], ref: string, asked?: Size): Size | undefined {
-  const { allowed, size } = sizesOf(ref, asked);
+function fitting(tiles: Tile[], ref: string, asked?: Size, hass?: Hass): Size | undefined {
+  const { allowed, size } = sizesOf(ref, asked, hass);
   return [...SIZES]
     .reverse()
     .filter((one) => SIZES.indexOf(one) <= SIZES.indexOf(size) && allowed.includes(one))
@@ -86,26 +88,32 @@ const NOWHERE = { col: 0, row: 0 };
  * Where a device goes when it is added to page `current`: at its end. When the page has no room,
  * another one that has, or a new one while the screen has fewer than five.
  */
-export function planAdaptive(screen: Screen, current: number, ref: string, asked?: Size): Plan {
+export function planAdaptive(
+  screen: Screen,
+  current: number,
+  ref: string,
+  asked?: Size,
+  hass?: Hass,
+): Plan {
   const placed = whereIs(
     screen.pages.map((one) => one.tiles),
     ref,
   );
   if (placed) return { kind: 'placed', page: placed.page };
-  const { size } = sizesOf(ref, asked);
+  const { size } = sizesOf(ref, asked, hass);
   const here = listOf(screen, current);
   if (roomFor(here, size)) return { kind: 'direct', page: current, size, spot: NOWHERE };
 
   const options: AddOption[] = [];
   const other = screen.pages.findIndex(
-    (one, at) => at !== current && fitting(one.tiles, ref, size) !== undefined,
+    (one, at) => at !== current && fitting(one.tiles, ref, size, hass) !== undefined,
   );
   if (other >= 0) {
     const tiles = listOf(screen, other);
     options.push({
       kind: 'page',
       page: other,
-      size: fitting(tiles, ref, size)!,
+      size: fitting(tiles, ref, size, hass)!,
       spot: NOWHERE,
       free: ADAPTIVE_PLACES - placesOf(tiles),
     });

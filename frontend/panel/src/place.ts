@@ -5,8 +5,11 @@
 // the format of the screen (`gridOf`, format.ts): each function is told which, so that none
 // takes a page to be square by forgetting to ask.
 import { DOMAINS, domainOf } from '@zellige/shared/domains';
-import { placesOf, type Grid } from '@zellige/shared/formats';
+import { placesOf, SPANS, type Grid } from '@zellige/shared/formats';
+import type { Hass } from '@zellige/shared/hass';
 import type { PlacedTile, Size, Tile } from '@zellige/shared/layout';
+
+import { usefulSizes } from './foundations';
 
 /** A screen holds at most five pages (the server checks it too). */
 export const MAX_PAGES = 5;
@@ -16,20 +19,10 @@ export interface Spot {
   row: number;
 }
 
-const SPANS: Record<Size, { cols: number; rows: number }> = {
-  small: { cols: 1, rows: 1 },
-  medium: { cols: 2, rows: 1 },
-  tall: { cols: 1, rows: 2 },
-  large: { cols: 2, rows: 2 },
-};
-
 /** Smallest first: the order of the radios, and of « bigger than ». */
-export const SIZES: readonly Size[] = ['small', 'medium', 'large'];
+export const SIZES: readonly Size[] = ['small', 'medium', 'tall', 'large'];
 
 const RANK: Record<Size, number> = { small: 0, medium: 1, tall: 2, large: 3 };
-
-/** The sizes of a domain the editor offers: not `tall` yet, which nothing draws (specs/006). */
-export const offered = (sizes: readonly Size[]): Size[] => sizes.filter((size) => size !== 'tall');
 
 export const spanOf = (size: Size) => SPANS[size];
 
@@ -167,12 +160,27 @@ export function moveToPage(grid: Grid, from: Tile[], index: number, to: Tile[]):
   };
 }
 
-/** The sizes a tile may take: what its domain allows (the table of the wall). */
-export function allowedSizes(tile: Tile): Size[] {
+/**
+ * The sizes that serve what a tile shows (specs/006, FR-033): those of its domain, without the
+ * gauges when the device has nothing to set. Without `hass`, all those of the domain.
+ */
+export function allowedSizes(tile: Tile, hass?: Hass): Size[] {
   if (tile.kind === 'lights_off') return ['small'];
   if (tile.kind === 'screen') return ['small', 'medium'];
-  const known = tile.entity_id ? DOMAINS[domainOf(tile.entity_id)] : undefined;
-  return known ? offered(known.sizes) : [tile.size];
+  if (!tile.entity_id || !DOMAINS[domainOf(tile.entity_id)]) return [tile.size];
+  return usefulSizes(hass, tile.entity_id);
+}
+
+/** The sizes of the choice of a tile: the useful ones, and the one it has, whatever it is. */
+export function shapesOf(tile: Tile, hass?: Hass): Size[] {
+  const useful = allowedSizes(tile, hass);
+  return SIZES.filter((size) => size === tile.size || useful.includes(size));
+}
+
+/** The size for a device that proposes one: that one when it serves it, else a smaller one. */
+export function fitSize(allowed: readonly Size[], proposed: Size): Size {
+  if (allowed.includes(proposed)) return proposed;
+  return proposed !== 'small' && allowed.includes('medium') ? 'medium' : 'small';
 }
 
 export type SizeOption =
@@ -247,9 +255,19 @@ export type DirectPlan = { kind: 'direct'; page: number; size: Size; spot: Spot 
 export type AskPlan = { kind: 'ask'; free: number; options: AddOption[] };
 export type AddPlan = DirectPlan | AskPlan;
 
+// What a tile may become to give places up, the shape that keeps the most first: a large one
+// turns wide rather than tall.
+const SHRINKS: Record<Size, readonly Size[]> = {
+  large: ['medium', 'tall', 'small'],
+  tall: ['small'],
+  medium: ['small'],
+  small: [],
+};
+
 /** The size under `size` that the tile may take, if there is one. */
 function smaller(tile: Tile): Size | undefined {
-  return byRank(allowedSizes(tile)).find((size) => RANK[size] < RANK[tile.size]);
+  const allowed = allowedSizes(tile);
+  return SHRINKS[tile.size].find((size) => allowed.includes(size));
 }
 
 /**

@@ -220,8 +220,8 @@ describe('names and states', () => {
     const size = parts(panel).picker()!;
 
     const radios = Array.from(size.querySelectorAll<HTMLInputElement>('input[type="radio"]'));
-    expect(radios.map((radio) => radio.checked)).toEqual([true, false, false]);
-    // The medium and the large tile do not fit beside the tile of the next place.
+    expect(radios.map((radio) => radio.checked)).toEqual([true, false, false, false]);
+    // The wide and the large tile do not fit beside the tile of the next place.
     expect(radios.filter((radio) => radio.disabled).length).toBeGreaterThan(0);
     expect(size.querySelector('.why')!.textContent!.trim()).not.toBe('');
   });

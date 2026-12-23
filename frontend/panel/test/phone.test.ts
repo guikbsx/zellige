@@ -264,18 +264,18 @@ describe('the sheet of a tile', () => {
       Array.from(root.querySelectorAll('button'), (button) => button.textContent!.trim()),
     ).toContain('Remove from screen');
     const size = parts(panel).picker()!;
-    expect(size.querySelectorAll('input[type="radio"]')).toHaveLength(3);
+    expect(size.querySelectorAll('input[type="radio"]')).toHaveLength(4);
     expect(words(size.querySelector('.sentence')!)).not.toBe('');
     expect(words(root.querySelector('.field')!)).toContain('Name');
   });
 
-  it('shows the sizes as three shapes, and the choice writes the screen', async () => {
+  it('shows the sizes as four shapes, and the choice writes the screen', async () => {
     window360();
     const panel = await open(salon([[tile('light.desk', 0, 0, 'small')]]));
     await click(panel, hit(panel, 0));
     const size = parts(panel).picker()!;
 
-    expect(size.querySelectorAll('.shapes .shape')).toHaveLength(3);
+    expect(size.querySelectorAll('.shapes .shape')).toHaveLength(4);
     const large = size.querySelector<HTMLInputElement>('.shape input[value="large"]')!;
     large.checked = true;
     large.dispatchEvent(new Event('change'));

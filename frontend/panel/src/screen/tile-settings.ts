@@ -16,7 +16,7 @@ import type { Catalog } from '@zellige/shared/websocket/catalog-subscribe';
 import { iconStyles, iconSvg } from '../icon';
 import { iconButtonStyles, srStyles } from '../look';
 import '../pickers/size';
-import { allowedSizes, sizeOptions } from '../place';
+import { shapesOf, sizeOptions } from '../place';
 import { editorStyles } from '../styles';
 import { defaultIcon, homeAssistantName, isLit, labelOf } from './devices';
 import { iconWord } from './words';
@@ -174,7 +174,7 @@ export class ZelligeEdTile extends LitElement {
     if (!tile) return nothing;
     const tiles = this.tiles!;
     const index = this.index!;
-    const options = sizeOptions(this.grid ?? GRIDS.square, tiles, index, allowedSizes(tile));
+    const options = sizeOptions(this.grid ?? GRIDS.square, tiles, index, shapesOf(tile, this.hass));
     const names = tiles.map((one) =>
       labelOf(one, {
         hass: this.hass,

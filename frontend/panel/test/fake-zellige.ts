@@ -50,7 +50,11 @@ export const layoutOf = (...screens: Screen[]): Layout => ({
 });
 
 export const STATES = {
-  'light.desk': { entity_id: 'light.desk', state: 'on', attributes: { brightness: 128 } },
+  'light.desk': {
+    entity_id: 'light.desk',
+    state: 'on',
+    attributes: { brightness: 128, supported_color_modes: ['brightness'] },
+  },
   'switch.plug': { entity_id: 'switch.plug', state: 'off', attributes: {} },
 };
 

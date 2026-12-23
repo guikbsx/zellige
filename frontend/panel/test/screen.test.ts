@@ -278,7 +278,8 @@ describe('the gestures', () => {
     const radios = () =>
       Array.from(parts(panel).picker()!.querySelectorAll<HTMLInputElement>('input[type="radio"]'));
 
-    expect(radios().map((radio) => radio.disabled)).toEqual([false, true, true]);
+    // Beside the plug: no room to widen, room below to stand tall.
+    expect(radios().map((radio) => radio.disabled)).toEqual([false, true, false, true]);
     expect(words(parts(panel).picker()!)).toContain('The next place is taken by Plug.');
 
     await click(panel, hit(panel, 1));

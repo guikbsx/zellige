@@ -19,11 +19,12 @@ import type {
 } from '@zellige/shared/websocket/suggestions-subscribe';
 
 import { gridOf } from '../format';
+import { usefulSizes } from '../foundations';
 import { iconStyles, iconSvg } from '../icon';
 import { iconButtonStyles, srStyles } from '../look';
 import { agoText } from '../panels/presence';
 import { tileFor, whereIs } from '../pickers/refs';
-import { firstFree, offered, type Spot } from '../place';
+import { firstFree, type Spot } from '../place';
 import { go } from '../route';
 import { tileName } from '../screen/devices';
 import { tilesOf } from '../screen/edits';
@@ -331,7 +332,7 @@ export class ZelligeEdSuggest extends LitElement {
       ];
       // One action only stands out on the panel: adding the device whose place is drawn.
       actions.push(['editor_suggest_add', () => this.add(one, place?.page), forward]);
-      if (offered(one.sizes ?? []).length > 1)
+      if (this.shapesFor(one).length > 1)
         actions.push(['editor_suggest_size', () => this.cycle(one)]);
       actions.push(['editor_suggest_ignore', () => this.mark(ignoreSuggestion, one)]);
     } else {
@@ -418,8 +419,14 @@ export class ZelligeEdSuggest extends LitElement {
     return this.sizes[keyOf(one)] ?? one.size ?? 'small';
   }
 
+  /** The sizes the server offers for a new device that also serve it (FR-033). */
+  private shapesFor(one: Suggestion): Size[] {
+    const useful = usefulSizes(this.hass, one.entity_id);
+    return (one.sizes ?? []).filter((size) => useful.includes(size));
+  }
+
   private cycle(one: Suggestion) {
-    const all = offered(one.sizes ?? []);
+    const all = this.shapesFor(one);
     this.sizes = {
       ...this.sizes,
       [keyOf(one)]: all[(all.indexOf(this.sizeOf(one)) + 1) % all.length] ?? 'small',

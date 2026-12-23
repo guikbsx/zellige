@@ -361,8 +361,8 @@ describe('adding, sizing, naming and removing', () => {
     const panel = await openScreen();
     await click(panel, rows(panel)[0]!);
 
-    expect(sizes(panel).map((radio) => radio.disabled)).toEqual([false, false, false]);
-    await click(panel, sizes(panel)[2]!);
+    expect(sizes(panel).map((radio) => radio.disabled)).toEqual([false, false, false, false]);
+    await click(panel, sizes(panel)[3]!);
     expect(written()[0]![0]).toMatchObject({ entity_id: 'light.desk', size: 'large' });
     expect(words(order(panel))).toContain('7 of 60 places used');
 
@@ -379,11 +379,11 @@ describe('adding, sizing, naming and removing', () => {
     const panel = await openScreen(adaptive([tiles]));
     await click(panel, rows(panel)[14]!);
 
-    await click(panel, sizes(panel)[2]!);
+    await click(panel, sizes(panel)[3]!);
 
     expect(server.writes).toEqual([]);
     expect(words(inside(order(panel), '.blocked'))).toContain('a page holds 60 places at most');
-    expect(sizes(panel).map((radio) => radio.checked)).toEqual([true, false, false]);
+    expect(sizes(panel).map((radio) => radio.checked)).toEqual([true, false, false, false]);
   });
 
   it('takes a tile off and puts it back at its rank', async () => {

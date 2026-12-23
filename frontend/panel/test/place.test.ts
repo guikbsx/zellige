@@ -24,7 +24,7 @@ import {
   tileAt,
   type AddOption,
   type Spot,
-  offered,
+  shapesOf,
 } from '../src/place';
 
 const SIZES: Size[] = ['small', 'medium', 'large'];
@@ -83,9 +83,10 @@ function pageOf(seed: number): Tile[] {
 }
 
 describe('the footprint of a size', () => {
-  it('is 1 × 1, 2 × 1 and 2 × 2', () => {
+  it('is 1 × 1, 2 × 1, 1 × 2 and 2 × 2', () => {
     expect(spanOf('small')).toEqual({ cols: 1, rows: 1 });
     expect(spanOf('medium')).toEqual({ cols: 2, rows: 1 });
+    expect(spanOf('tall')).toEqual({ cols: 1, rows: 2 });
     expect(spanOf('large')).toEqual({ cols: 2, rows: 2 });
   });
 
@@ -369,6 +370,22 @@ describe('the sizes of a tile (FR-026)', () => {
     ]);
   });
 
+  it('greys a tall tile that has no place below, on the last row or under another', () => {
+    const under = [tile(0, 0, 'small'), tile(0, 1, 'small', 'light.b')];
+
+    expect(sizeOptions(SQUARE, under, 0, ['small', 'tall'])[1]).toEqual({
+      size: 'tall',
+      fits: false,
+      blocked: 'occupied',
+      by: 1,
+    });
+    expect(sizeOptions(SQUARE, [tile(1, 2, 'small')], 0, ['tall'])[0]).toEqual({
+      size: 'tall',
+      fits: false,
+      blocked: 'edge',
+    });
+  });
+
   it('greys a size that would leave the grid', () => {
     const tiles = [tile(3, 2, 'small')];
 
@@ -402,15 +419,15 @@ describe('the sizes of a tile (FR-026)', () => {
   it('is the sizes of the table of the domains, for the 33 of them, and no others (SC-007)', () => {
     for (const [domain, entry] of Object.entries(DOMAINS)) {
       const one: Tile = { col: 0, row: 0, size: 'small', kind: 'entity', entity_id: `${domain}.x` };
-      // Not `tall` until the editor offers it (specs/006-home-screens).
-      expect(allowedSizes(one), domain).toEqual(offered(entry.sizes));
+      // Nothing is known of the device: every shape of its domain.
+      expect(allowedSizes(one), domain).toEqual(entry.sizes);
       const options = sizeOptions(SQUARE, [one], 0, allowedSizes(one));
       expect(
         options.map((option) => option.size),
         domain,
-      ).toEqual(offered(entry.sizes));
+      ).toEqual(entry.sizes);
       // Every size of the domain stands at every place that has the room, and nowhere else.
-      for (const size of offered(entry.sizes)) {
+      for (const size of entry.sizes) {
         for (const spot of freeSpots(SQUARE, [], size)) {
           expect(valid([{ ...one, ...spot, size }]), `${domain} ${size}`).toBe(true);
         }
@@ -419,6 +436,23 @@ describe('the sizes of a tile (FR-026)', () => {
         expect(allowedSizes(one)).not.toContain(size);
       }
     }
+  });
+
+  it('leaves out the gauges of a device that has none, and keeps the shape the tile has', () => {
+    const hass = {
+      states: {
+        'light.a': {
+          entity_id: 'light.a',
+          state: 'on',
+          attributes: { supported_color_modes: ['onoff'] },
+        },
+      },
+    };
+    const one: Tile = { col: 0, row: 0, size: 'small', kind: 'entity', entity_id: 'light.a' };
+
+    expect(allowedSizes(one, hass)).toEqual(['small', 'medium']);
+    expect(shapesOf(one, hass)).toEqual(['small', 'medium']);
+    expect(shapesOf({ ...one, size: 'large' }, hass)).toEqual(['small', 'medium', 'large']);
   });
 
   it('gives « Tout éteindre » its small size and a room its two', () => {
@@ -527,6 +561,27 @@ describe('where a device is added (FR-028, FR-030, mockup ED-7)', () => {
     expect(plan.kind).toBe('ask');
     if (plan.kind !== 'ask') return;
     expect(plan.options[0]).toMatchObject({ kind: 'shrink', tile: 0, from: 'medium', to: 'small' });
+  });
+
+  it('turns a large tile into a wide one before a tall one', () => {
+    const beside = [
+      [2, 0],
+      [3, 0],
+      [2, 1],
+      [3, 1],
+      [0, 2],
+      [1, 2],
+      [2, 2],
+      [3, 2],
+    ].map(([col, row]) => tile(col!, row!, 'small'));
+    const page = [tile(0, 0, 'large', 'light.big'), ...beside];
+    expect(freeCells(SQUARE, page)).toBe(0);
+
+    const plan = planAdd(SQUARE, [page], 0, SIZES, 'small');
+
+    expect(plan.kind).toBe('ask');
+    if (plan.kind !== 'ask') return;
+    expect(plan.options[0]).toMatchObject({ kind: 'shrink', from: 'large', to: 'medium' });
   });
 
   it('does not shrink what the domain keeps in one size', () => {

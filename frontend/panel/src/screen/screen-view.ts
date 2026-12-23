@@ -1076,7 +1076,7 @@ export class ZelligeEdScreen extends LitElement {
     if (!screen) return;
     const { entityId, size } = event.detail;
     this.page = event.detail.page ?? this.page;
-    const plan = planFor(screen, this.page, entityId, size);
+    const plan = planFor(screen, this.page, entityId, size, this.hass);
     if (plan.kind === 'placed') {
       this.page = plan.page;
       this.section = 'page';

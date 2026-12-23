@@ -4,13 +4,14 @@
 import { css, html, LitElement, nothing } from 'lit';
 
 import { DOMAINS, domainOf } from '@zellige/shared/domains';
-import type { Localize } from '@zellige/shared/hass';
+import type { Hass, Localize } from '@zellige/shared/hass';
 import type { Screen, Size } from '@zellige/shared/layout';
 import { sayer } from '@zellige/shared/strings';
 
 import { gridOf } from '../format';
+import { usefulSizes } from '../foundations';
 import {
-  offered,
+  fitSize,
   planAdd,
   type AddOption,
   type AddPlan,
@@ -24,25 +25,31 @@ import { lostWord, sizeWord } from './words';
 
 export type Plan = AddPlan | { kind: 'placed'; page: number };
 
-/** What the table of the domains says of a device: the sizes it may take, and the one proposed. */
-function shapeOf(entityId: string): { allowed: Size[]; proposed: Size } {
+/** The sizes that serve a device, and the one its domain proposes. */
+function shapeOf(entityId: string, hass?: Hass): { allowed: Size[]; proposed: Size } {
   const domain = DOMAINS[domainOf(entityId)];
   return domain
-    ? { allowed: offered(domain.sizes), proposed: domain.proposed }
+    ? { allowed: usefulSizes(hass, entityId), proposed: domain.proposed }
     : { allowed: ['small'], proposed: 'small' };
 }
 
 /** `entityId` is an entity, or `LIGHTS_OFF` for the tile that has none (pickers/refs.ts). */
-export function planFor(screen: Screen, current: number, entityId: string, size?: Size): Plan {
+export function planFor(
+  screen: Screen,
+  current: number,
+  entityId: string,
+  size?: Size,
+  hass?: Hass,
+): Plan {
   const page = screen.pages.findIndex((one) => one.tiles.some((tile) => isRef(tile, entityId)));
   if (page >= 0) return { kind: 'placed', page };
-  const { allowed, proposed } = shapeOf(entityId);
+  const { allowed, proposed } = shapeOf(entityId, hass);
   return planAdd(
     gridOf(screen),
     screen.pages.map((one) => one.tiles),
     current,
     allowed,
-    size ?? proposed,
+    fitSize(allowed, size ?? proposed),
   );
 }
 
