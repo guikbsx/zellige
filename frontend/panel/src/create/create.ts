@@ -1,4 +1,4 @@
-// The creation of a screen from a room (US1, FR-013, FR-016, FR-017, SC-004): the window, the
+// The creation of a screen from rooms (US1, FR-013, FR-016, FR-017, SC-004): the window, the
 // wait for the proposal, the proposal, and the creation. This page holds the draft, because the
 // shell does not: nothing leaves the page before « Validate », and leaving a draft that was
 // touched asks first.
@@ -274,7 +274,7 @@ export class ZelligeEdCreate extends LitElement {
     this.stage = 'loading';
     this.failed = undefined;
     const request = (this.requests += 1);
-    getProposal(hass, asked.areaId, asked.format).then(
+    getProposal(hass, asked.areaIds, asked.format, asked.name).then(
       (proposal) => {
         if (request !== this.requests) return;
         // The mode is not asked: the screen follows the sun until the settings say otherwise.

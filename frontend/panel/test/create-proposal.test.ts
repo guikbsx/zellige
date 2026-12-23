@@ -106,7 +106,7 @@ describe('the proposal', () => {
 
     expect(words(root(view).querySelector('.summary h2'))).toBe('12 devices, 2 pages');
     expect(words(root(view).querySelector('.summary p'))).toBe(
-      'Will be placed: 2 lights, 1 plug, 1 heater, 1 scene, 1 action, All lights off.',
+      'Will be placed: 2 lights, 1 plug, 1 heater, 1 scene, 1 action.',
     );
   });
 

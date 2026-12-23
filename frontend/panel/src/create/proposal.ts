@@ -380,8 +380,9 @@ export class ZelligeEdProposal extends LitElement {
         ? this.text('editor_list_pages_one', { count: 1 })
         : this.text('editor_list_pages_many', { count: summary.pages });
     const { catalog } = this;
-    const area = roomsOf(screen)[0];
-    const what = catalog && area ? placedWords(this.text, placedIn(catalog, area)).join(', ') : '';
+    const what = catalog
+      ? placedWords(this.text, placedIn(catalog, roomsOf(screen))).join(', ')
+      : '';
     return html`<section class="summary">
       <h2>${devices}, ${pages}</h2>
       ${what ? html`<p>${this.text('editor_create_placed', { what })}</p>` : nothing}

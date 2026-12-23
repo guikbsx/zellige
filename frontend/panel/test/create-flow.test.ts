@@ -51,9 +51,12 @@ async function openWindow(server = new FakeCreating()) {
   return { server, panel };
 }
 
+/** Ticks this room alone. */
 async function pick(panel: ZelligePanel, room: string) {
-  windowOf(panel).querySelector<HTMLInputElement>(`input[name="room"][value="${room}"]`)!.click();
-  await settle(panel);
+  for (const box of windowOf(panel).querySelectorAll<HTMLInputElement>('input[name="room"]')) {
+    if (box.checked !== (box.value === room)) box.click();
+    await settle(panel);
+  }
 }
 
 /** The panel on the proposal of the living room. */
@@ -110,7 +113,7 @@ describe('opening the window', () => {
       Array.from(windowOf(panel).querySelectorAll('input[name="room"]'), (one) =>
         one.getAttribute('value'),
       ),
-    ).toEqual(['bureau', 'entree', 'salon']);
+    ).toEqual(['bureau', 'cuisine', 'entree', 'salon']);
   });
 
   it('goes back to the list by the cross', async () => {
@@ -148,7 +151,9 @@ describe('generating', () => {
     press(windowOf(panel), 'See the proposal');
     await settle(panel);
 
-    expect(server.writes).toEqual([{ type: 'zellige/proposal/get', area_ids: ['salon'] }]);
+    expect(server.writes).toEqual([
+      { type: 'zellige/proposal/get', area_ids: ['salon'], name: 'Salon' },
+    ]);
     expect(inside(panel, 'zellige-ed-new-screen')).toBeNull();
     expect(words(view(panel).shadowRoot)).toContain('Preparing the proposal…');
 
@@ -190,8 +195,8 @@ describe('generating', () => {
   });
 
   it.each([
-    ['empty_area', 'This room has no device to place.'],
-    ['not_found', 'This room does not exist anymore.'],
+    ['empty_area', 'The rooms chosen have no device to place.'],
+    ['not_found', 'One of the rooms does not exist anymore.'],
     ['unauthorized', 'Your account is not allowed to change screens.'],
     ['something_else', 'The proposal could not be made.'],
   ])('words the error « %s » for the person', async (code, sentence) => {

@@ -1,8 +1,10 @@
-// The window « New screen » (US1, FR-013; specs/005-simplified-screens, FR-024): which room and
-// which format, then one button that says how many devices the screen will have; or a name, for
-// a screen that starts empty. It asks for a proposal and creates nothing. Neither the theme nor
-// the mode is asked: Zellige has one theme, and a new screen follows the sun.
+// The window « New screen » (US1, FR-013; specs/006-home-screens, FR-010, FR-012 and FR-042):
+// which rooms, one, several or none; the name they propose, which can be changed; the format;
+// then one button that says what the screen will have. It asks for a proposal, or creates an
+// empty screen, and writes nothing else. Neither the theme nor the mode is asked: Zellige has
+// one theme, and a new screen follows the sun.
 import { css, html, LitElement, nothing, unsafeCSS, type TemplateResult } from 'lit';
+import { live } from 'lit/directives/live.js';
 
 import type { Hass, Localize } from '@zellige/shared/hass';
 import type { Format, Layout } from '@zellige/shared/layout';
@@ -12,14 +14,17 @@ import type { Catalog } from '@zellige/shared/websocket/catalog-subscribe';
 import { formatChoices, formatStyles } from '../format';
 import { iconButtonStyles } from '../look';
 import { iconStyles, iconSvg } from '../icon';
+import { textLanguage } from '../language';
 import { editorStyles } from '../styles';
 import { EMPTY, nameTaken, type Empty } from './empty';
+import { freeName, nameOfRooms } from './names';
 import { roomChoices, type Room } from './rooms';
 import { TOUCH_QUERY } from '../phone/layout';
 
-/** What the window asks for when a screen is to be made from a room. */
+/** What the window asks for when a screen is to be made from rooms. */
 export interface Generate {
-  areaId: string;
+  areaIds: string[];
+  name: string;
   format: Format;
 }
 
@@ -55,12 +60,6 @@ export const windowStyles = css`
   }
 `;
 
-/** Why there is no room to start from. */
-function whyNoRoom({ free, taken }: { free: Room[]; taken: Room[] }): PlainKey {
-  if (free.length > 0) return 'editor_create_rooms_empty';
-  return taken.length > 0 ? 'editor_create_rooms_all_taken' : 'editor_create_rooms_none';
-}
-
 export class ZelligeEdNewScreen extends LitElement {
   static override properties = {
     hass: { attribute: false },
@@ -70,11 +69,9 @@ export class ZelligeEdNewScreen extends LitElement {
     /** The screen is being written, or was refused for this reason (the empty screen). */
     busy: { attribute: false },
     failure: { attribute: false },
-    start: { state: true },
-    area: { state: true },
+    ticked: { state: true },
     format: { state: true },
-    called: { state: true },
-    where: { state: true },
+    typed: { state: true },
   };
 
   static override styles = [
@@ -88,13 +85,13 @@ export class ZelligeEdNewScreen extends LitElement {
         display: contents;
       }
       dialog {
-        width: min(540px, calc(100vw - 32px));
+        width: min(560px, calc(100vw - 32px));
         background: var(--ed-surface);
       }
       .sheet {
         display: flex;
         flex-direction: column;
-        gap: 22px;
+        gap: 20px;
         padding: 28px;
       }
       header {
@@ -118,26 +115,18 @@ export class ZelligeEdNewScreen extends LitElement {
         font-size: 15px;
         font-weight: 600;
       }
-      .options {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-      }
       .rooms {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
         gap: 10px;
       }
-      /* Each choice is a native radio, laid over its face: the keys and the groups are the
-         browser's own. */
-      .room,
-      .where {
+      /* Each choice is a native checkbox, laid over its face: the keys are the browser's own. */
+      .room {
         position: relative;
         display: block;
         min-width: 0;
       }
-      .room input,
-      .where input {
+      .room input {
         position: absolute;
         inset: 0;
         width: 100%;
@@ -146,22 +135,40 @@ export class ZelligeEdNewScreen extends LitElement {
         opacity: 0;
         cursor: pointer;
       }
-      .room .face,
-      .where .face {
+      .room .face {
+        display: flex;
+        align-items: center;
+        gap: 10px;
         box-sizing: border-box;
         height: 100%;
-        border: 1px solid var(--ed-line);
+        padding: 10px 12px;
+        border: 2px solid var(--ed-line);
         border-radius: 14px;
-      }
-      .room .face {
-        display: block;
-        padding: 14px 16px;
         background: var(--ed-bg);
+      }
+      .mark {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
+        width: 22px;
+        height: 22px;
+        border: 2px solid var(--ed-line);
+        border-radius: 7px;
+      }
+      .mark svg {
+        width: 14px;
+        height: 14px;
+        visibility: hidden;
+      }
+      .room .words {
+        min-width: 0;
       }
       .room strong {
         display: block;
         overflow-wrap: anywhere;
-        font-size: 16px;
+        font-size: 15px;
         font-weight: 600;
       }
       .room .count {
@@ -169,26 +176,25 @@ export class ZelligeEdNewScreen extends LitElement {
         color: var(--ed-muted);
         font-size: 13px;
       }
-      .where .face {
-        display: flex;
-        align-items: center;
-        min-height: 36px;
-        padding: 0 14px;
-        border-radius: 999px;
+      .room input:checked + .face {
+        border-color: var(--ed-accent-edge);
       }
-      @media ${unsafeCSS(TOUCH_QUERY)} {
-        .where .face {
-          min-height: 44px;
-        }
+      .room input:checked + .face .mark {
+        border-color: var(--ed-accent);
+        background: var(--ed-accent);
+        color: var(--ed-on-accent);
       }
-      .room input:checked + .face,
-      .where input:checked + .face {
-        border: 2px solid var(--ed-accent-edge);
+      .room input:checked + .face .mark svg {
+        visibility: visible;
       }
-      .room input:focus-visible + .face,
-      .where input:focus-visible + .face {
+      .room input:focus-visible + .face {
         outline: 2px solid var(--ed-text);
         outline-offset: 2px;
+      }
+      @media ${unsafeCSS(TOUCH_QUERY)} {
+        .room .face {
+          min-height: 56px;
+        }
       }
       .field {
         display: flex;
@@ -199,8 +205,8 @@ export class ZelligeEdNewScreen extends LitElement {
       }
       .field input {
         box-sizing: border-box;
-        height: 44px;
-        padding: 0 12px;
+        height: 48px;
+        padding: 0 14px;
         border: 1px solid var(--ed-line);
         border-radius: 12px;
         background: var(--ed-bg);
@@ -275,16 +281,11 @@ export class ZelligeEdNewScreen extends LitElement {
 
   declare failure?: PlainKey | undefined;
 
-  /** Where the screen starts from; « from a room » unless it cannot, until a start is touched. */
-  declare private start: 'room' | 'empty' | undefined;
+  /** The rooms ticked, in the order they were; until touched, the first that has no screen. */
+  declare private ticked: string[] | undefined;
 
-  /** The name of the empty screen, and the room it is given (none: ''). */
-  declare private called: string;
-
-  declare private where: string;
-
-  /** The room touched by the person; the first one with a device stands in until then. */
-  declare private area: string | undefined;
+  /** The name written by the person; the one of the rooms until then. */
+  declare private typed: string | undefined;
 
   /** The square is offered: it is the panel made for Zellige. */
   declare private format: Format;
@@ -294,8 +295,6 @@ export class ZelligeEdNewScreen extends LitElement {
   constructor() {
     super();
     this.format = 'square';
-    this.called = '';
-    this.where = '';
   }
 
   protected override firstUpdated() {
@@ -303,14 +302,32 @@ export class ZelligeEdNewScreen extends LitElement {
     if (dialog && !dialog.open) dialog.showModal();
   }
 
+  /** The rooms with something to place: a room with nothing has nothing to propose. */
+  private get rooms(): Room[] | undefined {
+    if (!this.catalog || !this.layout) return undefined;
+    return roomChoices(this.catalog, this.layout).filter((room) => room.devices > 0);
+  }
+
+  private selected(rooms: Room[]): Room[] {
+    const first = rooms.find((room) => !room.taken);
+    const ticked = this.ticked ?? (first ? [first.id] : []);
+    return ticked.flatMap((id) => rooms.filter((room) => room.id === id));
+  }
+
+  /** The name of the screen as it will be written: the one typed, or the one of the rooms. */
+  private nameFor(chosen: Room[]): string {
+    if (this.typed !== undefined) return this.typed;
+    if (chosen.length === 0) return '';
+    const names = chosen.map((room) => room.name);
+    const taken = (this.layout?.screens ?? []).map((screen) => screen.name);
+    return freeName(nameOfRooms(names, textLanguage(this.hass?.language)), taken);
+  }
+
   protected override render() {
-    const choices = this.catalog && this.layout && roomChoices(this.catalog, this.layout);
-    // A room with nothing to place is not offered: the empty screen is there for it.
-    const free = (choices?.free ?? []).filter((one) => one.devices > 0);
-    const room = free.find((one) => one.id === this.area) ?? free[0];
-    // With no room to start from, the empty screen is all there is.
-    const none = choices !== undefined && free.length === 0;
-    const start = none ? 'empty' : (this.start ?? 'room');
+    const rooms = this.rooms;
+    const chosen = rooms ? this.selected(rooms) : [];
+    const name = this.nameFor(chosen).trim();
+    const taken = !!this.layout && name !== '' && nameTaken(this.layout.screens, name);
     return html`<dialog aria-labelledby="title" @cancel=${this.onCancel} @click=${this.onBackdrop}>
       <div class="sheet">
         <header>
@@ -324,89 +341,68 @@ export class ZelligeEdNewScreen extends LitElement {
             ${iconSvg('ui-close')}
           </button>
         </header>
-        ${start === 'empty' ? this.renderEmpty(choices) : this.renderRooms(choices && free, room)}
-        ${this.renderFormats()} ${this.renderFooter(room, start, none)}
+        ${this.renderRooms(rooms, chosen)}
+        <label class="field">
+          <span>${this.text('editor_create_name')}</span>
+          <input
+            type="text"
+            name="name"
+            maxlength="100"
+            .value=${live(this.nameFor(chosen))}
+            @input=${(event: Event) => (this.typed = (event.target as HTMLInputElement).value)}
+          />
+        </label>
+        ${
+          taken || this.failure
+            ? html`<p class="problem" role="alert">
+                ${this.text(this.failure ?? 'editor_error_name_taken')}
+              </p>`
+            : nothing
+        }
+        ${this.renderFormats()} ${this.renderFooter(chosen, name, taken)}
       </div>
     </dialog>`;
   }
 
-  private renderRooms(free: Room[] | undefined, chosen: Room | undefined): TemplateResult {
-    if (!free) return html`<p class="waiting">${this.text('editor_common_loading')}</p>`;
+  private renderRooms(rooms: Room[] | undefined, chosen: Room[]): TemplateResult {
+    if (!rooms) return html`<p class="waiting">${this.text('editor_common_loading')}</p>`;
+    if (rooms.length === 0) {
+      const why = this.catalog?.areas.length
+        ? 'editor_create_rooms_empty'
+        : 'editor_create_rooms_none';
+      return html`<p class="stuck note">${this.text(why)}</p>`;
+    }
     return html`<fieldset>
       <legend>${this.text('editor_create_room_question')}</legend>
       <div class="rooms">
-        ${free.map(
+        ${rooms.map(
           (room) =>
             html`<label class="room">
               <input
-                type="radio"
+                type="checkbox"
                 name="room"
                 .value=${room.id}
-                .checked=${room.id === chosen?.id}
-                @change=${() => (this.area = room.id)}
+                .checked=${live(chosen.some((one) => one.id === room.id))}
+                @change=${(event: Event) =>
+                  this.tick(chosen, room.id, (event.target as HTMLInputElement).checked)}
               />
               <span class="face">
-                <strong>${room.name}</strong>
-                <span class="count">${this.devices(room.devices)}</span>
+                <span class="mark" aria-hidden="true">${iconSvg('ui-check')}</span>
+                <span class="words">
+                  <strong>${room.name}</strong>
+                  <span class="count">${this.devices(room.devices)}</span>
+                </span>
               </span>
             </label>`,
         )}
       </div>
+      <p class="note">${this.text('editor_create_no_room_hint')}</p>
     </fieldset>`;
   }
 
-  // The empty screen: a name, and a room if there is one to give it (FR-014). Why there is no
-  // room to start from is said first, when that is how one got here.
-  private renderEmpty(choices: { free: Room[]; taken: Room[] } | undefined) {
-    const taken = this.layout !== undefined && nameTaken(this.layout.screens, this.called);
-    const rooms = this.catalog && [
-      { id: '', name: this.text('editor_empty_no_room') },
-      ...this.catalog.areas,
-    ];
-    return html`${
-        choices && !choices.free.some((room) => room.devices > 0)
-          ? html`<p class="stuck note">${this.text(whyNoRoom(choices))}</p>`
-          : nothing
-      }
-      <label class="field">
-        <span>${this.text('editor_empty_name')}</span>
-        <input
-          type="text"
-          name="name"
-          maxlength="100"
-          .value=${this.called}
-          @input=${(event: Event) => (this.called = (event.target as HTMLInputElement).value)}
-        />
-      </label>
-      ${
-        taken || this.failure
-          ? html`<p class="problem" role="alert">
-              ${this.text(this.failure ?? 'editor_error_name_taken')}
-            </p>`
-          : nothing
-      }
-      ${
-        rooms
-          ? html`<fieldset>
-              <legend>${this.text('editor_empty_area')}</legend>
-              <div class="options">
-                ${rooms.map(
-                  (room) =>
-                    html`<label class="where">
-                      <input
-                        type="radio"
-                        name="area"
-                        .value=${room.id}
-                        .checked=${room.id === this.where}
-                        @change=${() => (this.where = room.id)}
-                      />
-                      <span class="face">${room.name}</span>
-                    </label>`,
-                )}
-              </div>
-            </fieldset>`
-          : html`<p class="waiting">${this.text('editor_common_loading')}</p>`
-      }`;
+  private tick(chosen: Room[], id: string, on: boolean) {
+    const others = chosen.map((room) => room.id).filter((one) => one !== id);
+    this.ticked = on ? [...others, id] : others;
   }
 
   private renderFormats() {
@@ -416,45 +412,44 @@ export class ZelligeEdNewScreen extends LitElement {
     </fieldset>`;
   }
 
-  private renderFooter(room: Room | undefined, start: 'room' | 'empty', none: boolean) {
-    const empty = start === 'empty';
-    const name = this.called.trim();
-    const ready = empty
-      ? name !== '' &&
-        this.connected &&
-        this.catalog !== undefined &&
-        !this.busy &&
-        !(this.layout && nameTaken(this.layout.screens, name))
-      : room !== undefined && this.connected;
+  // With rooms, the main button asks for a proposal and a link starts empty; without, the button
+  // creates the screen.
+  private renderFooter(chosen: Room[], name: string, taken: boolean) {
+    const empty = chosen.length === 0;
+    const ready =
+      this.connected && this.catalog !== undefined && name !== '' && !taken && !this.busy;
     return html`<footer>
       <button
         class="btn primary create"
         type="button"
         ?disabled=${!ready}
-        @click=${() => (empty ? this.create(name) : this.generate(room))}
+        @click=${() => (empty ? this.create(name, chosen) : this.generate(name, chosen))}
       >
-        ${this.action(empty ? undefined : room)}
+        ${this.action(chosen)}
       </button>
       ${
-        none
+        empty
           ? nothing
           : html`<button
               class="other"
               type="button"
-              @click=${() => (this.start = empty ? 'room' : 'empty')}
+              ?disabled=${!ready}
+              @click=${() => this.create(name, chosen)}
             >
-              ${this.text(empty ? 'editor_create_or_room' : 'editor_create_or_empty')}
+              ${this.text('editor_create_or_empty')}
             </button>`
       }
     </footer>`;
   }
 
-  // The button says what it does: with how many devices, when they come from a room.
-  private action(room: Room | undefined): string {
-    if (!room) {
-      return this.text(this.busy ? 'editor_empty_creating' : 'editor_empty_create');
+  // The button says what it does: with how many devices, of how many rooms.
+  private action(chosen: Room[]): string {
+    if (this.busy) return this.text('editor_empty_creating');
+    if (chosen.length === 0) return this.text('editor_empty_create');
+    const count = chosen.reduce((sum, room) => sum + room.devices, 0);
+    if (chosen.length > 1) {
+      return this.text('editor_create_with_rooms', { rooms: chosen.length, count });
     }
-    const count = room.devices;
     return count === 1
       ? this.text('editor_create_with_one', { count })
       : this.text('editor_create_with_many', { count });
@@ -470,21 +465,16 @@ export class ZelligeEdNewScreen extends LitElement {
       : this.text('editor_create_devices_many', { count });
   }
 
-  private generate(room: Room | undefined) {
-    if (!room || !this.connected) return;
-    const { format } = this;
-    this.dispatchEvent(
-      new CustomEvent<Generate>(GENERATE, { detail: { areaId: room.id, format } }),
-    );
+  private generate(name: string, chosen: Room[]) {
+    if (!this.connected) return;
+    const detail = { areaIds: chosen.map((room) => room.id), name, format: this.format };
+    this.dispatchEvent(new CustomEvent<Generate>(GENERATE, { detail }));
   }
 
-  private create(name: string) {
+  private create(name: string, chosen: Room[]) {
     if (!name || !this.connected || this.busy) return;
-    this.dispatchEvent(
-      new CustomEvent<Empty>(EMPTY, {
-        detail: { name, areaId: this.where || null, format: this.format },
-      }),
-    );
+    const detail = { name, areaIds: chosen.map((room) => room.id), format: this.format };
+    this.dispatchEvent(new CustomEvent<Empty>(EMPTY, { detail }));
   }
 
   private readonly close = () => {

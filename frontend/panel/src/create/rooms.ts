@@ -1,5 +1,5 @@
-// What the window « New screen » reads of the catalog: the rooms that have no screen yet, the
-// devices a screen of each would place, and the words that say it (FR-013, FR-015).
+// What the window « New screen » reads of the catalog: the rooms, the devices a screen of each
+// would place, and the words that say it (FR-013, FR-015; specs/006-home-screens, FR-012).
 import { DOMAINS, domainOf } from '@zellige/shared/domains';
 import type { Layout } from '@zellige/shared/layout';
 import { roomsOf } from '@zellige/shared/layout';
@@ -11,32 +11,22 @@ export interface Room {
   name: string;
   /** What the proposal counts as devices: the main entity of each, no scene, no action. */
   devices: number;
-}
-
-export interface RoomChoices {
-  /** The rooms that have no screen: the ones to start from. */
-  free: Room[];
-  /** The rooms that have their own screen already. */
-  taken: Room[];
+  /** A screen has it already: it stays offered. */
+  taken: boolean;
 }
 
 const isDevice = (entity: CatalogEntity) =>
   entity.level === 1 && DOMAINS[domainOf(entity.entity_id)]?.find === 'device';
 
-export function roomChoices(catalog: Catalog, layout: Layout): RoomChoices {
+export function roomChoices(catalog: Catalog, layout: Layout): Room[] {
   const withScreen = new Set(layout.screens.flatMap((screen) => roomsOf(screen)));
-  const choices: RoomChoices = { free: [], taken: [] };
-  for (const area of catalog.areas) {
-    const devices = catalog.entities.filter(
-      (entity) => entity.area_id === area.id && isDevice(entity),
-    ).length;
-    (withScreen.has(area.id) ? choices.taken : choices.free).push({
-      id: area.id,
-      name: area.name,
-      devices,
-    });
-  }
-  return choices;
+  return catalog.areas.map((area) => ({
+    id: area.id,
+    name: area.name,
+    devices: catalog.entities.filter((entity) => entity.area_id === area.id && isDevice(entity))
+      .length,
+    taken: withScreen.has(area.id),
+  }));
 }
 
 // One noun by domain, in the order a sentence says them. Written out in full so that the test
@@ -58,41 +48,27 @@ const NOUNS: Record<string, readonly [ValuedKey, ValuedKey]> = {
   script: ['editor_create_noun_script_one', 'editor_create_noun_script_many'],
 };
 
-export interface Placed {
-  /** How many of each domain, in the order of the sentence. */
-  counts: Array<[string, number]>;
-  /** Whether « All lights off » goes with them. */
-  lightsOff: boolean;
-}
-
-/** What a screen made from this room would hold, as the proposal will place it. */
-export function placedIn(catalog: Catalog, areaId: string): Placed {
-  const here = catalog.entities.filter((entity) => entity.area_id === areaId);
-  const placed = here.filter(
+/** What a screen of these rooms would hold, as the proposal will place it, by domain. */
+export function placedIn(catalog: Catalog, areas: readonly string[]): Array<[string, number]> {
+  const placed = catalog.entities.filter(
     (entity) =>
+      entity.area_id !== null &&
+      areas.includes(entity.area_id) &&
       entity.level === 1 &&
       DOMAINS[domainOf(entity.entity_id)]?.find !== 'hand' &&
       domainOf(entity.entity_id) in NOUNS,
   );
-  const counts = Object.keys(NOUNS)
+  return Object.keys(NOUNS)
     .map((domain): [string, number] => [
       domain,
       placed.filter((entity) => domainOf(entity.entity_id) === domain).length,
     ])
     .filter(([, count]) => count > 0);
-  // The lights the wall counts: the same rule as the server's « All lights off ».
-  const lightsOff = here.some(
-    (entity) =>
-      domainOf(entity.entity_id) === 'light' && (entity.why === null || entity.why === 'secondary'),
-  );
-  return { counts, lightsOff };
 }
 
-/** « 2 lights, 1 plug », and « All lights off » last when the room has a light. */
-export function placedWords(say: Say, placed: Placed): string[] {
-  const words = placed.counts.map(([domain, count]) => {
+/** « 2 lights, 1 plug ». */
+export const placedWords = (say: Say, placed: Array<[string, number]>): string[] =>
+  placed.map(([domain, count]) => {
     const [one, many] = NOUNS[domain]!;
     return say(count === 1 ? one : many, { count });
   });
-  return placed.lightsOff ? [...words, say('wall_lights_off')] : words;
-}

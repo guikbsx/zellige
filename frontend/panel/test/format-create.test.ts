@@ -45,6 +45,14 @@ async function openWindow(server = new FakeCreating()) {
 const radio = (panel: ZelligePanel, name: string, value: string) =>
   windowOf(panel).querySelector<HTMLInputElement>(`input[name="${name}"][value="${value}"]`)!;
 
+/** Ticks this room alone. */
+async function onlyRoom(panel: ZelligePanel, room: string) {
+  for (const box of windowOf(panel).querySelectorAll<HTMLInputElement>('input[name="room"]')) {
+    if (box.checked !== (box.value === room)) box.click();
+    await settle(panel);
+  }
+}
+
 async function choose(panel: ZelligePanel, format: string) {
   radio(panel, 'format', format).click();
   await settle(panel);
@@ -92,7 +100,7 @@ describe('the format in the window « New screen »', () => {
       screen: { ...proposal.screen, format: 'portrait' },
     });
     const { panel } = await openWindow(server);
-    radio(panel, 'room', 'salon').click();
+    await onlyRoom(panel, 'salon');
     await choose(panel, 'portrait');
 
     press(windowOf(panel), 'See the proposal');
@@ -129,7 +137,7 @@ describe('the format in the window « New screen »', () => {
       screen: { ...proposal.screen, format: 'adaptive', pages: [{ tiles }] },
     });
     const { panel } = await openWindow(server);
-    radio(panel, 'room', 'salon').click();
+    await onlyRoom(panel, 'salon');
     await choose(panel, 'adaptive');
 
     press(windowOf(panel), 'See the proposal');
@@ -145,8 +153,7 @@ describe('the format in the window « New screen »', () => {
   it('writes an empty screen with its format, and none for the square one', async () => {
     for (const format of ['landscape', 'square']) {
       const { server, panel } = await openWindow();
-      windowOf(panel).querySelector<HTMLButtonElement>('.other')!.click();
-      await settle(panel);
+      await onlyRoom(panel, '');
       const name = windowOf(panel).querySelector<HTMLInputElement>('input[name="name"]')!;
       name.value = `Screen ${format}`;
       name.dispatchEvent(new Event('input'));

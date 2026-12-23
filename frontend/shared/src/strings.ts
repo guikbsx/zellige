@@ -18,6 +18,7 @@ export const TEXT_VALUES = {
   editor_create_devices_many: ['count'],
   editor_create_with_one: ['count'],
   editor_create_with_many: ['count'],
+  editor_create_with_rooms: ['rooms', 'count'],
   editor_create_placed: ['what'],
   editor_create_page_tiles_one: ['count'],
   editor_create_page_tiles_many: ['count'],

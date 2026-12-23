@@ -180,8 +180,8 @@ describe('the proposal', () => {
   });
 
   it.each([
-    ['not_found', 'This room does not exist anymore.'],
-    ['empty_area', 'This room has no device'],
+    ['not_found', 'One of the rooms does not exist anymore.'],
+    ['empty_area', 'The rooms chosen have no device'],
   ])('says so when the room cannot be proposed (%s)', async (code, sentence) => {
     const server = new FakeSettings();
     server.proposals.set('salon', { code });
