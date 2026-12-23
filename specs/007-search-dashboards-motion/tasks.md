@@ -46,13 +46,13 @@ Les tests s'écrivent avant le code (constitution V). Un lot = une branche et un
 
 **Essai** : un tableau créé par « Ajouter un tableau de bord » montre l'écran et s'utilise sans droits d'administrateur.
 
-- [ ] T040 [US3] Tester `tests/test_card.py` : adresse ajoutée au chargement avec ses deux empreintes, retirée au déchargement
-- [ ] T041 [US3] Écrire `custom_components/zellige/card.py` et le brancher dans `__init__.py` (`contracts/dashboards.md` ; B-38)
-- [ ] T042 [US3] Tester dans `frontend/wall/test/card.test.ts` le mode carte : pas de veille, de rechargement, de présence, de mémoire ni de langue écrite ; écran inconnu (FR-035)
-- [ ] T043 [US3] Écrire le mode carte dans `frontend/wall/src/` et `sheets/sheet.ts` (research.md, R8 ; FR-034)
-- [ ] T044 [US3] Créer le paquet `frontend/card/` (carte, stratégie, éditeur du choix, `window.customStrategies`) et ses tests (FR-033 ; B-39, B-40)
-- [ ] T045 [US3] Ajouter la troisième surface à `frontend/package.json`, `scripts/check-size.mjs` (5 ko), `check-built.mjs`, `compress.mjs`, `script/archive` et `specs/001-foundation/contracts/checks.md`
-- [ ] T046 [US3] Regarder dans un Home Assistant de développement : hauteur en vue panneau, rechargement, désactivation, Chrome 67 pour le chargeur
+- [x] T040 [US3] Tester `tests/test_card.py` : adresse ajoutée au chargement avec ses deux empreintes, retirée au déchargement
+- [x] T041 [US3] Écrire `custom_components/zellige/card.py` et le brancher dans `__init__.py` (`contracts/dashboards.md` ; B-38)
+- [x] T042 [US3] Tester dans `frontend/wall/test/card.test.ts` le mode carte : pas de veille, de rechargement, de présence, de mémoire ni de langue écrite ; écran inconnu (FR-035)
+- [x] T043 [US3] Écrire le mode carte dans `frontend/wall/src/` et `sheets/sheet.ts` (research.md, R8 ; FR-034)
+- [x] T044 [US3] Créer le paquet `frontend/card/` (carte, stratégie, éditeur du choix, `window.customStrategies`) et ses tests (FR-033 ; B-39, B-40)
+- [x] T045 [US3] Ajouter la troisième surface à `frontend/package.json`, `scripts/check-size.mjs` (5 ko), `check-built.mjs`, `compress.mjs`, `script/archive` et `specs/001-foundation/contracts/checks.md`
+- [ ] T046 [US3] Regarder dans un Home Assistant de développement : hauteur en vue panneau, rechargement, désactivation, Chrome 67 pour le chargeur (tout vu le 2026-12-23 dans un Chrome récent ; reste l'essai en Chrome 67, faute d'en avoir un)
 
 ## Lot 6 - Le bouton dans Zellige (US3)
 

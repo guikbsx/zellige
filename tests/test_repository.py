@@ -58,7 +58,7 @@ def test_one_minimum_version() -> None:
 
 @pytest.mark.parametrize(
     ("surface", "entry_name"),
-    [("wall", "WALL_ENTRY"), ("panel", "PANEL_ENTRY")],
+    [("wall", "WALL_ENTRY"), ("panel", "PANEL_ENTRY"), ("card", "CARD_ENTRY")],
 )
 def test_the_font_files_are_found_where_the_surface_is_served(
     surface: str, entry_name: str

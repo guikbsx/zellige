@@ -41,13 +41,15 @@ Trois limites connues :
 
 Le contrôle `frontend` construit l'interface, puis additionne les copies `.gz` de `custom_components/zellige/static/`. 1 ko vaut 1 000 octets.
 
-Le budget se mesure par surface : le mur et l'éditeur se téléchargent chacun à part, avec ce que les deux partagent.
+Le budget se mesure par surface : le mur, l'éditeur et le chargeur de la carte se téléchargent chacun à part, avec ce qu'ils partagent.
 
-| Mesure | Mur | Éditeur |
-| --- | --- | --- |
-| Tous les fichiers | 200 ko | 260 ko |
-| Fichiers `.js` | 100 ko | 160 ko |
-| Avertissement, sans échec | 90 ko de `.js` | 144 ko de `.js` |
+| Mesure | Mur | Éditeur | Chargeur de la carte |
+| --- | --- | --- | --- |
+| Tous les fichiers | 200 ko | 260 ko | 5 ko |
+| Fichiers `.js` | 100 ko | 160 ko | 5 ko |
+| Avertissement, sans échec | 90 ko de `.js` | 144 ko de `.js` | 4,5 ko de `.js` |
+
+Le chargeur de la carte (`static/card/`, specs/007) est téléchargé par toutes les pages de Home Assistant, d'où son budget de 5 ko ; il n'importe le mur qu'à la première carte.
 
 Le mur tourne sur des panneaux lents : il garde le budget d'origine. L'éditeur est ouvert par un administrateur sur un ordinateur ou un téléphone ; son budget a été relevé le 2026-12-22 avec le mainteneur (`specs/003-editor/research.md`, R3).
 

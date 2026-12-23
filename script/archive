@@ -56,6 +56,7 @@ entry() {
 }
 panel="$(entry PANEL_ENTRY)"
 wall="$(entry WALL_ENTRY)"
+card="$(entry CARD_ENTRY)"
 
 echo "== $name"
 listing="$(unzip -Z1 "$archive")"
@@ -70,14 +71,15 @@ count_match() { grep -Ec -- "$1" <<<"$listing" || true; }
 
 for file in manifest.json __init__.py config_flow.py translations/en.json translations/fr.json \
   brand/icon.png "static/$panel" "static/$panel.gz" "static/$panel.br" \
-  "static/$wall" "static/$wall.gz" "static/$wall.br"; do
+  "static/$wall" "static/$wall.gz" "static/$wall.br" \
+  "static/$card" "static/$card.gz" "static/$card.br"; do
   has "$file" || problem "missing: $file"
 done
 has_match '^static/wall/assets/[^/]+\.woff2$' || problem "missing: the wall fonts (static/wall/assets/*.woff2)"
 has_match '^static/wall/assets/OFL\.txt$' || problem "missing: the font licence (static/wall/assets/OFL.txt)"
 
 # Several scripts in a surface folder would mean a lazy chunk that loads a second copy (B-09).
-for surface in panel wall; do
+for surface in panel wall card; do
   scripts="$(count_match "^static/$surface/[^/]+\\.js\$")"
   [ "$scripts" -eq 1 ] || problem "static/$surface holds $scripts scripts, expected 1"
 done

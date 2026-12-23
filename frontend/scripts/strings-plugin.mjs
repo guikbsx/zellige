@@ -1,8 +1,8 @@
-// Each surface (the wall, the editor) ships the texts it shows and no others (research.md, R5).
+// Each surface (the wall, the editor, the card) ships the texts it shows and no others (research.md, R5).
 // The files of the integration hold them all, in the section `config_panel`; Home Assistant sends
 // the whole section to the panel, but the English text a surface falls back on is part of its script.
 
-const TEXTS = /\/custom_components\/zellige\/translations\/en\.json$/;
+const TEXTS = /\/custom_components\/zellige\/translations\/(en|fr)\.json$/;
 
 /**
  * `keep` lists what stays: a name that ends with `_` is a prefix (`wall_` keeps `wall_retry`),
@@ -14,7 +14,7 @@ export function filterTexts(texts, keep) {
   return Object.fromEntries(Object.entries(texts).filter(([key]) => kept(key)));
 }
 
-/** A Vite plugin: the English texts of the integration, as one surface shows them. */
+/** A Vite plugin: the texts of the integration that a surface imports, as it shows them. */
 export function surfaceTexts(keep) {
   return {
     name: 'zellige-surface-texts',

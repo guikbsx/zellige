@@ -1,13 +1,13 @@
-// Fails when a built surface (the tab, the wall) reaches out of the integration: an address, a
+// Fails when a built surface (the tab, the wall, the card) reaches out of the integration: an address, a
 // font or an icon loaded from elsewhere. A wall panel can be offline (FR-058, SC-012). It also
-// fails when the wall carries a text of the editor (research.md, R5).
+// fails when the wall or the card carries a text of the editor (research.md, R5).
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { STATIC_DIR } from './compress.mjs';
 
-const SURFACES = ['panel', 'wall'];
+const SURFACES = ['panel', 'wall', 'card'];
 
 // What a browser reads as code or style; a licence text or a font is not looked into.
 const READ = /\.(js|mjs|css|html|svg|json)$/;
@@ -48,7 +48,7 @@ export function checkBuilt(directory) {
       for (const [pattern, what] of OUTSIDE) {
         if (pattern.test(content)) problems.push(`${name} ${what}.`);
       }
-      if (surface === 'wall' && EDITOR_TEXT.test(content)) {
+      if (surface !== 'panel' && EDITOR_TEXT.test(content)) {
         problems.push(`${name} carries a text of the editor.`);
       }
     }

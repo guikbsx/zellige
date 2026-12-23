@@ -21,8 +21,8 @@ screen: salon
 
 - `setConfig` refuse une configuration sans `screen` par une erreur dite dans la langue du navigateur.
 - `hass` est passé à `zellige-wall` tel quel.
-- Dans une vue `panel`, elle prend toute la hauteur sous la barre de Home Assistant ; ailleurs, la largeur, à la forme du format de l'écran (4 × 3 pour le carré).
-- Le mur y est dans son mode « carte » (research.md, R8).
+- Dans une vue `panel`, elle prend toute la hauteur sous la barre de Home Assistant ; ailleurs, la largeur, à la forme de la page de l'écran (un carré pour le format carré, 480 × 822 en portrait ; un écran adaptatif prend 4 × 3).
+- Le mur y est dans son mode « carte » (research.md, R8). Les textes du mur y sont lus dans `hass.localize` : quand plusieurs cartes les demandent en même temps, Home Assistant répond à toutes sauf la première avant de les avoir.
 - Écran inconnu : « Cet écran n'existe plus ».
 - `getCardSize()` rend 8.
 

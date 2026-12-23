@@ -65,8 +65,13 @@ describe('surfaceTexts', () => {
     ).not.toBeNull();
   });
 
-  it('leaves alone any other file, and the French texts', () => {
-    expect(plugin.transform(source, FILE.replace('en.json', 'fr.json'))).toBeNull();
+  it('filters the French texts of a surface that carries them', () => {
+    const { code } = plugin.transform(source, FILE.replace('en.json', 'fr.json'));
+
+    expect(Object.keys(JSON.parse(code).config_panel)).toEqual(['wall_retry', 'wall_retrying']);
+  });
+
+  it('leaves alone any other file', () => {
     expect(plugin.transform(source, '/home/x/frontend/wall/src/strings.json')).toBeNull();
   });
 });
