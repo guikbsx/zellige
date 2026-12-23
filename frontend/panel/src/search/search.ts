@@ -1,7 +1,8 @@
-// « Add a device », in the right column of an open screen and in the « Devices » of a phone
-// (specs/007-search-dashboards-motion, FR-001 to FR-017): a field, the button of the filters, their
-// chips, a line of types, then what they find by room. The filters live as long as the screen is
-// open: `zellige-panel` keeps what is given to it here.
+// « Add a device », in the right column of an open screen and in the « Devices » of a phone, and
+// the choice of an action of the row (specs/007-search-dashboards-motion, FR-001 to FR-017): a
+// field, the button of the filters, their chips, a line of types, then what they find by room.
+// The filters of « Add a device » live as long as the screen is open: `zellige-panel` keeps what
+// is given to it here.
 import { css, html, LitElement, nothing, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 
@@ -10,7 +11,7 @@ import type { Hass, Localize } from '@zellige/shared/hass';
 import type { Screen } from '@zellige/shared/layout';
 import { roomsOf } from '@zellige/shared/layout';
 import { sayer } from '@zellige/shared/strings';
-import type { Catalog } from '@zellige/shared/websocket/catalog-subscribe';
+import type { Catalog, CatalogEntity } from '@zellige/shared/websocket/catalog-subscribe';
 
 import { iconStyles, iconSvg } from '../icon';
 import { srStyles } from '../look';
@@ -41,6 +42,16 @@ import { chipName, domainPlural, type Naming } from './words';
 /** What was checked for a screen: the page keeps it while the screen is open. */
 export const FILTERS_KEPT = 'zellige-ed-filters';
 
+/** The search as a choice among some entities only, for the row of actions (FR-015). */
+export interface Choice {
+  allowed: (entity: CatalogEntity) => boolean;
+  /** Nothing more can be added. */
+  full: boolean;
+}
+
+/** The lines a choice shows before « Show the next », to leave room to what is around it. */
+const CHOICE_CHUNK = 8;
+
 export interface KeptFilters {
   screenId: string;
   filters: Filters;
@@ -61,6 +72,7 @@ export class ZelligeEdSearch extends LitElement {
     page: { attribute: false },
     selected: { attribute: false },
     filters: { attribute: false },
+    choice: { attribute: false },
     own: { state: true },
     panelOpen: { state: true },
     limit: { state: true },
@@ -253,8 +265,7 @@ export class ZelligeEdSearch extends LitElement {
         font-size: 14px;
       }
       .others button,
-      .more,
-      .picks button {
+      .more {
         min-height: 44px;
         padding: 0;
         border: 0;
@@ -266,15 +277,6 @@ export class ZelligeEdSearch extends LitElement {
       .more {
         align-self: flex-start;
         color: var(--ed-muted);
-      }
-      .picks {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0 20px;
-      }
-      .picks button {
-        color: var(--ed-muted);
-        font-weight: 600;
       }
     `,
   ];
@@ -294,6 +296,9 @@ export class ZelligeEdSearch extends LitElement {
 
   /** What the page kept for this screen. */
   declare filters?: Filters | undefined;
+
+  /** Absent for « Add a device ». */
+  declare choice?: Choice | undefined;
 
   /** What was checked here; until then, the rooms of the screen. */
   declare private own: Filters | undefined;
@@ -323,18 +328,29 @@ export class ZelligeEdSearch extends LitElement {
       this.screenId = this.screen?.id;
       this.own = undefined;
       this.panelOpen = false;
-      this.limit = CHUNK;
+      this.limit = this.chunk;
     }
     this.translated.load(this.hass, this.catalog);
   }
 
+  private get chunk() {
+    return this.choice ? CHOICE_CHUNK : CHUNK;
+  }
+
   private current(screen: Screen): Filters {
-    return this.own ?? this.filters ?? initialFilters(screen, this.catalog);
+    return this.own ?? this.filters ?? this.loose(initialFilters(screen, this.catalog));
+  }
+
+  // A scene or a script often has no room: a choice for the rooms of a screen keeps them.
+  private loose(filters: Filters): Filters {
+    if (!this.choice || filters.rooms.length === 0 || filters.rooms.includes('')) return filters;
+    return { ...filters, rooms: [...filters.rooms, ''] };
   }
 
   /** Built when the house, the screen or the page changes, not at every letter. */
   private linesOf(screen: Screen, catalog: Catalog | undefined): Line[] {
-    const key = [catalog, screen, this.page, this.hass?.states, this.localize];
+    const allowed = this.choice?.allowed;
+    const key = [catalog, screen, this.page, this.hass?.states, this.localize, allowed];
     if (!this.built || key.some((one, at) => one !== this.built!.key[at])) {
       this.built = {
         key,
@@ -344,6 +360,7 @@ export class ZelligeEdSearch extends LitElement {
           screen,
           page: this.page ?? 0,
           now: Date.now(),
+          ...(allowed ? { allowed } : {}),
           // Both words: « plug » and « switches » each find one.
           domainName: (domain) => {
             const word = domainWord({ entity_id: `${domain}.x`, kind: 'entity' } as never);
@@ -360,11 +377,10 @@ export class ZelligeEdSearch extends LitElement {
     if (!screen) return nothing;
     const catalog = this.catalog ? this.translated.apply(this.catalog) : undefined;
     const rooms = roomsOf(screen);
-    const header = html`<div>
-      <h2>${this.text('editor_screen_add_title')}</h2>
-    </div>`;
+    // A choice is under a heading of its own.
+    const title = this.choice ? nothing : html`<h2>${this.text('editor_screen_add_title')}</h2>`;
     if (!catalog) {
-      return html`${header}
+      return html`${title}
         <p class="none">${this.text('editor_common_loading')}</p>`;
     }
     const lines = this.linesOf(screen, catalog);
@@ -383,19 +399,23 @@ export class ZelligeEdSearch extends LitElement {
     const active = activeCount(filters, catalog, lines);
     const results = found.count + found.elsewhere.length;
     const checked = rooms.length > 0 && !lacksScreenRooms(filters, screen, catalog);
-    return html`<div>
-        <h2>${this.text('editor_screen_add_title')}</h2>
-        <p class="where">
-          ${this.text(
-            !checked
-              ? 'editor_search_screen'
-              : rooms.length > 1
-                ? 'editor_search_screen_rooms'
-                : 'editor_search_screen_room',
-            { name: screen.name },
-          )}
-        </p>
-      </div>
+    return html`${
+        this.choice
+          ? nothing
+          : html`<div>
+              ${title}
+              <p class="where">
+                ${this.text(
+                  !checked
+                    ? 'editor_search_screen'
+                    : rooms.length > 1
+                      ? 'editor_search_screen_rooms'
+                      : 'editor_search_screen_room',
+                  { name: screen.name },
+                )}
+              </p>
+            </div>`
+      }
       <div class="bar">
         <label class="search">
           ${iconSvg('ui-search')}
@@ -450,6 +470,7 @@ export class ZelligeEdSearch extends LitElement {
               .filters=${filters}
               .translated=${this.translated}
               .results=${results}
+              .without=${this.choice ? 'places' : undefined}
               @zellige-ed-filters-change=${(event: CustomEvent<Filters>) => this.set(event.detail)}
               @zellige-ed-filters-close=${() => this.closePanel()}
               @keydown=${(event: KeyboardEvent) => {
@@ -459,22 +480,7 @@ export class ZelligeEdSearch extends LitElement {
                 this.closePanel();
               }}
             ></zellige-ed-filter-panel>`
-          : html`${this.renderTypes(found, filters)} ${this.renderList(found, filters, naming)}
-              <div class="picks">
-                ${(['scene', 'device'] as const).map(
-                  (kind) =>
-                    html`<button
-                      class="pick"
-                      type="button"
-                      data-picker=${kind}
-                      @click=${() => this.dispatch('zellige-ed-picker', { kind })}
-                    >
-                      ${this.text(
-                        kind === 'scene' ? 'editor_scene_title' : 'editor_screen_other_rooms',
-                      )}
-                    </button>`,
-                )}
-              </div>`
+          : html`${this.renderTypes(found, filters)} ${this.renderList(found, filters, naming)}`
       }
       <div class="sr" role="status" aria-live="polite">
         ${
@@ -553,7 +559,7 @@ export class ZelligeEdSearch extends LitElement {
               class="link back-rooms"
               type="button"
               @click=${() => {
-                this.set(withScreenRooms(filters, screen, catalog));
+                this.set(this.loose(withScreenRooms(filters, screen, catalog)));
                 this.focusOn('.filters');
               }}
             >
@@ -605,6 +611,7 @@ export class ZelligeEdSearch extends LitElement {
           number: page + 1,
         }),
       selected: this.selected,
+      full: this.choice?.full ?? false,
       add: (entityId) => this.dispatch('zellige-ed-add', { entityId }),
       show: (at) => this.dispatch('zellige-ed-pick', at),
     };
@@ -667,10 +674,10 @@ export class ZelligeEdSearch extends LitElement {
             class="more next"
             type="button"
             @click=${() => {
-              this.limit += CHUNK;
+              this.limit += this.chunk;
             }}
           >
-            ${moreText(this.text, Math.min(CHUNK, total - this.limit))}
+            ${moreText(this.text, Math.min(this.chunk, total - this.limit))}
           </button>`
         : nothing
     }
@@ -698,7 +705,7 @@ export class ZelligeEdSearch extends LitElement {
 
   private set(filters: Filters) {
     this.own = filters;
-    this.limit = CHUNK;
+    this.limit = this.chunk;
     const screenId = this.screen?.id ?? '';
     this.dispatch(FILTERS_KEPT, { screenId, filters } satisfies KeptFilters);
   }

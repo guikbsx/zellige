@@ -37,12 +37,16 @@ export class ZelligeEdSheet extends LitElement {
         max-height: 50dvh;
         overflow-y: auto;
         overscroll-behavior: contain;
-        padding: 0 16px 16px;
+        padding: 0 16px;
         border: 1px solid var(--ed-line);
         border-bottom: 0;
         border-radius: 20px 20px 0 0;
         background: var(--ed-bg);
         box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.14);
+      }
+      /* Not a padding of the section: what sticks to the bottom must reach it. */
+      ::slotted(*) {
+        margin-bottom: 16px;
       }
       .top {
         display: flex;
