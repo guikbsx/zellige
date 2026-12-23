@@ -3,9 +3,10 @@
 // (the tabs have the drag and the keys). It changes nothing itself: each gesture is an event.
 import { css, html, LitElement, nothing } from 'lit';
 
-import type { Localize } from '@zellige/shared/hass';
+import type { Hass, Localize } from '@zellige/shared/hass';
 import { sayer } from '@zellige/shared/strings';
 
+import '../dashboards/window';
 import { iconSvg } from '../icon';
 import { iconButtonStyles, srStyles } from '../look';
 import { editorStyles } from '../styles';
@@ -19,7 +20,11 @@ export class ZelligeEdPageMenu extends LitElement {
     page: { attribute: false },
     /** How many tiles each page has. */
     counts: { attribute: false },
+    hass: { attribute: false },
+    /** The screen that can be made a dashboard; none for a proposal that is not created. */
+    screen: { attribute: false },
     open: { state: true },
+    making: { state: true },
     asking: { state: true },
   };
 
@@ -80,6 +85,12 @@ export class ZelligeEdPageMenu extends LitElement {
 
   declare localize?: Localize;
 
+  declare hass?: Hass | undefined;
+
+  declare screen?: { id: string; name: string } | undefined;
+
+  declare private making: boolean;
+
   declare labels?: string[];
 
   declare page?: number;
@@ -96,6 +107,7 @@ export class ZelligeEdPageMenu extends LitElement {
   constructor() {
     super();
     this.open = false;
+    this.making = false;
   }
 
   override disconnectedCallback() {
@@ -117,6 +129,17 @@ export class ZelligeEdPageMenu extends LitElement {
         ${iconSvg('ui-more')}<span class="sr">${this.text('editor_pages_more')}</span>
       </button>
       ${this.open ? this.renderMenu(labels.length) : nothing}
+      ${
+        this.making && this.screen
+          ? html`<zellige-ed-dashboard-window
+              .hass=${this.hass}
+              .localize=${this.localize}
+              .screenId=${this.screen.id}
+              .name=${this.screen.name}
+              @zellige-ed-dashboard-close=${this.made}
+            ></zellige-ed-dashboard-window>`
+          : nothing
+      }
       ${
         asked === undefined
           ? nothing
@@ -170,6 +193,13 @@ export class ZelligeEdPageMenu extends LitElement {
               >
                 ${this.text('editor_pages_right')}
               </button>`
+      }
+      ${
+        this.screen
+          ? html`<button class="dashboard" type="button" role="menuitem" @click=${this.make}>
+              ${this.text('editor_dashboard_make')}
+            </button>`
+          : nothing
       }
       <button class="delete" type="button" role="menuitem" ?disabled=${last} @click=${this.ask}>
         ${this.text('editor_pages_delete')}
@@ -227,6 +257,16 @@ export class ZelligeEdPageMenu extends LitElement {
     const items = this.items();
     const from = items.indexOf((this.renderRoot as ShadowRoot).activeElement as HTMLButtonElement);
     items[(from + way + items.length) % items.length]?.focus();
+  };
+
+  private readonly make = () => {
+    this.close(false);
+    this.making = true;
+  };
+
+  private readonly made = () => {
+    this.making = false;
+    this.renderRoot.querySelector<HTMLElement>('.opener')?.focus();
   };
 
   private readonly ask = () => {

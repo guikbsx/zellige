@@ -10,6 +10,8 @@ import type { HomeEvent } from '@zellige/shared/websocket/home-subscribe';
 import type { PanelsEvent, WallPanel } from '@zellige/shared/websocket/panels-subscribe';
 import type { SuggestionsEvent } from '@zellige/shared/websocket/suggestions-subscribe';
 
+import { FakeLovelace } from '../../shared/test/lovelace';
+
 export const NO_ROOMS: Rooms = {
   areas: [],
   lights: [],
@@ -119,6 +121,9 @@ export class FakeZellige {
   /** Every command asked for, in order: the feeds and the writes. */
   readonly asked: string[] = [];
 
+  /** The dashboards of Home Assistant: their writes are kept apart from those of Zellige. */
+  lovelace = new FakeLovelace();
+
   /** The writes received, whole. */
   readonly writes: Array<Record<string, unknown>> = [];
 
@@ -200,6 +205,7 @@ export class FakeZellige {
 
   /** Answers a write as the integration does: the event first, then the result. */
   readonly callWS = vi.fn(async (message: Record<string, unknown>) => {
+    if ((message.type as string).startsWith('lovelace/')) return this.lovelace.answer(message);
     this.writes.push(message);
     if (message.type === 'zellige/accounts/summary') return { has_non_admin: this.hasNonAdmin };
     if (message.type === 'config/device_registry/list') return this.devices;

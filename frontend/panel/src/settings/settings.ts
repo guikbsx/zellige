@@ -16,9 +16,13 @@ import { fold } from '@zellige/shared/search';
 import { sayer, type PlainKey } from '@zellige/shared/strings';
 import { DEFAULT_COLOR } from '@zellige/shared/theme';
 import type { Catalog } from '@zellige/shared/websocket/catalog-subscribe';
+import { removeDashboards } from '@zellige/shared/dashboards';
 import { createScreen } from '@zellige/shared/websocket/screens-create';
 import { deleteScreen } from '@zellige/shared/websocket/screens-delete';
 
+import { dashboardQuestion } from '../dashboards/delete';
+import { dashboardGroup, dashboardGroupStyles } from '../dashboards/group';
+import { dashboardsChanged } from '../dashboards/window';
 import { formatChoices, formatStyles } from '../format';
 import { iconStyles, iconSvg } from '../icon';
 import { textLanguage } from '../language';
@@ -65,7 +69,7 @@ const MEASURES: Array<[Slot, PlainKey]> = [
 const MAX_ROOMS = 20;
 
 /** What the window that is open asks. */
-type Asking = 'delete' | 'regenerate' | 'format' | undefined;
+type Asking = 'delete' | 'regenerate' | 'format' | 'dashboard' | undefined;
 
 export class ZelligeEdScreenSettings extends LitElement {
   static override properties = {
@@ -93,6 +97,7 @@ export class ZelligeEdScreenSettings extends LitElement {
     formatStyles,
     colorStyles,
     panelRowsStyles,
+    dashboardGroupStyles,
     css`
       :host {
         display: block;
@@ -531,7 +536,13 @@ export class ZelligeEdScreenSettings extends LitElement {
 
   private renderRest(screen: Screen, settled: boolean) {
     const sleep = this.sleep(screen);
-    return html`${this.renderPanels(screen)}
+    return html`${dashboardGroup({
+        text: this.text,
+        dashboards: this.state?.dashboards,
+        screenId: screen.id,
+        create: () => (this.asking = 'dashboard'),
+      })}
+      ${this.renderPanels(screen)}
       ${this.renderGroup(
         'editor_settings_rest',
         html`${this.renderFolded(
@@ -578,7 +589,7 @@ export class ZelligeEdScreenSettings extends LitElement {
         class="delete"
         type="button"
         ?disabled=${!settled || this.busy}
-        @click=${() => (this.asking = 'delete')}
+        @click=${this.askDelete}
       >
         ${this.text('editor_settings_delete')}
       </button>
@@ -740,17 +751,34 @@ export class ZelligeEdScreenSettings extends LitElement {
       ></zellige-ed-ask>`;
     }
     if (this.asking === 'delete' && this.state) {
+      const dashboards = dashboardQuestion(this.text, this.state.dashboards, screen.id, (names) =>
+        this.listed(names),
+      );
       return html`<zellige-ed-ask
         .localize=${this.localize}
         .heading=${this.text('editor_delete_title', { name: screen.name })}
-        .lines=${deletionLines(this.text, this.state, screen, (names) => this.listed(names))}
+        .lines=${[
+          ...deletionLines(this.text, this.state, screen, (names) => this.listed(names)),
+          ...dashboards.lines,
+        ]}
+        .option=${dashboards.option}
         .yes=${this.text('editor_settings_delete')}
         .danger=${true}
         .busy=${this.busy}
         .failure=${this.failure ? this.text(this.failure) : undefined}
-        @zellige-ed-ask-yes=${() => this.removeScreen(screen)}
+        @zellige-ed-ask-yes=${(event: CustomEvent<{ option: boolean }>) =>
+          this.removeScreen(screen, event.detail.option ? dashboards.ids : [])}
         @zellige-ed-ask-no=${this.leave}
       ></zellige-ed-ask>`;
+    }
+    if (this.asking === 'dashboard') {
+      return html`<zellige-ed-dashboard-window
+        .hass=${this.hass}
+        .localize=${this.localize}
+        .screenId=${screen.id}
+        .name=${screen.name}
+        @zellige-ed-dashboard-close=${this.leave}
+      ></zellige-ed-dashboard-window>`;
     }
     if (this.asking === 'regenerate') {
       const pages = screen.pages.map((_, at) =>
@@ -894,6 +922,12 @@ export class ZelligeEdScreenSettings extends LitElement {
     this.failure = undefined;
   };
 
+  // What the question says of the dashboards is read again: one may have been added.
+  private readonly askDelete = () => {
+    this.asking = 'delete';
+    dashboardsChanged(this);
+  };
+
   private readonly regenerate = () => {
     this.asking = undefined;
     this.running = true;
@@ -925,26 +959,27 @@ export class ZelligeEdScreenSettings extends LitElement {
 
   // The copy the saver holds is let go first, so that the screen that goes is not taken for one
   // that was changed elsewhere; it is taken again if the deletion does not happen.
-  private removeScreen(screen: Screen) {
+  private removeScreen(screen: Screen, dashboards: string[]) {
     const { hass, saver } = this;
     const rev = this.state?.layout?.screens.find((other) => other.id === screen.id)?.rev ?? 1;
     if (!hass || !saver || this.busy) return;
     this.busy = true;
     this.failure = undefined;
     saver.close(this.target);
-    deleteScreen(hass, screen.id, rev).then(
-      () => go(this, { view: 'list' }),
-      (error: { code?: string }) => {
-        this.busy = false;
-        if (error?.code === 'not_found') {
-          go(this, { view: 'list' });
-          return;
-        }
-        saver.open(this.target);
-        this.failure =
-          error?.code === 'conflict' ? 'editor_common_conflict' : errorKey(error?.code);
-      },
-    );
+    // The dashboards chosen go once the screen is gone, never before.
+    const gone = async () => {
+      if (dashboards.length > 0) await removeDashboards(hass, screen.id, dashboards);
+      go(this, { view: 'list' });
+    };
+    deleteScreen(hass, screen.id, rev).then(gone, (error: { code?: string }) => {
+      this.busy = false;
+      if (error?.code === 'not_found') {
+        void gone();
+        return;
+      }
+      saver.open(this.target);
+      this.failure = error?.code === 'conflict' ? 'editor_common_conflict' : errorKey(error?.code);
+    });
   }
 }
 

@@ -469,8 +469,12 @@ describe('what is said of a screen while it is open', () => {
     status.querySelector('button')!.click();
     await settle(panel);
 
-    expect(server.callWS).toHaveBeenCalledTimes(2);
-    expect(server.callWS.mock.calls[1]).toEqual(server.callWS.mock.calls[0]);
+    // The dashboards are read beside the writes (specs/007).
+    const writes = server.callWS.mock.calls.filter(([message]) =>
+      (message.type as string).startsWith('zellige/'),
+    );
+    expect(writes).toHaveLength(2);
+    expect(writes[1]).toEqual(writes[0]);
   });
 
   it('says it changed elsewhere, and reloads it on request', async () => {
@@ -560,7 +564,10 @@ describe('what the editor never does', () => {
     expect(server.callService).not.toHaveBeenCalled();
     // The settings of the installation read the drawings of Home Assistant's icons, to show
     // them: that is the one question, and it changes nothing.
+    // And the list reads the dashboards of Home Assistant, which changes nothing either.
     const asked = new Set(server.callWS.mock.calls.map(([message]) => message.type));
-    expect([...asked].filter((type) => type !== 'zellige/icons/get')).toEqual([]);
+    const reading = ['zellige/icons/get', 'lovelace/dashboards/list', 'lovelace/config'];
+    expect([...asked].filter((type) => !reading.includes(type as string))).toEqual([]);
+    expect(server.lovelace.writes).toEqual([]);
   });
 });

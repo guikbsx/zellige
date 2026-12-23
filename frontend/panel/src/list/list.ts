@@ -5,6 +5,7 @@
 // is the only button in the colour; the settings of the installation are an icon.
 import { css, html, LitElement, nothing } from 'lit';
 
+import { dashboardsOf } from '@zellige/shared/dashboards';
 import { geometryOf } from '@zellige/shared/draw/geometry';
 import { formatOf } from '@zellige/shared/formats';
 import type { Hass, Localize } from '@zellige/shared/hass';
@@ -163,6 +164,15 @@ export class ZelligeEdList extends LitElement {
         outline: 2px solid var(--ed-text);
         outline-offset: 6px;
       }
+      /* A screen that is also a dashboard of Home Assistant. */
+      .pill {
+        padding: 3px 10px;
+        border: 1px solid var(--ed-line);
+        border-radius: 12px;
+        color: var(--ed-muted);
+        font-size: 12px;
+        font-weight: 600;
+      }
       .panels {
         display: flex;
         justify-content: center;
@@ -278,6 +288,7 @@ export class ZelligeEdList extends LitElement {
           }
         </p>
       </div>
+      ${this.renderPill(HOME_SCREEN_ID)}
       <zellige-ed-presence
         .localize=${this.localize}
         .panels=${this.state?.panels}
@@ -326,6 +337,7 @@ export class ZelligeEdList extends LitElement {
             ${screen.name}
           </button>
         </h2>
+        ${this.renderPill(screen.id)}
         <zellige-ed-presence
           .localize=${this.localize}
           .panels=${this.state?.panels}
@@ -334,6 +346,12 @@ export class ZelligeEdList extends LitElement {
         ></zellige-ed-presence>
       </div>
     </article>`;
+  }
+
+  private renderPill(screenId: string) {
+    return dashboardsOf(this.state?.dashboards ?? [], screenId).length
+      ? html`<span class="pill">${this.text('editor_dashboard_badge')}</span>`
+      : nothing;
   }
 
   // A tall page is as high as the well, not as wide.

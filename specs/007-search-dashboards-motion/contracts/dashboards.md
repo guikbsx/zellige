@@ -53,7 +53,9 @@ Appelées par le seul `shared/src/dashboards.ts`.
 | `lovelace/config/save` | y mettre la carte |
 | `lovelace/dashboards/delete` | la suppression proposée, ou défaire une création à moitié |
 
-Toute erreur : la création dit la phrase de repli ; la lecture ne montre pas de pastille. Aucune erreur technique n'est affichée (003, FR-057).
+Toute erreur : la création dit la phrase de repli ; la lecture ne montre pas de pastille. Aucune erreur technique n'est affichée (003, FR-057). Une suppression refusée après celle de l'écran ne dit rien : le tableau reste, et dit « Cet écran n'existe plus ».
+
+Les tableaux sont lus à l'ouverture de l'éditeur, à l'arrivée sur la liste, « Maison » ou les réglages d'un écran, au retour sur la page du navigateur, à la question de la suppression et après une création. Ne sont jamais supprimés avec un écran : un tableau où autre chose a été ajouté, un tableau écrit dans un fichier (mode `yaml`) et le tableau par défaut `lovelace`.
 
 ## Ouvrir
 

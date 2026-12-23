@@ -12,6 +12,8 @@ import { openWall } from '@zellige/shared/parent';
 import { sayer } from '@zellige/shared/strings';
 import type { HomeRoom } from '@zellige/shared/websocket/home-subscribe';
 
+import { dashboardGroup, dashboardGroupStyles } from '../dashboards/group';
+import '../dashboards/window';
 import { iconStyles, iconSvg } from '../icon';
 import { iconButtonStyles, pageBarStyles, rowStyles, srStyles } from '../look';
 import { panelRows, panelRowsStyles } from '../panels/rows';
@@ -32,6 +34,7 @@ export class ZelligeEdHome extends LitElement {
     saver: { attribute: false },
     revision: { attribute: false },
     duplicating: { state: true },
+    making: { state: true },
   };
 
   static override styles = [
@@ -42,6 +45,7 @@ export class ZelligeEdHome extends LitElement {
     pageBarStyles,
     rowStyles,
     panelRowsStyles,
+    dashboardGroupStyles,
     css`
       :host {
         display: block;
@@ -124,11 +128,15 @@ export class ZelligeEdHome extends LitElement {
 
   declare private duplicating: boolean;
 
+  /** The window that makes a dashboard is open. */
+  declare private making: boolean;
+
   private readonly text = sayer(() => this.localize);
 
   constructor() {
     super();
     this.duplicating = false;
+    this.making = false;
   }
 
   override connectedCallback() {
@@ -187,6 +195,12 @@ export class ZelligeEdHome extends LitElement {
           ></zellige-ed-row>
         </div>
         ${this.renderWeather(home)}
+        ${dashboardGroup({
+          text: this.text,
+          dashboards: this.state?.dashboards,
+          screenId: HOME_SCREEN_ID,
+          create: () => (this.making = true),
+        })}
         <section class="group panels-group">
           <h2>${this.text('editor_settings_panel_title')}</h2>
           <div class="rows">
@@ -219,6 +233,17 @@ export class ZelligeEdHome extends LitElement {
               .actions=${home.actions}
               .screens=${this.state?.layout?.screens}
             ></zellige-ed-home-duplicate>`
+          : nothing
+      }
+      ${
+        this.making
+          ? html`<zellige-ed-dashboard-window
+              .hass=${this.hass}
+              .localize=${this.localize}
+              .screenId=${HOME_SCREEN_ID}
+              .name=${this.text('wall_home')}
+              @zellige-ed-dashboard-close=${() => (this.making = false)}
+            ></zellige-ed-dashboard-window>`
           : nothing
       }`;
   }
