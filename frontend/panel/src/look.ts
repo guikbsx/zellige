@@ -1,6 +1,10 @@
 // What the views share of their looks (specs/005-simplified-screens): the bar of a page, the
 // buttons that are only an icon, the rows of a group and the words kept for a screen reader.
-import { css } from 'lit';
+import { css, html } from 'lit';
+
+import type { Say } from '@zellige/shared/strings';
+
+import { iconSvg } from './icon';
 
 /** Said, not seen: the name of a button that shows an icon. */
 export const srStyles = css`
@@ -40,6 +44,50 @@ export const iconButtonStyles = css`
     stroke-width: 1.8;
     stroke-linecap: round;
     stroke-linejoin: round;
+  }
+`;
+
+/** The way back of a page, which names where it leads (specs/007, FR-042). */
+export const backButton = (text: Say, name: string | undefined, press: () => void) =>
+  html`<button class="back named" type="button" @click=${press}>
+    ${iconSvg('ui-back')}<span class="sr">${text('editor_common_back')}</span>
+    <span class="back-name">${name ?? text('editor_list_title')}</span>
+  </button>`;
+
+export const backStyles = css`
+  .back.named {
+    display: inline-flex;
+    flex: 0 1 auto;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    max-width: 16em;
+    min-height: 44px;
+    padding: 0 8px 0 4px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    cursor: pointer;
+  }
+  .back.named:hover {
+    background: var(--ed-surface);
+  }
+  .back.named svg {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  /* A long name goes to the line: nothing is cut. */
+  .back-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    text-align: left;
+    line-height: 1.2;
   }
 `;
 

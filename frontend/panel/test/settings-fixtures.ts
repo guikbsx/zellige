@@ -44,6 +44,9 @@ export async function openSettings(server: FakeSettings, id = 'salon', language 
   panel.hass = server.hass({ states: STATES_OF_SETTINGS, language });
   document.body.append(panel);
   await settle(panel);
+  // By the screen, as a person does: the way back of the settings leads there.
+  go(view(panel), { view: 'screen', id });
+  await settle(panel);
   go(view(panel), { view: 'screen-settings', id });
   await settle(panel);
   return panel;

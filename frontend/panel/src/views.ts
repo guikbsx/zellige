@@ -25,6 +25,8 @@ export interface ViewProps {
   revision: number;
   /** What happens to the last gesture, for the view that writes to show beside its title. */
   status: TemplateResult | typeof nothing;
+  /** The name of where one came from, which the way back of a view writes. */
+  backName?: string;
   /** What the search of the open screen was left with. */
   filters?: Filters | undefined;
 }
@@ -41,6 +43,7 @@ const screenView = (props: ViewProps, route: Route) =>
     .screenId=${route.view === 'screen' || route.view === 'suggestions' ? route.id : ''}
     .suggesting=${route.view === 'suggestions'}
     .filters=${props.filters}
+    .backName=${props.backName}
     >${props.status}</zellige-ed-screen
   >`;
 
@@ -63,6 +66,7 @@ const VIEWS: Views = {
 
   home: (props) =>
     html`<zellige-ed-home
+      .backName=${props.backName}
       .hass=${props.hass}
       .localize=${props.localize}
       .state=${props.state}
@@ -81,11 +85,13 @@ const VIEWS: Views = {
       .saver=${props.saver}
       .revision=${props.revision}
       .screenId=${route.view === 'screen-settings' ? route.id : ''}
+      .backName=${props.backName}
       >${props.status}</zellige-ed-screen-settings
     >`,
 
   settings: (props) =>
     html`<zellige-ed-installation
+      .backName=${props.backName}
       .hass=${props.hass}
       .localize=${props.localize}
       .state=${props.state}
@@ -96,6 +102,7 @@ const VIEWS: Views = {
 
   panels: (props) =>
     html`<zellige-ed-panels
+      .backName=${props.backName}
       .hass=${props.hass}
       .localize=${props.localize}
       .state=${props.state}

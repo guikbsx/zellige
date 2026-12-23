@@ -13,7 +13,7 @@ import { DASHBOARDS_CHANGED } from './dashboards/window';
 import { textLanguage } from './language';
 import { BAR_HEIGHT } from './phone/bar';
 import { PHONE_WIDTH, TOUCH_QUERY } from './phone/layout';
-import { GO, targetOf, type Route } from './route';
+import { BACK, GO, targetOf, visit, type Route } from './route';
 import { Saver, type Target } from './saving';
 import type { Filters } from './search/filters';
 import { FILTERS_KEPT, type KeptFilters } from './search/search';
@@ -188,6 +188,9 @@ export class ZelligePanel extends LitElement {
     this.requestUpdate();
   });
 
+  /** The views gone through, the last one being `current`. */
+  private trail: Route[] = [{ view: 'list' }];
+
   private readonly saver = new Saver(
     () => {
       this.revision += 1;
@@ -215,6 +218,7 @@ export class ZelligePanel extends LitElement {
     this.resizes = new ResizeObserver(() => this.measure());
     this.resizes.observe(this);
     this.addEventListener(GO, this.onGo);
+    this.addEventListener(BACK, this.onBack);
     this.addEventListener(RETRY, this.onRetry);
     this.addEventListener(DASHBOARDS_CHANGED, this.readDashboards);
     this.ownerDocument.addEventListener('visibilitychange', this.readDashboards);
@@ -224,6 +228,7 @@ export class ZelligePanel extends LitElement {
   override disconnectedCallback() {
     this.resizes?.disconnect();
     this.removeEventListener(GO, this.onGo);
+    this.removeEventListener(BACK, this.onBack);
     this.removeEventListener(RETRY, this.onRetry);
     this.removeEventListener(DASHBOARDS_CHANGED, this.readDashboards);
     this.ownerDocument.removeEventListener('visibilitychange', this.readDashboards);
@@ -273,6 +278,7 @@ export class ZelligePanel extends LitElement {
           revision: this.revision,
           status: target ? this.renderStatus(target) : nothing,
           filters: this.filtersOf(target),
+          backName: this.backName(),
         })}
       </main>
       ${
@@ -397,6 +403,37 @@ export class ZelligePanel extends LitElement {
     this.show((event as CustomEvent<Route>).detail);
   };
 
+  /** Where the view below stands in the trail: a screen deleted since is not one. */
+  private below(): number {
+    const layout = this.store.state.layout;
+    for (let at = this.trail.length - 2; at >= 0; at -= 1) {
+      const target = targetOf(this.trail[at]!);
+      if (target?.kind !== 'screen' || !layout) return at;
+      if (layout.screens.some((screen) => screen.id === target.id)) return at;
+    }
+    return -1;
+  }
+
+  /** What the way back of the view in front writes: the name of where one came from. */
+  private backName(): string {
+    const route = this.trail[this.below()];
+    if (route?.view === 'home') return this.text('wall_home');
+    if (route?.view === 'settings') return this.text('editor_list_settings');
+    if (route && 'id' in route) {
+      return this.store.state.layout?.screens.find((screen) => screen.id === route.id)?.name ?? '';
+    }
+    return this.text('editor_list_title');
+  }
+
+  private readonly onBack = (event: Event) => {
+    event.stopPropagation();
+    const at = this.below();
+    const route = this.trail[at] ?? { view: 'list' };
+    // The screens skipped on the way go with it.
+    this.trail = this.trail.slice(0, at + 1);
+    this.show(route);
+  };
+
   private readonly onRetry = (event: Event) => {
     event.stopPropagation();
     const target = targetOf(this.current);
@@ -418,13 +455,16 @@ export class ZelligePanel extends LitElement {
     const before = targetOf(this.current);
     const after = targetOf(route);
     if (!sameTarget(before, after)) {
-      this.searched = undefined;
       if (before) this.saver.close(before);
       this.unreadableSeen = undefined;
       // A screen that is not there cannot be opened: the list is where to go.
       if (after && !this.saver.open(after)) route = { view: 'list' };
     }
+    this.trail = visit(this.trail, route);
     this.current = route;
+    // The filters last as long as their screen stays open: somewhere on the way (FR-014).
+    const kept = this.searched?.screenId;
+    if (!this.trail.some((one) => 'id' in one && one.id === kept)) this.searched = undefined;
     // Made or deleted in Home Assistant since they were last read.
     if (['list', 'home', 'screen-settings'].indexOf(route.view) >= 0) this.readDashboards();
   }

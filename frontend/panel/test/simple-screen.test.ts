@@ -59,7 +59,8 @@ describe('the bar of an open screen (FR-021)', () => {
     const bar = header(panel);
 
     expect(words(bar.querySelector('h1')!)).toBe('Salon');
-    expect(words(bar.querySelector('.back')!)).toBe('Back');
+    // The way back says where it leads (specs/007, FR-042).
+    expect(words(bar.querySelector('.back')!)).toBe('Back Screens');
     expect(bar.querySelector('slot[name="status"]')).not.toBeNull();
     expect(panel.shadowRoot!.querySelector('zellige-ed-status')!.getAttribute('slot')).toBe(
       'status',

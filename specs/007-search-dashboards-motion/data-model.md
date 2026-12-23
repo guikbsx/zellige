@@ -39,4 +39,4 @@ Seuls les tableaux en mode `storage` sont supprimables.
 
 ## History (en mémoire)
 
-Une liste de routes, la dernière étant la vue montrée. Aller vers l'avant-dernière retire la dernière. Un écran supprimé ou la liste vident la pile.
+Une liste de routes, la dernière étant la vue montrée. Aller vers l'avant-dernière retire la dernière. La liste vide la pile, et un écran qu'on ne peut plus ouvrir y ramène. Les suggestions (une face de leur écran) et « Nouvel écran » ne restent pas sous une autre vue. Un écran supprimé ailleurs, resté dans la pile, est sauté au retour.

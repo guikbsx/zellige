@@ -20,15 +20,17 @@ Durée 0,5 s, courbe `cubic-bezier(0.32, 0.72, 0, 1)`, celles du mur. Position, 
 
 ## Le retour
 
-`go(element, route)` ne change pas. `zellige-panel` tient la pile et donne à chaque vue `back` : le nom à écrire et ce qu'un appui fait.
+`go(element, route)` ne change pas. `zellige-panel` tient la pile (`visit`, dans `route.ts`), donne à chaque vue `backName`, le nom à écrire, et écoute `goBack(element)`, ce qu'un appui fait. Tout changement de vue passe par `show()` ; une pile plus courte après `visit` est un retour.
+
+Le nom s'écrit en entier, à la ligne s'il est long. Un lecteur d'écran entend « Retour » puis le nom.
 
 | Vue | Retour |
 | --- | --- |
 | écran | d'où l'on vient (« Écrans » le plus souvent) |
 | réglages d'un écran, suggestions | le nom de l'écran |
 | réglages de l'installation, « Maison » | « Écrans » |
-| panneaux | la vue qui les a ouverts |
+| panneaux | la vue qui les a ouverts ; « Plus tard » et « Terminé » y ramènent aussi |
 | liste | aucun |
 | « Nouvel écran » | « Annuler » |
 
-Le brouillon d'une proposition garde « Retour à la proposition ».
+Le brouillon d'une proposition garde « Retour à la proposition ». La proposition elle-même fait partie de « Nouvel écran » et garde son en-tête.

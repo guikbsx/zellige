@@ -22,14 +22,14 @@ import '../phone/bar';
 import { PHONE_WIDTH, PhoneLayout } from '../phone/layout';
 import '../phone/sheet';
 import { isFree, resizeTile, shapesOf, type AddOption, type Pull, type Spot } from '../place';
-import { go } from '../route';
+import { go, goBack } from '../route';
 import type { Filters } from '../search/filters';
 import type { Saver, Target } from '../saving';
 import { edited, type Draft } from '../store/draft';
 import type { EditorState } from '../store/store';
 import { editorStyles } from '../styles';
 import { iconStyles, iconSvg } from '../icon';
-import { iconButtonStyles, pageBarStyles, srStyles } from '../look';
+import { backButton, backStyles, iconButtonStyles, pageBarStyles, srStyles } from '../look';
 import { placeFor, waiting, type Aim } from '../suggestions/suggest';
 import '../suggestions/suggest';
 import { applyAdd, planFor, type PageFullInput } from './add';
@@ -108,6 +108,7 @@ interface Removed {
 
 export class ZelligeEdScreen extends LitElement {
   static override properties = {
+    backName: { attribute: false },
     hass: { attribute: false },
     localize: { attribute: false },
     state: { attribute: false },
@@ -137,6 +138,7 @@ export class ZelligeEdScreen extends LitElement {
     iconButtonStyles,
     srStyles,
     pageBarStyles,
+    backStyles,
     rowLinkStyles,
     css`
       :host {
@@ -222,6 +224,9 @@ export class ZelligeEdScreen extends LitElement {
   declare hass?: Hass;
 
   declare localize?: Localize;
+
+  /** Where the way back leads, by name. */
+  declare backName?: string;
 
   declare state?: EditorState;
 
@@ -598,17 +603,10 @@ export class ZelligeEdScreen extends LitElement {
     return html`<header class="top">
       ${
         this.draft
-          ? html`<button class="btn back" type="button" @click=${this.back}>
+          ? html`<button class="btn back" type="button" @click=${this.backToProposal}>
               ${iconSvg('ui-back')}${this.text('editor_screen_back_proposal')}
             </button>`
-          : html`<button
-              class="icon-btn back"
-              type="button"
-              title=${this.text('editor_common_back')}
-              @click=${this.back}
-            >
-              ${iconSvg('ui-back')}<span class="sr">${this.text('editor_common_back')}</span>
-            </button>`
+          : backButton(this.text, this.backName, () => goBack(this))
       }
       <h1>${screen.name}</h1>
       <slot name="status"></slot>
@@ -983,14 +981,8 @@ export class ZelligeEdScreen extends LitElement {
     if (announcement) this.announcement = this.text(announcement);
   }
 
-  private readonly back = () => {
-    if (this.draft) {
-      this.dispatchEvent(
-        new CustomEvent('zellige-ed-draft-back', { bubbles: true, composed: true }),
-      );
-      return;
-    }
-    go(this, { view: 'list' });
+  private readonly backToProposal = () => {
+    this.dispatchEvent(new CustomEvent('zellige-ed-draft-back', { bubbles: true, composed: true }));
   };
 
   private pageLabel(screen: Screen, at: number) {

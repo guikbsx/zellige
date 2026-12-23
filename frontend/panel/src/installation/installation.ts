@@ -14,9 +14,16 @@ import { sayer, type PlainKey } from '@zellige/shared/strings';
 import { DEFAULT_COLOR } from '@zellige/shared/theme';
 
 import { iconStyles, iconSvg } from '../icon';
-import { iconButtonStyles, pageBarStyles, rowStyles, srStyles } from '../look';
+import {
+  backButton,
+  backStyles,
+  iconButtonStyles,
+  pageBarStyles,
+  rowStyles,
+  srStyles,
+} from '../look';
 import '../preview';
-import { go } from '../route';
+import { go, goBack } from '../route';
 import type { Saver, Target } from '../saving';
 import { ColorChoice, colorStyles } from '../settings/color-choice';
 import type { EditorState } from '../store/store';
@@ -42,6 +49,7 @@ export class ZelligeEdInstallation extends LitElement {
   readonly icons = new IconFollower(this);
 
   static override properties = {
+    backName: { attribute: false },
     hass: { attribute: false },
     localize: { attribute: false },
     state: { attribute: false },
@@ -55,6 +63,7 @@ export class ZelligeEdInstallation extends LitElement {
     iconButtonStyles,
     srStyles,
     pageBarStyles,
+    backStyles,
     rowStyles,
     colorStyles,
     css`
@@ -182,6 +191,9 @@ export class ZelligeEdInstallation extends LitElement {
 
   declare localize?: Localize;
 
+  /** Where the way back leads, by name. */
+  declare backName?: string;
+
   declare state?: EditorState;
 
   declare saver?: Saver;
@@ -208,14 +220,7 @@ export class ZelligeEdInstallation extends LitElement {
     const original = color === DEFAULT_COLOR && settings.icons === 'zellige';
     return html`
       <header class="top">
-        <button
-          class="icon-btn back"
-          type="button"
-          title=${this.text('editor_common_back')}
-          @click=${() => go(this, { view: 'list' })}
-        >
-          ${iconSvg('ui-back')}<span class="sr">${this.text('editor_common_back')}</span>
-        </button>
+        ${backButton(this.text, this.backName, () => goBack(this))}
         <h1>${this.text('editor_install_title')}</h1>
         <slot name="status"></slot>
       </header>
