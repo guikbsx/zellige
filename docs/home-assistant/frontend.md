@@ -1,6 +1,6 @@
 # Règles Home Assistant : le frontend
 
-Ce que les sources demandent à l'interface de Zellige : chargement du panneau, données en direct, composants de Home Assistant, plein écran, thèmes, langue, matériel modeste, gestes.
+Ce que les sources demandent à l'interface de Zellige : chargement du panneau, données en direct, composants de Home Assistant, plein écran, thèmes, langue, matériel modeste, gestes, cartes et stratégies.
 
 Chaque règle renvoie à la ligne de sa source, au commit noté dans [sources.md](sources.md). Une règle qui vient de Spook ou du gabarit communautaire, et pas de la documentation officielle, le dit. Les numéros ne changent plus : une règle retirée garde le sien, marquée « retirée ». Les questions que ces règles laissent ouvertes sont dans [../architecture/questions-ouvertes.md](../architecture/questions-ouvertes.md).
 
@@ -246,6 +246,26 @@ Chaque règle renvoie à la ligne de sa source, au commit noté dans [sources.md
 - **Pourquoi.** Depuis 2026.3, une intégration personnalisée fournit ses propres images de marque, prioritaires sur le CDN.
 - **Source.** [doc développeurs · blog/2026-02-24-brands-proxy-api.md, l. 11][b65]
 
+## 10. Cartes et stratégies de tableaux de bord
+
+### B-38 Une intégration charge elle-même son script sur toutes les pages
+
+- **Règle.** Pour une carte ou du code livré par l'intégration : servir le fichier par `async_register_static_paths` dans `async_setup`, l'ajouter par `add_extra_js_url` dans `async_setup_entry` et le retirer par `remove_extra_js_url` au déchargement ; `frontend` et `http` sont dans `dependencies`. Aucune ressource de tableau de bord n'est créée à la place de la personne.
+- **Pourquoi.** C'est la voie documentée ; le script est chargé au prochain chargement de Home Assistant.
+- **Sources.** [doc développeurs · marketplace/guides/integrations.md, l. 104][b100] · [doc développeurs · marketplace/guides/integrations.md, l. 158][b101]
+
+### B-39 Une stratégie est un élément `ll-strategy-dashboard-<nom>`, inscrit dans `window.customStrategies`
+
+- **Règle.** Une méthode statique `generate(config, hass)` rend la configuration du tableau ; `configRequired` et `getConfigElement()` font choisir les réglages avant la création ; `registryDependencies` dit quand recalculer.
+- **Pourquoi.** C'est ainsi qu'une stratégie paraît sous « Tableaux de bord communautaires ».
+- **Sources.** [doc développeurs · frontend/custom-ui/strategy.md, l. 21][b102] · [doc développeurs · frontend/custom-ui/strategy.md, l. 183][b103] · [doc développeurs · frontend/custom-ui/strategy.md, l. 244][b104]
+
+### B-40 Une carte reçoit `setConfig` puis `hass`
+
+- **Règle.** `setConfig(config)` refuse une configuration incomplète en levant une erreur ; `hass` est posé à chaque changement ; `getCardSize()` dit la hauteur.
+- **Pourquoi.** C'est le contrat documenté d'une carte.
+- **Sources.** [doc développeurs · frontend/custom-ui/card.md, l. 80][b105] · [doc développeurs · frontend/custom-ui/card.md, l. 81][b106]
+
 ## Ce que fait Spook
 
 - Pile technique : un espace de travail npm (`shared`, `dashboard`, `panel`). Cartes en Lit ; panneau en Vue avec Nuxt UI et Tailwind, chargé dans un iframe. ([Spook · frontend/README.md, l. 8][b66])
@@ -273,6 +293,7 @@ Chaque règle renvoie à la ligne de sa source, au commit noté dans [sources.md
 - 2026-10-28 (2026.11) : `ha-md-list` et `ha-formfield` supprimés, `--mdc-typography-*` sans effet (voir B-23). ([doc développeurs · blog/2026-10-28-frontend-component-updates-2026.11.md, l. 49][b90])
 - 2026-10-28 (2026.11) : un thème de Home Assistant peut peindre le fond de tous les panneaux. Zellige peint le sien. ([doc développeurs · blog/2026-10-28-frontend-component-updates-2026.11.md, l. 53][b96])
 - 2026-11-25 (2026.12) : `ha-list` et ses variantes supprimés, plus aucun composant Material Web dans l'interface (voir B-22). ([doc développeurs · blog/2026-11-25-frontend-component-updates-2026.12.md, l. 15][b97])
+- 2026-12-23 : B-38 à B-40 ajoutées pour les tableaux de bord (specs/007-search-dashboards-motion).
 - 2026-12-22 : B-26 dit le réglage « Always hide the sidebar », lu dans la documentation des utilisateurs.
 - Cas où deux sources se contredisent : la page d'accueil du frontend annonce Chrome 59 et Safari 12 comme planchers, son fichier de configuration dit Chrome 67 et Safari 15.4 (voir B-34).
 
@@ -387,3 +408,10 @@ Chaque règle renvoie à la ligne de sa source, au commit noté dans [sources.md
 [b98]: https://github.com/home-assistant/home-assistant.io/blob/08fc5a5d5d5e0d9ecaf0efc3299faf8a9bb6dc11/source/dashboards/customizing-the-sidebar.markdown?plain=1#L92
 [b99]: https://github.com/home-assistant/companion.home-assistant/blob/5ef79e19e20c2a6e1beafdc02ced23129deb88be/docs/integrations/gestures.md?plain=1#L29
 [b99]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/frontend/reference/hass-object.md?plain=1#L39
+[b100]: https://github.com/home-assistant/contributors.home-assistant.io/blob/734df15800e735723b1ecfac3ca59291e8a2fdd1/src/content/docs/marketplace/guides/integrations.md?plain=1#L104
+[b101]: https://github.com/home-assistant/contributors.home-assistant.io/blob/734df15800e735723b1ecfac3ca59291e8a2fdd1/src/content/docs/marketplace/guides/integrations.md?plain=1#L158
+[b102]: https://github.com/home-assistant/contributors.home-assistant.io/blob/734df15800e735723b1ecfac3ca59291e8a2fdd1/src/content/docs/frontend/custom-ui/strategy.md?plain=1#L21
+[b103]: https://github.com/home-assistant/contributors.home-assistant.io/blob/734df15800e735723b1ecfac3ca59291e8a2fdd1/src/content/docs/frontend/custom-ui/strategy.md?plain=1#L183
+[b104]: https://github.com/home-assistant/contributors.home-assistant.io/blob/734df15800e735723b1ecfac3ca59291e8a2fdd1/src/content/docs/frontend/custom-ui/strategy.md?plain=1#L244
+[b105]: https://github.com/home-assistant/contributors.home-assistant.io/blob/734df15800e735723b1ecfac3ca59291e8a2fdd1/src/content/docs/frontend/custom-ui/card.md?plain=1#L80
+[b106]: https://github.com/home-assistant/contributors.home-assistant.io/blob/734df15800e735723b1ecfac3ca59291e8a2fdd1/src/content/docs/frontend/custom-ui/card.md?plain=1#L81

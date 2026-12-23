@@ -97,6 +97,7 @@
         "src/content/docs/frontend/custom-ui/index.md",
         "src/content/docs/frontend/custom-ui/panel.md",
         "src/content/docs/frontend/custom-ui/resources.md",
+        "src/content/docs/frontend/custom-ui/strategy.md",
         "src/content/docs/frontend/development/run.md",
         "src/content/docs/frontend/extending/websocket-api.md",
         "src/content/docs/frontend/index.md",
