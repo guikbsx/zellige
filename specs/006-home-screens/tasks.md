@@ -67,7 +67,7 @@ Les tests s'écrivent avant le code (constitution V). Quatre lots : **Fondations
 ### Clôture du lot
 
 - [X] T026 Essayer le retour à la 0.3.0 avec son code sur des fichiers écrits par la 0.4.0, et corriger `plan.md` s'il diffère
-- [ ] T027 Passer `script/check` en entier, relever les poids (SC-005), mettre à jour `custom_components/zellige/diagnostics.py`
+- [X] T027 Passer `script/check` en entier, relever les poids (SC-005), mettre à jour `custom_components/zellige/diagnostics.py` — 824 tests Python (couverture 99 %), 2288 tests d'interface ; scripts : mur 68,3 ko, éditeur 118,1 ko ; hassfest passé sur GitHub ; le diagnostic suit les versions sans changement
 
 ## Lot Mur
 
