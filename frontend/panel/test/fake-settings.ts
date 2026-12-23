@@ -61,7 +61,7 @@ export const KITCHEN: Screen = {
   home: null,
 };
 
-/** A screen that has no room, with a page of its own for « Home ». */
+/** A screen that has no room, with a tile that leads to the living room. */
 export const GARAGE: Screen = {
   id: 'garage',
   rev: 1,
@@ -71,11 +71,15 @@ export const GARAGE: Screen = {
   sleep_after: 90,
   remind_lights: true,
   header: { temperature: null, humidity: null, third: null },
-  pages: [{ tiles: [entity('light.garage', 0, 0, 'small')] }],
-  home: {
-    weather: null,
-    tiles: [{ col: 0, row: 0, size: 'small', kind: 'screen', screen_id: 'salon' }],
-  },
+  pages: [
+    {
+      tiles: [
+        entity('light.garage', 0, 0, 'small'),
+        { col: 1, row: 0, size: 'small', kind: 'screen', screen_id: 'salon' },
+      ],
+    },
+  ],
+  home: null,
 };
 
 /** The sensors of the house: two in the living room, two elsewhere, one of each other kind. */
@@ -161,13 +165,11 @@ export class FakeSettings extends FakeCreating {
     if (gone.rev !== message.base_rev) throw { code: 'conflict' };
     this.setLayout({
       ...this.layout,
-      home: { ...this.layout.home, tiles: forget(this.layout.home.tiles, id) },
       screens: this.layout.screens
         .filter((screen) => screen.id !== id)
         .map((screen) => ({
           ...screen,
           pages: screen.pages.map((page) => ({ tiles: forget(page.tiles, id) })),
-          home: screen.home ? { ...screen.home, tiles: forget(screen.home.tiles, id) } : null,
         })),
     });
     return null;

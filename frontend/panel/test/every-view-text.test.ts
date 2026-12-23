@@ -92,19 +92,6 @@ describe.each(['en', 'fr'] as const)('every view of the editor, in %s', (languag
     expect(text.match(BROKEN)?.[0]).toBeUndefined();
   });
 
-  it('shows none on the page « Home », the tab of the screen that says the most', async () => {
-    const { panel } = await mount(language);
-    await walk(panel, { view: 'screen', id: 'salon' });
-    const tabs = view(panel).shadowRoot!.querySelector('zellige-ed-tabs')!.shadowRoot!;
-    tabs.querySelector<HTMLElement>('[data-home]')!.click();
-    await settle(panel);
-
-    const text = said(panel.shadowRoot!);
-
-    expect(text.length).toBeGreaterThan(40);
-    expect(text.match(BROKEN)?.[0]).toBeUndefined();
-  });
-
   it('shows none while the connection is lost', async () => {
     const { panel, server } = await mount(language);
     server.connected = false;

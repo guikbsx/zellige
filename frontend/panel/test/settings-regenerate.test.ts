@@ -102,7 +102,7 @@ describe('the way in', () => {
       'You will see a proposal first, without anything changing on the panel.',
     );
     expect(question).toContain(
-      'If you validate it, it replaces your changes on Salon 1 and Salon 2. The Home page is not touched.',
+      'If you validate it, it replaces your changes on Salon 1 and Salon 2. The row of actions stays as it is.',
     );
     expect(proposals(server)).toHaveLength(0);
   });
@@ -134,7 +134,7 @@ describe('the proposal', () => {
 
     const notice = words(proposalOf(panel).querySelector('.notice'));
     expect(notice).toContain(
-      'Validating replaces the content of every page of “Salon”. Its name, room, mode, sleep, header and Home page stay as they are.',
+      'Validating replaces the content of every page of “Salon”. Its name, rooms, mode, sleep, header and actions stay as they are.',
     );
     // The garden light is on the pages and not in the proposal.
     expect(notice).toContain(
@@ -198,8 +198,8 @@ describe('the proposal', () => {
 
 describe('validating', () => {
   it('replaces the pages and only the pages', async () => {
-    const own = { weather: null, tiles: GARAGE.home!.tiles };
-    const server = new FakeSettings(layoutOf({ ...SALON, home: own }, KITCHEN, GARAGE));
+    const actions = [{ kind: 'entity' as const, entity_id: 'scene.evening' }];
+    const server = new FakeSettings(layoutOf({ ...SALON, actions }, KITCHEN, GARAGE));
     const { panel } = await proposed(server);
 
     await press(panel, shown(panel)!, 'Validate');
@@ -207,7 +207,7 @@ describe('validating', () => {
     expect(saves(server)).toHaveLength(1);
     expect(lastSaved(server)).toEqual({
       ...SALON,
-      home: own,
+      actions,
       pages: salonProposal().screen.pages,
     });
     expect(server.writes.at(-1)).toMatchObject({ base_rev: 4 });

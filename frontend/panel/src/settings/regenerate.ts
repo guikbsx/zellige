@@ -1,7 +1,7 @@
 // « Regenerate from the room » (FR-020; mockup ED-12): the proposal of the room is made again
 // and shown first, with what the person would lose, and nothing is written until « Validate ».
-// Validated, it replaces the pages and only the pages: the name, the room, the mode, the sleep,
-// the header and the « Home » page stay as they are. The write is the saver's, as any gesture.
+// Validated, it replaces the pages and only the pages: the name, the rooms, the mode, the sleep,
+// the header and the row of actions stay as they are. The write is the saver's, as any gesture.
 import { css, html, LitElement, nothing } from 'lit';
 
 import { formatOf } from '@zellige/shared/formats';

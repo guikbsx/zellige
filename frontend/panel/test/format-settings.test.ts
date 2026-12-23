@@ -6,15 +6,14 @@
 import './setup';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import type { Layout, Screen, Tile } from '@zellige/shared/layout';
+import type { Screen, Tile } from '@zellige/shared/layout';
 
-import { leadingTiles } from '../src/settings/delete';
 import { convertScreen } from '../src/settings/convert';
 import type { ZelligeEdPreview } from '../src/preview';
 import { go } from '../src/route';
 import type { ZelligePanel } from '../src/zellige-panel';
 import { layoutOf, screenOf } from './fake-zellige';
-import { FakeSettings, GARAGE, KITCHEN, layoutOfHouse, SALON } from './fake-settings';
+import { FakeSettings, GARAGE, KITCHEN, SALON } from './fake-settings';
 import {
   button,
   clean,
@@ -51,7 +50,6 @@ const TALL: Screen = {
       tiles: [tile('light.ceiling', 0, 0), tile('switch.plug', 1, 3), tile('cover.shutter', 2, 4)],
     },
   ],
-  home: { weather: null, tiles: [tile('scene.evening', 0, 5)] },
 };
 
 async function settingsOf(screen: Screen, ...others: Screen[]) {
@@ -124,7 +122,6 @@ describe('the format in the settings of a screen', () => {
     const said = words(ask(panel)!.querySelector('#lines'));
     expect(said).toContain('plug');
     expect(said).toContain('cover.shutter');
-    expect(said).toContain('Evening (Home)');
     expect(said).not.toContain('Ceiling');
     expect(said).toContain('“Not placed yet”');
     expect(saves(server)).toHaveLength(0);
@@ -145,7 +142,6 @@ describe('the format in the settings of a screen', () => {
     const written = lastSaved(server);
     expect(written.format).toBe('landscape');
     expect(written.pages[0]!.tiles).toEqual([tile('light.ceiling', 0, 0)]);
-    expect(written.home!.tiles).toEqual([]);
     expect(chosen(panel)).toBe('landscape');
   });
 
@@ -169,11 +165,10 @@ describe('the format in the settings of a screen', () => {
   it('converts each page and keeps the pages, leaving the screen it was given', () => {
     const before = structuredClone(TALL);
 
-    const { screen, left, leftHome } = convertScreen(TALL, 'square');
+    const { screen, left } = convertScreen(TALL, 'square');
 
     expect(screen.pages).toHaveLength(1);
     expect(left.map((one) => one.entity_id)).toEqual(['switch.plug', 'cover.shutter']);
-    expect(leftHome.map((one) => one.entity_id)).toEqual(['scene.evening']);
     expect(TALL).toEqual(before);
   });
 });
@@ -229,21 +224,6 @@ describe('the colour in the settings of a screen', () => {
 });
 
 describe('a screen of another format elsewhere in the editor', () => {
-  it('counts the tiles that lead to it on the Home page of every format', () => {
-    const lead: Tile = { col: 0, row: 0, size: 'small', kind: 'screen', screen_id: 'salon' };
-    const layout: Layout = {
-      ...layoutOfHouse(),
-      home: {
-        weather: null,
-        tiles: [lead],
-        formats: { portrait: { tiles: [lead] }, adaptive: { tiles: [{ ...lead }] } },
-      },
-    };
-
-    // The shared pages, then the kitchen and the own page of the garage.
-    expect(leadingTiles(layout, 'salon')).toBe(3 + 2);
-  });
-
   it('asks the room for a proposal of the format when the screen is regenerated', async () => {
     const { server, panel } = await settingsOf({ ...SALON, format: 'landscape' });
 

@@ -575,8 +575,7 @@ export class ZelligeEdScreenSettings extends LitElement {
   // What would leave is told before, and nothing is written without a yes (FR-008).
   private pickFormat(screen: Screen, to: Format) {
     if (to === formatOf(screen)) return;
-    const { left, leftHome } = convertScreen(screen, to);
-    if (left.length + leftHome.length === 0) {
+    if (convertScreen(screen, to).left.length === 0) {
       this.changeFormat(to);
       return;
     }
@@ -594,17 +593,14 @@ export class ZelligeEdScreenSettings extends LitElement {
     if (to) this.changeFormat(to);
   };
 
-  private leftNames({ left, leftHome }: { left: Tile[]; leftHome: Tile[] }): string {
+  private leftNames({ left }: { left: Tile[] }): string {
     const names = {
       hass: this.hass,
       catalog: this.state?.catalog,
       screens: this.state?.layout?.screens ?? [],
       say: (key: PlainKey) => this.text(key),
     };
-    return this.listed([
-      ...left.map((tile) => labelOf(tile, names)),
-      ...leftHome.map((tile) => `${labelOf(tile, names)} (${this.text('wall_home')})`),
-    ]);
+    return this.listed(left.map((tile) => labelOf(tile, names)));
   }
 
   private sleep(screen: Screen) {

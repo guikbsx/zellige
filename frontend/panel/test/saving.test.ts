@@ -149,7 +149,7 @@ describe('a gesture', () => {
     expect(writes).toHaveLength(2);
   });
 
-  it('writes the home page and the settings by their own commands, without their revision', async () => {
+  it('writes « Maison » and the settings by their own commands, without their revision', async () => {
     const { saver, writes } = setup();
     saver.open({ kind: 'home' });
     saver.open({ kind: 'settings' });
@@ -164,7 +164,7 @@ describe('a gesture', () => {
       {
         type: 'zellige/home/save',
         base_rev: 5,
-        home: { weather: 'weather.home', tiles: [] },
+        home: { weather: 'weather.home', actions: null, hidden_areas: [] },
       },
       {
         type: 'zellige/settings/save',

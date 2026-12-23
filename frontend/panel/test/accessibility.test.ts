@@ -202,7 +202,7 @@ describe('names and states', () => {
     const tabs = inside(parts(panel).root, 'zellige-ed-tabs').shadowRoot!;
     expect(
       Array.from(tabs.querySelectorAll('[role="tab"]'), (tab) => tab.getAttribute('aria-selected')),
-    ).toEqual(['true', 'false', 'false']);
+    ).toEqual(['true', 'false']);
     const bar = inside(parts(panel).root, 'zellige-ed-bar').shadowRoot!;
     expect(bar.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
     expect(

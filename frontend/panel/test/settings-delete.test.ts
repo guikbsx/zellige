@@ -51,7 +51,7 @@ describe('the question before deleting a screen', () => {
     expect(question).toContain('Its 2 pages and your changes to them will be lost.');
     // The kitchen and the garage each have a tile that leads to the living room.
     expect(question).toContain(
-      'The 2 tiles that lead to this screen will be removed from the Home page and from the other screens.',
+      'The 2 tiles that lead to this screen will be removed from the other screens.',
     );
     expect(question).toContain('The panel Kitchen wall will have to be given another screen.');
     expect(question).toContain('Your devices are not touched.');

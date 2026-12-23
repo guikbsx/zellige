@@ -3,17 +3,11 @@
 // (constitution III): nothing here reads or changes a device, the tiles are drawn and no more.
 import { css, html, LitElement, nothing } from 'lit';
 
-import {
-  clockText,
-  homePhrase,
-  measuresOf,
-  openBadge,
-  weatherOf,
-} from '@zellige/shared/draw/header';
+import { clockText, measuresOf, openBadge } from '@zellige/shared/draw/header';
 import { geometryOf, pageStyle, type Geometry } from '@zellige/shared/draw/geometry';
 import '@zellige/shared/draw/page';
 import type { PageDots, PageHead } from '@zellige/shared/draw/page';
-import { homePageOf, type WallPage, windowsOf } from '@zellige/shared/draw/pages';
+import { type WallPage, windowsOf } from '@zellige/shared/draw/pages';
 import { pageStyles } from '@zellige/shared/draw/styles';
 import { formatOf } from '@zellige/shared/formats';
 import type { Hass, Localize } from '@zellige/shared/hass';
@@ -35,7 +29,6 @@ export class ZelligeEdPreview extends LitElement {
     layout: { attribute: false },
     screen: { attribute: false },
     index: { attribute: false },
-    home: { attribute: false },
     windowAt: { attribute: false },
     width: { state: true },
   };
@@ -79,12 +72,6 @@ export class ZelligeEdPreview extends LitElement {
   /** Which page of the screen, from 0. */
   declare index?: number;
 
-  /**
-   * Draws the page « Maison » of the screen instead of one of its pages: the tiles are those of
-   * the page `index` of `screen`, the weather is the one the page chose.
-   */
-  declare home?: { weather: string | null } | undefined;
-
   /** Which window of that page, from 0: an adaptive one may take several. */
   declare windowAt?: number;
 
@@ -114,12 +101,8 @@ export class ZelligeEdPreview extends LitElement {
     const { screen, layout } = this;
     if (!screen || !layout) return nothing;
     const at = this.index ?? 0;
-    const tiles = screen.pages[at]?.tiles ?? [];
-    const { home } = this;
     const box = geometryOf(formatOf(screen));
-    const windows = home
-      ? [homePageOf(screen, { weather: home.weather, tiles }, box)]
-      : this.windowsAt(screen, at, box);
+    const windows = this.windowsAt(screen, at, box);
     const shown = Math.min(this.windowAt ?? 0, windows.length - 1);
     const page = windows[shown]!;
     const tokens = themeTokens(
@@ -127,33 +110,19 @@ export class ZelligeEdPreview extends LitElement {
       colorOf(screen, layout.settings),
     );
     const time = clockText(this.hass, new Date());
-    const head: PageHead = home
-      ? {
-          name: this.text('wall_home'),
-          phrase: homePhrase(this.hass, this.rooms, this.text),
-          time,
-          extras: {
-            weather: weatherOf(this.hass, home.weather ?? this.rooms?.weather[0]),
-            back: {
-              name: screen.name,
-              label: this.text('wall_back_to', { name: screen.name }),
-              go: () => undefined,
-            },
-          },
-        }
-      : {
-          name: screen.name,
-          phrase: '',
-          time,
-          extras: {
-            measures: measuresOf(this.hass, screen.header),
-            badge: openBadge(this.hass?.states, this.rooms, roomsOf(screen), this.text),
-          },
-        };
+    const head: PageHead = {
+      name: screen.name,
+      phrase: '',
+      time,
+      extras: {
+        measures: measuresOf(this.hass, screen.header),
+        badge: openBadge(this.hass?.states, this.rooms, roomsOf(screen), this.text),
+      },
+    };
     // Where the page stands among the others, as the dots at the foot of the wall say it.
-    const sizes = home ? [1] : screen.pages.map((_, i) => this.windowsAt(screen, i, box).length);
+    const sizes = screen.pages.map((_, i) => this.windowsAt(screen, i, box).length);
     const count = sizes.reduce((sum, one) => sum + one, 0);
-    const index = home ? 0 : sizes.slice(0, at).reduce((sum, one) => sum + one, shown);
+    const index = sizes.slice(0, at).reduce((sum, one) => sum + one, shown);
     const dots: PageDots | undefined =
       count > 1
         ? { count, index, label: this.text('wall_page_of', { page: index + 1, total: count }) }
