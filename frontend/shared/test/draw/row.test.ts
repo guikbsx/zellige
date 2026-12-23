@@ -209,7 +209,7 @@ describe('the capsules of a row', () => {
 
     expect(phone.columns).toBe(2);
     expect(capsuleCount(phone)).toBe(3);
-    expect(rowPlace(phone, 3)).toEqual({ style, narrow: true });
+    expect(rowPlace(phone, 3)).toEqual({ style, narrow: true, tight: true });
     // Three of them, and two spaces of 10 px.
     expect((rowArea(phone).width - 20) / 3).toBeGreaterThanOrEqual(44);
   });

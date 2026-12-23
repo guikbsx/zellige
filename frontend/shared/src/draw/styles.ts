@@ -348,6 +348,12 @@ export const pageStyles = css`
     height: 15px;
     margin-right: 4px;
   }
+  /* A small phone: a long name takes the room a short one leaves; 44 px at least for a finger. */
+  .row.tight .capsule {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 44px;
+  }
   .rowed header,
   .rowed header.room {
     top: 13px;
