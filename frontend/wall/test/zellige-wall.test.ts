@@ -263,8 +263,8 @@ describe('zellige-wall', () => {
     wall.remove();
     await new Promise((resolve) => setTimeout(resolve));
 
-    // The screens, the rooms and the dimming levels.
-    expect(unsubscribe).toHaveBeenCalledTimes(3);
+    // The screens, the rooms, the dimming levels and « Maison ».
+    expect(unsubscribe).toHaveBeenCalledTimes(4);
   });
 
   it('is defined once, even when the file is loaded again', async () => {

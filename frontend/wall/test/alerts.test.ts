@@ -270,7 +270,7 @@ describe('the measures of a room', () => {
 });
 
 describe('what stands open in a room', () => {
-  const badge = (wall: Panel) => wall.front().querySelector('.state .badge')?.textContent?.trim();
+  const badge = (wall: Panel) => wall.front().querySelector('header .badge')?.textContent?.trim();
 
   it('writes nothing under the name while everything is closed', async () => {
     const wall = await panel();
@@ -288,7 +288,8 @@ describe('what stands open in a room', () => {
     );
 
     expect(badge(wall)).toBe('2 open');
-    expect(wall.read('.state')).toBe('2 open');
+    // Beside the name, where the row of actions leaves no room under it.
+    expect(wall.front().querySelector('.side .badge')).not.toBeNull();
   });
 
   it('counts one opening as « 1 open »', async () => {

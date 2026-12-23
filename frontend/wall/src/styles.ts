@@ -6,6 +6,7 @@ import { pageStyles } from '@zellige/shared/draw/styles';
 
 import { alertStyles } from './alert';
 import { veilStyles } from './dimming';
+import { houseStyles } from './house-styles';
 import { sleepStyles } from './sleep';
 
 export const wallStyles = css`
@@ -201,6 +202,7 @@ export const wallStyles = css`
     line-height: 1.4;
     color: var(--sub);
   }
+  ${houseStyles}
   ${alertStyles}
   ${sleepStyles}
   ${veilStyles}

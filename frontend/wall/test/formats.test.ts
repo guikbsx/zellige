@@ -375,7 +375,7 @@ describe('the colour of a screen', () => {
     expect(wall.root.querySelector('h1')!.textContent).toBe('Bedroom');
     expect(accent(wall)).toBe('#2E7D32');
 
-    wall.root.querySelector<HTMLButtonElement>('.pill.back')!.click();
+    wall.root.querySelector<HTMLButtonElement>('.round.back')!.click();
     await wall.settle();
     expect(accent(wall)).toBe('#3366FF');
   });

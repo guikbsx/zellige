@@ -1,160 +1,105 @@
 <div class="stage" style="width:480px;height:480px;margin:-240px 0 0 -240px;transform:scale(1);visibility:visible">
-  <div class="track" style="transform:translateX(0px)">
-    <zellige-page class="page" style="left:0px;top:0px;visibility:visible">
-      <header class="room" data-written="
+  <div class="view">
+    <div class="place">
+      <div class="track" style="transform:translateX(0px)">
+        <zellige-page class="page rowed" style="left:0px;top:0px;visibility:visible">
+          <header class="room" data-written="
+    
     
       Chambre
       
     
     
       
+      
+      
       21.4 unit
       
-      
       10:04
+      
+    
+  
     
   ">
-        <div class="title">
-          <h1>
-            Chambre
-        <div class="side">
-          <span aria-label="outside_temperature 21.4 unit" class="measure temperature">
-            21.4 unit
-          <span class="clock">
-            10:04
-      <div class="grid">
-        <zellige-tile style="grid-column:1 / span 2;grid-row:1 / span 2">
-          #shadow
-            <div class="tile large         ">
-              <div aria-hidden="true" class="face">
-                <span class="layer">
-                  <span class="head">
-                    <span class="circle on">
-                      <svg viewBox="0 0 24 24">
-                        <circle cx="12" cy="12" r="9.5">
-                        <path d="63:c6fcb3cc">
+            <div class="title">
+              <h1>
+                Chambre
+            <div class="side">
+              <span aria-label="outside_temperature 21.4 unit" class="measure temperature">
+                21.4 unit
+              <span class="clock">
+                10:04
+              <button aria-label="Home" class="round home" type="button">
+                <svg viewBox="0 0 24 24">
+                  <path d="13:f1b6a07b">
+                  <path d="14:e2d12ed0">
+          <div aria-label="Actions" class="row" role="group">
+            <button aria-label="All lights off" class="capsule" type="button">
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d="6:87c7d21b">
+                <path d="26:f9b5821c">
+                <path d="7:6e392eeb">
+                <path d="27:3ba91fa3">
+              <span>
+                All lights off
+          <div class="grid" style="top:116px">
+            <zellige-tile style="grid-column:1 / span 2;grid-row:1 / span 2">
+              #shadow
+                <div class="tile large           ">
+                  <div aria-hidden="true" class="face">
+                    <span class="layer">
+                      <span class="head">
+                        <span class="circle on">
+                          <svg viewBox="0 0 24 24">
+                            <circle cx="12" cy="12" r="9.5">
+                            <path d="63:c6fcb3cc">
+                        <span class="label">
+                          <span class="name">
+                            Hvac
+                          <span class="word">
+                            word heat
+                      <span class="figure">
+                        20 unit
+                    <span class="fill lit" style="height:86px">
+                      <span class="hatch">
+                      <span class="layer">
+                        <span class="figure">
+                          20 unit
+                    <span class="handle" style="bottom:71px">
+                  <button aria-label="Hvac, word heat, 20 unit" class="main" type="button">
+                  <button aria-label="Hvac: Turn off" class="hit" type="button">
+            <zellige-tile style="grid-column:3 / span 1;grid-row:1 / span 1">
+              #shadow
+                <div class="tile small    lit     quiet  ">
+                  <div aria-hidden="true" class="face">
+                    <span class="top">
+                      <span class="circle on">
+                        <svg viewBox="0 0 24 24">
+                          <path d="7:bed05dba">
+                          <path d="8:cd350d5a">
+                          <path d="54:1ced8354">
                     <span class="label">
                       <span class="name">
-                        Hvac
+                        Chevet
                       <span class="word">
-                        word heat
-                  <span class="figure">
-                    20 unit
-                <span class="fill lit" style="height:86px">
-                  <span class="hatch">
-                  <span class="layer">
-                    <span class="figure">
-                      20 unit
-                <span class="handle" style="bottom:71px">
-              <button aria-label="Hvac, word heat, 20 unit" class="main" type="button">
-              <button aria-label="Hvac: Turn off" class="hit" type="button">
-        <zellige-tile style="grid-column:3 / span 1;grid-row:1 / span 1">
-          #shadow
-            <div class="tile small  lit     quiet  ">
-              <div aria-hidden="true" class="face">
-                <span class="top">
-                  <span class="circle on">
-                    <svg viewBox="0 0 24 24">
-                      <path d="7:bed05dba">
-                      <path d="8:cd350d5a">
-                      <path d="54:1ced8354">
-                <span class="label">
-                  <span class="name">
-                    Chevet
-                  <span class="word">
-                    word on
-              <button aria-label="Chevet, word on, 50 %" aria-pressed="true" class="main" type="button">
-              <button aria-label="Chevet: Turn off" class="hit" type="button">
-        <zellige-tile style="grid-column:4 / span 1;grid-row:1 / span 1">
-          #shadow
-            <div class="tile small  lit     quiet  ">
-              <div aria-hidden="true" class="face">
-                <span class="top">
-                  <span class="circle on">
-                    <svg viewBox="0 0 24 24">
-                      <path d="6:95fbc7c7">
-                      <path d="7:e3884b22">
-                      <path d="25:b8799c12">
-                      <path d="8:7df0f0e7">
-                <span class="label">
-                  <span class="name">
-                    Ac
-                  <span class="word">
-                    word on
-              <button aria-label="Ac, word on" aria-pressed="true" class="main" type="button">
-              <button aria-label="Ac: Turn off" class="hit" type="button">
-    <zellige-page aria-hidden="true" class="page" style="left:480px;top:0px;visibility:hidden">
-      <header data-written="
-    
-      Home
-      alix at home
-    
-    
-      
-      
-      12 unit
-      
-              Chambre
-            
-      10:04
-    
-  ">
-        <div class="title">
-          <h1>
-            Home
-          <span class="state">
-            alix at home
-        <div class="side">
-          <span class="pill weather">
-            <svg viewBox="0 0 24 24">
-              <circle cx="12" cy="12" r="3.5">
-              <path d="87:743e93f6">
-            12 unit
-          <button aria-label="Back to Chambre" class="pill back" type="button">
-            <svg viewBox="0 0 24 24">
-              <path d="14:6111bc1">
-            Chambre
-          <span class="clock">
-            10:04
-      <div class="grid">
-        <zellige-tile style="grid-column:1 / span 2;grid-row:1 / span 1">
-          #shadow
-            <div class="tile medium  lit  nav     ">
-              <div aria-hidden="true" class="face">
-                <span class="top">
-                  <span class="circle on">
-                    <svg viewBox="0 0 24 24">
-                      <path d="40:dbf1096a">
-                      <path d="46:6f28fbd9">
-                      <path d="7:4e2ea24">
-                      <path d="8:b46aa727">
-                  <span class="figure">
-                    21.4 unit
-                <span class="label">
-                  <span class="name">
-                    Salon
-                  <span class="word">
-                    1 light on
-                <span aria-hidden="true" class="chevron">
-                  <svg viewBox="0 0 24 24">
-                    <path d="12:4dab1c3c">
-              <button aria-label="Salon, 1 light on, 21.4 unit" class="main" type="button">
-              <button aria-label="Salon: Salon" class="hit" type="button">
-        <zellige-tile style="grid-column:4 / span 1;grid-row:3 / span 1">
-          #shadow
-            <div class="tile small         ">
-              <div aria-hidden="true" class="face">
-                <span class="top">
-                  <span class="circle">
-                    <svg viewBox="0 0 24 24">
-                      <path d="7:fb5141fb">
-                      <path d="25:a1edf48e">
-                <span class="label">
-                  <span class="name">
-                    All lights off
-                  <span class="word">
-              <button aria-label="All lights off" class="main" type="button">
-              <button aria-label="All lights off: All lights off" class="hit" type="button">
-  <div aria-label="Page 1 of 2" class="dots" role="img">
-    <span class="dot on">
-    <span class="dot">
+                        word on
+                  <button aria-label="Chevet, word on, 50 %" aria-pressed="true" class="main" type="button">
+                  <button aria-label="Chevet: Turn off" class="hit" type="button">
+            <zellige-tile style="grid-column:4 / span 1;grid-row:1 / span 1">
+              #shadow
+                <div class="tile small    lit     quiet  ">
+                  <div aria-hidden="true" class="face">
+                    <span class="top">
+                      <span class="circle on">
+                        <svg viewBox="0 0 24 24">
+                          <path d="6:95fbc7c7">
+                          <path d="7:e3884b22">
+                          <path d="25:b8799c12">
+                          <path d="8:7df0f0e7">
+                    <span class="label">
+                      <span class="name">
+                        Ac
+                      <span class="word">
+                        word on
+                  <button aria-label="Ac, word on" aria-pressed="true" class="main" type="button">
+                  <button aria-label="Ac: Turn off" class="hit" type="button">
