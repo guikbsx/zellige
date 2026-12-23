@@ -24,7 +24,7 @@ Forme exacte : [contracts/catalog.md](./contracts/catalog.md).
 | `domains`, `classes`, `devices`, `integrations`, `labels` | identifiants cochés |
 | `states` | `available`, `unavailable`, `hidden` |
 
-Règles : et entre les champs, ou dans un champ (FR-008) ; `hidden` est exclu tant que `states` ne le contient pas (FR-009). Départ : `rooms` = les pièces de l'écran qui existent encore. Vit tant que l'écran reste ouvert (FR-014).
+Règles : et entre les champs, ou dans un champ (FR-008) ; `hidden` est exclu tant que `states` ne le contient pas (FR-009). Une entité a un seul état : masquée, elle est `hidden`, ni disponible ni indisponible. Une valeur cochée qui n'existe plus est ignorée. Départ : `rooms` = les pièces de l'écran qui existent encore. Vit tant que l'écran reste ouvert (FR-014).
 
 ## DashboardRef (lu dans Home Assistant)
 
