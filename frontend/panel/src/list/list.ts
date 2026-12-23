@@ -308,7 +308,7 @@ export class ZelligeEdList extends LitElement {
     const count = waiting(this.state?.suggestions, screen.id).length;
     return html`<article class="card">
       <div class="well">
-        <div class="shot" style=${this.shotWidth(screen)}>
+        <div class="shot" data-motion="hero" data-hero=${screen.id} style=${this.shotWidth(screen)}>
           <zellige-ed-preview
             .hass=${this.hass}
             .localize=${this.localize}
