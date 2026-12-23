@@ -19,13 +19,17 @@ export interface Spot {
 const SPANS: Record<Size, { cols: number; rows: number }> = {
   small: { cols: 1, rows: 1 },
   medium: { cols: 2, rows: 1 },
+  tall: { cols: 1, rows: 2 },
   large: { cols: 2, rows: 2 },
 };
 
 /** Smallest first: the order of the radios, and of « bigger than ». */
 export const SIZES: readonly Size[] = ['small', 'medium', 'large'];
 
-const RANK: Record<Size, number> = { small: 0, medium: 1, large: 2 };
+const RANK: Record<Size, number> = { small: 0, medium: 1, tall: 2, large: 3 };
+
+/** The sizes of a domain the editor offers: not `tall` yet, which nothing draws (specs/006). */
+export const offered = (sizes: readonly Size[]): Size[] => sizes.filter((size) => size !== 'tall');
 
 export const spanOf = (size: Size) => SPANS[size];
 
@@ -168,7 +172,7 @@ export function allowedSizes(tile: Tile): Size[] {
   if (tile.kind === 'lights_off') return ['small'];
   if (tile.kind === 'screen') return ['small', 'medium'];
   const known = tile.entity_id ? DOMAINS[domainOf(tile.entity_id)] : undefined;
-  return known ? [...known.sizes] : [tile.size];
+  return known ? offered(known.sizes) : [tile.size];
 }
 
 export type SizeOption =

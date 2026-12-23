@@ -85,7 +85,10 @@ def upgrade(data: object, names: Names) -> object:
 
 
 def _upgrade_home(home: dict[str, Any], names: Names, add: Any) -> None:  # noqa: ANN401
-    """Make a screen of each shared page that was touched, and empty them."""
+    """Make a screen of each shared page that was touched, and empty them.
+
+    Nothing 0.3.0 does not know is written here, so that it can still read the file.
+    """
     formats = home.get("formats")
     pages = [(DEFAULT_FORMAT, {"tiles": home.get("tiles")})]
     if isinstance(formats, dict):
@@ -99,17 +102,6 @@ def _upgrade_home(home: dict[str, Any], names: Names, add: Any) -> None:  # noqa
             word = names.forms.get(form)
             base = f"{names.home} ({word})" if word else names.home
             add(base, form, page["tiles"], {})
-    # A button the person renamed also names the one of the generated screen.
-    look = next(
-        (
-            {key: tile[key] for key in ("name", "icon") if key in tile}
-            for tile in _tiles(home.get("tiles"))
-            if tile.get("kind") == "lights_off" and ("name" in tile or "icon" in tile)
-        ),
-        None,
-    )
-    if look and home.get("actions") is None:
-        home["actions"] = [{"kind": "lights", **look}]
     if isinstance(home.get("tiles"), list):
         home["tiles"] = []
     if isinstance(formats, dict) and all(form in FORMATS for form in formats):
@@ -123,8 +115,15 @@ def _tiles(tiles: object) -> list[dict[str, Any]]:
 
 
 def _touched(tiles: object) -> bool:
-    """Say if a "Home" page holds something of the person's, the button aside."""
-    return any(tile.get("kind") != "lights_off" for tile in _tiles(tiles))
+    """Say if a "Home" page holds something of the person's.
+
+    The « Tout éteindre » button alone is nothing of theirs, unless they renamed it
+    or gave it an icon.
+    """
+    return any(
+        tile.get("kind") != "lights_off" or "name" in tile or "icon" in tile
+        for tile in _tiles(tiles)
+    )
 
 
 def _screen(

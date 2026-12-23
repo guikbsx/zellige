@@ -7,6 +7,7 @@ import { css, html, LitElement, nothing } from 'lit';
 import { formatOf } from '@zellige/shared/formats';
 import type { Hass, Localize } from '@zellige/shared/hass';
 import type { Page, Screen, Tile } from '@zellige/shared/layout';
+import { roomsOf } from '@zellige/shared/layout';
 import { sayer, type PlainKey } from '@zellige/shared/strings';
 import { getProposal, type Proposal } from '@zellige/shared/websocket/proposal-get';
 
@@ -233,10 +234,10 @@ export class ZelligeEdRegenerate extends LitElement {
 
   private readonly ask = () => {
     const { hass, screen } = this;
-    if (!hass || !screen?.area_id) return;
+    if (!hass || !screen || roomsOf(screen).length === 0) return;
     this.stage = 'loading';
     const request = (this.requests += 1);
-    getProposal(hass, screen.area_id, formatOf(screen)).then(
+    getProposal(hass, roomsOf(screen), formatOf(screen)).then(
       (proposal) => {
         if (request !== this.requests) return;
         this.proposal = proposal;

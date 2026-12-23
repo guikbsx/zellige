@@ -2,6 +2,7 @@
 // devices a screen of each would place, and the words that say it (FR-013, FR-015).
 import { DOMAINS, domainOf } from '@zellige/shared/domains';
 import type { Layout } from '@zellige/shared/layout';
+import { roomsOf } from '@zellige/shared/layout';
 import type { Say, ValuedKey } from '@zellige/shared/strings';
 import type { Catalog, CatalogEntity } from '@zellige/shared/websocket/catalog-subscribe';
 
@@ -23,7 +24,7 @@ const isDevice = (entity: CatalogEntity) =>
   entity.level === 1 && DOMAINS[domainOf(entity.entity_id)]?.find === 'device';
 
 export function roomChoices(catalog: Catalog, layout: Layout): RoomChoices {
-  const withScreen = new Set(layout.screens.map((screen) => screen.area_id));
+  const withScreen = new Set(layout.screens.flatMap((screen) => roomsOf(screen)));
   const choices: RoomChoices = { free: [], taken: [] };
   for (const area of catalog.areas) {
     const devices = catalog.entities.filter(

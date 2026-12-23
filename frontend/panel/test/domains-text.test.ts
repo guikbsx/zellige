@@ -10,6 +10,8 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { DOMAINS } from '@zellige/shared/domains';
+
+import { offered } from '../src/place';
 import type { Screen, Tile } from '@zellige/shared/layout';
 import { type PlainKey, sayer } from '@zellige/shared/strings';
 import type { Catalog } from '@zellige/shared/websocket/catalog-subscribe';
@@ -150,7 +152,7 @@ describe.each(CASES)('the 33 domains, in %s, in %s', (language, mode) => {
         const root = parts(panel).picker()!;
         const options = Array.from(root.querySelectorAll('label'));
         // The sizes the table gives the domain, as far as the neighbours leave room for them.
-        if (options.length !== DOMAINS[domain]!.sizes.length) {
+        if (options.length !== offered(DOMAINS[domain]!.sizes).length) {
           found.push(`${domain}: ${options.length} sizes`);
         }
         for (const option of options) {

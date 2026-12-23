@@ -148,7 +148,7 @@ describe('generating', () => {
     press(windowOf(panel), 'See the proposal');
     await settle(panel);
 
-    expect(server.writes).toEqual([{ type: 'zellige/proposal/get', area_id: 'salon' }]);
+    expect(server.writes).toEqual([{ type: 'zellige/proposal/get', area_ids: ['salon'] }]);
     expect(inside(panel, 'zellige-ed-new-screen')).toBeNull();
     expect(words(view(panel).shadowRoot)).toContain('Preparing the proposal…');
 

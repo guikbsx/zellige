@@ -42,11 +42,11 @@ Comme avant, ce que la 0.3.0 ignore ne s'écrit que quand il sert : `area_id` (e
 ### Migration 1.3 vers 1.4
 
 1. Une copie du fichier lu est écrite dans `zellige.layout_before_0_4`, si elle n'existe pas déjà.
-2. Chaque page « Maison » retouchée (au moins une case autre que « Tout éteindre ») devient un écran sans pièce :
+2. Chaque page « Maison » retouchée (une case autre que « Tout éteindre », ou un « Tout éteindre » renommé ou à icône choisie) devient un écran sans pièce :
    - la carrée : « Ma maison » ; celle d'un format : « Ma maison (portrait) », « (paysage) », « (adaptatif) », au format de la page ;
    - la page propre d'un écran : « Ma maison (Salon) », au format, à la couleur, au mode et à la veille de cet écran.
    Les noms suivent la langue de Home Assistant (français ou anglais), avec un numéro s'ils sont pris.
-3. `home.tiles` est vidé, `home.formats` et `screens[].home` disparaissent. Un bouton « Tout éteindre » renommé de la page commune passe à `home.actions`.
+3. `home.tiles` est vidé, `home.formats` et `screens[].home` disparaissent. Rien que la 0.3.0 ignore n'est écrit par la migration.
 
 La conversion est sans effet la deuxième fois. `area_id` et les cases « Tout éteindre » sont convertis à chaque lecture et écriture : la case quitte sa page (sa place reste libre), son nom et son icône passent à l'action `lights`, mise en tête si la rangée est réglée.
 

@@ -76,12 +76,14 @@ Le mur et l'éditeur actuels ne changent que là où les données ont changé (`
 
 ### Revenir à 0.3.0
 
+Essayé le 2026-12-23 avec le code de la 0.3.0 publiée, sur des fichiers écrits par ces fondations à partir d'un fichier 0.3.0 (pages « Maison », cases « Tout éteindre » dont une renommée, deux panneaux).
+
 - Home Assistant donne le fichier 1.4 à la 0.3.0, qui réécrit son en-tête en 1.3 sans toucher au contenu.
-- La 0.3.0 l'ouvre tant qu'aucun écran n'a plusieurs pièces ni de rangée réglée, et que « Maison » n'a ni pièce masquée ni rangée réglée. Une case 1×2 est laissée de côté, gardée au fichier.
-- Sinon elle refuse le document (« Les écrans Zellige enregistrés sont illisibles ») : **ne pas supprimer Zellige**, cela efface les fichiers. Repasser en 0.4.0 retrouve tout.
-- Pour revenir exactement à l'état d'avant : Home Assistant arrêté, copier `.storage/zellige.layout_before_0_4` sur `.storage/zellige.layout`.
-- Dans le fichier converti, les pages « Maison » sont devenues des écrans « Ma maison » ; la page « Maison » de la 0.3.0 est vide. Les cases « Tout éteindre » restent au fichier jusqu'à la première écriture faite en 0.4.0.
-- Panneaux : la 0.3.0 oublie « supprimé » et « dissocié » ; un panneau supprimé y redevient un panneau ordinaire.
+- **Juste après la mise à jour, sans rien avoir modifié : la 0.3.0 ouvre tout.** Les pages « Maison » y sont des écrans « Ma maison » et la page « Maison » est vide.
+- Après une modification faite en 0.4.0, elle ouvre encore le fichier tant qu'aucun écran n'a plusieurs pièces ni de rangée réglée, et que « Maison » n'a ni pièce masquée ni action. Un « Tout éteindre » renommé compte comme une rangée réglée dès la première écriture. Une case 1×2 est laissée de côté, gardée au fichier ; les cases « Tout éteindre » n'y sont plus.
+- Sinon elle refuse le document (« Les écrans Zellige enregistrés sont illisibles ») sans le toucher : **ne pas supprimer Zellige**, cela efface les fichiers. Repasser en 0.4.0 retrouve tout.
+- **Pour revenir exactement à l'état d'avant** : Home Assistant arrêté, copier `.storage/zellige.layout_before_0_4` sur `.storage/zellige.layout`. Essayé : les écrans, les cases et la page « Maison » reviennent à l'identique.
+- Panneaux : la 0.3.0 oublie « supprimé » et « dissocié » ; un panneau supprimé y redevient un panneau sans écran.
 
 ## Lots
 

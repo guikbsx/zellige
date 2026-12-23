@@ -7,6 +7,7 @@ import { css, html, LitElement, nothing, type PropertyValues } from 'lit';
 import { IconFollower } from '@zellige/shared/draw/icon-follower';
 import type { Hass, Localize } from '@zellige/shared/hass';
 import type { HomePage, Screen } from '@zellige/shared/layout';
+import { roomsOf } from '@zellige/shared/layout';
 import { sayer, type PlainKey } from '@zellige/shared/strings';
 import type { Catalog } from '@zellige/shared/websocket/catalog-subscribe';
 
@@ -164,7 +165,7 @@ export class ZelligeEdHomeList extends LitElement {
   private unplaced(home: HomePage): Line[] {
     const on = new Set(home.tiles.map((tile) => tile.screen_id));
     const screens = this.screens ?? [];
-    const withScreen = new Set(screens.map((one) => one.area_id));
+    const withScreen = new Set(screens.flatMap((one) => roomsOf(one)));
     const rooms: Line[] = screens
       .filter((one) => !on.has(one.id))
       .map((one) => this.room(one.id, one.name, one.id));

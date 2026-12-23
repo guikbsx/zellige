@@ -116,12 +116,12 @@ async def test_touched_home_pages_become_screens(after: dict[str, Any]) -> None:
 
 
 async def test_the_home_screen_keeps_the_weather(after: dict[str, Any]) -> None:
-    """The page is empty, the choice of weather stays; a renamed button too."""
+    """The page is empty and the choice of weather stays; its row is the default."""
     assert after["home"] == {
         "rev": 4,
         "weather": "weather.maison",
         "tiles": [],
-        "actions": [{"kind": "lights", "name": "Tout"}],
+        "actions": None,
         "hidden_areas": [],
     }
     assert after["settings"] == _published()["data"]["settings"]
@@ -138,13 +138,15 @@ async def test_the_file_is_brought_to_1_4_and_the_old_one_kept(
     assert (stored["version"], stored["minor_version"]) == (1, 4)
     assert hass_storage[BACKUP]["data"] == published["data"]
     assert hass_storage[BACKUP]["minor_version"] == 3
-    # One room or none is written as 0.3.0 wrote it, and nothing new is.
+    # One room or none is written as 0.3.0 wrote it, and no key it does not know is:
+    # its schema would refuse the whole document.
+    known = {key for screen in published["data"]["screens"] for key in screen}
+    known |= {"format", "color"}
     for screen in stored["data"]["screens"]:
-        assert "area_ids" not in screen
+        assert set(screen) <= known
         assert "area_id" in screen
-        assert screen.get("home") is None
+    assert set(stored["data"]["home"]) == {"rev", "weather", "tiles"}
     assert stored["data"]["home"]["tiles"] == []
-    assert "formats" not in stored["data"]["home"]
     # The buttons stay in the file until an object is written again.
     assert stored["data"]["screens"][1] == {
         key: value
@@ -237,6 +239,18 @@ def test_an_untouched_home_page_makes_no_screen(home: object) -> None:
     data = {"screens": [], "home": home}
 
     assert upgrade.upgrade(data, NAMES)["screens"] == []
+
+
+def test_a_home_page_with_only_a_renamed_button_is_kept() -> None:
+    """The name the person gave stays somewhere."""
+    button = {"col": 0, "row": 0, "size": "small", "kind": "lights_off", "name": "Tout"}
+
+    upgraded = upgrade.upgrade({"screens": [], "home": {"tiles": [button]}}, NAMES)
+
+    assert [screen["pages"] for screen in upgraded["screens"]] == [
+        [{"tiles": [button]}]
+    ]
+    assert upgraded["home"] == {"tiles": []}
 
 
 @pytest.mark.parametrize(

@@ -26,12 +26,11 @@ export type HistoryCoverage = 'complete' | 'partial' | 'none';
 
 /**
  * A screen that does not exist yet, as `zellige/screens/create` takes it: the proposal
- * always has a room, and its own "Home" page is empty.
+ * always has at least one room.
  */
 export type ProposedScreen = NewScreen & {
-  area_id: string;
+  area_ids: string[];
   remind_lights: boolean;
-  home: null;
 };
 
 export interface Proposal {
@@ -45,18 +44,22 @@ export interface Proposal {
   summary: { devices: number; pages: number; by_domain: Record<string, number> };
 }
 
-/** The two answers that are errors: the room is gone, or it has no device. */
+/** The two answers that are errors: a room is gone, or none has a device. */
 export type ProposalErrorCode = 'not_found' | 'empty_area';
 
 /**
- * The screen a room would make in a format, from how its devices were used. Nothing is kept.
- * Rejects with `{ code }` of a `ProposalErrorCode` when there is no proposal.
+ * The screen some rooms would make in a format, from how their devices were used, one page per
+ * room at least. Nothing is kept. `name` is the one the person chose; without it, the names of
+ * the rooms. Rejects with `{ code }` of a `ProposalErrorCode` when there is no proposal.
  */
 export function getProposal(
   hass: Hass,
-  areaId: string,
+  areas: string | readonly string[],
   format: Format = 'square',
+  name?: string,
 ): Promise<Proposal> {
   const which = format === 'square' ? {} : { format };
-  return call(hass, { type: 'zellige/proposal/get', area_id: areaId, ...which });
+  const called = name ? { name } : {};
+  const area_ids = typeof areas === 'string' ? [areas] : areas;
+  return call(hass, { type: 'zellige/proposal/get', area_ids, ...which, ...called });
 }

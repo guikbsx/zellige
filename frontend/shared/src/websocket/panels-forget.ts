@@ -2,7 +2,7 @@
 import type { Hass } from '../hass';
 import { call } from './call';
 
-/** If the panel signals itself again, it is a new one with a new number. */
+/** @deprecated Since 0.4.0 the server deletes it, as `deletePanel` does. */
 export function forgetPanel(hass: Hass, panelId: string): Promise<null> {
   return call(hass, { type: 'zellige/panels/forget', panel_id: panelId });
 }

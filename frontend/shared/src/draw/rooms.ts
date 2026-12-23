@@ -2,8 +2,27 @@
 import type { States } from '../hass';
 import type { Rooms } from '../layout';
 
-/** Where a tile stands: in a room, or on the page of the whole house. */
-export type Scope = { kind: 'house' } | { kind: 'room'; area: string | null };
+/**
+ * Where a tile stands: in a room, in the rooms of a screen that has several, or on a page of the
+ * whole house.
+ */
+export type Scope =
+  | { kind: 'house' }
+  | { kind: 'room'; area: string | null }
+  | { kind: 'rooms'; areas: readonly string[] };
+
+/** The scope of the rooms of a screen: without any, the whole house (specs/006, FR-002). */
+export const scopeOfRooms = (areas: readonly string[]): Scope => {
+  if (areas.length === 0) return { kind: 'house' };
+  return areas.length === 1 ? { kind: 'room', area: areas[0]! } : { kind: 'rooms', areas };
+};
+
+/** Whether what is in this room, or in none, is in the scope. */
+function inside(scope: Scope, area: string | null) {
+  if (scope.kind === 'house') return true;
+  if (scope.kind === 'rooms') return area !== null && scope.areas.includes(area);
+  return area === scope.area;
+}
 
 /** The name of a room, once the rooms have arrived; none for a screen without an area. */
 export const roomName = (rooms: Rooms | undefined, areaId: string | null | undefined) =>
@@ -13,7 +32,7 @@ export const roomName = (rooms: Rooms | undefined, areaId: string | null | undef
 export function lightsOn(states: States | undefined, rooms: Rooms | undefined, scope: Scope) {
   if (!rooms || (scope.kind === 'room' && scope.area === null)) return [];
   return rooms.lights
-    .filter((light) => scope.kind === 'house' || light.area_id === scope.area)
+    .filter((light) => inside(scope, light.area_id))
     .filter((light) => states?.[light.entity_id]?.state === 'on')
     .map((light) => light.entity_id);
 }
@@ -25,7 +44,7 @@ export const openCount = (states: States | undefined, rooms: Rooms | undefined) 
 export function openingsOpen(states: States | undefined, rooms: Rooms | undefined, scope: Scope) {
   if (!rooms || (scope.kind === 'room' && scope.area === null)) return 0;
   return rooms.openings
-    .filter((opening) => scope.kind === 'house' || opening.area_id === scope.area)
+    .filter((opening) => inside(scope, opening.area_id))
     .filter((opening) => states?.[opening.entity_id]?.state === 'on').length;
 }
 

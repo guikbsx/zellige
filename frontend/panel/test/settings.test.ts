@@ -404,7 +404,7 @@ describe('the room', () => {
 
     await choose(panel, select(page(panel), 'select[name="room"]'), 'bureau');
 
-    expect(lastSaved(server)).toEqual({ ...SALON, area_id: 'bureau' });
+    expect(lastSaved(server)).toEqual({ ...SALON, area_ids: ['bureau'] });
     expect(lastSaved(server).pages).toEqual(SALON.pages);
   });
 
@@ -414,7 +414,7 @@ describe('the room', () => {
 
     await choose(panel, select(page(panel), 'select[name="room"]'), '');
 
-    expect(lastSaved(server).area_id).toBeNull();
+    expect(lastSaved(server).area_ids).toEqual([]);
   });
 });
 

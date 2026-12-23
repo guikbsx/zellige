@@ -18,7 +18,7 @@ export const EMPTY = 'zellige-ed-new-empty';
 export const emptyScreen = ({ name, areaId, format }: Empty): NewScreen => ({
   ...blankDraft().screen,
   name: name.trim(),
-  area_id: areaId,
+  area_ids: areaId ? [areaId] : [],
   // A square screen says none, as every screen made before the formats.
   ...(format === 'square' ? {} : { format }),
 });

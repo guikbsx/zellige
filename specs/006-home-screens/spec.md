@@ -249,7 +249,7 @@ Posés en écrivant, à changer si la personne préfère.
 | Volets d'une action | Volet, store, rideau, auvent, toile, ou sans type déclaré. Jamais garage, portail, porte, fenêtre, trappe d'air ni vanne. |
 | Bouton qui redémarre ou installe | Jamais dans la rangée (il demande une confirmation). |
 | Ancienne case « Tout éteindre » | Retirée de la grille, sa place reste libre ; son nom et son icône passent à la capsule. |
-| Page « Maison » retouchée | Elle porte au moins une case autre que « Tout éteindre ». Elle devient « Ma maison » (une par format retouché), ou « Ma maison (Salon) » pour une page propre à un écran. |
+| Page « Maison » retouchée | Elle porte une case autre que « Tout éteindre », ou un « Tout éteindre » renommé. Elle devient « Ma maison » (une par format retouché), ou « Ma maison (Salon) » pour une page propre à un écran. |
 | « Maison » sur un panneau | Un panneau peut l'avoir comme écran. Couleur de l'installation, mode auto, veille après 1 minute. |
 | « Maison » comme écran d'un panneau : quelle vue | Le résumé si la fenêtre est petite et à peu près carrée (comme le panneau de 480 px), les sections sinon. |
 | Double de « Maison » | Les pièces montrées avec leurs appareils recommandés, et la rangée de « Maison » ; ensuite un écran ordinaire. |

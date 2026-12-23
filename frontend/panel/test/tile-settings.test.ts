@@ -6,6 +6,8 @@ import './setup';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { DOMAINS } from '@zellige/shared/domains';
+
+import { offered } from '../src/place';
 import type { Tile } from '@zellige/shared/layout';
 
 import { ZelligeEdTile } from '../src/screen/tile-settings';
@@ -125,7 +127,7 @@ describe('the settings of a tile', () => {
   it('has the words of every size of every domain of the table, in both languages', async () => {
     for (const language of ['en', 'fr'] as const) {
       for (const domain of Object.keys(DOMAINS)) {
-        for (const size of DOMAINS[domain]!.sizes) {
+        for (const size of offered(DOMAINS[domain]!.sizes)) {
           const element = await mount([entity(`${domain}.x`, 0, 0, size)], 0, {
             localize: homeAssistantLocalize(language),
           });

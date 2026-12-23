@@ -14,7 +14,7 @@ export function blankDraft(): Draft {
   return {
     screen: {
       name: '',
-      area_id: null,
+      area_ids: [],
       mode: 'auto',
       sleep_after: 60,
       remind_lights: true,

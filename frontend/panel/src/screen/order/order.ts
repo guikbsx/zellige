@@ -8,6 +8,7 @@ import { css, html, LitElement, nothing, unsafeCSS } from 'lit';
 import { ADAPTIVE_PLACES, formatOf, placesOf, unplaced } from '@zellige/shared/formats';
 import type { Hass, Localize } from '@zellige/shared/hass';
 import type { HomePage, NewScreen, Screen, SharedHome, Size, Tile } from '@zellige/shared/layout';
+import { roomsOf } from '@zellige/shared/layout';
 import { openWall } from '@zellige/shared/parent';
 import { sayer } from '@zellige/shared/strings';
 
@@ -1356,7 +1357,7 @@ export class ZelligeEdOrder extends LitElement {
             .catalog=${this.state?.catalog}
             .pages=${pages}
             .labels=${labels}
-            .lightsOff=${this.home || screen.area_id !== null}
+            .lightsOff=${this.home || roomsOf(screen).length > 0}
           ></zellige-ed-scene-action>`
         : choosing === 'device'
           ? html`<zellige-ed-device-picker

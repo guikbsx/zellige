@@ -1,21 +1,29 @@
 // Twin of custom_components/zellige/websocket/home_save.py. Administrators only.
 import type { Hass } from '../hass';
-import type { Format, HomePage } from '../layout';
+import type { Format, HomePage, RowAction } from '../layout';
 import { call } from './call';
 
 export interface HomeSaveResult {
   rev: number;
 }
 
+/** What is chosen for the generated « Maison »; what is not sent is kept. */
+export interface HomeSettings {
+  weather?: string | null;
+  /** `null` goes back to « Tout éteindre ». */
+  actions?: RowAction[] | null;
+  hidden_areas?: string[];
+}
+
 /**
- * Writes the shared « Maison » of one format and keeps those of the others: for `square`, the
- * page itself; else `home.tiles` becomes the page of that format. Rejects with `conflict` or
- * `invalid_home` (the message says where).
+ * Writes what is chosen for « Maison ». Rejects with `conflict` or `invalid_home` (the message
+ * says where). The page of 0.3.0 and its `format` are of no use any more: the server refuses a
+ * page with a tile.
  */
 export function saveHome(
   hass: Hass,
   baseRev: number,
-  home: HomePage,
+  home: HomeSettings | HomePage,
   format: Format = 'square',
 ): Promise<HomeSaveResult> {
   const which = format === 'square' ? {} : { format };

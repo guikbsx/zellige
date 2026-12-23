@@ -25,6 +25,7 @@ export const ADAPTIVE_PLACES = 60;
 export const SPANS: Readonly<Record<Size, { cols: number; rows: number }>> = {
   small: { cols: 1, rows: 1 },
   medium: { cols: 2, rows: 1 },
+  tall: { cols: 1, rows: 2 },
   large: { cols: 2, rows: 2 },
 };
 

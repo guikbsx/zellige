@@ -3,6 +3,8 @@
 Also what a 0.3.0 editor left open after the update still sends.
 """
 
+from pathlib import Path
+import re
 from typing import Any
 
 from homeassistant.core import HomeAssistant
@@ -10,7 +12,11 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.typing import WebSocketGenerator
 
+from custom_components.zellige import actions
+
 from .helpers import Session, setup_entry
+
+ACTIONS_TS = Path(__file__).parents[1] / "frontend" / "shared" / "src" / "actions.ts"
 
 pytestmark = pytest.mark.usefixtures("static_dir")
 
@@ -51,6 +57,22 @@ async def admin(
 async def _screen(session: Session) -> dict[str, Any]:
     """Return the only screen, as the last change told it."""
     return (await session.event())["layout"]["screens"][0]
+
+
+def test_the_interface_knows_the_same_rules() -> None:
+    """One list of what a row may run, kept equal on each side (constitution III)."""
+    source = ACTIONS_TS.read_text("utf-8")
+
+    def listed(name: str) -> set[str]:
+        found = re.search(
+            rf"{name}: readonly string\[\] = \[(.*?)\]", source, re.DOTALL
+        )
+        assert found, name
+        return set(re.findall(r"'(\w+)'", found[1]))
+
+    assert listed("ACTION_DOMAINS") == actions.ACTION_DOMAINS
+    assert listed("RISKY_BUTTONS") == actions.RISKY_BUTTONS
+    assert f"MAX_ACTIONS = {actions.MAX_ACTIONS};" in source
 
 
 async def test_a_row_is_given_back_as_it_was_written(admin: Session) -> None:

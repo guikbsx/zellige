@@ -10,6 +10,7 @@ import { nameOf } from '@zellige/shared/draw/shown';
 import { formatOf, placesOf } from '@zellige/shared/formats';
 import type { Hass, Localize } from '@zellige/shared/hass';
 import type { Layout, NewScreen, Rooms, Size, Tile } from '@zellige/shared/layout';
+import { roomsOf } from '@zellige/shared/layout';
 import { type PlainKey, sayer } from '@zellige/shared/strings';
 import type { Catalog } from '@zellige/shared/websocket/catalog-subscribe';
 import type { HistoryCoverage, Proposal } from '@zellige/shared/websocket/proposal-get';
@@ -26,16 +27,18 @@ export const CANCEL = 'zellige-ed-proposal-cancel';
 /** The rows of « Why these sizes » before « See all ». */
 const FIRST_ROWS = 5;
 
-const CELLS: Record<Size, number> = { small: 1, medium: 2, large: 4 };
+const CELLS: Record<Size, number> = { small: 1, medium: 2, tall: 2, large: 4 };
 
 const SIZE_TEXT: Record<Size, PlainKey> = {
   large: 'editor_create_size_large',
+  tall: 'editor_create_size_tall',
   medium: 'editor_create_size_medium',
   small: 'editor_create_size_small',
 };
 
 const SIZE_HINT: Record<Size, PlainKey> = {
   large: 'editor_create_size_large_hint',
+  tall: 'editor_create_size_tall_hint',
   medium: 'editor_create_size_medium_hint',
   small: 'editor_create_size_small_hint',
 };
@@ -377,10 +380,8 @@ export class ZelligeEdProposal extends LitElement {
         ? this.text('editor_list_pages_one', { count: 1 })
         : this.text('editor_list_pages_many', { count: summary.pages });
     const { catalog } = this;
-    const what =
-      catalog && screen.area_id
-        ? placedWords(this.text, placedIn(catalog, screen.area_id)).join(', ')
-        : '';
+    const area = roomsOf(screen)[0];
+    const what = catalog && area ? placedWords(this.text, placedIn(catalog, area)).join(', ') : '';
     return html`<section class="summary">
       <h2>${devices}, ${pages}</h2>
       ${what ? html`<p>${this.text('editor_create_placed', { what })}</p>` : nothing}
