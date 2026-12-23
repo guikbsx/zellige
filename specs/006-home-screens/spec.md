@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-22
 
-**Status**: à coder ([tasks.md](./tasks.md))
+**Status**: fondations codées ; restent le mur, l'éditeur et la vérification ([tasks.md](./tasks.md))
 
 **Input**: demandes après l'essai en vrai de la 0.3.0, validées sur maquettes le 2026-12-22 (« lance »). Les maquettes sont hors dépôt.
 

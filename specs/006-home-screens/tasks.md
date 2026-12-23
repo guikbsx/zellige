@@ -8,65 +8,65 @@ Les tests s'écrivent avant le code (constitution V). Quatre lots : **Fondations
 
 ### Mise en place et règles
 
-- [ ] T001 Relever les tests et les poids de départ avec `script/check` (mur, éditeur), à citer dans la pull request
-- [ ] T002 [P] Amender le principe II avec `speckit-constitution` dans `.specify/memory/constitution.md` (forme 1×2, boutons du 2×1, sections de « Maison » qui défilent)
-- [ ] T003 [P] Noter les décisions de la 0.4.0 dans `docs/produit/decisions.md` et `AGENTS.md`
+- [X] T001 Relever les tests et les poids de départ avec `script/check` (mur, éditeur), à citer dans la pull request — 767 tests Python, 2256 tests d'interface ; scripts : mur 68,1 ko, éditeur 117,8 ko
+- [X] T002 [P] Amender le principe II avec `speckit-constitution` dans `.specify/memory/constitution.md` (forme 1×2, boutons du 2×1, sections de « Maison » qui défilent)
+- [X] T003 [P] Noter les décisions de la 0.4.0 dans `docs/produit/decisions.md` et `AGENTS.md`
 
 ### US1 - Mettre à jour sans rien perdre (P1)
 
 **Essai** : un fichier écrit par la 0.3.0 s'ouvre avec tout ce qu'il avait.
 
-- [ ] T004 [US1] Écrire avec le code publié de la 0.3.0 les fichiers de référence `tests/data/layout_1_3.json` et `tests/data/editor_1_1.json`
-- [ ] T005 [US1] Tester la migration dans `tests/test_upgrade.py` (rien de perdu, copie d'avant, deuxième passage sans effet, noms en français et en anglais, suppression de Zellige ; FR-060, SC-001)
-- [ ] T006 [US1] Écrire `custom_components/zellige/upgrade.py` et les clés `server_home_*` de `custom_components/zellige/translations/en.json` et `fr.json` (FR-027 ; data-model.md, « Migration 1.3 vers 1.4 »)
-- [ ] T007 [US1] Passer `custom_components/zellige/storage.py` en 1.4 : copie d'avant, écriture que la 0.3.0 relit (FR-060 ; data-model.md, « Ce qui s'écrit dans le fichier »)
-- [ ] T008 [US1] Faire suivre `script/load_examples.py`, `tests/test_examples.py`, `tests/test_rich_examples.py` et `tests/test_storage.py`
+- [X] T004 [US1] Écrire avec le code publié de la 0.3.0 les fichiers de référence `tests/data/layout_1_3.json` et `tests/data/editor_1_1.json`
+- [X] T005 [US1] Tester la migration dans `tests/test_upgrade.py` (rien de perdu, copie d'avant, deuxième passage sans effet, noms en français et en anglais, suppression de Zellige ; FR-060, SC-001)
+- [X] T006 [US1] Écrire `custom_components/zellige/upgrade.py` et les clés `server_home_*` de `custom_components/zellige/translations/en.json` et `fr.json` (FR-027 ; data-model.md, « Migration 1.3 vers 1.4 »)
+- [X] T007 [US1] Passer `custom_components/zellige/storage.py` en 1.4 : copie d'avant, écriture que la 0.3.0 relit (FR-060 ; data-model.md, « Ce qui s'écrit dans le fichier »)
+- [X] T008 [US1] Faire suivre `script/load_examples.py`, `tests/test_examples.py`, `tests/test_rich_examples.py` et `tests/test_storage.py`
 
 ### US2 - La rangée d'actions (P1)
 
 **Essai** : une rangée enregistrée revient telle quelle ; une action à sens risqué est refusée.
 
-- [ ] T009 [US2] Tester dans `tests/test_actions.py` les actions lues et écrites, refusées, et la case `lights_off` convertie
-- [ ] T010 [US2] Écrire `custom_components/zellige/actions.py` ; ajouter à `layout.py` et `edit.py` data-model.md `Screen.actions`, `Action.kind`, `Action.entity_id`, `Action.name`, `Action.icon`, `Tile.kind` (FR-004, SC-003)
-- [ ] T011 [P] [US2] Écrire `frontend/shared/src/actions.ts` et `frontend/shared/test/actions.test.ts` (égalité avec `actions.py`)
-- [ ] T012 [P] [US2] Donner à `frontend/shared/src/draw/rooms.ts` la portée de plusieurs pièces et de toute la maison (FR-002)
+- [X] T009 [US2] Tester dans `tests/test_actions.py` les actions lues et écrites, refusées, et la case `lights_off` convertie
+- [X] T010 [US2] Écrire `custom_components/zellige/actions.py` ; ajouter à `layout.py` et `edit.py` data-model.md `Screen.actions`, `Action.kind`, `Action.entity_id`, `Action.name`, `Action.icon`, `Tile.kind` (FR-004, SC-003)
+- [X] T011 [P] [US2] Écrire `frontend/shared/src/actions.ts` et `frontend/shared/test/actions.test.ts` (égalité avec `actions.py`)
+- [X] T012 [P] [US2] Donner à `frontend/shared/src/draw/rooms.ts` la portée de plusieurs pièces et de toute la maison (FR-002)
 
 ### US3 - L'écran « Maison » (P1)
 
 **Essai** : `home/subscribe` donne les pièces et leurs appareils sans aucun réglage.
 
-- [ ] T013 [US3] Tester `home/save` et `home/subscribe` dans `tests/test_websocket_home.py`, et les nouvelles listes dans `tests/test_websocket_rooms.py`
-- [ ] T014 [US3] Changer « Maison » dans `custom_components/zellige/layout.py`, `edit.py` et `websocket/home_save.py` (data-model.md `home.actions`, `home.hidden_areas`, `home.tiles`, `Screen.id` réservé)
-- [ ] T015 [P] [US3] Ajouter `covers`, `players` et `locks` à `custom_components/zellige/rooms.py`
-- [ ] T016 [US3] Écrire `custom_components/zellige/home.py` et `websocket/home_subscribe.py` (contracts/websocket.md ; SC-002)
-- [ ] T017 [P] [US3] Écrire `frontend/shared/src/home.ts`, `websocket/home-subscribe.ts`, `websocket/home-save.ts` et leurs tests
+- [X] T013 [US3] Tester `home/save` et `home/subscribe` dans `tests/test_websocket_home.py`, et les nouvelles listes dans `tests/test_websocket_rooms.py`
+- [X] T014 [US3] Changer « Maison » dans `custom_components/zellige/layout.py`, `edit.py` et `websocket/home_save.py` (data-model.md `home.actions`, `home.hidden_areas`, `home.tiles`, `Screen.id` réservé)
+- [X] T015 [P] [US3] Ajouter `covers`, `players` et `locks` à `custom_components/zellige/rooms.py`
+- [X] T016 [US3] Écrire `custom_components/zellige/home.py` et `websocket/home_subscribe.py` (contracts/websocket.md ; SC-002)
+- [X] T017 [P] [US3] Écrire `frontend/shared/src/home.ts`, `websocket/home-subscribe.ts`, `websocket/home-save.ts` et leurs tests
 
 ### US5 - Aucune, une ou plusieurs pièces (P2)
 
 **Essai** : une proposition de deux pièces fait une page par pièce.
 
-- [ ] T018 [US5] Tester plusieurs pièces dans `tests/test_proposal.py`, `tests/test_websocket_proposal.py`, `tests/test_suggestions.py` et `tests/test_websocket_edit.py`
-- [ ] T019 [US5] Passer aux pièces multiples `layout.py`, `proposal.py`, `websocket/proposal_get.py` et `suggestions.py` (FR-010 ; data-model.md `Screen.area_ids`)
-- [ ] T020 [US5] Mettre à jour `frontend/shared/src/layout.ts` et `websocket/proposal-get.ts`, et adapter `frontend/wall/src/` et `frontend/panel/src/` à `roomsOf`
+- [X] T018 [US5] Tester plusieurs pièces dans `tests/test_proposal.py`, `tests/test_websocket_proposal.py`, `tests/test_suggestions.py` et `tests/test_websocket_edit.py`
+- [X] T019 [US5] Passer aux pièces multiples `layout.py`, `proposal.py`, `websocket/proposal_get.py` et `suggestions.py` (FR-010 ; data-model.md `Screen.area_ids`)
+- [X] T020 [US5] Mettre à jour `frontend/shared/src/layout.ts` et `websocket/proposal-get.ts`, et adapter `frontend/wall/src/` et `frontend/panel/src/` à `roomsOf`
 
 ### US6 - Les formes (P2)
 
 **Essai** : une case haute s'enregistre là où le domaine le permet.
 
-- [ ] T021 [US6] Ajouter `tall` à `custom_components/zellige/domains.json`, `layout.py` et `suggestions.py`, avec leurs tests (data-model.md `Tile.size`)
-- [ ] T022 [P] [US6] Écrire `frontend/shared/src/shapes.ts`, ajouter `tall` à `frontend/shared/src/formats.ts`, et leurs tests
+- [X] T021 [US6] Ajouter `tall` à `custom_components/zellige/domains.json`, `layout.py` et `suggestions.py`, avec leurs tests (data-model.md `Tile.size`)
+- [X] T022 [P] [US6] Écrire `frontend/shared/src/shapes.ts`, ajouter `tall` à `frontend/shared/src/formats.ts`, et leurs tests
 
 ### US8 - Supprimer ou dissocier un panneau (P2)
 
 **Essai** : un panneau supprimé ne revient pas, et son mur l'apprend.
 
-- [ ] T023 [US8] Tester dans `tests/test_websocket_panels.py` et `tests/test_memory.py` : supprimer, dissocier, rebrancher, suivre, signal, fichier 1.1
-- [ ] T024 [US8] Passer `custom_components/zellige/memory.py` en 1.2, écrire `websocket/panels_delete.py`, `panels_dissociate.py`, `panels_restore.py`, `panels_follow.py`, changer `panels_forget.py` et `panels_ping.py` (data-model.md `Panel.deleted`, `Panel.dissociated`)
-- [ ] T025 [P] [US8] Écrire `frontend/shared/src/websocket/panels-delete.ts`, `panels-dissociate.ts`, `panels-restore.ts`, `panels-follow.ts` et leurs tests
+- [X] T023 [US8] Tester dans `tests/test_websocket_panels.py` et `tests/test_memory.py` : supprimer, dissocier, rebrancher, suivre, signal, fichier 1.1
+- [X] T024 [US8] Passer `custom_components/zellige/memory.py` en 1.2, écrire `websocket/panels_delete.py`, `panels_dissociate.py`, `panels_restore.py`, `panels_follow.py`, changer `panels_forget.py` et `panels_ping.py` (data-model.md `Panel.deleted`, `Panel.dissociated`)
+- [X] T025 [P] [US8] Écrire `frontend/shared/src/websocket/panels-delete.ts`, `panels-dissociate.ts`, `panels-restore.ts`, `panels-follow.ts` et leurs tests
 
 ### Clôture du lot
 
-- [ ] T026 Essayer le retour à la 0.3.0 avec son code sur des fichiers écrits par la 0.4.0, et corriger `plan.md` s'il diffère
+- [X] T026 Essayer le retour à la 0.3.0 avec son code sur des fichiers écrits par la 0.4.0, et corriger `plan.md` s'il diffère
 - [ ] T027 Passer `script/check` en entier, relever les poids (SC-005), mettre à jour `custom_components/zellige/diagnostics.py`
 
 ## Lot Mur
