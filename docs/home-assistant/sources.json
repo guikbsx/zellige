@@ -1,12 +1,12 @@
 {
-  "checked_on": "2026-12-21",
+  "checked_on": "2026-12-23",
   "sources": [
     {
       "id": "ha-dev-docs",
       "repository": "home-assistant/contributors.home-assistant.io",
       "branch": "main",
-      "commit": "353bcaf2663b037d4702c8daf67c04608ef8836b",
-      "commit_date": "2026-12-20",
+      "commit": "734df15800e735723b1ecfac3ca59291e8a2fdd1",
+      "commit_date": "2026-12-22",
       "watched_paths": [
         "src/content/docs",
         "src/content/blog"
@@ -117,8 +117,8 @@
       "id": "ha-core",
       "repository": "home-assistant/core",
       "branch": "dev",
-      "commit": "3d989fe6f0e4c139fadd9b4706711c6e928940bf",
-      "commit_date": "2026-12-13",
+      "commit": "454105a479c32624746b2b963a4a0a572799637b",
+      "commit_date": "2026-12-22",
       "watched_paths": [
         "AGENTS.md"
       ],
@@ -130,8 +130,8 @@
       "id": "ha-frontend",
       "repository": "home-assistant/frontend",
       "branch": "dev",
-      "commit": "4e013528e4c9f017d3c61c8e24c30e08359f8fd2",
-      "commit_date": "2026-12-21",
+      "commit": "350fd0314c6be60e107b2ae619637e6184add4fd",
+      "commit_date": "2026-12-22",
       "watched_paths": [
         ".browserslistrc"
       ],
@@ -160,8 +160,8 @@
       "id": "spook",
       "repository": "frenck/spook",
       "branch": "main",
-      "commit": "78bfe5bc8e9f96097c12e7a22443daa1c4f28b35",
-      "commit_date": "2026-12-21",
+      "commit": "adede62942d6b0c5a2d23ae4f28efeb06cf69fb6",
+      "commit_date": "2026-12-22",
       "watched_paths": [
         "AGENTS.md",
         "CLAUDE.md",
@@ -239,7 +239,7 @@
       "id": "ha-user-docs",
       "repository": "home-assistant/home-assistant.io",
       "branch": "current",
-      "commit": "08fc5a5d5d5e0d9ecaf0efc3299faf8a9bb6dc11",
+      "commit": "52f2a2ccd9fadfad64511792780a7ff7aedc5d44",
       "commit_date": "2026-12-22",
       "watched_paths": [
         "source/dashboards/customizing-the-sidebar.markdown"

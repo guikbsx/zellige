@@ -1,18 +1,18 @@
 # D'où viennent les règles
 
-Les règles de ce dossier ne sont pas écrites de mémoire. Elles viennent de huit sources, lues à un commit précis. Chaque règle renvoie par un lien à la ligne qui la fonde, à ce commit : le lien reste juste même quand la source change.
+Les règles de ce dossier ne sont pas écrites de mémoire. Elles viennent de huit sources, lues à un commit précis. Chaque règle renvoie par un lien à la ligne qui la fonde, à ce commit : le lien reste juste même quand la source change. Un lien peut garder un commit plus ancien quand son fichier n'a pas changé depuis : la ligne est la même.
 
 ## Les sources
 
 | Source | Dépôt | Lu au commit | Ce qui a été lu |
 | --- | --- | --- | --- |
-| Documentation des développeurs Home Assistant | `home-assistant/contributors.home-assistant.io` | `353bcaf`, du 2026-12-20 | dans `src/content/`, les pages de `docs/` citées par une règle, les guides de la Marketplace, et les billets de `blog/` (lus de 2025-01 à 2026-12) |
-| Consignes aux agents du cœur de Home Assistant | `home-assistant/core` | `3d989fe`, du 2026-12-13 | `AGENTS.md` |
-| Interface de Home Assistant | `home-assistant/frontend` | `4e01352`, du 2026-12-21 | `.browserslistrc`, la liste des navigateurs pris en charge |
+| Documentation des développeurs Home Assistant | `home-assistant/contributors.home-assistant.io` | `734df15`, du 2026-12-22 | dans `src/content/`, les pages de `docs/` citées par une règle, les guides de la Marketplace, et les billets de `blog/` (lus de 2025-01 à 2026-12) |
+| Consignes aux agents du cœur de Home Assistant | `home-assistant/core` | `454105a`, du 2026-12-22 | `AGENTS.md` |
+| Interface de Home Assistant | `home-assistant/frontend` | `350fd03`, du 2026-12-22 | `.browserslistrc`, la liste des navigateurs pris en charge |
 | Documentation de HACS | `hacs/documentation` | `4f06a5b`, du 2026-10-17 | `source/docs/publish/` |
-| Spook | `frenck/spook` | `78bfe5b`, du 2026-12-21 | `AGENTS.md`, README, manifeste, workflows, code du panneau et des fichiers statiques, `frontend/` |
+| Spook | `frenck/spook` | `adede62`, du 2026-12-22 | `AGENTS.md`, README, manifeste, workflows, code du panneau et des fichiers statiques, `frontend/` |
 | Gabarit communautaire d'intégration | `ludeeus/integration_blueprint` | `cd399da`, du 2026-07-19 | tout le dépôt |
-| Documentation des utilisateurs de Home Assistant | `home-assistant/home-assistant.io` | `08fc5a5`, du 2026-12-22 | la page sur la barre latérale |
+| Documentation des utilisateurs de Home Assistant | `home-assistant/home-assistant.io` | `52f2a2c`, du 2026-12-22 | la page sur la barre latérale |
 | Documentation de l'application compagnon | `home-assistant/companion.home-assistant` | `5ef79e1`, du 2026-12-16 | la page des gestes |
 
 La version exacte de cette table, lisible par un programme, est dans [sources.json](sources.json) : commits complets, chemins surveillés et fichiers cités par au moins une règle.

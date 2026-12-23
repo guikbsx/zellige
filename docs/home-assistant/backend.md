@@ -52,7 +52,7 @@ Chaque règle renvoie à la ligne de sa source, au commit noté dans [sources.md
 
 - **Règle.** Mettre `DOMAIN` et les constantes partagées dans `const.py`. Une constante utilisée par un seul module reste dans ce module. Ne jamais importer une constante d'un module de plateforme dans un autre.
 - **Pourquoi.** C'est la convention du cœur, et elle évite des imports croisés fragiles.
-- **Source.** [cœur · AGENTS.md, l. 71][a16]
+- **Source.** [cœur · AGENTS.md, l. 73][a16]
 
 ## Entrée de configuration et cycle de vie
 
@@ -240,7 +240,7 @@ Chaque règle renvoie à la ligne de sa source, au commit noté dans [sources.md
 
 - **Règle.** Écrire à la main `translations/en.json` (et `fr.json`) avec le texte complet de chaque clé : flux de configuration, options, exceptions, réparations. Pas de `strings.json`, pas de références `[%key:...%]`. Les exceptions levées vers l'utilisateur prennent `translation_domain=DOMAIN` et `translation_key`, sans `str(err)` en paramètre.
 - **Pourquoi.** Une intégration personnalisée ne passe pas par l'étape de construction des traductions. Avec `strings.json`, l'interface affiche les clés brutes.
-- **Sources.** [doc développeurs · core/integrations/translations.md, l. 337][a65] · [cœur · AGENTS.md, l. 68][a66]
+- **Sources.** [doc développeurs · core/integrations/translations.md, l. 337][a65] · [cœur · AGENTS.md, l. 70][a66]
 
 ### A-36 Réparations utiles seulement
 
@@ -258,7 +258,7 @@ Chaque règle renvoie à la ligne de sa source, au commit noté dans [sources.md
 
 - **Règle.** Enregistrer les actions de service dans `async_setup`, pas dans `async_setup_entry`. Lever `ServiceValidationError` pour une mauvaise entrée, `HomeAssistantError` pour un échec. Enregistrer une action sensible avec `async_register_admin_service`.
 - **Pourquoi.** Les automatisations restent validables même si l'entrée n'est pas chargée, et les actions d'administration sont protégées.
-- **Sources.** [doc développeurs · core/quality-scale/action-setup.md, l. 11][a70] · [cœur · AGENTS.md, l. 70][a71]
+- **Sources.** [doc développeurs · core/quality-scale/action-setup.md, l. 11][a70] · [cœur · AGENTS.md, l. 72][a71]
 
 ## Validation, style, typage
 
@@ -272,21 +272,21 @@ Chaque règle renvoie à la ligne de sa source, au commit noté dans [sources.md
 
 - **Règle.** Cibler Python 3.14. Formater et vérifier avec Ruff. Docstring en tête de chaque fichier. Dans les journaux, formatage `%`, pas de nom d'intégration, pas de point final, aucun secret. `debug` pour tout ce qui ne s'adresse pas à l'utilisateur.
 - **Pourquoi.** Ce sont les règles de style du cœur, que la CI applique.
-- **Sources.** [cœur · AGENTS.md, l. 35][a74] · [doc développeurs · core/development/style.md, l. 64][a75]
+- **Sources.** [cœur · AGENTS.md, l. 36][a74] · [doc développeurs · core/development/style.md, l. 64][a75]
 
 ### A-41 Code sobre
 
 - **Règle.** Garder des blocs `try` minimaux, avec la suite dans le `else`. Utiliser `data["clé"]` quand la validation garantit la présence de la clé. Commentaires courts qui disent pourquoi, sans commentaires de section. Les `assert` qui servent seulement au typage vont sous `if TYPE_CHECKING:`.
 - **Pourquoi.** Ce sont les consignes de relecture du cœur. Elles visent les erreurs masquées et le bruit dans le code.
-- **Sources.** [cœur · AGENTS.md, l. 66][a76] · [cœur · AGENTS.md, l. 69][a77]
+- **Sources.** [cœur · AGENTS.md, l. 68][a76] · [cœur · AGENTS.md, l. 71][a77]
 
 ## Tests et validation
 
 ### A-42 Tests : structure et couverture
 
-- **Règle.** Utiliser le harnais officiel `pytest-homeassistant`, à la version exacte de Home Assistant que l'on teste, et jamais avec `pytest-homeassistant-custom-component`. Tests sous `tests/` avec `conftest.py`, `test_config_flow.py`, `test_init.py` (mise en place, rechargement, déchargement) et `test_websocket.py`. Viser 100 % de couverture sur le flux de configuration et plus de 95 % ailleurs. Passer par les interfaces du cœur (`hass.config_entries.async_setup`, client WebSocket) et non par nos fonctions internes. Annoter le type de chaque paramètre de test. Utiliser `pytest.mark.parametrize` et des instantanés Syrupy `.ambr`.
-- **Pourquoi.** Ce sont les règles bronze et argent et les consignes de test du cœur.
-- **Sources.** [doc développeurs · core/development/tests.md, l. 39][a78] · [doc développeurs · core/quality-scale/config-flow-test-coverage.md, l. 11][a79] · [doc développeurs · core/development/tests.md, l. 48][a80] · [doc développeurs · marketplace/guides/testing.md, l. 20][a119] · [doc développeurs · marketplace/guides/testing.md, l. 31][a120] · [cœur · AGENTS.md, l. 43][a81]
+- **Règle.** Utiliser le harnais officiel `pytest-homeassistant`, à la version exacte de Home Assistant que l'on teste, et jamais avec `pytest-homeassistant-custom-component`. Tests sous `tests/` avec `conftest.py`, `test_config_flow.py`, `test_init.py` (mise en place, rechargement, déchargement) et `test_websocket.py`. Viser 100 % de couverture sur le flux de configuration et plus de 95 % ailleurs. Passer par les interfaces du cœur (`hass.config_entries.async_setup`, client WebSocket) et non par nos fonctions internes. Annoter le type de chaque paramètre de test. Utiliser `pytest.mark.parametrize` et des instantanés Syrupy `.ambr`. Ne jamais écrire `# pragma: no cover` : retirer le code qui ne peut pas être atteint, comme la garde d'une entrée que le schéma d'une action valide déjà, et tester celui qui peut l'être, gestionnaire d'erreur inattendue compris.
+- **Pourquoi.** Ce sont les règles bronze et argent et les consignes de test du cœur. Une ligne retirée de la mesure reste dans le code sans jamais être essayée.
+- **Sources.** [doc développeurs · core/development/tests.md, l. 39][a78] · [doc développeurs · core/quality-scale/config-flow-test-coverage.md, l. 11][a79] · [doc développeurs · core/development/tests.md, l. 48][a80] · [doc développeurs · marketplace/guides/testing.md, l. 20][a119] · [doc développeurs · marketplace/guides/testing.md, l. 31][a120] · [cœur · AGENTS.md, l. 44][a81] · [cœur · AGENTS.md, l. 64][a129]
 
 ### A-43 Hassfest en CI
 
@@ -304,7 +304,7 @@ Chaque règle renvoie à la ligne de sa source, au commit noté dans [sources.md
 
 - **Règle.** Dans les dépôts `home-assistant/*`, aucun agent n'ouvre de ticket ni de PR et ne publie de commentaire de lui-même. Un humain relit et sait expliquer chaque modification. Cela vaut pour toute contribution en amont faite depuis Zellige.
 - **Pourquoi.** C'est la politique IA de l'Open Home Foundation, publiée le 2026-07-20. Une contribution qui ne la respecte pas est fermée.
-- **Source.** [cœur · AGENTS.md, l. 76][a85]
+- **Source.** [cœur · AGENTS.md, l. 78][a85]
 
 ## Changements récents
 
@@ -339,6 +339,7 @@ Billets du blog des développeurs, de 2025-01 à 2026-12, retenus pour leur effe
 - 2026-11-04 (2026.12) : un flux de réparation reçoit son `issue_id` par le contexte. Le fixer soi-même est déprécié. ([doc développeurs · blog/2026-11-04-repairs-flow-deprecations.md, l. 11][a123])
 - 2026-12-04 (2027.1) : `ISSUE_KEYS_TO_REDACT` masque les données des réparations dans les diagnostics (voir A-37). ([doc développeurs · blog/2026-12-04-diagnostics-issues-to-redact.md, l. 13][a118])
 - 2026-12-18 : les anciennes constantes des plateformes d'entités (`ATTR_*`, `SERVICE_*`) sont dépréciées au profit d'énumérations, retrait en 2028.2. ([doc développeurs · blog/2026-12-18-platform-constants.md, l. 11][a125])
+- 2026-12-22 : les consignes aux agents du cœur interdisent `# pragma: no cover` dans une intégration (voir A-42). ([cœur · AGENTS.md, l. 64][a129])
 
 Cas où une page et une autre source ne disent pas la même chose :
 - `options-flow.md` dit encore que l'erreur sur les écouteurs est « prévue » pour 2026.12, alors que cette version est sortie. Dans le doute, traiter la combinaison comme interdite (A-11).
@@ -376,7 +377,7 @@ Cas où une page et une autre source ne disent pas la même chose :
 [a13]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/integrations/manifest.md?plain=1#L151
 [a14]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/integrations/manifest.md?plain=1#L46
 [a15]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/integrations/file-structure.md?plain=1#L57
-[a16]: https://github.com/home-assistant/core/blob/3d989fe6f0e4c139fadd9b4706711c6e928940bf/AGENTS.md?plain=1#L71
+[a16]: https://github.com/home-assistant/core/blob/454105a479c32624746b2b963a4a0a572799637b/AGENTS.md?plain=1#L73
 [a17]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/quality-scale/config-flow.md?plain=1#L13
 [a18]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/integrations/config-entries.md?plain=1#L144
 [a19]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/internals/thread-safety.md?plain=1#L70
@@ -426,26 +427,26 @@ Cas où une page et une autre source ne disent pas la même chose :
 [a63]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2026-09-15-device-entry-config-entries-deprecation.md?plain=1#L15
 [a64]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/integrations/device-registry.md?plain=1#L133
 [a65]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/integrations/translations.md?plain=1#L337
-[a66]: https://github.com/home-assistant/core/blob/3d989fe6f0e4c139fadd9b4706711c6e928940bf/AGENTS.md?plain=1#L68
+[a66]: https://github.com/home-assistant/core/blob/454105a479c32624746b2b963a4a0a572799637b/AGENTS.md?plain=1#L70
 [a67]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/quality-scale/repair-issues.md?plain=1#L13
 [a68]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/integrations/config-entries.md?plain=1#L207
 [a69]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/integrations/diagnostics.md?plain=1#L58
 [a70]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/quality-scale/action-setup.md?plain=1#L11
-[a71]: https://github.com/home-assistant/core/blob/3d989fe6f0e4c139fadd9b4706711c6e928940bf/AGENTS.md?plain=1#L70
+[a71]: https://github.com/home-assistant/core/blob/454105a479c32624746b2b963a4a0a572799637b/AGENTS.md?plain=1#L72
 [a72]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2026-09-30-probatio-validation-engine.md?plain=1#L15
 [a73]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2026-09-30-probatio-validation-engine.md?plain=1#L37
-[a74]: https://github.com/home-assistant/core/blob/3d989fe6f0e4c139fadd9b4706711c6e928940bf/AGENTS.md?plain=1#L35
+[a74]: https://github.com/home-assistant/core/blob/454105a479c32624746b2b963a4a0a572799637b/AGENTS.md?plain=1#L36
 [a75]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/development/style.md?plain=1#L64
-[a76]: https://github.com/home-assistant/core/blob/3d989fe6f0e4c139fadd9b4706711c6e928940bf/AGENTS.md?plain=1#L66
-[a77]: https://github.com/home-assistant/core/blob/3d989fe6f0e4c139fadd9b4706711c6e928940bf/AGENTS.md?plain=1#L69
+[a76]: https://github.com/home-assistant/core/blob/454105a479c32624746b2b963a4a0a572799637b/AGENTS.md?plain=1#L68
+[a77]: https://github.com/home-assistant/core/blob/454105a479c32624746b2b963a4a0a572799637b/AGENTS.md?plain=1#L71
 [a78]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/development/tests.md?plain=1#L39
 [a79]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/quality-scale/config-flow-test-coverage.md?plain=1#L11
 [a80]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/development/tests.md?plain=1#L48
-[a81]: https://github.com/home-assistant/core/blob/3d989fe6f0e4c139fadd9b4706711c6e928940bf/AGENTS.md?plain=1#L43
+[a81]: https://github.com/home-assistant/core/blob/454105a479c32624746b2b963a4a0a572799637b/AGENTS.md?plain=1#L44
 [a82]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2020-04-16-hassfest.md?plain=1#L11
 [a83]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/quality-scale/tiers.md?plain=1#L92
 [a84]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/marketplace/guides/integrations.md?plain=1#L225
-[a85]: https://github.com/home-assistant/core/blob/3d989fe6f0e4c139fadd9b4706711c6e928940bf/AGENTS.md?plain=1#L76
+[a85]: https://github.com/home-assistant/core/blob/454105a479c32624746b2b963a4a0a572799637b/AGENTS.md?plain=1#L78
 [a86]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2025-02-19-new-config-entry-states.md?plain=1#L35
 [a87]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2025-03-01-config-flow-unique-id.md?plain=1#L13
 [a88]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2025-07-31-result-removed-from-flowresult.md?plain=1#L11
@@ -489,3 +490,4 @@ Cas où une page et une autre source ne disent pas la même chose :
 [a126]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/integrations/options-flow.md?plain=1#L88
 [a127]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/internals/websocket-api.md?plain=1#L616
 [a128]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2026-10-13-device-info-class.md?plain=1#L23
+[a129]: https://github.com/home-assistant/core/blob/454105a479c32624746b2b963a4a0a572799637b/AGENTS.md?plain=1#L64

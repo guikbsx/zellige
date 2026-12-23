@@ -172,13 +172,13 @@ Chaque règle renvoie à la ligne de sa source, au commit noté dans [sources.md
 
 - **Règle.** Cibler Python 3.14 (ruff `target-version = "py314"`, CI en 3.14) ; ne pas écrire de contournements pour des versions plus anciennes.
 - **Pourquoi.** C'est le minimum officiel de Home Assistant.
-- **Sources.** [cœur · AGENTS.md, l. 35][c59] · [gabarit · .ruff.toml, l. 3][c60]
+- **Sources.** [cœur · AGENTS.md, l. 36][c59] · [gabarit · .ruff.toml, l. 3][c60]
 
 ### C-29 Conventions de tests reprises du cœur
 
 - **Règle.** Paramètres de test annotés avec des types concrets, `pytest.mark.parametrize` avec `pytest.param(id=...)` plutôt que des tests dupliqués, pas de branches dans les tests, instantanés Syrupy (`.ambr`).
 - **Pourquoi.** Consignes que l'équipe Home Assistant donne aux agents dans son dépôt.
-- **Sources.** [cœur · AGENTS.md, l. 43][c61] · [cœur · AGENTS.md, l. 48][c62]
+- **Sources.** [cœur · AGENTS.md, l. 44][c61] · [cœur · AGENTS.md, l. 49][c62]
 
 ### C-30 Commits et PR : historique lisible, gabarit intact
 
@@ -202,7 +202,7 @@ Chaque règle renvoie à la ligne de sa source, au commit noté dans [sources.md
 
 - **Règle.** Un agent ne crée pas d'issue ni de PR de lui-même et ne poste ni commentaire ni revue sans que l'utilisateur ait demandé l'envoi de ce texte ; il propose le texte et laisse l'envoi à l'humain. Tout contexte IA cité dans un commentaire va dans un bloc de citation, signalé comme tel.
 - **Pourquoi.** Consigne de l'`AGENTS.md` du cœur et de la politique IA.
-- **Sources.** [cœur · AGENTS.md, l. 80][c70] · [doc développeurs · start/ai-policy.md, l. 34][c71]
+- **Sources.** [cœur · AGENTS.md, l. 82][c70] · [doc développeurs · start/ai-policy.md, l. 34][c71]
 
 ### C-34 L'échelle de qualité comme repère, sans note officielle
 
@@ -354,18 +354,18 @@ Sources : [Spook · README.md, l. 7][c116] · [Spook · README.md, l. 50][c117] 
 [c56]: https://github.com/ludeeus/integration_blueprint/blob/cd399dac2a7e88d899dd62b3f5d8bbf91f1adadd/.github/workflows/lint.yml#L41
 [c57]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2026-01-13-replace-pre-commit-with-prek.md?plain=1#L11
 [c58]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/AGENTS.md?plain=1#L16
-[c59]: https://github.com/home-assistant/core/blob/3d989fe6f0e4c139fadd9b4706711c6e928940bf/AGENTS.md?plain=1#L35
+[c59]: https://github.com/home-assistant/core/blob/454105a479c32624746b2b963a4a0a572799637b/AGENTS.md?plain=1#L36
 [c60]: https://github.com/ludeeus/integration_blueprint/blob/cd399dac2a7e88d899dd62b3f5d8bbf91f1adadd/.ruff.toml#L3
-[c61]: https://github.com/home-assistant/core/blob/3d989fe6f0e4c139fadd9b4706711c6e928940bf/AGENTS.md?plain=1#L43
-[c62]: https://github.com/home-assistant/core/blob/3d989fe6f0e4c139fadd9b4706711c6e928940bf/AGENTS.md?plain=1#L48
-[c63]: https://github.com/home-assistant/core/blob/3d989fe6f0e4c139fadd9b4706711c6e928940bf/AGENTS.md?plain=1#L7
-[c64]: https://github.com/home-assistant/core/blob/3d989fe6f0e4c139fadd9b4706711c6e928940bf/AGENTS.md?plain=1#L12
+[c61]: https://github.com/home-assistant/core/blob/454105a479c32624746b2b963a4a0a572799637b/AGENTS.md?plain=1#L44
+[c62]: https://github.com/home-assistant/core/blob/454105a479c32624746b2b963a4a0a572799637b/AGENTS.md?plain=1#L49
+[c63]: https://github.com/home-assistant/core/blob/454105a479c32624746b2b963a4a0a572799637b/AGENTS.md?plain=1#L7
+[c64]: https://github.com/home-assistant/core/blob/454105a479c32624746b2b963a4a0a572799637b/AGENTS.md?plain=1#L12
 [c65]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/.github/workflows/pr-labels.yaml#L21
 [c66]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/.github/release-drafter.yml#L3
 [c67]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2026-07-20-ai-policy.md?plain=1#L13
 [c68]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/start/ai-policy.md?plain=1#L24
 [c69]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/start/ai-policy.md?plain=1#L57
-[c70]: https://github.com/home-assistant/core/blob/3d989fe6f0e4c139fadd9b4706711c6e928940bf/AGENTS.md?plain=1#L80
+[c70]: https://github.com/home-assistant/core/blob/454105a479c32624746b2b963a4a0a572799637b/AGENTS.md?plain=1#L82
 [c71]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/start/ai-policy.md?plain=1#L34
 [c72]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/marketplace/guides/integrations.md?plain=1#L225
 [c73]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/quality-scale/index.md?plain=1#L32
@@ -382,14 +382,14 @@ Sources : [Spook · README.md, l. 7][c116] · [Spook · README.md, l. 50][c117] 
 [c84]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/.github/workflows/frontend.yaml#L107
 [c85]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/.github/workflows/frontend.yaml#L121
 [c86]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/.github/workflows/frontend.yaml#L69
-[c87]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/pyproject.toml#L175
-[c88]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/pyproject.toml#L124
+[c87]: https://github.com/frenck/spook/blob/adede62942d6b0c5a2d23ae4f28efeb06cf69fb6/pyproject.toml#L175
+[c88]: https://github.com/frenck/spook/blob/adede62942d6b0c5a2d23ae4f28efeb06cf69fb6/pyproject.toml#L124
 [c89]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/.github/workflows/tests.yml#L46
-[c90]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/pyproject.toml#L41
-[c91]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/pyproject.toml#L39
+[c90]: https://github.com/frenck/spook/blob/adede62942d6b0c5a2d23ae4f28efeb06cf69fb6/pyproject.toml#L41
+[c91]: https://github.com/frenck/spook/blob/adede62942d6b0c5a2d23ae4f28efeb06cf69fb6/pyproject.toml#L39
 [c92]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/.github/workflows/tests-ha-dev.yml#L6
 [c93]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/.github/workflows/tests-ha-dev.yml#L84
-[c94]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/pyproject.toml#L154
+[c94]: https://github.com/frenck/spook/blob/adede62942d6b0c5a2d23ae4f28efeb06cf69fb6/pyproject.toml#L154
 [c95]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/AGENTS.md?plain=1#L40
 [c96]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/.devcontainer/Dockerfile#L1
 [c97]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/.devcontainer/devcontainer.json#L22
