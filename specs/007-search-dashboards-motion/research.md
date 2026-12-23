@@ -77,7 +77,8 @@ Vu au lot 5 (Home Assistant 2026.12.3) : en vue `panel` la carte tient sans barr
 - **Decision** : `document.startViewTransition`, avec des styles en position et opacité, 0,5 s et `cubic-bezier(0.32, 0.72, 0, 1)`. Sans cette fonction (Chrome avant 111, Safari avant 18, Firefox avant 144) ou sous « moins de mouvement », le changement est immédiat.
 - **Rationale** : l'ancienne vue bouge sans rester dans l'arbre, sans la redessiner, avec ses `position: fixed`.
 - **Alternatives** : garder l'ancienne vue dans un second calque (casse `main.firstElementChild`, les `position: fixed`, et remonte ses éléments) ; `animate()` (interdit par les tests) ; des `@keyframes` à l'entrée seulement (la vue précédente disparaîtrait d'un coup).
-- **Risque, à essayer en premier au lot 8** : l'aperçu qui grandit et les fenêtres demandent un `view-transition-name` sur des éléments placés dans des racines d'ombre, ce que les navigateurs n'appliquent pas tous de la même façon. **Repli** : pour la carte vers l'éditeur, mesurer la carte avant, poser sur l'aperçu neuf un `transform` de départ et une transition CSS (lecture de `offsetWidth`, sans `requestAnimationFrame`) ; pour les menus, fenêtres et feuilles, des `@keyframes` à l'entrée.
+- **Essayé au lot 8** (le 2026-12-23, Chrome 156 et le moteur de Safari 27) : un `view-transition-name` écrit dans une racine d'ombre, en feuille de style comme en attribut `style`, est **ignoré** par les deux ; seule la page entière (`root`) bouge. Écrit depuis le document sur `::part(…)`, relayé par `exportparts` d'hôte en hôte, il est **pris** par les deux. `motion.ts` pose ces deux attributs le temps d'un mouvement : le repli par `transform` n'a pas été nécessaire.
+- **Vu aussi** : la page est figée le temps que le navigateur la photographie. Un appui qui lance un mouvement peut perdre son clic : le menu « … » se replie donc au clic ailleurs, pas à l'appui.
 
 ## R11. Le retour
 
