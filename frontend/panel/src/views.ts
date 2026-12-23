@@ -4,6 +4,7 @@ import { html, type nothing, type TemplateResult } from 'lit';
 import type { Hass, Localize } from '@zellige/shared/hass';
 
 import './create/create';
+import './home/home';
 import './installation/installation';
 import './list/list';
 import './panels/panels';
@@ -55,6 +56,16 @@ const VIEWS: Views = {
       .localize=${props.localize}
       .state=${props.state}
     ></zellige-ed-create>`,
+
+  home: (props) =>
+    html`<zellige-ed-home
+      .hass=${props.hass}
+      .localize=${props.localize}
+      .state=${props.state}
+      .saver=${props.saver}
+      .revision=${props.revision}
+      >${props.status}</zellige-ed-home
+    >`,
 
   screen: screenView,
 

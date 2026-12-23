@@ -13,6 +13,7 @@ import {
   type SuggestionsEvent,
 } from '@zellige/shared/websocket/suggestions-subscribe';
 
+import { HOME_SUBSCRIBE, type HomeEvent } from '../foundations';
 import type { PanelsState } from '../panels/presence';
 
 export interface EditorState {
@@ -28,6 +29,8 @@ export interface EditorState {
   panels?: PanelsState | undefined;
   /** What the server suggests for the screens, and what was set aside; absent until it says. */
   suggestions?: SuggestionsEvent | undefined;
+  /** The rooms of the generated « Maison » and their devices; absent until the server says. */
+  home?: HomeEvent | undefined;
   /** False from the moment Home Assistant says the connection is down. */
   connected: boolean;
 }
@@ -65,6 +68,10 @@ export class EditorStore {
     this.set('panels', { panels: { ...event, received: Date.now() } }),
   );
 
+  private readonly homeFeed = new Subscription<HomeEvent>(HOME_SUBSCRIBE, (home) =>
+    this.set('home', { home }),
+  );
+
   // Administrators only, like the panels: the server refuses it to anyone else.
   private readonly suggestionsFeed = new Subscription<SuggestionsEvent>(
     SUGGESTIONS_SUBSCRIBE,
@@ -84,6 +91,7 @@ export class EditorStore {
     this.catalogFeed.update(hass);
     this.panelsFeed.update(hass);
     this.suggestionsFeed.update(hass);
+    this.homeFeed.update(hass);
   }
 
   /** When the element leaves the page. */
@@ -94,6 +102,7 @@ export class EditorStore {
     this.catalogFeed.stop();
     this.panelsFeed.stop();
     this.suggestionsFeed.stop();
+    this.homeFeed.stop();
   }
 
   private set(what: keyof EditorState, next: Partial<EditorState>) {

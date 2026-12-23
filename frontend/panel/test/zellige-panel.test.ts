@@ -292,11 +292,12 @@ describe('zellige-panel', () => {
 });
 
 describe('what the editor follows (FR-008, B-19)', () => {
-  it('asks for the screens, the rooms, the devices, the panels and the suggestions, and draws the list', async () => {
+  it('asks for the screens, the rooms, the devices, the panels, the suggestions and « Maison »', async () => {
     const { server, panel } = await opened();
 
     expect(server.asked.slice().sort()).toEqual([
       'zellige/catalog/subscribe',
+      'zellige/home/subscribe',
       'zellige/layout/subscribe',
       'zellige/panels/subscribe',
       'zellige/rooms/subscribe',
@@ -306,13 +307,13 @@ describe('what the editor follows (FR-008, B-19)', () => {
     expect(list.shadowRoot!.querySelectorAll('.card')).toHaveLength(2);
   });
 
-  it('lets go of all five when it leaves the page', async () => {
+  it('lets go of all six when it leaves the page', async () => {
     const { server, panel } = await opened();
 
     panel.remove();
     await settle(panel);
 
-    expect(server.unsubscribed).toHaveBeenCalledTimes(5);
+    expect(server.unsubscribed).toHaveBeenCalledTimes(6);
   });
 
   it('says that the connection is lost, greys what it holds, and comes back by itself', async () => {
@@ -336,7 +337,7 @@ describe('what the editor follows (FR-008, B-19)', () => {
 
     expect(banners(panel)).toEqual([]);
     expect(content(panel).querySelector('main')!.className).toBe('');
-    expect(server.asked).toHaveLength(5);
+    expect(server.asked).toHaveLength(6);
     expect(view(panel).shadowRoot!.querySelectorAll('.card')).toHaveLength(3);
   });
 

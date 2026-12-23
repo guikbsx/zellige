@@ -9,6 +9,7 @@ import { FakeZellige, layoutOf, panelOf, screenOf } from './fake-zellige';
 
 const FEEDS = [
   'zellige/catalog/subscribe',
+  'zellige/home/subscribe',
   'zellige/layout/subscribe',
   'zellige/panels/subscribe',
   'zellige/rooms/subscribe',
@@ -40,7 +41,7 @@ describe('the state of the page', () => {
     });
   });
 
-  it('asks for the screens, the rooms, the devices, the panels and the suggestions once it has a connection', async () => {
+  it('asks for every feed once it has a connection', async () => {
     const server = new FakeZellige();
     const { store } = follow();
 
