@@ -69,9 +69,9 @@ Les tests s'écrivent avant le code (constitution V). Un lot = une branche et un
 
 **Essai** : scénarios 3 à 5 de l'histoire 4, sans animation.
 
-- [ ] T060 [US4] Tester `frontend/panel/test/history.test.ts` : pile, retour depuis chaque vue (`data-model.md` `History` ; FR-042, SC-006)
-- [ ] T061 [US4] Écrire la pile dans `frontend/panel/src/route.ts`, `zellige-panel.ts` et `views.ts`
-- [ ] T062 [US4] Le retour nommé dans `screen/`, `settings/`, `installation/`, `panels/`, `home/`, `screen/order/` (`contracts/motion.md`)
+- [x] T060 [US4] Tester `frontend/panel/test/history.test.ts` : pile, retour depuis chaque vue (`data-model.md` `History` ; FR-042, SC-006)
+- [x] T061 [US4] Écrire la pile dans `frontend/panel/src/route.ts`, `zellige-panel.ts` et `views.ts`
+- [x] T062 [US4] Le retour nommé dans `screen/`, `settings/`, `installation/`, `panels/`, `home/`, `screen/order/` (`contracts/motion.md`)
 
 ## Lot 8 - Les transitions (US4)
 
