@@ -18,6 +18,7 @@ import { formatChoices, formatStyles } from '../format';
 import { go } from '../route';
 import { MAX_NAME } from '../settings/duplicate';
 import { editorStyles } from '../styles';
+import { withMotion } from '../motion';
 
 export const CLOSE = 'zellige-ed-home-duplicate-close';
 
@@ -161,7 +162,7 @@ export class ZelligeEdHomeDuplicate extends LitElement {
       (screen) => screen.name.trim().toLowerCase() === name.toLowerCase(),
     );
     const { left } = copyOfHome(this.rooms ?? [], this.actions ?? null, name, this.format);
-    return html`<dialog aria-labelledby="title" @cancel=${this.onCancel}>
+    return html`<dialog data-motion="window" aria-labelledby="title" @cancel=${this.onCancel}>
       <div class="sheet">
         <h2 id="title">${this.text('editor_home_copy_title')}</h2>
         <p>${this.text('editor_home_copy_hint')}</p>
@@ -232,7 +233,7 @@ export class ZelligeEdHomeDuplicate extends LitElement {
   }
 
   private readonly close = () => {
-    this.dispatchEvent(new CustomEvent(CLOSE));
+    withMotion('window-out', () => this.dispatchEvent(new CustomEvent(CLOSE)));
   };
 
   // The browser would close the window and leave the page as it was: the page decides.

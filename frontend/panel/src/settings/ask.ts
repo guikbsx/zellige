@@ -8,6 +8,7 @@ import { sayer } from '@zellige/shared/strings';
 
 import { windowStyles } from '../create/new-screen';
 import { editorStyles } from '../styles';
+import { withMotion } from '../motion';
 
 export const YES = 'zellige-ed-ask-yes';
 export const NO = 'zellige-ed-ask-no';
@@ -107,6 +108,7 @@ export class ZelligeEdAsk extends LitElement {
 
   protected override render() {
     return html`<dialog
+      data-motion="window"
       role="alertdialog"
       aria-labelledby="title"
       aria-describedby="lines"
@@ -143,10 +145,12 @@ export class ZelligeEdAsk extends LitElement {
 
   private readonly ok = () => {
     const option = this.renderRoot.querySelector<HTMLInputElement>('.check input');
-    this.dispatchEvent(new CustomEvent(YES, { detail: { option: !!option?.checked } }));
+    const detail = { option: !!option?.checked };
+    withMotion('window-out', () => this.dispatchEvent(new CustomEvent(YES, { detail })));
   };
 
-  private readonly no = () => this.dispatchEvent(new CustomEvent(NO));
+  private readonly no = () =>
+    withMotion('window-out', () => this.dispatchEvent(new CustomEvent(NO)));
 
   // Escape would close the window and leave the page as it was: the page decides.
   private readonly onCancel = (event: Event) => {

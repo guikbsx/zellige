@@ -11,6 +11,7 @@ import { iconSvg } from '../icon';
 import { iconButtonStyles, srStyles } from '../look';
 import { editorStyles } from '../styles';
 import './pages/confirm';
+import { menuMotion, withMotion } from '../motion';
 
 export class ZelligeEdPageMenu extends LitElement {
   static override properties = {
@@ -81,6 +82,7 @@ export class ZelligeEdPageMenu extends LitElement {
         line-height: 1.4;
       }
     `,
+    menuMotion,
   ];
 
   declare localize?: Localize;
@@ -168,6 +170,7 @@ export class ZelligeEdPageMenu extends LitElement {
     };
     return html`<div
       class="menu"
+      data-motion="menu"
       role="menu"
       aria-label=${this.text('editor_pages_more')}
       @keydown=${this.onKey}
@@ -216,7 +219,7 @@ export class ZelligeEdPageMenu extends LitElement {
 
   private readonly toggle = () => {
     if (this.open) {
-      this.close(false);
+      this.dismiss(false);
       return;
     }
     this.open = true;
@@ -224,31 +227,37 @@ export class ZelligeEdPageMenu extends LitElement {
     void this.updateComplete.then(() => this.items()[0]?.focus());
   };
 
+  // Folded back when the person puts it away, not when a choice takes its place.
+  private dismiss(back: boolean) {
+    withMotion('menu-out', () => this.close(back));
+  }
+
   private close(back: boolean) {
     this.open = false;
     this.watchOutside(false);
     if (back) this.renderRoot.querySelector<HTMLElement>('.opener')?.focus();
   }
 
-  // A touch anywhere else closes the menu.
+  // A touch anywhere else closes the menu. On the click and not on the press: the movement
+  // freezes the page for a moment, and what was pressed would never get its click.
   private watchOutside(on: boolean) {
     const method = on ? 'addEventListener' : 'removeEventListener';
-    this.ownerDocument[method]('pointerdown', this.onOutside as EventListener, true);
+    this.ownerDocument[method]('click', this.onOutside as EventListener, true);
   }
 
   private readonly onOutside = (event: Event) => {
-    if (!event.composedPath().includes(this)) this.close(false);
+    if (!event.composedPath().includes(this)) this.dismiss(false);
   };
 
   private readonly onKey = (event: KeyboardEvent) => {
     if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
-      this.close(true);
+      this.dismiss(true);
       return;
     }
     if (event.key === 'Tab') {
-      this.close(false);
+      this.dismiss(false);
       return;
     }
     const way = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;

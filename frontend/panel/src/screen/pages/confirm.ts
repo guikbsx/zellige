@@ -4,6 +4,7 @@
 import { css, html, LitElement } from 'lit';
 
 import { editorStyles } from '../../styles';
+import { windowMotion, withMotion } from '../../motion';
 
 export class ZelligeEdConfirm extends LitElement {
   static override properties = {
@@ -56,6 +57,7 @@ export class ZelligeEdConfirm extends LitElement {
         color: var(--ed-danger);
       }
     `,
+    windowMotion,
   ];
 
   declare heading?: string;
@@ -73,6 +75,7 @@ export class ZelligeEdConfirm extends LitElement {
   protected override render() {
     return html`<div
       class="box"
+      data-motion="window"
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="title"
@@ -100,7 +103,9 @@ export class ZelligeEdConfirm extends LitElement {
   }
 
   private answer(type: string) {
-    this.dispatchEvent(new CustomEvent(type, { bubbles: true, composed: true }));
+    withMotion('window-out', () =>
+      this.dispatchEvent(new CustomEvent(type, { bubbles: true, composed: true })),
+    );
   }
 }
 

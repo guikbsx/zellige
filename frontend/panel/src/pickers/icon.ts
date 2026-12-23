@@ -13,6 +13,7 @@ import { sayer } from '@zellige/shared/strings';
 import { iconStyles, iconSvg } from '../icon';
 import { iconWord } from '../screen/words';
 import { editorStyles } from '../styles';
+import { windowMotion, withMotion } from '../motion';
 
 export class ZelligeEdIconPicker extends LitElement {
   static override properties = {
@@ -127,6 +128,7 @@ export class ZelligeEdIconPicker extends LitElement {
         gap: 8px;
       }
     `,
+    windowMotion,
   ];
 
   declare localize?: Localize;
@@ -170,6 +172,7 @@ export class ZelligeEdIconPicker extends LitElement {
       .sort((one, other) => one.name.localeCompare(other.name));
     return html`<div
       class="box"
+      data-motion="window"
       role="dialog"
       aria-modal="true"
       aria-labelledby="title"
@@ -229,20 +232,24 @@ export class ZelligeEdIconPicker extends LitElement {
   }
 
   private cancel() {
-    this.dispatchEvent(
-      new CustomEvent('zellige-ed-icon-cancel', { bubbles: true, composed: true }),
+    withMotion('window-out', () =>
+      this.dispatchEvent(
+        new CustomEvent('zellige-ed-icon-cancel', { bubbles: true, composed: true }),
+      ),
     );
   }
 
   // The icon the device starts with is never written: the tile follows its domain again.
   private choose() {
     const icon = this.picked === this.start ? undefined : this.picked;
-    this.dispatchEvent(
-      new CustomEvent('zellige-ed-icon-chosen', {
-        detail: { icon },
-        bubbles: true,
-        composed: true,
-      }),
+    withMotion('window-out', () =>
+      this.dispatchEvent(
+        new CustomEvent('zellige-ed-icon-chosen', {
+          detail: { icon },
+          bubbles: true,
+          composed: true,
+        }),
+      ),
     );
   }
 }

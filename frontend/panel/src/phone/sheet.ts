@@ -9,6 +9,7 @@ import { sayer } from '@zellige/shared/strings';
 
 import { iconStyles, iconSvg } from '../icon';
 import { editorStyles } from '../styles';
+import { sheetMotion, withMotion } from '../motion';
 
 export class ZelligeEdSheet extends LitElement {
   static override properties = {
@@ -76,6 +77,7 @@ export class ZelligeEdSheet extends LitElement {
         right: 0;
       }
     `,
+    sheetMotion,
   ];
 
   declare localize?: Localize;
@@ -88,7 +90,7 @@ export class ZelligeEdSheet extends LitElement {
 
   protected override render() {
     const grip = html`<span class="grip" aria-hidden="true"></span>`;
-    return html`<section role="region" aria-label=${this.heading ?? ''}>
+    return html`<section data-motion="sheet" role="region" aria-label=${this.heading ?? ''}>
       ${
         this.closable === false
           ? html`<div class="top">${grip}</div>`
@@ -106,8 +108,10 @@ export class ZelligeEdSheet extends LitElement {
   }
 
   private readonly close = () => {
-    this.dispatchEvent(
-      new CustomEvent('zellige-ed-sheet-close', { bubbles: true, composed: true }),
+    withMotion('sheet-down', () =>
+      this.dispatchEvent(
+        new CustomEvent('zellige-ed-sheet-close', { bubbles: true, composed: true }),
+      ),
     );
   };
 }

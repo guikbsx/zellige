@@ -21,6 +21,7 @@ import { type Generate, windowStyles } from './new-screen';
 import './new-screen';
 import './proposal';
 import '../screen/screen-view';
+import { recedeMotion, withMotion } from '../motion';
 
 type Stage = 'choose' | 'loading' | 'failed' | 'proposal' | 'touch-up';
 
@@ -53,6 +54,7 @@ export class ZelligeEdCreate extends LitElement {
   static override styles = [
     editorStyles,
     windowStyles,
+    recedeMotion,
     css`
       :host {
         display: block;
@@ -242,6 +244,7 @@ export class ZelligeEdCreate extends LitElement {
 
   private renderLeaving() {
     return html`<dialog
+      data-motion="window"
       class="leave"
       role="alertdialog"
       aria-labelledby="leave-title"
@@ -339,7 +342,7 @@ export class ZelligeEdCreate extends LitElement {
   private readonly stay = (event?: Event) => {
     // Escape would close the window and leave the page as it was: the page decides.
     event?.preventDefault();
-    this.leaving = false;
+    withMotion('window-out', () => (this.leaving = false));
   };
 
   private readonly leaveForGood = () => {

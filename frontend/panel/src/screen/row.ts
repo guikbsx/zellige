@@ -27,6 +27,7 @@ import {
   offerable,
   type RowInput,
 } from './row-offers';
+import { withMotion } from '../motion';
 
 export const ROW_SET = 'zellige-ed-row-set';
 export const ROW_CLOSE = 'zellige-ed-row-close';
@@ -253,7 +254,7 @@ export class ZelligeEdRow extends LitElement {
                 class="icon-btn close"
                 type="button"
                 title=${this.text('wall_close')}
-                @click=${() => this.fire(ROW_CLOSE, {})}
+                @click=${() => withMotion('column', () => this.fire(ROW_CLOSE, {}))}
               >
                 ${iconSvg('ui-close')}<span class="sr">${this.text('wall_close')}</span>
               </button>`
