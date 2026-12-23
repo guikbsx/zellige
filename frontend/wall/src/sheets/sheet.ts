@@ -146,13 +146,16 @@ export class ZelligeSheet extends LitElement {
 
   private ticking = false;
 
+  /** In a dashboard card: the window is not the wall's, which hears Escape on itself. */
+  declare local?: boolean;
+
   private readonly escape = (event: KeyboardEvent) => {
     if (event.key === 'Escape') this.close();
   };
 
   override connectedCallback() {
     super.connectedCallback();
-    window.addEventListener('keydown', this.escape);
+    if (!this.local) window.addEventListener('keydown', this.escape);
   }
 
   override disconnectedCallback() {
@@ -245,6 +248,11 @@ export class ZelligeSheet extends LitElement {
   }
 
   protected override firstUpdated() {
+    // In a card, the keyboard comes in, so that its keys reach the wall.
+    if (this.local) {
+      this.tabIndex = -1;
+      this.focus({ preventScroll: true });
+    }
     this.morph.to(1);
     this.paint();
   }

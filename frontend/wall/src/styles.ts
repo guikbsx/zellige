@@ -26,6 +26,21 @@ export const wallStyles = css`
     -webkit-tap-highlight-color: transparent;
     -webkit-touch-callout: none;
   }
+  /* In a dashboard card the wall takes the room of the card, under whatever Home Assistant
+     puts over it, and takes none of the text settings of the page. */
+  :host([card]) {
+    position: relative;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    font-size: 16px;
+    font-style: normal;
+    font-weight: 400;
+    line-height: normal;
+    letter-spacing: normal;
+    text-align: left;
+    text-transform: none;
+  }
   .stage {
     touch-action: none;
     position: absolute;

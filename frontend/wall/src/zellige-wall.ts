@@ -2,12 +2,23 @@
 // (research.md, R14): squares of 480 × 480, or pages of the screen's format that fill
 // the room (specs/004-screen-formats). « Maison » and the rooms open over it, and slide back
 // (specs/006-home-screens).
+//
+// The same wall stands in a card of a Home Assistant dashboard (specs/007, FR-034 to FR-036):
+// given a `card`, it shows that screen on a page that is not its own. It never sleeps nor loads
+// the page again, is no panel, keeps nothing and writes nothing outside itself.
 import { html, LitElement, nothing, type PropertyValues } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 
 import { installFont } from '@zellige/shared/draw/font';
 import { cancelGestures } from '@zellige/shared/draw/gestures';
-import { type Geometry, geometryOf, pageStyle, withRow } from '@zellige/shared/draw/geometry';
+import {
+  type Geometry,
+  geometryOf,
+  pageOf,
+  pageStyle,
+  type Room,
+  withRow,
+} from '@zellige/shared/draw/geometry';
 import {
   clockText,
   type Extras,
@@ -39,7 +50,7 @@ import { capsuleCount, capsulesOf, drawRow, type Capsule } from '@zellige/shared
 import { nameOf } from '@zellige/shared/draw/shown';
 import type { ZelligeTile } from '@zellige/shared/draw/tile';
 import { lightsWord } from '@zellige/shared/draw/templates/room';
-import { formatOf } from '@zellige/shared/formats';
+import { formatOf, GRIDS } from '@zellige/shared/formats';
 import type { Hass, Localize, PanelInfo } from '@zellige/shared/hass';
 import { screenOfRoom } from '@zellige/shared/home';
 import { setIcons } from '@zellige/shared/icons';
@@ -84,13 +95,16 @@ import { Navigation, type Place, type Step, type View, viewKey } from './navigat
 import { Presence } from './presence';
 import { swipe } from './pager';
 import { removedView } from './removed';
-import type { Around, Frame } from './sheets/sheet';
+import type { Around, Frame, ZelligeSheet } from './sheets/sheet';
 import './sheets/sheet';
 import { delayOf, SHIELD_TAIL, Sleep, sleepView } from './sleep';
 import { wallStyles } from './styles';
 import { choices } from './waiting';
 
 const TOUCHES = ['pointerdown', 'pointermove', 'keydown'];
+
+/** An adaptive screen has no shape of its own: its card takes that of a tablet lying down. */
+const ADAPTIVE_SHAPE: Room = { width: 1024, height: 768 };
 
 /** The pages in sight, and the geometry each of them is drawn with. */
 type Shape = Arrangement & { box: Geometry };
@@ -138,6 +152,7 @@ export class ZelligeWall extends LitElement {
     narrow: { attribute: false },
     route: { attribute: false },
     panel: { attribute: false },
+    card: { attribute: false },
     layout: { state: true },
     rooms: { state: true },
     levels: { state: true },
@@ -165,6 +180,11 @@ export class ZelligeWall extends LitElement {
   declare route?: unknown;
 
   declare panel?: PanelInfo;
+
+  /** The screen a dashboard card gives to show; nothing on a panel (`_home` for « Maison »). */
+  declare card?: string;
+
+  private shapeSaid = '';
 
   declare private layout: Layout | undefined;
 
@@ -309,6 +329,12 @@ export class ZelligeWall extends LitElement {
 
   private unshielding: ReturnType<typeof setTimeout> | undefined;
 
+  // In a card, the window is Home Assistant's: Escape is heard on the wall only.
+  private readonly escape = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape' || this.card === undefined) return;
+    this.renderRoot.querySelector<ZelligeSheet>('zellige-sheet')?.close();
+  };
+
   private readonly measure = () => {
     const { width, height } = this.getBoundingClientRect();
     if (width > 0 && height > 0) this.room = { width, height };
@@ -335,7 +361,9 @@ export class ZelligeWall extends LitElement {
     if (this.hasUpdated) this.present();
     window.addEventListener('resize', this.measure);
     for (const type of TOUCHES) this.addEventListener(type, this.touched, true);
-    this.sleep.start();
+    this.addEventListener('keydown', this.escape);
+    // A card never sleeps: the page is not the wall's to darken or to load again.
+    if (this.card === undefined) this.sleep.start();
     if (window.ResizeObserver) {
       this.resizes = new ResizeObserver(this.measure);
       this.resizes.observe(this);
@@ -361,13 +389,19 @@ export class ZelligeWall extends LitElement {
     this.slide.stop();
     window.removeEventListener('resize', this.measure);
     for (const type of TOUCHES) this.removeEventListener(type, this.touched, true);
+    this.removeEventListener('keydown', this.escape);
     this.sleep.stop();
     this.resizes?.disconnect();
     super.disconnectedCallback();
   }
 
   protected override willUpdate(changed: PropertyValues) {
-    if (!this.hasUpdated || changed.has('route')) this.readAddress();
+    if (changed.has('card') && this.card !== undefined) {
+      this.setAttribute('card', '');
+      // Another screen: its first page, and nothing of the last one stays open.
+      this.reset();
+    }
+    if (this.card === undefined && (!this.hasUpdated || changed.has('route'))) this.readAddress();
     if (changed.has('hass')) {
       // What was asked cannot be answered any more: the last real state shows.
       if (this.link.update(this.hass)) this.commands.clear();
@@ -451,7 +485,20 @@ export class ZelligeWall extends LitElement {
     this.fitHeaders();
     this.scrollBack();
     this.focusAlert();
-    if (this.hass?.language) document.documentElement.lang = this.hass.language;
+    if (this.card !== undefined) this.sayShape();
+    else if (this.hass?.language) document.documentElement.lang = this.hass.language;
+  }
+
+  // The card takes the shape of the screen it shows, which only the wall knows.
+  private sayShape() {
+    const screen = this.layout && this.screen();
+    if (!screen) return;
+    const format = formatOf(screen);
+    const detail = format === 'adaptive' ? ADAPTIVE_SHAPE : pageOf(GRIDS[format]);
+    const said = `${detail.width} ${detail.height}`;
+    if (said === this.shapeSaid) return;
+    this.shapeSaid = said;
+    this.dispatchEvent(new CustomEvent('zellige-shape', { detail }));
   }
 
   /** The size of the pages in sight, in the measures of the pages. */
@@ -522,6 +569,7 @@ export class ZelligeWall extends LitElement {
    * visits; a window opened on an address is a look and is not dimmed (contracts/wall.md, 5).
    */
   private veil(): number {
+    if (this.card !== undefined) return 0;
     const kept = this.memory.read();
     return this.asked === null && kept !== null ? veilOpacity(this.levels?.[kept]) : 0;
   }
@@ -1009,6 +1057,10 @@ export class ZelligeWall extends LitElement {
 
   // No screen yet, none left, or another one to give: the list of the screens.
   private renderWaiting() {
+    // A card shows its screen or says it is gone: there is no other one to give.
+    if (this.card !== undefined) {
+      return header(this.text('wall_card_gone'), '', clockText(this.hass, this.now));
+    }
     // An address that names no screen: there is nothing to give to a window that keeps nothing.
     if (this.asked !== null) {
       return header(
@@ -1056,7 +1108,7 @@ export class ZelligeWall extends LitElement {
 
   /** The list of screens, to give this panel another one. */
   private pick() {
-    if (this.asked !== null) return;
+    if (this.asked !== null || this.card !== undefined) return;
     this.open = undefined;
     this.navigation.still();
     this.picking = true;
@@ -1100,6 +1152,7 @@ export class ZelligeWall extends LitElement {
       .commands=${this.commands}
       .pending=${this.commands.pending(pending)}
       .localize=${this.localize}
+      .local=${this.card !== undefined}
       @zellige-closed=${() => (this.open = undefined)}
     ></zellige-sheet>`;
   }
@@ -1213,7 +1266,7 @@ export class ZelligeWall extends LitElement {
   }
 
   private screen(): Screen | undefined {
-    const chosen = this.asked ?? this.memory.read();
+    const chosen = this.card ?? this.asked ?? this.memory.read();
     if (chosen === HOME_SCREEN_ID) return this.houseScreen();
     // Not the first one when it is gone: the panel asks again (FR-026).
     return this.layout?.screens.find((screen) => screen.id === chosen);
@@ -1221,6 +1274,7 @@ export class ZelligeWall extends LitElement {
 
   // A window opened on the address of a screen is a look at it: it never says it is a panel.
   private present() {
+    if (this.card !== undefined) return;
     this.presence.update(this.hass, this.memory.read(), this.asked !== null, {
       page: this.shownPage(),
       asleep: this.sleep.asleep,
@@ -1244,7 +1298,8 @@ export class ZelligeWall extends LitElement {
   private follow() {
     this.layoutFeed.update(this.hass);
     this.roomsFeed.update(this.hass);
-    this.displayFeed.update(this.hass);
+    // The dimming is that of a panel.
+    if (this.card === undefined) this.displayFeed.update(this.hass);
     this.homeFeed.update(this.hass);
     // As the signal of presence, which only a panel sends.
     if (this.addressRead && this.asked === null && this.hass?.callWS) {
