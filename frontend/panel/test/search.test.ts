@@ -226,8 +226,8 @@ describe('typing', () => {
 });
 
 describe('the panel of the filters', () => {
-  async function opened(screen = salon()) {
-    const panel = await open(screen, HOUSE);
+  async function opened(house = HOUSE) {
+    const panel = await open(salon(), house);
     await click(panel, filtersButton(panel));
     return panel;
   }
@@ -276,6 +276,25 @@ describe('the panel of the filters', () => {
     expect(floor().checked).toBe(true);
     expect(box(panel, 'rooms', 'kitchen').checked).toBe(true);
     expect(chipNames(panel)).toEqual(['Downstairs']);
+  });
+
+  it('puts the rooms without a floor under « No floor », not under the floor above', async () => {
+    const panel = await opened({
+      ...HOUSE,
+      areas: [...HOUSE.areas, { id: 'garden', name: 'Garden', floor_id: null }],
+    });
+
+    const rows = Array.from(filterPanel(panel)!.querySelectorAll('[data-field="rooms"] ul > li'));
+    expect(rows.map((row) => words(row))).toEqual([
+      expect.stringContaining('Downstairs'),
+      expect.stringContaining('Kitchen'),
+      expect.stringContaining('Living room'),
+      expect.stringContaining('Upstairs'),
+      expect.stringContaining('Bedroom'),
+      'No floor',
+      expect.stringContaining('Garden'),
+      expect.stringContaining('No room'),
+    ]);
   });
 
   it('gives each choice the number of lines it would give, and greys what gives none', async () => {
