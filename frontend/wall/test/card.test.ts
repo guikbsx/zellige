@@ -154,6 +154,21 @@ describe('the wall in a card', () => {
     expect(document.documentElement.lang).toBe('de');
   });
 
+  it('takes the texts that reach the page after it asked for them', async () => {
+    // Home Assistant answers the second card of a page before the texts are there.
+    const early = () => '';
+    const card = await mountCard('gone', {
+      localize: early,
+      loadBackendTranslation: async () => early,
+    });
+    expect(card.wall.shadowRoot!.textContent).toContain('This screen no longer exists');
+
+    card.wall.hass = { ...card.wall.hass!, localize: () => 'Arrived' };
+    await card.settle();
+
+    expect(card.wall.shadowRoot!.textContent).toContain('Arrived');
+  });
+
   it('says that its screen is gone, without offering another one', async () => {
     const card = await mountCard('gone');
 

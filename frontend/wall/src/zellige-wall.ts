@@ -407,6 +407,7 @@ export class ZelligeWall extends LitElement {
       if (this.link.update(this.hass)) this.commands.clear();
       this.follow();
       void this.loadTexts();
+      this.followTexts();
     }
     if (changed.has('layout') || changed.has('home')) this.prune();
     if (changed.has('hass') || changed.has('layout')) {
@@ -1365,7 +1366,14 @@ export class ZelligeWall extends LitElement {
     this.language = language;
     const localize = await loadStrings(hass);
     // A newer language may have been asked for while this one was loading.
-    if (this.language === language) this.localize = localize;
+    if (this.language !== language) return;
+    if (this.card === undefined || !this.hass?.localize) this.localize = localize;
+  }
+
+  // The cards of one page ask for the texts at the same time, and Home Assistant answers all
+  // but the first before it has them: a card reads them where they arrive, in `hass.localize`.
+  private followTexts() {
+    if (this.card !== undefined && this.hass?.localize) this.localize = this.hass.localize;
   }
 }
 
