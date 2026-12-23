@@ -9,18 +9,23 @@ import type { PlainKey } from '@zellige/shared/strings';
 
 import { rowOf, targetsOf } from '../foundations';
 
-/** What the button says: a row with no capsule takes no room on the wall, and is to be added. */
+/**
+ * What the button says: a row with no capsule takes no room on the wall, and is to be added.
+ * Where there is no row to touch in a preview (`touched` false), it says what it opens.
+ */
 export function rowLinkText(
   screen: Screen,
   rooms: Rooms | undefined,
   states: States | undefined,
+  touched = true,
 ): PlainKey {
   const areas = roomsOf(screen);
   const reaches = (kind: 'lights') => targetsOf({ kind }, rooms, states, areas).length > 0;
   const shown = rowOf(screen.actions, reaches('lights')).some(
     (action) => targetsOf(action, rooms, states, areas).length > 0,
   );
-  return shown ? 'editor_row_open' : 'editor_row_add_first';
+  if (!shown) return 'editor_row_add_first';
+  return touched ? 'editor_row_open' : 'editor_row_choose';
 }
 
 export const rowLinkStyles = css`

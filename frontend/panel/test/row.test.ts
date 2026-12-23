@@ -273,6 +273,30 @@ describe('the row of actions in the editor', () => {
     ]);
   });
 
+  it('shows eight of the actions proposed, then the next ones; a search shows all', async () => {
+    const scripts = Array.from({ length: 20 }, (_, at) =>
+      entity(`script.s${at}`, `Do ${at}`, null),
+    );
+    const states = Object.fromEntries(
+      scripts.map((one) => [one.entity_id, state(one.entity_id, one.name, 'off')]),
+    );
+    server.rooms = NO_ROOMS;
+    const panel = await open(salon(), { ...CATALOG, entities: [...CATALOG.entities, ...scripts] });
+    panel.hass = hass({ states: { ...STATES, ...states } });
+    await settle(panel);
+    await openRow(panel);
+
+    expect(offered(panel)).toHaveLength(8);
+    await click(panel, row(panel)!.querySelector('.more'));
+    expect(offered(panel)).toHaveLength(16);
+
+    const search = row(panel)!.querySelector<HTMLInputElement>('.search')!;
+    search.value = 'do';
+    search.dispatchEvent(new Event('input'));
+    await settle(panel);
+    expect(offered(panel)).toHaveLength(20);
+  });
+
   it('proposes nothing more to a row of eight', async () => {
     const actions: RowAction[] = Array.from({ length: 8 }, (_, at) => ({
       kind: 'entity' as const,
@@ -314,6 +338,9 @@ describe('the row of actions in the editor', () => {
     const panel = await mount(screen);
     const order = () => inside<HTMLElement>(parts(panel).root, 'zellige-ed-order').shadowRoot!;
 
+    expect(words(order().querySelector('.row-link')!)).toBe(
+      'Choose the actions at the top of the screen',
+    );
     await click(panel, order().querySelector('.row-link'));
     const editor = () => inside<HTMLElement>(order(), 'zellige-ed-row').shadowRoot!;
     expect(words(editor())).toContain('Eight at most, as many as the width shows.');

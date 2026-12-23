@@ -30,6 +30,9 @@ export const ROW_CLOSE = 'zellige-ed-row-close';
 /** More offers than this, and they are searched. */
 const SEARCHED_FROM = 8;
 
+/** The offers shown before « Show the next », so that a house full of scripts stays short. */
+const CHUNK = 8;
+
 /** The row moved: the action at `from` goes to `to`. */
 export function moved(row: RowAction[], from: number, to: number): RowAction[] {
   const next = [...row];
@@ -48,6 +51,7 @@ export class ZelligeEdRow extends LitElement {
     format: { attribute: false },
     compact: { attribute: false },
     query: { state: true },
+    limit: { state: true },
     dragging: { state: true },
     announcement: { state: true },
   };
@@ -150,6 +154,17 @@ export class ZelligeEdRow extends LitElement {
         opacity: 0.4;
         cursor: not-allowed;
       }
+      .more {
+        align-self: flex-start;
+        min-height: 44px;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--ed-muted);
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+      }
       .search {
         box-sizing: border-box;
         width: 100%;
@@ -194,6 +209,8 @@ export class ZelligeEdRow extends LitElement {
 
   declare private query: string;
 
+  declare private limit: number;
+
   /** The action held by its grip, and where it would go. */
   declare private dragging: { from: number; to: number } | undefined;
 
@@ -209,6 +226,7 @@ export class ZelligeEdRow extends LitElement {
   constructor() {
     super();
     this.query = '';
+    this.limit = CHUNK;
     this.announcement = '';
   }
 
@@ -320,6 +338,8 @@ export class ZelligeEdRow extends LitElement {
       );
     const near = found.near.filter(wanted);
     const elsewhere = found.elsewhere.filter(wanted);
+    // A search shows all it finds.
+    const limit = query !== '' ? near.length : this.limit;
     const heading =
       areas.length === 0
         ? 'editor_row_offered_house'
@@ -342,7 +362,16 @@ export class ZelligeEdRow extends LitElement {
     ${
       near.length > 0
         ? html`<h3>${this.text(heading)}</h3>
-            ${this.renderList(input, near, 'near', full)}`
+            ${this.renderList(input, near.slice(0, limit), 'near', full)}
+            ${
+              near.length > limit
+                ? html`<button class="more" type="button" @click=${() => (this.limit += CHUNK)}>
+                    ${this.text('editor_screen_more', {
+                      count: Math.min(CHUNK, near.length - limit),
+                    })}
+                  </button>`
+                : nothing
+            }`
         : nothing
     }
     ${
