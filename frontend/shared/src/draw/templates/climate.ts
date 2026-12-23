@@ -3,7 +3,10 @@
 import type { Hass, HassState } from '../../hass';
 
 import type { Command } from '../commands';
-import { type Figure, number, stateWord, type Template, UNKNOWN, type View } from './types';
+import { type Figure, number, stateWord, type Template, type View } from './types';
+
+/** A setpoint nobody says. With its degree: a dash alone would look like the handle. */
+const UNKNOWN: Figure = { value: '—°', unit: '' };
 
 // ClimateEntityFeature of Home Assistant.
 const TARGET_TEMPERATURE = 1;

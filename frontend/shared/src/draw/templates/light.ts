@@ -3,7 +3,7 @@
 import type { HassState } from '../../hass';
 
 import type { Command } from '../commands';
-import { number, onOff, stateWord, type Template, UNKNOWN, type View } from './types';
+import { number, onOff, stateWord, type Template, type View } from './types';
 
 const WITHOUT_BRIGHTNESS = ['onoff', 'unknown'];
 
@@ -173,7 +173,7 @@ export const humidifier: Template = ({ hass, entityId, state, text }) => {
     label: text('wall_target_humidity'),
     value: known ? Math.min(1, Math.max(0, (wanted - min) / (max - min))) : 0,
     step: Math.max(0.05, step / (max - min)),
-    figure: (value) => (known ? { value: String(at(value)), unit: '%' } : UNKNOWN),
+    figure: (value) => ({ value: known ? String(at(value)) : '—', unit: '%' }),
     set: (value) => (known ? target(entityId, at(value)) : undefined),
   };
   return view;

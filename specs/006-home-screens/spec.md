@@ -298,7 +298,7 @@ Posés en écrivant, à changer si la personne préfère.
 
 | Sujet | Choix |
 | --- | --- |
-| Formes d'un appareil éteint | Les formes viennent de ce que l'appareil sait faire, pas de son état. Éteint, il peut ne dire ni volume ni consigne : la jauge reste en bas, avec sa poignée, et ne demande rien à l'appareil. Sans consigne connue, elle écrit « — ». |
+| Formes d'un appareil éteint | Les formes viennent de ce que l'appareil sait faire, pas de son état. Éteint, il peut ne dire ni volume ni consigne : la jauge reste en bas, avec sa poignée, et ne demande rien à l'appareil. Sans consigne connue, elle écrit « —° » (« — % » pour un humidificateur). |
 | Panneaux de « Maison » dans l'éditeur | Les mêmes lignes que dans les réglages d'un écran : « Supprimer », et « Dissocier le panneau » à côté de « Brancher un panneau » quand un seul panneau la montre. |
 | Places d'un double de « Maison » ou d'une pièce composée | Une pièce plus longue que ses pages, ou au-delà de la cinquième, prend les places libres de toutes les pages. Seul ce qui n'a aucune place est annoncé. La proposition d'un nouvel écran, faite par le serveur, ne change pas. |
 
