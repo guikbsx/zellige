@@ -1,6 +1,6 @@
 # Décisions de produit
 
-État au 2026-12-22. Ce fichier rassemble ce qui a été arrêté. Les spécifications en partent ; elles ne le redécident pas.
+État au 2026-12-23. Ce fichier rassemble ce qui a été arrêté. Les spécifications en partent ; elles ne le redécident pas.
 
 Chaque point porte un statut :
 
@@ -82,7 +82,21 @@ Le détail par domaine d'entité, avec le sens sûr et le sens risqué, est dans
 | Un bouton « maison » dans l'en-tête ouvre « Maison » ; l'ouverture et le retour glissent comme sur iOS, et l'on revient tout seul après un moment sans toucher. | Décidé le 2026-12-22 |
 | Entre le titre et les cases, une rangée d'actions en capsules (lumières, scène, script, automatisation, bouton, volets, musique en pause), jamais d'action à sens risqué. | Décidé le 2026-12-22 |
 | Un panneau se supprime même branché (« Panneau supprimé », « Le rebrancher ») ou se dissocie et revient à la liste des écrans. | Décidé le 2026-12-22 |
+| Dans l'éditeur, les vues, menus, fenêtres et feuilles s'animent à la manière d'Apple, avec un retour qui porte le nom d'où l'on vient ; rien ne bouge sous « moins de mouvement ». | Décidé le 2026-12-23 |
+| Le réglage d'une case n'a pas de bouton « Déplacer vers… » : on tire la case. | Décidé le 2026-12-23 |
 | Un panneau apprend son écran sur place : la première fois, on touche son nom dans une liste. Un appui long sur le nom de la pièce la rouvre. | Décidé le 2026-12-21 |
+
+## Tableau de bord Home Assistant
+
+| Point | Statut |
+|---|---|
+| Un écran, adaptatif surtout mais quel qu'il soit, peut devenir un tableau de bord de Home Assistant, que la personne gère elle-même (barre latérale, administrateurs, titre, suppression). Il montre l'écran comme au mur ; le mur reste `/zellige_wall`. | Décidé le 2026-12-23 |
+
+## Choisir un appareil
+
+| Point | Statut |
+|---|---|
+| Une seule recherche, avec les filtres et les mots de Home Assistant, en sections à déplier et cases à cocher ; les pièces de l'écran sont cochées d'avance et ne cachent rien à ce qu'on tape. | Décidé le 2026-12-23 |
 
 ## Créer un écran
 

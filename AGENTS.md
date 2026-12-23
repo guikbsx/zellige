@@ -11,13 +11,14 @@ Le socle est en place : l'intégration, son onglet, l'outillage et les contrôle
 | `docs/produit/decisions.md` | Ce qu'est Zellige : grille, gestes, navigation, thèmes, éditeur. Chaque point porte son statut. |
 | `docs/produit/domaines.md` | Les 59 domaines de Home Assistant passés en revue : lesquels ont un carreau, sous quelle forme. |
 | `docs/home-assistant/backend.md` | Règles `A-01` à `A-47` : l'intégration Python. |
-| `docs/home-assistant/frontend.md` | Règles `B-01` à `B-37` : l'interface. |
+| `docs/home-assistant/frontend.md` | Règles `B-01` à `B-40` : l'interface. |
 | `docs/home-assistant/depot.md` | Règles `C-01` à `C-36` : dépôt, HACS, intégration continue, versions. |
 | `docs/home-assistant/sources.md` | D'où viennent les règles, à quel commit, et comment les tenir à jour. |
 | `docs/architecture/questions-ouvertes.md` | Ce qui n'est pas tranché, avec les options. |
 | `docs/publier-une-version.md` | Les étapes, dans l'ordre, pour publier une version. |
 | `specs/004-screen-formats/` | Les formats d'écran (carré, portrait, paysage, adaptatif) et la couleur par écran : spécification, plan et lots. Les fondations sont faites ; le mur et l'éditeur restent. |
 | `specs/003-editor/` | L'éditeur : la spécification, ses maquettes et leur couverture, son plan, `research.md` (chaque précision et chaque écart, R1 à R130), ses contrats (`contracts/`, dont `names.md` pour les noms), `quickstart.md` (quoi regarder, les mesures) et ses tâches, en seize lots. Lots 1 à 14 faits, le 15 en cours, le 16 en attente. |
+| `specs/007-search-dashboards-motion/` | La 0.5.0 : recherche à filtres, tableaux de bord, navigation animée. Spécification, plan et lots ; aucun code. |
 | `specs/002-wall-display/` | L'affichage mural : la spécification, son plan et ses tâches. |
 | `.specify/` et `.claude/skills/speckit-*` | Spec Kit : constitution, gabarits, commandes. |
 | `specs/001-foundation/` | La spécification du socle, première fonction, son plan et ses tâches. Les cases cochées disent ce qui est fait. |
@@ -83,7 +84,7 @@ Quatre statuts. **Sourcé** : une règle de Home Assistant l'impose. **Décidé*
 | Textes | `translations/en.json` et `translations/fr.json`, écrits à la main. Pas de `strings.json`. | Sourcé (A-35, C-20) |
 | Python | Python 3.14, Ruff. | Sourcé (A-40, C-26, C-28) |
 | Validation | hassfest et l'action HACS en intégration continue, sans contrôle ignoré. | Sourcé (C-16 à C-18) |
-| Affichage mural | Un panneau Zellige, ouvert sur le mur par l'application compagnon Android ou un navigateur kiosque. Ni page autonome servie par l'intégration, ni tableau de bord généré par une stratégie. Reste à regarder sur un vrai panneau ce qui s'affiche autour (barre latérale, marges). | Décidé le 2026-12-21, sous réserve de cet essai (B-26, B-27) |
+| Affichage mural | Un panneau Zellige, ouvert sur le mur par l'application compagnon Android ou un navigateur kiosque. Pas de page autonome servie par l'intégration. Un écran peut aussi devenir un tableau de bord de Home Assistant (depuis Zellige, ou par une stratégie sous « Tableaux de bord communautaires »), que la personne gère là-bas ; le mode mural reste `/zellige_wall`. Reste à regarder sur un vrai panneau ce qui s'affiche autour (barre latérale, marges). | Décidé le 2026-12-21, sous réserve de cet essai ; tableaux de bord décidés le 2026-12-23 (B-26, B-27, B-38 à B-40 ; `specs/007-search-dashboards-motion/`) |
 | Comptes et adresses | Deux adresses. L'éditeur est réservé aux administrateurs. L'affichage mural est ouvert à tous les comptes et absent de la barre latérale : une tablette au mur tourne avec un compte sans droits d'administrateur. | Décidé le 2026-12-21 (A-23, B-06) |
 | Navigateurs visés | Le panneau s'affiche jusqu'aux navigateurs embarqués de 2018 (Chrome 67), le plancher de la version ancienne de l'interface de Home Assistant. Le plan du socle règle la cible de compilation sur ce plancher. L'éditeur, qui n'est ouvert que par des administrateurs, se compile pour Chrome 100, Safari 15.4 et Firefox 98 ; le code partagé reste écrit pour le mur. | Décidé le 2026-12-21, à revoir après l'essai sur un vrai panneau ; éditeur décidé le 2026-12-22 (B-03, B-34 ; `specs/003-editor/research.md`, R4) |
 | Version minimale de Home Assistant | La version stable du jour de la première release, jamais en dessous de 2026.11. | Décidé le 2026-12-21 (C-04) |
@@ -160,7 +161,7 @@ specs/                 une spécification Spec Kit par fonction
 
 ## Règles à ne pas enfreindre
 
-Les plus importantes des 120 règles. Le détail et les sources sont dans `docs/home-assistant/`.
+Les plus importantes des 123 règles. Le détail et les sources sont dans `docs/home-assistant/`.
 
 ### Backend
 
