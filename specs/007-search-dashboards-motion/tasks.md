@@ -58,12 +58,12 @@ Les tests s'écrivent avant le code (constitution V). Un lot = une branche et un
 
 **Essai** : scénarios 1 et 4 à 7 de l'histoire 3.
 
-- [ ] T050 [US3] Tester puis écrire `frontend/shared/src/dashboards.ts` : liste, écrans montrés, création, défaire, suppression, chaque erreur (`data-model.md` `DashboardRef.screens`, `DashboardRef.only` ; FR-032, FR-038)
-- [ ] T051 [US3] Tester puis écrire la fenêtre et le groupe des réglages dans `frontend/panel/src/dashboards/`, `settings/settings.ts`, `home/home.ts` et l'entrée du menu « … » (`screen/page-menu.ts`) (FR-030, FR-031)
-- [ ] T052 [US3] La pastille dans `frontend/panel/src/list/list.ts`, avec son test (FR-032)
-- [ ] T053 [US3] La question à la suppression dans `frontend/panel/src/settings/delete.ts` et `settings.ts`, avec `settings-delete.test.ts` (FR-037)
-- [ ] T054 [P] [US3] Ouvrir et gérer dans `frontend/shared/src/parent.ts`, avec son repli
-- [ ] T055 [P] [US3] Textes `en.json`, `fr.json` ; « Non documenté » et arborescence dans `AGENTS.md` ; README (FR-039)
+- [X] T050 [US3] Tester puis écrire `frontend/shared/src/dashboards.ts` : liste, écrans montrés, création, défaire, suppression, chaque erreur (`data-model.md` `DashboardRef.screens`, `DashboardRef.only` ; FR-032, FR-038)
+- [X] T051 [US3] Tester puis écrire la fenêtre et le groupe des réglages dans `frontend/panel/src/dashboards/`, `settings/settings.ts`, `home/home.ts` et l'entrée du menu « … » (`screen/page-menu.ts`) (FR-030, FR-031)
+- [X] T052 [US3] La pastille dans `frontend/panel/src/list/list.ts`, avec son test (FR-032)
+- [X] T053 [US3] La question à la suppression dans `frontend/panel/src/settings/delete.ts` et `settings.ts`, avec `settings-delete.test.ts` (FR-037)
+- [X] T054 [P] [US3] Ouvrir et gérer dans `frontend/shared/src/parent.ts`, avec son repli
+- [X] T055 [P] [US3] Textes `en.json`, `fr.json` ; « Non documenté » et arborescence dans `AGENTS.md` ; README (FR-039)
 
 ## Lot 7 - Les retours nommés (US4)
 

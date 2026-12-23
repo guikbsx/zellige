@@ -111,6 +111,7 @@ describe('the bar of an open screen (FR-021)', () => {
     expect(menuItems(panel).map(words)).toEqual([
       'Move page left',
       'Move page right',
+      'Make it a dashboard',
       'Delete this page',
     ]);
     await click(panel, menu(panel).querySelector('.delete'));

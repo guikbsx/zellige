@@ -21,6 +21,15 @@ L'affichage mural est une page de Home Assistant à l'adresse `/zellige_wall`, a
 - **« Maison ».** Zellige compose tout seul un écran de la maison : un résumé par pièce sur le panneau carré, une section par pièce sur une tablette, un ordinateur ou un téléphone, où l'on fait défiler. Toucher une pièce ouvre son écran, avec un retour. On ne le retouche pas : on peut y masquer une pièce, y ajouter une action, ou le dupliquer.
 - **Les formes.** Petit (1 × 1), large (2 × 1, avec des boutons quand l'appareil s'y prête), haut (1 × 2, une jauge fine) et grand (2 × 2). Dans l'éditeur, la case choisie porte quatre poignées pour changer sa forme ; si la place est prise, rien ne bouge.
 
+### En faire un tableau de bord (à partir de la version 0.5.0)
+
+Un écran peut devenir un tableau de bord de Home Assistant, pour les téléphones et les ordinateurs de la maison. Depuis les réglages de l'écran (ou le menu « … »), « En faire un tableau de bord » demande un titre, une icône, l'ajout à la barre latérale et « Administrateur uniquement ». On peut aussi passer par Home Assistant : **Paramètres**, **Tableaux de bord**, « Ajouter un tableau de bord », puis « Zellige » sous « Tableaux de bord communautaires ». Le tableau se gère ensuite dans Home Assistant comme les autres : le renommer, le réserver, le supprimer.
+
+- Le tableau montre l'écran comme au mur, sans se mettre en veille et sans compter comme un panneau. Pour un panneau posé au mur, garder `/zellige_wall`.
+- **« Administrateur uniquement » masque le tableau, sans protéger les appareils** : chaque compte les pilote selon ses droits dans Home Assistant.
+- **Après la désinstallation de Zellige, le tableau reste, en erreur.** Le supprimer dans **Paramètres**, **Tableaux de bord**.
+- À la suppression d'un écran, Zellige propose de supprimer aussi les tableaux qui ne montrent que lui. Un tableau où l'on a ajouté autre chose est gardé, et dit « Cet écran n'existe plus ».
+
 ### Les formats d'écran (à partir de la version 0.2.0)
 
 Chaque écran a son format, choisi à sa création et modifiable dans ses réglages. Les cellules restent carrées.

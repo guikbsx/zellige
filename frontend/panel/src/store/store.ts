@@ -1,6 +1,7 @@
 // What the editor follows from Home Assistant: the screens, the rooms and the devices of the
 // house. Each is one subscription that lives as long as the page does (B-18, B-19); the state
 // is replaced, never changed, so that a view only draws again when what it reads has moved.
+import { listDashboards, type DashboardRef } from '@zellige/shared/dashboards';
 import type { Hass } from '@zellige/shared/hass';
 import type { Layout, Rooms, Unreadable } from '@zellige/shared/layout';
 import { Subscription } from '@zellige/shared/subscription';
@@ -31,6 +32,8 @@ export interface EditorState {
   suggestions?: SuggestionsEvent | undefined;
   /** The rooms of the generated « Maison » and their devices; absent until the server says. */
   home?: HomeEvent | undefined;
+  /** The dashboards of Home Assistant that show a screen; absent until they were read. */
+  dashboards?: DashboardRef[] | undefined;
   /** False from the moment Home Assistant says the connection is down. */
   connected: boolean;
 }
@@ -45,6 +48,11 @@ export class EditorStore {
   };
 
   private stopped = false;
+
+  private hass: Hass | undefined;
+
+  /** The last reading of the dashboards: an older answer that comes late is left. */
+  private reading = 0;
 
   private readonly layoutFeed = new Subscription<LayoutEvent>(LAYOUT_SUBSCRIBE, (event) =>
     this.set('layout', {
@@ -84,6 +92,9 @@ export class EditorStore {
   /** To call with every new `hass`. */
   update(hass: Hass | undefined) {
     if (this.stopped || !hass) return;
+    const first = !this.hass;
+    this.hass = hass;
+    if (first) this.readDashboards();
     const connected = hass.connected !== false;
     if (connected !== this.state.connected) this.set('connected', { connected });
     this.layoutFeed.update(hass);
@@ -92,6 +103,18 @@ export class EditorStore {
     this.panelsFeed.update(hass);
     this.suggestionsFeed.update(hass);
     this.homeFeed.update(hass);
+  }
+
+  /**
+   * Home Assistant pushes nothing of its dashboards to Zellige: they are read when a view that
+   * shows them comes, and after one is made or deleted.
+   */
+  readDashboards() {
+    if (this.stopped || !this.hass) return;
+    const reading = ++this.reading;
+    void listDashboards(this.hass).then((dashboards) => {
+      if (reading === this.reading) this.set('dashboards', { dashboards });
+    });
   }
 
   /** When the element leaves the page. */

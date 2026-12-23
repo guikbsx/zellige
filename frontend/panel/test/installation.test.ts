@@ -35,6 +35,8 @@ function serveSettings(server: FakeZellige) {
   const pending: Array<() => void> = [];
   const hold = { answers: false };
   server.callWS.mockImplementation((async (message: Record<string, unknown>) => {
+    // The list reads the dashboards of Home Assistant: no write of the settings.
+    if ((message.type as string).startsWith('lovelace/')) return server.lovelace.answer(message);
     server.writes.push(message);
     if (message.type === 'zellige/icons/get') {
       const names = message.names as string[];

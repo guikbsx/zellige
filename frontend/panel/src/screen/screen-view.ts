@@ -647,6 +647,8 @@ export class ZelligeEdScreen extends LitElement {
       }
       <zellige-ed-page-menu
         .localize=${this.localize}
+        .hass=${this.hass}
+        .screen=${this.draft ? undefined : screen}
         .labels=${screen.pages.map((_, at) => this.pageLabel(screen, at))}
         .counts=${screen.pages.map((one) => one.tiles.length)}
         .page=${this.page}

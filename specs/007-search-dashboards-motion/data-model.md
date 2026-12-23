@@ -33,6 +33,7 @@ Règles : et entre les champs, ou dans un champ (FR-008) ; `hidden` est exclu ta
 | `id`, `url_path`, `title` | du tableau |
 | `screens` | identifiants d'écrans qu'il montre (carte ou stratégie Zellige) |
 | `only` | vrai quand il ne contient rien d'autre : une stratégie Zellige, ou une seule vue avec la seule carte |
+| `mode` | `storage` ou `yaml` : seul le premier est supprimable |
 
 Seuls les tableaux en mode `storage` sont supprimables.
 

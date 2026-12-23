@@ -9,6 +9,7 @@ import type { Catalog, CatalogEntity } from '@zellige/shared/websocket/catalog-s
 import { go } from '../src/route';
 import '../src/zellige-panel';
 import type { ZelligePanel } from '../src/zellige-panel';
+import { FakeLovelace } from '../../shared/test/lovelace';
 import { FakeZellige, layoutOf, NO_ROOMS, screenOf, STATES } from './fake-zellige';
 
 export const DAY = 24 * 60 * 60 * 1000;
@@ -195,6 +196,7 @@ export const hit = (panel: ZelligePanel, at: number) =>
 
 export function resetScreenTests() {
   server.writes.length = 0;
+  server.lovelace = new FakeLovelace();
   server.callService.mockClear();
   server.connected = true;
   vi.stubGlobal(

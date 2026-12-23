@@ -131,6 +131,7 @@ custom_components/zellige/
   websocket/           une commande par fichier, zellige/<zone>/<verbe>
   panel.py             enregistrement et retrait des deux panneaux
   static_files.py      service du paquet construit, et son suivi pendant le développement
+  card.py              le script de la carte de tableau de bord, ajouté aux pages de Home Assistant
   diagnostics.py
   translations/        en.json, fr.json
   brand/               icône et logo
@@ -138,15 +139,18 @@ custom_components/zellige/
 frontend/
   shared/icons/        les icônes au trait, leur correspondance, et celle vers les icônes de Home Assistant
   shared/src/          types de hass, textes, commandes, thème et couleur, icônes, table des domaines,
-                       parent.ts (la fenêtre qui entoure l'iframe)
+                       parent.ts (la fenêtre qui entoure l'iframe), dashboards.ts (les tableaux de bord)
   shared/src/draw/     le dessin que le mur et l'éditeur partagent : zellige-tile (avec son mode lecture
                        seule), zellige-page, gabarits (templates/), pages, gestes, ressorts, police
   shared/fonts/        la police Onest et sa licence
   panel/src/           l'onglet, qui est l'éditeur : list/, create/, screen/ (dont home/ et pages/),
-                       settings/, installation/, panels/, suggestions/, pickers/, phone/, store/
+                       settings/, installation/, panels/, suggestions/, dashboards/, pickers/, phone/,
+                       store/
   panel/test/          ses tests
   wall/src/            le mur : sous-écrans (sheets/), commandes en attente, alertes, veille, disposition
   wall/test/           ses tests
+  card/                la carte « custom:zellige-card » et la stratégie « custom:zellige » (src/, test/) :
+                       un petit script chargé partout, qui n'importe le mur qu'à la première carte
   scripts/             compression, budget de poids, contrôle des fichiers construits, filtre des textes
 tests/                 un fichier de test par module
 specs/                 une spécification Spec Kit par fonction
@@ -210,7 +214,13 @@ Ces points ne figurent dans aucune page officielle et viennent du code de Spook.
 - qu'un panneau enregistré sans titre reste hors de la barre latérale, comme le mur (lu dans le code de Home Assistant, et non chez Spook) ;
 - la disposition des icônes du paquet `hass_frontend` (`static/mdi/` : un index et des paquets « nom → tracé »), pour les icônes de Home Assistant du mur (`mdi.py`, R10) ;
 - `window.parent.location.reload()`, pour recharger le mur après une mise à jour (`parent.ts`, R26) ;
-- l'historique de l'enregistreur (`homeassistant.components.recorder.history.get_significant_states`), pour les tailles que l'éditeur propose d'après l'usage des 30 derniers jours (`usage.py`, `specs/003-editor/research.md`, R11).
+- l'historique de l'enregistreur (`homeassistant.components.recorder.history.get_significant_states`), pour les tailles que l'éditeur propose d'après l'usage des 30 derniers jours (`usage.py`, `specs/003-editor/research.md`, R11) ;
+- les commandes des tableaux de bord (`lovelace/dashboards/list`, `create`, `delete`, `lovelace/config` et
+  `lovelace/config/save`), lues dans le code de Home Assistant, pour faire d'un écran un tableau, le
+  retrouver et le supprimer (`shared/src/dashboards.ts`, `specs/007-search-dashboards-motion/research.md`, R7) ;
+  si l'une échoue, l'éditeur dit comment ajouter le tableau à la main et ne montre pas de pastille ;
+- `window.parent.location.assign`, pour ouvrir un tableau et la liste des tableaux depuis l'iframe
+  (`parent.ts`).
 
 L'enregistrement et le retrait du panneau, ses autres options et `hass.loadBackendTranslation` sont documentés depuis octobre 2026 (A-29, B-06, B-30).
 
