@@ -158,7 +158,7 @@ describe('the card of an open screen', () => {
     await click(panel, close);
 
     expect(cards(panel)).toHaveLength(0);
-    expect(inside<HTMLElement>(parts(panel).root, 'zellige-ed-devices').hidden).toBe(false);
+    expect(inside<HTMLElement>(parts(panel).root, 'zellige-ed-search').hidden).toBe(false);
     expect(words(suggestRoot(panel))).toBe('1 suggestion 1 new device');
   });
 

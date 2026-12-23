@@ -10,6 +10,7 @@ import './list/list';
 import './panels/panels';
 import type { Route } from './route';
 import type { Saver } from './saving';
+import type { Filters } from './search/filters';
 import './screen/screen-view';
 import './settings/settings';
 import type { EditorState } from './store/store';
@@ -24,6 +25,8 @@ export interface ViewProps {
   revision: number;
   /** What happens to the last gesture, for the view that writes to show beside its title. */
   status: TemplateResult | typeof nothing;
+  /** What the search of the open screen was left with. */
+  filters?: Filters | undefined;
 }
 
 // The suggestions of a screen are shown on the screen itself, in place of the settings of a
@@ -37,6 +40,7 @@ const screenView = (props: ViewProps, route: Route) =>
     .revision=${props.revision}
     .screenId=${route.view === 'screen' || route.view === 'suggestions' ? route.id : ''}
     .suggesting=${route.view === 'suggestions'}
+    .filters=${props.filters}
     >${props.status}</zellige-ed-screen
   >`;
 

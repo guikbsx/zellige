@@ -136,7 +136,7 @@ export const parts = (panel: ZelligePanel) => {
     root,
     // Read when asked: the settings of a tile give way to the move panel while a tile is moved.
     get devices() {
-      return inside(root, 'zellige-ed-devices').shadowRoot!;
+      return inside(root, 'zellige-ed-search').shadowRoot!;
     },
     get stage() {
       return inside<HTMLElement>(root, 'zellige-ed-stage');
@@ -152,12 +152,15 @@ export const parts = (panel: ZelligePanel) => {
   };
 };
 
-export const rows = (panel: ZelligePanel, section: string) =>
-  Array.from(
-    parts(panel)
-      .devices.querySelector(`section[aria-label="${section}"]`)!
-      .querySelectorAll<HTMLElement>('li'),
-  );
+/** The lines of the search by where their entity is: no tile, a tile here, a tile elsewhere. */
+const PLACES = {
+  'Not placed yet': 'free',
+  'On this page': 'here',
+  'On another page': 'elsewhere',
+} as const;
+
+export const rows = (panel: ZelligePanel, place: keyof typeof PLACES) =>
+  Array.from(parts(panel).devices.querySelectorAll<HTMLElement>(`li.${PLACES[place]}`));
 export const names = (rowsOf: HTMLElement[]) =>
   rowsOf.map((row) => row.querySelector('.name')!.textContent!.trim());
 

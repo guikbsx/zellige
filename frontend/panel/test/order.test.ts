@@ -336,7 +336,7 @@ describe('ordering the tiles', () => {
 describe('adding, sizing, naming and removing', () => {
   it('adds a device at the end of the page, without a place', async () => {
     const panel = await openScreen();
-    const devices = inside<HTMLElement>(order(panel), 'zellige-ed-devices').shadowRoot!;
+    const devices = inside<HTMLElement>(order(panel), 'zellige-ed-search').shadowRoot!;
 
     await click(panel, inside(devices, '.plus'));
 
@@ -347,7 +347,7 @@ describe('adding, sizing, naming and removing', () => {
 
   it('asks where to put a device when the page has no room left', async () => {
     const panel = await openScreen(adaptive([full(0)]));
-    const devices = inside<HTMLElement>(order(panel), 'zellige-ed-devices').shadowRoot!;
+    const devices = inside<HTMLElement>(order(panel), 'zellige-ed-search').shadowRoot!;
 
     await click(panel, inside(devices, 'button[aria-label="Add Éclairage d’angle"]'));
     const asked = inside<HTMLElement>(order(panel), 'zellige-ed-page-full').shadowRoot!;

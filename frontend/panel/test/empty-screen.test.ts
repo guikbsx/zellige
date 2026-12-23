@@ -270,17 +270,16 @@ describe('creating the empty screen', () => {
     expect(words(windowOf(panel).querySelector('footer'))).toContain('Create the screen');
   });
 
-  it('serves « Devices from other rooms » as the list of a screen without a room', async () => {
+  it('lists the whole house for a screen without a room, which checks none', async () => {
     const { panel } = await emptyWindow();
     await typed(panel, 'Garage');
     press(windowOf(panel), 'Create the screen');
     await settle(panel);
 
-    const list = inside(panel, 'zellige-ed-devices')!.shadowRoot!;
+    const list = inside(panel, 'zellige-ed-search')!.shadowRoot!;
 
-    // Nothing of the house is listed by default: no room says which devices are its own.
-    expect(list.querySelectorAll('li')).toHaveLength(0);
-    expect(words(list)).toContain('This screen has no room');
+    expect(list.querySelectorAll('li.free').length).toBeGreaterThan(0);
+    expect(list.querySelector('.chip')).toBeNull();
     expect(list.querySelector('button[data-picker="device"]')).not.toBeNull();
   });
 
@@ -290,7 +289,7 @@ describe('creating the empty screen', () => {
     press(windowOf(panel), 'Create the screen');
     await settle(panel);
 
-    press(inside(panel, 'zellige-ed-devices')!.shadowRoot!, 'Devices from other rooms');
+    press(inside(panel, 'zellige-ed-search')!.shadowRoot!, 'Devices from other rooms');
     await settle(panel);
     const choice = view(panel).shadowRoot!.querySelector('zellige-ed-device-picker')!;
     const plus = choice.shadowRoot!.querySelector<HTMLButtonElement>('li .plus')!;

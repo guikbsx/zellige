@@ -437,7 +437,7 @@ describe('the drag in the open screen', () => {
     expect(server.writes).toEqual([]);
     // The move is over: the column gives the devices to add back.
     expect(parts(panel).root.querySelector('zellige-ed-move')).toBeNull();
-    expect(inside<HTMLElement>(parts(panel).root, 'zellige-ed-devices').hidden).toBe(false);
+    expect(inside<HTMLElement>(parts(panel).root, 'zellige-ed-search').hidden).toBe(false);
   });
 
   it('puts the tile on another page when it is dropped on the tab of that page', async () => {
