@@ -139,7 +139,7 @@ Lot vérifié seul, sans le dessin du lot Mur : `script/check` (hassfest sur Git
 - [X] T061 [P] Retirer les champs anciens (`area_id`, `Screen.home`, `SharedHome.tiles`, `formats`, `lights_off`, `panels-forget.ts`) de `frontend/shared/src/` — le serveur les lit toujours et garde `panels/forget` pour un éditeur 0.3.0 resté ouvert
 - [X] T062 [P] Vérifier les poids (mur 100 ko, éditeur 160 ko) avec `script/check frontend` (SC-005) — scripts compressés : mur 78,1 ko, éditeur 126,5 ko ; 824 tests Python (couverture 99 %), 2311 tests d'interface
 - [ ] T063 (panneau) Essai sur un vrai panneau et une tablette
-- [ ] T064 (mainteneur) Publier la 0.4.0
+- [X] T064 (mainteneur) Publier la 0.4.0
 
 ## Dépendances et ordre
 
