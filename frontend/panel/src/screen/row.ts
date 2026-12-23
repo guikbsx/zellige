@@ -20,6 +20,7 @@ import {
   actionKey,
   actionName,
   actionWord,
+  capsuleOf,
   offersOf,
   type RowInput,
 } from './row-offers';
@@ -281,9 +282,7 @@ export class ZelligeEdRow extends LitElement {
     let shown = 0;
     const most = shownCount(this.format ?? 'square');
     const notes = row.map((action) => {
-      if (targetsOf(action, this.rooms, this.hass?.states, areas).length === 0) {
-        return this.text('editor_row_idle');
-      }
+      if (!capsuleOf(input, action, this.text)) return this.text('editor_row_idle');
       shown += 1;
       return shown > most ? this.text('editor_row_not_shown') : '';
     });
@@ -304,7 +303,7 @@ export class ZelligeEdRow extends LitElement {
           >
             ${iconSvg('ui-grip')}
           </button>
-          ${iconSvg(actionIcon(this.hass, action))}
+          ${iconSvg(actionIcon(input, action, this.text))}
           <span class="text">
             <span class="name">${name}</span>
             <span class="sub">${this.text(actionWord(action, areas))}</span>
@@ -394,7 +393,7 @@ export class ZelligeEdRow extends LitElement {
       ${list.map(({ action }) => {
         const name = actionName(input, action, this.text);
         return html`<li data-action=${actionKey(action)}>
-          ${iconSvg(actionIcon(this.hass, action))}
+          ${iconSvg(actionIcon(input, action, this.text))}
           <span class="text">
             <span class="name">${name}</span>
             <span class="sub">· ${this.text(actionWord(action, input.areas))}</span>

@@ -31,6 +31,14 @@ export interface Capsule {
   unavailable: boolean;
 }
 
+/** The icons of the actions Zellige composes; the editor lists them with the same. */
+export const ROW_ICONS = {
+  lights: 'light-group',
+  covers_open: 'cover-shutter-open',
+  covers_close: 'cover-shutter',
+  media_pause: 'media-pause',
+} as const;
+
 export interface Row {
   actions: RowAction[] | null | undefined;
   /** The rooms its actions reach; none: the whole house. */
@@ -106,7 +114,7 @@ function lights(hass: Hass, action: RowAction, ids: string[], key: string, text:
   const lightUp = lit.length === 0 && dark.length > 0 && !action.name;
   return {
     name: action.name || text(lightUp ? 'wall_all_on' : 'wall_lights_off'),
-    icon: action.icon ?? 'light-group',
+    icon: action.icon ?? ROW_ICONS.lights,
     command: lit.length > 0 ? turnOff(lit, key) : lightUp ? turnOn(dark, key) : undefined,
     unavailable: ids.every((id) => !answers(stateOf(hass, id))),
   };
@@ -117,14 +125,14 @@ const MOVES = {
     service: 'open_cover',
     feature: OPEN,
     name: 'wall_covers_open',
-    icon: 'cover-shutter-open',
+    icon: ROW_ICONS.covers_open,
     reached: ['open', 'opening', 'unavailable'],
   },
   covers_close: {
     service: 'close_cover',
     feature: CLOSE,
     name: 'wall_covers_close',
-    icon: 'cover-shutter',
+    icon: ROW_ICONS.covers_close,
     reached: ['closed', 'closing', 'unavailable'],
   },
 } as const;
@@ -158,7 +166,7 @@ function pause(hass: Hass, action: RowAction, ids: string[], key: string, text: 
   });
   return {
     name: action.name || text('wall_media_pause'),
-    icon: action.icon ?? 'media-pause',
+    icon: action.icon ?? ROW_ICONS.media_pause,
     command:
       running.length > 0
         ? together(key, running, 'media_player', 'media_pause', (state) => !playing(state))

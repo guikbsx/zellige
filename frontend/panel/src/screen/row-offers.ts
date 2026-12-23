@@ -2,14 +2,15 @@
 // FR-003 and FR-004): what goes with the rooms of the screen first, the rest of the house apart.
 // Pure functions of what the editor follows.
 import { domainOf } from '@zellige/shared/domains';
+import { type Capsule, capsulesOf, ROW_ICONS } from '@zellige/shared/draw/row';
 import { nameOf } from '@zellige/shared/draw/shown';
 import type { Hass } from '@zellige/shared/hass';
+import { iconName } from '@zellige/shared/icons';
 import type { Rooms, RowAction } from '@zellige/shared/layout';
 import type { PlainKey, Say } from '@zellige/shared/strings';
 import type { Catalog, CatalogEntity } from '@zellige/shared/websocket/catalog-subscribe';
 
 import { ACTION_DOMAINS, allowedEntity, targetsOf } from '../foundations';
-import { defaultIcon } from './devices';
 
 export interface RowInput {
   hass: Hass | undefined;
@@ -78,30 +79,44 @@ export function offersOf({ hass, catalog, rooms, areas, row }: RowInput): Offers
   };
 }
 
-const FIXED: Record<string, { name: PlainKey; icon: string }> = {
-  lights: { name: 'editor_row_lights', icon: 'power' },
-  covers_open: { name: 'editor_row_covers_open', icon: 'cover-shutter-open' },
-  covers_close: { name: 'editor_row_covers_close', icon: 'cover-shutter' },
-  media_pause: { name: 'editor_row_pause', icon: 'media-pause' },
+/** What the wall draws for an action; nothing when it has nothing to act on. */
+export const capsuleOf = (
+  { hass, rooms, areas }: RowInput,
+  action: RowAction,
+  say: Say,
+): Capsule | undefined =>
+  capsulesOf(hass, rooms, { actions: [action], areas, place: '', count: 1 }, say)[0];
+
+/** The actions Zellige composes, said here by what they do. */
+const FIXED: Record<Exclude<RowAction['kind'], 'entity'>, PlainKey> = {
+  lights: 'editor_row_lights',
+  covers_open: 'editor_row_covers_open',
+  covers_close: 'editor_row_covers_close',
+  media_pause: 'editor_row_pause',
 };
 
-/** What an action is called in the editor: the name it was given, else what it does. */
-export function actionName({ hass, catalog }: RowInput, action: RowAction, say: Say): string {
+/**
+ * What an action is called in the editor: the name it was given, else what it does; a scene, a
+ * script and the like as the wall calls it, without the name of the room of the screen.
+ */
+export function actionName(input: RowInput, action: RowAction, say: Say): string {
   if (action.name) return action.name;
-  const fixed = FIXED[action.kind];
-  if (fixed) return say(fixed.name);
+  if (action.kind !== 'entity') return say(FIXED[action.kind]);
+  const drawn = capsuleOf(input, action, say);
+  if (drawn) return drawn.name;
   const id = action.entity_id ?? '';
-  const state = hass?.states?.[id];
-  if (state) return nameOf(hass!, state);
-  return catalog?.entities.find((entity) => entity.entity_id === id)?.name ?? id;
+  const state = input.hass?.states?.[id];
+  if (state) return nameOf(input.hass!, state);
+  return input.catalog?.entities.find((entity) => entity.entity_id === id)?.name ?? id;
 }
 
-export function actionIcon(hass: Hass | undefined, action: RowAction): string {
+/** The icon the wall draws an action with. */
+export function actionIcon(input: RowInput, action: RowAction, say: Say): string {
   if (action.icon) return action.icon;
-  const fixed = FIXED[action.kind];
-  if (fixed) return fixed.icon;
-  const entity_id = action.entity_id ?? '';
-  return defaultIcon(hass, { size: 'small', kind: 'entity', entity_id });
+  if (action.kind !== 'entity') return ROW_ICONS[action.kind];
+  return (
+    capsuleOf(input, action, say)?.icon ?? iconName(domainOf(action.entity_id ?? ''), undefined)
+  );
 }
 
 const ENTITY_WORDS: Record<string, PlainKey> = {

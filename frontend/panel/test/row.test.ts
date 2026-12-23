@@ -237,6 +237,39 @@ describe('the row of actions in the editor', () => {
     );
   });
 
+  it('calls and draws an action as the wall does', async () => {
+    const actions: RowAction[] = [
+      { kind: 'entity', entity_id: 'scene.movie' },
+      { kind: 'lights' },
+    ];
+    const panel = await mount({ ...salon(), actions });
+    // The scene is named after the room of the screen: the wall does not say it again.
+    const named = { ...STATES, 'scene.movie': scene('scene.movie', 'Living room movie') };
+    panel.hass = hass({
+      states: named,
+      formatEntityName: (state, items) =>
+        (items as Array<{ type: string }>)[0]!.type === 'area'
+          ? 'Living room'
+          : (state.attributes.friendly_name as string),
+      loadBackendTranslation: async () => homeAssistantLocalize('en'),
+    });
+    await settle(panel);
+    await openRow(panel);
+
+    expect(chosen(panel).map(([name]) => name)).toEqual([
+      'Movie',
+      'Turn everything off or on',
+    ]);
+    const drawn = (selector: string) =>
+      Array.from(row(panel)!.querySelectorAll(selector), (line) => line.innerHTML);
+    const capsules = parts(panel)
+      .stage.shadowRoot!.querySelector('zellige-ed-preview')!
+      .shadowRoot!.querySelectorAll('.capsule');
+    expect(Array.from(capsules, (one) => words(one))).toEqual(['Movie', 'All lights off']);
+    const icons = Array.from(capsules, (one) => one.querySelector('svg')!.innerHTML.trim());
+    expect(drawn('.chosen li > svg').map((markup) => markup.trim())).toEqual(icons);
+  });
+
   it('keeps the name a renamed action has', async () => {
     const actions: RowAction[] = [{ kind: 'lights', name: 'Bedtime' }];
     const panel = await mount({ ...salon(), actions });

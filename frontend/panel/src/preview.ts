@@ -110,13 +110,16 @@ export class ZelligeEdPreview extends LitElement {
       colorOf(screen, layout.settings),
     );
     const time = clockText(this.hass, new Date());
+    const areas = roomsOf(screen);
     const head: PageHead = {
       name: screen.name,
       phrase: '',
       time,
       extras: {
         measures: measuresOf(this.hass, screen.header),
-        badge: openBadge(this.hass?.states, this.rooms, roomsOf(screen), this.text),
+        badge: openBadge(this.hass?.states, this.rooms, areas, this.text),
+        // The wall's way to « Maison », on the screen of a room (FR-026); here it leads nowhere.
+        ...(areas.length > 0 ? { home: { label: this.text('wall_home'), go: () => {} } } : {}),
       },
     };
     // Where the page stands among the others, as the dots at the foot of the wall say it.

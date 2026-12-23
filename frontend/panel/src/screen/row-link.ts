@@ -2,12 +2,10 @@
 // hint of the mockup, which is a button too, for the keys, a phone and an adaptive screen.
 import { css } from 'lit';
 
-import type { States } from '@zellige/shared/hass';
+import { rowOfScreen } from '@zellige/shared/draw/row';
+import type { Hass } from '@zellige/shared/hass';
 import type { Rooms, Screen } from '@zellige/shared/layout';
-import { roomsOf } from '@zellige/shared/layout';
 import type { PlainKey } from '@zellige/shared/strings';
-
-import { rowOf, targetsOf } from '../foundations';
 
 /**
  * What the button says: a row with no capsule takes no room on the wall, and is to be added.
@@ -16,15 +14,11 @@ import { rowOf, targetsOf } from '../foundations';
 export function rowLinkText(
   screen: Screen,
   rooms: Rooms | undefined,
-  states: States | undefined,
+  hass: Hass | undefined,
   touched = true,
 ): PlainKey {
-  const areas = roomsOf(screen);
-  const reaches = (kind: 'lights') => targetsOf({ kind }, rooms, states, areas).length > 0;
-  const shown = rowOf(screen.actions, reaches('lights')).some(
-    (action) => targetsOf(action, rooms, states, areas).length > 0,
-  );
-  if (!shown) return 'editor_row_add_first';
+  // Only whether the wall draws a capsule matters, not what it says.
+  if (rowOfScreen(hass, rooms, screen, 1, () => '').length === 0) return 'editor_row_add_first';
   return touched ? 'editor_row_open' : 'editor_row_choose';
 }
 

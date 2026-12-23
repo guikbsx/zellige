@@ -517,7 +517,7 @@ export class ZelligeEdScreen extends LitElement {
           ></zellige-ed-stage>
           ${this.note ? html`<p class="note">${this.note}</p>` : nothing}
           <button class="row-link" type="button" @click=${this.onRowOpen}>
-            ${this.text(rowLinkText(screen, this.state?.rooms, this.hass?.states))}
+            ${this.text(rowLinkText(screen, this.state?.rooms, this.hass))}
           </button>
           <p class="hint">
             ${this.text(

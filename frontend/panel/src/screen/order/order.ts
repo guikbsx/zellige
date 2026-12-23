@@ -929,7 +929,7 @@ export class ZelligeEdOrder extends LitElement {
           ></zellige-ed-tabs>
           ${this.renderPreviews(screen, shown, here)}
           <button class="row-link" type="button" @click=${() => this.openRow()}>
-            ${this.text(rowLinkText(screen, this.state?.rooms, this.hass?.states, false))}
+            ${this.text(rowLinkText(screen, this.state?.rooms, this.hass, false))}
           </button>
           ${this.renderList(screen, tiles, here, liftedHere)}
         </div>
