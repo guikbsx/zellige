@@ -272,7 +272,6 @@ describe('the settings of a tile', () => {
 
     expect(radios(lights).map((radio) => radio.value)).toEqual(['small']);
     expect(radios(room).map((radio) => radio.value)).toEqual(['small', 'medium']);
-    expect(said(lights)).toContain('Turns off the lights of this room.');
     expect(said(room)).toContain('A tap shows the screen of that room.');
   });
 

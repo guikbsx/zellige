@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // The choice « Scene or action » (tasks.md, T134; FR-033, FR-035; mockup ED-12): two tabs, a
 // search, the name and the room of each one, « + », what is already on the screen marked and
-// not to be placed again, and « All lights off » only where it means something.
+// not to be placed again.
 import './setup';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -11,7 +11,6 @@ import { homeAssistantLocalize } from '../../shared/test/localize';
 
 import type { ZelligeEdSceneAction } from '../src/pickers/scene-action';
 import '../src/pickers/scene-action';
-import { screenOf } from './fake-zellige';
 import {
   CATALOG,
   cleanScreenTests,
@@ -19,7 +18,6 @@ import {
   entity,
   inside,
   lastWrite,
-  onPage,
   open,
   parts,
   resetScreenTests,
@@ -53,7 +51,6 @@ async function mount(given: Partial<ZelligeEdSceneAction> = {}) {
     catalog: HOUSE,
     pages: [[], []] as Tile[][],
     labels: ['Salon 1', 'Salon 2'],
-    lightsOff: true,
     ...given,
   });
   document.body.append(picker);
@@ -111,13 +108,13 @@ describe('the two tabs', () => {
     expect(words(rowsOf(picker)[0]!)).not.toContain('·');
   });
 
-  it('list the actions in the second tab: the scripts, then « All lights off »', async () => {
+  it('list the actions in the second tab: the scripts', async () => {
     const picker = await mount();
 
     await choose(picker, 'Actions');
 
-    expect(namesOf(picker)).toEqual(['All lights off', 'Bedtime', 'Tidy up']);
-    expect(words(rowsOf(picker)[1]!)).toContain('Action · Living room');
+    expect(namesOf(picker)).toEqual(['Bedtime', 'Tidy up']);
+    expect(words(rowsOf(picker)[0]!)).toContain('Action · Living room');
   });
 
   it('name a scene as Home Assistant does when it knows its state', async () => {
@@ -174,7 +171,6 @@ describe('the search', () => {
   it('says that Home Assistant has none, when it has none', async () => {
     const picker = await mount({
       catalog: { areas: [], entities: [], sensors: [] },
-      lightsOff: false,
     });
 
     expect(words(root(picker))).toContain('Home Assistant has no scene.');
@@ -199,23 +195,6 @@ describe('the search', () => {
   });
 });
 
-describe('« All lights off »', () => {
-  it('is offered with a room, or on the page « Home »', async () => {
-    const picker = await mount({ lightsOff: true });
-    await choose(picker, 'Actions');
-
-    expect(namesOf(picker)).toContain('All lights off');
-  });
-
-  it('is not offered on a screen without a room', async () => {
-    const picker = await mount({ lightsOff: false });
-    await choose(picker, 'Actions');
-
-    expect(namesOf(picker)).not.toContain('All lights off');
-    expect(namesOf(picker)).toEqual(['Bedtime', 'Tidy up']);
-  });
-});
-
 describe('what is asked', () => {
   it('adds a scene with « + », naming the scene, and stays open for the next one', async () => {
     const picker = await mount();
@@ -230,16 +209,6 @@ describe('what is asked', () => {
     expect(closed).toEqual([]);
   });
 
-  it('adds « All lights off » as a tile that has no device', async () => {
-    const picker = await mount();
-    const added = heard(picker, 'zellige-ed-add');
-    await choose(picker, 'Actions');
-
-    rowsOf(picker)[0]!.querySelector<HTMLButtonElement>('.plus')!.click();
-
-    expect(added).toEqual([{ entityId: 'lights_off' }]);
-  });
-
   it('marks what is on the screen, with the page, and offers to show it instead of « + »', async () => {
     const picker = await mount({
       pages: [[], [tile('scene.movie', 0, 0, 'small')]],
@@ -249,16 +218,6 @@ describe('what is asked', () => {
     expect(words(row)).toContain('Already on Salon 2');
     expect(row.querySelector('.plus')).toBeNull();
     expect(rowsOf(picker)[1]!.querySelector('.plus')).not.toBeNull();
-  });
-
-  it('marks « All lights off » as well, so that it is not placed twice', async () => {
-    const picker = await mount({
-      pages: [[{ col: 0, row: 0, size: 'small', kind: 'lights_off' }], []],
-    });
-    await choose(picker, 'Actions');
-
-    expect(words(rowsOf(picker)[0]!)).toContain('Already on Salon 1');
-    expect(rowsOf(picker)[0]!.querySelector('.plus')).toBeNull();
   });
 
   it('shows the tile that is already there, and closes', async () => {
@@ -318,32 +277,6 @@ describe('on an open screen', () => {
     });
     expect(words(picker(panel)!.shadowRoot!)).toContain('Already on Salon 1');
     expect(server.callService).not.toHaveBeenCalled();
-  });
-
-  it('puts « All lights off » as a small tile with no device', async () => {
-    const panel = await opened();
-    const scenes = picker(panel)!;
-    scenes.shadowRoot!.querySelectorAll<HTMLButtonElement>('[role="tab"]')[1]!.click();
-    await settle(panel);
-
-    scenes.shadowRoot!.querySelector<HTMLButtonElement>('li .plus')!.click();
-    await settle(panel);
-
-    const added = lastWrite().pages[0]!.tiles.at(-1)!;
-    expect(added).toMatchObject({ kind: 'lights_off', size: 'small' });
-    expect(added.entity_id).toBeUndefined();
-    expect(onPage(panel)).toContain('All lights off');
-    expect(words(scenes.shadowRoot!)).toContain('Already on Salon 1');
-    expect(server.callService).not.toHaveBeenCalled();
-  });
-
-  it('does not offer « All lights off » on a screen without a room', async () => {
-    const panel = await opened(screenOf('garage', 'Garage', { pages: [{ tiles: [] }] }));
-    const scenes = picker(panel)!;
-    scenes.shadowRoot!.querySelectorAll<HTMLButtonElement>('[role="tab"]')[1]!.click();
-    await settle(panel);
-
-    expect(words(scenes.shadowRoot!)).not.toContain('All lights off');
   });
 
   it('shows a scene that is already on another page, and shows the page', async () => {

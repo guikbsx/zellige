@@ -31,6 +31,22 @@ export function boxOf(page: Geometry, spot: Spot, size: Size): Box {
   };
 }
 
+// The row of actions stands under the header, above the grid (mockups of specs/006): 46 px high,
+// from 61 px. Where the grid has not moved down for it, the touch keeps above the grid.
+const ROW_TOP = 61;
+const ROW_HEIGHT = 46;
+
+/** Where the row of actions stands on its page, in percent: the editor lays its button there. */
+export function rowBoxOf(page: Geometry): Box {
+  const width = page.columns * CELL + (page.columns - 1) * page.gapX;
+  return {
+    left: (page.left / page.width) * 100,
+    top: (ROW_TOP / page.height) * 100,
+    width: (width / page.width) * 100,
+    height: (Math.min(ROW_HEIGHT, page.top - ROW_TOP) / page.height) * 100,
+  };
+}
+
 /** The corner of a tile as the wall draws it (`.tile`), in pixels of the page. */
 const TILE_RADIUS = 22;
 

@@ -30,7 +30,6 @@ export class ZelligeEdTile extends LitElement {
     tiles: { attribute: false },
     index: { attribute: false },
     again: { attribute: false },
-    home: { attribute: false },
     compact: { attribute: false },
     grid: { attribute: false },
   };
@@ -102,12 +101,6 @@ export class ZelligeEdTile extends LitElement {
         outline: 2px solid var(--ed-text);
         outline-offset: 2px;
       }
-      .hint {
-        margin: -8px 0 0;
-        color: var(--ed-muted);
-        font-size: 13px;
-        line-height: 1.4;
-      }
       .btn.action {
         justify-content: flex-start;
         gap: 12px;
@@ -155,9 +148,6 @@ export class ZelligeEdTile extends LitElement {
 
   /** Moves when a gesture was refused: the fields go back to what is saved. */
   declare again?: number;
-
-  /** The tiles are those of the page « Maison »: what « Tout éteindre » turns off depends on it. */
-  declare home?: boolean;
 
   /** The tile is shown in the sheet of a phone: shorter, with the way to remove it on top. */
   declare compact?: boolean;
@@ -223,16 +213,7 @@ export class ZelligeEdTile extends LitElement {
         .options=${options}
         .names=${names}
         .again=${this.again}
-        .says=${tile.kind === 'lights_off' ? '' : undefined}
       ></zellige-ed-size>
-      ${
-        // What « All lights off » turns off depends on the page: it is its one line.
-        tile.kind === 'lights_off'
-          ? html`<p class="hint">
-              ${this.text(this.home ? 'editor_home_off_house' : 'editor_home_off_room')}
-            </p>`
-          : nothing
-      }
       <button class="btn action change" type="button" @click=${() => this.ask('zellige-ed-icon')}>
         <span class="what">${this.text('editor_tile_icon')}</span>
         <span class="sr icon-name">${iconText ? this.text(iconText) : icon}</span>

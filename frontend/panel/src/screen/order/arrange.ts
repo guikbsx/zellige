@@ -6,7 +6,7 @@ import { ADAPTIVE_PLACES, placesOf, unplaced } from '@zellige/shared/formats';
 import type { Hass } from '@zellige/shared/hass';
 import type { Screen, Size, Tile } from '@zellige/shared/layout';
 
-import { LIGHTS_OFF, tileFor, whereIs } from '../../pickers/refs';
+import { tileFor, whereIs } from '../../pickers/refs';
 import {
   allowedSizes,
   fitSize,
@@ -68,7 +68,7 @@ export function moveTile(screen: Screen, from: Rank, to: Rank): Screen {
 /** The sizes that serve a device, and the one asked for or proposed for it. */
 function sizesOf(ref: string, asked?: Size, hass?: Hass) {
   const allowed = allowedSizes(tileFor(ref, 'small', { col: 0, row: 0 }), hass);
-  const proposed = ref === LIGHTS_OFF ? 'small' : (DOMAINS[domainOf(ref)]?.proposed ?? 'small');
+  const proposed = DOMAINS[domainOf(ref)]?.proposed ?? 'small';
   return { allowed, size: fitSize(allowed, asked ?? proposed) };
 }
 

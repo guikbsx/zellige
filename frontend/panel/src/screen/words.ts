@@ -36,7 +36,9 @@ export function sentenceFor(tile: Tile, size: Size): PlainKey | undefined {
 /** What a tile gives up by getting smaller, in a sentence. */
 export function lostWord(from: Size, to: Size): PlainKey {
   if (from === 'large' && to === 'small') return 'editor_place_lost_both';
-  return from === 'large' || from === 'tall' ? 'editor_place_lost_gauge' : 'editor_place_lost_state';
+  return from === 'large' || from === 'tall'
+    ? 'editor_place_lost_gauge'
+    : 'editor_place_lost_state';
 }
 
 /** The name of an icon, in the words of the user: nothing for an icon that has no text yet. */

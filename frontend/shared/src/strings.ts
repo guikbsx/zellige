@@ -84,6 +84,8 @@ export const TEXT_VALUES = {
   editor_home_hidden_hint: ['name'],
   editor_screen_select: ['name'],
   editor_screen_add: ['name'],
+  editor_row_remove: ['name'],
+  editor_row_move: ['name'],
   editor_screen_removed: ['name'],
   editor_tile_blocked_occupied: ['name'],
   editor_place_full_title: ['page'],

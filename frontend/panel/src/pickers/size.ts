@@ -37,8 +37,6 @@ export class ZelligeEdSize extends LitElement {
     names: { attribute: false },
     /** Moves when a gesture was refused: the choice goes back to what is saved. */
     again: { attribute: false },
-    /** The line about the tile, when it is not the one of its domain. */
-    says: { attribute: false },
   };
 
   static override styles = [
@@ -163,8 +161,6 @@ export class ZelligeEdSize extends LitElement {
 
   declare again?: number;
 
-  declare says?: string | undefined;
-
   private readonly text = sayer(() => this.localize);
 
   // What the size does is said once, for the one in front, and why a size is not possible once
@@ -173,14 +169,12 @@ export class ZelligeEdSize extends LitElement {
     const { tile, options } = this;
     if (!tile || !options) return nothing;
     const sentence = sentenceFor(tile, tile.size);
-    const says = this.says ?? (sentence ? this.text(sentence) : '');
+    const says = sentence ? this.text(sentence) : '';
     const domain = tile.entity_id ? DOMAINS[domainOf(tile.entity_id)] : undefined;
     const left = !!domain && options.length < domain.sizes.length;
     return html`<fieldset>
       <legend>${this.text('editor_tile_size')}</legend>
-      <div class="shapes">
-        ${options.map((option) => this.renderShape(tile, option, options))}
-      </div>
+      <div class="shapes">${options.map((option) => this.renderShape(tile, option, options))}</div>
       ${left ? html`<p class="sentence">${this.text('editor_tile_shapes_hint')}</p>` : nothing}
       ${says ? html`<p class="sentence">${says}</p>` : nothing}
       ${options

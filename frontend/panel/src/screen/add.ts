@@ -33,7 +33,6 @@ function shapeOf(entityId: string, hass?: Hass): { allowed: Size[]; proposed: Si
     : { allowed: ['small'], proposed: 'small' };
 }
 
-/** `entityId` is an entity, or `LIGHTS_OFF` for the tile that has none (pickers/refs.ts). */
 export function planFor(
   screen: Screen,
   current: number,

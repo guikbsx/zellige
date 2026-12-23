@@ -16,7 +16,7 @@ import { keyAction, neighbour } from '../keys';
 import '../preview';
 import { editorStyles } from '../styles';
 import { tilesOf } from './edits';
-import { boxOf, CELL, cellAt, cornerOf, cornersOf, extentOf, styleOfBox } from './grid';
+import { boxOf, CELL, cellAt, cornerOf, cornersOf, extentOf, rowBoxOf, styleOfBox } from './grid';
 import type { Target } from './moves';
 
 export class ZelligeEdStage extends LitElement {
@@ -32,6 +32,7 @@ export class ZelligeEdStage extends LitElement {
     moving: { attribute: false },
     lifted: { attribute: false },
     target: { attribute: false },
+    rowOpen: { attribute: false },
     ghost: { state: true },
   };
 
@@ -54,6 +55,11 @@ export class ZelligeEdStage extends LitElement {
         height: 100%;
         /* A finger scrolls the page until a press that stays arms the drag (R17). */
         touch-action: pan-y;
+        /* Its empty places let the touch reach what stands under it. */
+        pointer-events: none;
+      }
+      .layer > * {
+        pointer-events: auto;
       }
       .hit {
         position: absolute;
@@ -68,8 +74,27 @@ export class ZelligeEdStage extends LitElement {
            into view stays above them. */
         scroll-margin-bottom: calc(var(--ed-sheet-h, 0px) + var(--ed-bar-h, 0px) + 16px);
       }
-      .hit:hover {
+      .hit:hover,
+      .row-hit:hover {
         background: rgba(128, 128, 128, 0.14);
+      }
+      .row-hit {
+        position: absolute;
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 999px;
+        background: transparent;
+        cursor: pointer;
+      }
+      .row-hit[aria-pressed='true'] {
+        outline: 3px solid var(--ed-ring, var(--ed-text));
+        outline-offset: 2px;
+      }
+      .row-hit:focus-visible {
+        outline: 3px solid var(--ed-accent-edge);
+        outline-offset: 2px;
       }
       /* The ink of the page drawn, not of the editor: a light page in a dark editor is light. */
       .hit[aria-pressed='true'] {
@@ -135,6 +160,9 @@ export class ZelligeEdStage extends LitElement {
 
   /** Where the tile being moved would go, when that is on the page drawn. */
   declare target?: Target | undefined;
+
+  /** The row of actions is what is being chosen. */
+  declare rowOpen?: boolean;
 
   /** The tile that follows the pointer: its place in the page, and where its corner is. */
   declare private ghost?:
@@ -282,6 +310,14 @@ export class ZelligeEdStage extends LitElement {
         .screen=${screen}
         .index=${page}
       ></zellige-ed-preview>
+      <button
+        class="row-hit"
+        type="button"
+        style=${styleOfBox(rowBoxOf(box))}
+        aria-label=${this.text('editor_row_choose')}
+        aria-pressed=${this.rowOpen ? 'true' : 'false'}
+        @click=${() => this.fire('zellige-ed-row-open', {})}
+      ></button>
       <div class="layer" @keydown=${this.onKey}>
         ${tiles.map(
           (tile, at) =>
