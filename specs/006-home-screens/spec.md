@@ -275,7 +275,7 @@ Posés en écrivant, à changer si la personne préfère.
 | --- | --- |
 | « Tout éteindre » renommée | Elle garde son nom et n'allume jamais rien : quand tout est éteint, un appui ne fait rien. Son nom dirait le contraire. |
 | Capsule sans rien à faire | Volets ou musique sans rien à faire : la capsule reste, l'appui ne fait rien. Une entité disparue : pas de capsule. |
-| Capsules hors carré | Autant que la largeur en tient, trois au moins ; sur une fenêtre étroite, elles se la partagent, en plus petit. |
+| Capsules hors carré | Autant que la largeur en tient, trois au moins ; sur une fenêtre étroite, elles se la partagent, en plus petit. Au téléphone (grille de deux colonnes), la rangée prend la largeur de la page entre ses marges, plus large que la grille. |
 | Boutons d'un garage ou d'un portail fermé | « Monter » ouvre le plein écran où l'on confirme ; arrêter et descendre partent. |
 | Lignes d'une carte | Ouverture ouverte, serrure non verrouillée, garage ou portail ouvert, appareil injoignable ; puis musique, eau qui coule, volet, porte verrouillée, chauffage. |
 | Qui est à la maison | Écrit sur les sections quand la largeur le permet (640 px) ; pas sur le résumé du panneau carré ni au téléphone, comme sur les maquettes. |

@@ -55,12 +55,10 @@ const SPACE = 10;
 
 /**
  * How many capsules stand side by side on this width: as many of the mockups as hold, eight at
- * most; three at least, which then share the width, and two in a very narrow window.
+ * most; three at least, which then share the width.
  */
 export const capsulesThatFit = (width: number): number =>
-  width < 300
-    ? 2
-    : Math.max(3, Math.min(MAX_ACTIONS, Math.floor((width + SPACE) / (CAPSULE + SPACE))));
+  Math.max(3, Math.min(MAX_ACTIONS, Math.floor((width + SPACE) / (CAPSULE + SPACE))));
 
 /** The width this many capsules of the mockups take. */
 const widthOf = (count: number) => count * (CAPSULE + SPACE) - SPACE;
