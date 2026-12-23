@@ -22,8 +22,6 @@ export function reasonText(say: Say, reason: Reason): string {
       return say('editor_reason_domain_shape');
     case 'scene':
       return say('editor_reason_scene');
-    case 'lights_off':
-      return say('editor_reason_lights_off');
     default:
       // A code a newer server sends: the sentence that claims the least.
       return say('editor_reason_domain_shape');

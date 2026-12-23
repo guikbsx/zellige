@@ -22,7 +22,7 @@ export const SALON: Screen = {
   id: 'salon',
   rev: 4,
   name: 'Salon',
-  area_id: 'salon',
+  area_ids: ['salon'],
   mode: 'auto',
   sleep_after: 60,
   remind_lights: true,
@@ -37,7 +37,6 @@ export const SALON: Screen = {
     },
     { tiles: [entity('climate.heater', 0, 0, 'medium'), entity('light.garden', 2, 0, 'small')] },
   ],
-  home: null,
 };
 
 /** The kitchen leads to the living room on its first page. */
@@ -45,7 +44,7 @@ export const KITCHEN: Screen = {
   id: 'cuisine',
   rev: 2,
   name: 'Cuisine',
-  area_id: 'cuisine',
+  area_ids: ['cuisine'],
   mode: 'light',
   sleep_after: null,
   remind_lights: false,
@@ -58,7 +57,6 @@ export const KITCHEN: Screen = {
       ],
     },
   ],
-  home: null,
 };
 
 /** A screen that has no room, with a tile that leads to the living room. */
@@ -66,7 +64,7 @@ export const GARAGE: Screen = {
   id: 'garage',
   rev: 1,
   name: 'Garage',
-  area_id: null,
+  area_ids: [],
   mode: 'dark',
   sleep_after: 90,
   remind_lights: true,
@@ -79,7 +77,6 @@ export const GARAGE: Screen = {
       ],
     },
   ],
-  home: null,
 };
 
 /** The sensors of the house: two in the living room, two elsewhere, one of each other kind. */

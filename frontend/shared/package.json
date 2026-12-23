@@ -33,7 +33,6 @@
     "./websocket/panels-delete": "./src/websocket/panels-delete.ts",
     "./websocket/panels-dissociate": "./src/websocket/panels-dissociate.ts",
     "./websocket/panels-follow": "./src/websocket/panels-follow.ts",
-    "./websocket/panels-forget": "./src/websocket/panels-forget.ts",
     "./websocket/panels-ping": "./src/websocket/panels-ping.ts",
     "./websocket/panels-rename": "./src/websocket/panels-rename.ts",
     "./websocket/panels-restore": "./src/websocket/panels-restore.ts",

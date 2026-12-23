@@ -2,8 +2,8 @@
 // keeps (specs/004-screen-formats).
 import { describe, expect, it } from 'vitest';
 
-import { convertTiles, flow, formatOf, homeTilesOf, placesOf, unplaced } from '../src/formats';
-import type { SharedHome, Size, Tile } from '../src/layout';
+import { convertTiles, flow, formatOf, placesOf, unplaced } from '../src/formats';
+import type { Size, Tile } from '../src/layout';
 
 /** A tile of a grid, named by its letter. */
 const at = (name: string, col: number, row: number, size: Size = 'small'): Tile => ({
@@ -150,24 +150,5 @@ describe('a change of format', () => {
       ['d', 0, 2],
     ]);
     expect(left).toEqual([next('c', 'large')]);
-  });
-});
-
-describe('the shared « Maison » in a format', () => {
-  const home: SharedHome = {
-    weather: null,
-    tiles: [at('b', 0, 1), at('a', 0, 0)],
-    formats: { portrait: { tiles: [at('p', 0, 5)] }, landscape: { tiles: [] } },
-  };
-
-  it('is the page of the format when it has one, even empty', () => {
-    expect(homeTilesOf(home, 'portrait')).toEqual([at('p', 0, 5)]);
-    expect(homeTilesOf(home, 'landscape')).toEqual([]);
-  });
-
-  it('is the square one otherwise, in the order it is read for an adaptive screen', () => {
-    expect(homeTilesOf(home, 'square')).toBe(home.tiles);
-    expect(homeTilesOf({ ...home, formats: {} }, 'portrait')).toBe(home.tiles);
-    expect(homeTilesOf(home, 'adaptive')).toEqual([next('a'), next('b')]);
   });
 });

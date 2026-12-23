@@ -52,7 +52,7 @@ function documentOf(extra: Partial<Screen>, tiles: Tile[], ...others: Screen[]):
 const BEDROOM: Screen = {
   id: 'bedroom',
   name: 'Bedroom',
-  area_id: 'bedroom',
+  area_ids: ['bedroom'],
   mode: 'light',
   sleep_after: 60,
   header: { temperature: null, humidity: null, third: null },

@@ -5,16 +5,10 @@ import { call } from './call';
 
 /** What the editor writes a sentence for; the server sends no text. */
 export type ReasonCode =
-  | 'adjusted_often'
-  | 'state_glance'
-  | 'toggle_only'
-  | 'domain_shape'
-  | 'large_limit'
-  | 'scene'
-  | 'lights_off';
+  'adjusted_often' | 'state_glance' | 'toggle_only' | 'domain_shape' | 'large_limit' | 'scene';
 
 export interface Reason {
-  /** An entity id, or `lights_off`. */
+  /** An entity id. */
   ref: string;
   code: ReasonCode;
   /** The number the sentence is about (gestures in 30 days, lights); null when it has none. */

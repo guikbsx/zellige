@@ -456,8 +456,7 @@ describe('the sizes of a tile (FR-026)', () => {
     expect(shapesOf({ ...one, size: 'large' }, hass)).toEqual(['small', 'medium', 'large']);
   });
 
-  it('gives « Tout éteindre » its small size and a room its two', () => {
-    expect(allowedSizes({ col: 0, row: 0, size: 'small', kind: 'lights_off' })).toEqual(['small']);
+  it('gives a room its two sizes', () => {
     expect(
       allowedSizes({ col: 0, row: 0, size: 'small', kind: 'screen', screen_id: 'salon' }),
     ).toEqual(['small', 'medium']);
@@ -658,10 +657,7 @@ describe('where a device is added (FR-028, FR-030, mockup ED-7)', () => {
   });
 
   it('does not shrink what the domain keeps in one size', () => {
-    const page = [
-      { col: 0, row: 0, size: 'small' as const, kind: 'lights_off' as const },
-      ...smalls(12).slice(1),
-    ];
+    const page = smalls(12);
 
     const plan = planAdd(SQUARE, [page], 0, SIZES, 'small');
 

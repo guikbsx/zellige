@@ -242,7 +242,7 @@ export function capsulesOf(
 export const rowOfScreen = (
   hass: Hass | undefined,
   rooms: Rooms | undefined,
-  screen: Pick<Screen, 'id' | 'actions' | 'area_ids' | 'area_id'>,
+  screen: Pick<Screen, 'id' | 'actions' | 'area_ids'>,
   count: number,
   text: Say,
 ): Capsule[] =>

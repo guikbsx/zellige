@@ -151,7 +151,7 @@ describe('the proposal', () => {
 
     expect(
       Array.from(root(view).querySelectorAll('figcaption'), (caption) => words(caption)),
-    ).toEqual(['Salon 1 8 tiles, full page', 'Salon 2 6 tiles, 5 free places']);
+    ).toEqual(['Salon 1 8 tiles, full page', 'Salon 2 5 tiles, 6 free places']);
   });
 
   it('counts a free place as one place of twelve, a large tile taking four', async () => {
@@ -249,17 +249,12 @@ describe('why these sizes', () => {
   it('shows all of them on request, and takes them back', async () => {
     const view = await mount();
 
-    expect(words(button(view, 'See all'))).toBe('See all 14');
+    expect(words(button(view, 'See all'))).toBe('See all 13');
     button(view, 'See all').click();
     await view.updateComplete;
 
-    expect(rows(view)).toHaveLength(14);
-    expect(rows(view).at(-1)).toEqual([
-      '',
-      'All lights off',
-      'Small',
-      'Turns off every light of the room',
-    ]);
+    expect(rows(view)).toHaveLength(13);
+    expect(rows(view).at(-1)![1]).toBe('speaker');
     expect(words(button(view, 'Show fewer'))).toBe('Show fewer');
 
     button(view, 'Show fewer').click();
@@ -292,20 +287,14 @@ describe('why these sizes', () => {
     );
   });
 
-  it('gives the name of a tile that is not a device: the scene, and « All lights off »', async () => {
+  it('names the scene it places, with its reason', async () => {
     const view = await mount({
       proposal: salonProposal({
-        reasons: [
-          { ref: 'scene.evening', code: 'scene', count: null },
-          { ref: 'lights_off', code: 'lights_off', count: 4 },
-        ],
+        reasons: [{ ref: 'scene.evening', code: 'scene', count: null }],
       }),
     });
 
-    expect(rows(view)).toEqual([
-      ['', 'Evening', 'Small', 'Scene or action of the room'],
-      ['', 'All lights off', 'Small', 'Turns off every light of the room'],
-    ]);
+    expect(rows(view)).toEqual([['', 'Evening', 'Small', 'Scene or action of the room']]);
   });
 
   it('leaves out a reason whose tile is not on any page', async () => {
@@ -327,7 +316,6 @@ describe('the sentence of each reason', () => {
     'domain_shape',
     'large_limit',
     'scene',
-    'lights_off',
   ];
 
   it.each(['en', 'fr'] as const)(
@@ -474,11 +462,11 @@ describe('in French', () => {
     expect(words(root(view).querySelector('.summary h2'))).toBe('12 appareils, 2 pages');
     expect(
       Array.from(root(view).querySelectorAll('figcaption'), (caption) => words(caption)),
-    ).toEqual(['Salon 1 8 cellules, page pleine', 'Salon 2 6 cellules, 5 places libres']);
+    ).toEqual(['Salon 1 8 cellules, page pleine', 'Salon 2 5 cellules, 6 places libres']);
     expect(words(root(view).querySelector('.how h2'))).toBe('Comment les tailles sont choisies');
     expect(words(root(view).querySelector('.why h2'))).toBe('Pourquoi ces tailles');
     expect(rows(view)[0]).toEqual(['', 'Ceiling lights', 'Grand', 'Réglé 41 fois en 30 jours']);
-    expect(words(button(view, 'Voir les'))).toBe('Voir les 14');
+    expect(words(button(view, 'Voir les'))).toBe('Voir les 13');
     expect(words(button(view, 'Valider'))).toBe('Valider');
     expect(words(button(view, 'Annuler'))).toBe('Annuler');
   });

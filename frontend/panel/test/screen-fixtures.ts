@@ -84,7 +84,7 @@ export const tile = (
 
 export const salon = (pages?: Tile[][]): Screen =>
   screenOf('salon', 'Salon', {
-    area_id: 'living',
+    area_ids: ['living'],
     pages: (
       pages ?? [
         [tile('light.desk', 0, 0, 'small'), tile('switch.plug', 1, 0, 'medium')],

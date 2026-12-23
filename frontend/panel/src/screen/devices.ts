@@ -74,7 +74,6 @@ export function tileName(hass: Hass | undefined, tile: Tile, catalog?: Catalog):
  * included (a lock that is open is not the icon of a lock that is closed).
  */
 export function defaultIcon(hass: Hass | undefined, tile: Tile): string {
-  if (tile.kind === 'lights_off') return 'power';
   if (tile.kind === 'screen') return 'home';
   const id = tile.entity_id ?? '';
   if (!hass?.states?.[id]) return iconName(domainOf(id), undefined);
@@ -113,10 +112,9 @@ export interface Names {
 }
 
 /** The name a tile has in the editor: the one written on it, or the one its device has. */
-export function labelOf(tile: Tile, { hass, catalog, screens, say }: Names): string {
+export function labelOf(tile: Tile, { hass, catalog, screens }: Names): string {
   if (tile.kind === 'entity') return tileName(hass, tile, catalog);
   if (tile.name) return tile.name;
-  if (tile.kind === 'lights_off') return say('wall_lights_off');
   return screens.find((other) => other.id === tile.screen_id)?.name ?? '';
 }
 

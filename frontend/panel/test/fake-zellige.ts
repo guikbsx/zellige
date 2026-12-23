@@ -27,7 +27,7 @@ export const screenOf = (id: string, name: string, extra: Partial<Screen> = {}):
   id,
   rev: 1,
   name,
-  area_id: null,
+  area_ids: [],
   mode: 'light',
   sleep_after: 60,
   remind_lights: true,
@@ -40,13 +40,12 @@ export const screenOf = (id: string, name: string, extra: Partial<Screen> = {}):
       ],
     },
   ],
-  home: null,
   ...extra,
 });
 
 export const layoutOf = (...screens: Screen[]): Layout => ({
   screens,
-  home: { rev: 1, weather: null, tiles: [] },
+  home: { rev: 1, weather: null },
   settings: { rev: 1, color: '#FFE14D', icons: 'zellige' },
 });
 

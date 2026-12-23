@@ -164,7 +164,6 @@ export function moveToPage(grid: Grid, from: Tile[], index: number, to: Tile[]):
  * gauges when the device has nothing to set. Without `hass`, all those of the domain.
  */
 export function allowedSizes(tile: Tile, hass?: Hass): Size[] {
-  if (tile.kind === 'lights_off') return ['small'];
   if (tile.kind === 'screen') return ['small', 'medium'];
   if (!tile.entity_id || !DOMAINS[domainOf(tile.entity_id)]) return [tile.size];
   return usefulSizes(hass, tile.entity_id);

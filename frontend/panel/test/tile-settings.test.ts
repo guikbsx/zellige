@@ -262,15 +262,10 @@ describe('the settings of a tile', () => {
     expect(asked).toHaveLength(1);
   });
 
-  it('shows « Tout éteindre » and the tile of a room without a device or a domain', async () => {
-    const tiles: Tile[] = [
-      { col: 0, row: 0, size: 'small', kind: 'lights_off' },
-      { col: 1, row: 0, size: 'small', kind: 'screen', screen_id: 'kitchen' },
-    ];
-    const lights = await mount(tiles, 0);
-    const room = await mount(tiles, 1);
+  it('shows the tile of a room without a device or a domain', async () => {
+    const tiles: Tile[] = [{ col: 1, row: 0, size: 'small', kind: 'screen', screen_id: 'kitchen' }];
+    const room = await mount(tiles, 0);
 
-    expect(radios(lights).map((radio) => radio.value)).toEqual(['small']);
     expect(radios(room).map((radio) => radio.value)).toEqual(['small', 'medium']);
     expect(said(room)).toContain('A tap shows the screen of that room.');
   });

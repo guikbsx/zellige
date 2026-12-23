@@ -27,7 +27,7 @@ const LIVING = screen('salon', 'Salon');
 
 const layout = (screens: Screen[] = [LIVING], home: Partial<Layout['home']> = {}): Layout => ({
   screens,
-  home: { weather: null, tiles: [], ...home },
+  home: { weather: null, ...home },
   settings: { color: '#FFE14D', icons: 'zellige' },
 });
 

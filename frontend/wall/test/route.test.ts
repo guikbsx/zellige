@@ -29,7 +29,7 @@ const place = (col: number, row: number, kind: Tile['kind'], extra: Partial<Tile
 const screen = (id: string, name: string, tiles: Tile[]): Screen => ({
   id,
   name,
-  area_id: id,
+  area_ids: [id],
   mode: 'light',
   sleep_after: 60,
   header: { temperature: null, humidity: null, third: null },
@@ -44,7 +44,7 @@ const KITCHEN = screen('kitchen', 'Kitchen', [
 
 const layout = (screens: Screen[] = [LIVING, KITCHEN]): Layout => ({
   screens,
-  home: { weather: null, tiles: [] },
+  home: { weather: null },
   settings: { color: '#FFE14D', icons: 'zellige' },
 });
 

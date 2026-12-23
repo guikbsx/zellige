@@ -1,8 +1,6 @@
-// The document of the screens, as custom_components/zellige/layout.py checks it
-// (specs/002-wall-display/data-model.md, specs/003-editor/data-model.md for the fields of
-// version 1.2, specs/004-screen-formats for those of 1.3 and specs/006-home-screens for those
-// of 1.4). The server always sends the fields of 1.2 to 1.4; they are optional here because a
-// document of 1.1 reads the same without them, which is how the wall reads it.
+// The document of the screens, as custom_components/zellige/layout.py sends it: version 1.4
+// (specs/006-home-screens), an older file being brought to it on reading. The fields added since
+// the version 1.1 are optional here: a screen reads the same without them.
 
 /** Small 1 × 1, medium 2 × 1, tall 1 × 2 and large 2 × 2. */
 export type Size = 'small' | 'medium' | 'tall' | 'large';
@@ -23,8 +21,7 @@ export interface Tile {
   col?: number;
   row?: number;
   size: Size;
-  /** `lights_off` is 0.3.0's: the server turns it into the action of the row. */
-  kind: 'entity' | 'screen' | 'lights_off';
+  kind: 'entity' | 'screen';
   entity_id?: string;
   screen_id?: string;
   name?: string;
@@ -52,15 +49,6 @@ export interface RowAction {
   icon?: string;
 }
 
-/**
- * A "Home" page of 0.3.0: the server sends none any more. Still read by the wall and the editor
- * until they draw the generated « Maison » (specs/006-home-screens).
- */
-export interface HomePage {
-  weather: string | null;
-  tiles: Tile[];
-}
-
 export interface Screen {
   id: string;
   /** The version of the screen, moved by the server only: it rises with each write. */
@@ -68,8 +56,6 @@ export interface Screen {
   name: string;
   /** Its rooms, none to several. Read them with `roomsOf`. */
   area_ids?: string[];
-  /** @deprecated 0.3.0's one room: the server sends `area_ids`. */
-  area_id?: string | null;
   /** `square` when absent. */
   format?: Format;
   /** Its own colour, `#RRGGBB`; `null` or absent: the one of the settings. */
@@ -82,8 +68,6 @@ export interface Screen {
   /** The row above the tiles; `null` or absent: the one of its own accord (`rowOf`). */
   actions?: RowAction[] | null;
   pages: Page[];
-  /** @deprecated The own "Home" page of 0.3.0: the server sends none any more. */
-  home?: HomePage | null;
 }
 
 /** A screen to create: the server gives its `id` and its `rev`. */
@@ -95,15 +79,15 @@ export interface Settings {
   icons: 'zellige' | 'home_assistant';
 }
 
-/** What is chosen for the generated « Maison » (and, in `tiles`, nothing any more). */
-export interface SharedHome extends HomePage {
+/** What is chosen for the generated « Maison ». */
+export interface SharedHome {
   rev?: number;
+  /** The weather of its header; `null`: the first the house has. */
+  weather: string | null;
   /** Its row; `null` or absent: « Tout éteindre ». */
   actions?: RowAction[] | null;
   /** The rooms « Maison » leaves out. */
   hidden_areas?: string[];
-  /** @deprecated The pages of the formats of 0.3.0: the server sends none any more. */
-  formats?: Partial<Record<Exclude<Format, 'square'>, Page>>;
 }
 
 export interface Layout {
@@ -136,10 +120,8 @@ export interface Rooms {
 }
 
 /** The rooms of a screen: none for one of the whole house. */
-export const roomsOf = (screen: Pick<Screen, 'area_ids' | 'area_id'>): readonly string[] => {
-  if (screen.area_ids) return screen.area_ids;
-  return screen.area_id ? [screen.area_id] : NO_ROOM;
-};
+export const roomsOf = (screen: Pick<Screen, 'area_ids'>): readonly string[] =>
+  screen.area_ids ?? NO_ROOM;
 
 // The same list for the same screen: what is given it is not drawn again for nothing.
 const NO_ROOM: readonly string[] = [];

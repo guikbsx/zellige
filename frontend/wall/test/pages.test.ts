@@ -27,7 +27,7 @@ const screen = (
 ): Screen => ({
   id,
   name,
-  area_id: id,
+  area_ids: [id],
   mode: 'light',
   sleep_after: 60,
   header: { temperature: null, humidity: null, third: null },
@@ -45,7 +45,7 @@ const KITCHEN = screen('kitchen', 'Kitchen', [[tile('light.kitchen_lamp')]], {
 
 const layout = (screens: Screen[]): Layout => ({
   screens,
-  home: { weather: null, tiles: [] },
+  home: { weather: null },
   settings: { color: '#FFE14D', icons: 'zellige' },
 });
 

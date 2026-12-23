@@ -5,9 +5,9 @@ Ce que les lots Mur et Éditeur trouvent prêt dans `frontend/shared/src/`.
 ## `layout.ts`
 
 - `Screen.area_ids?: string[]`, `Screen.actions?: RowAction[] | null`, `Size` avec `tall`, `SharedHome.actions?`, `SharedHome.hidden_areas?`, `Rooms.covers?`, `players?`, `locks?`.
-- `roomsOf(screen)` : les pièces d'un écran (lit aussi l'ancien `area_id`). Ne pas lire `area_id` ni `area_ids` à la main.
+- `roomsOf(screen)` : les pièces d'un écran. Ne pas lire `area_ids` à la main.
 - `HOME_SCREEN_ID = '_home'`.
-- Gardés pour compiler le mur et l'éditeur actuels, à retirer par la Vérification : `area_id`, `Screen.home`, `SharedHome.tiles`, `formats`, `kind: 'lights_off'`.
+- L'interface ne connaît plus les champs de la 0.3.0 (`area_id`, `Screen.home`, `SharedHome.tiles`, `formats`, case `lights_off`) : le serveur convertit à la lecture et ne les envoie jamais.
 
 ## `actions.ts`
 
@@ -22,6 +22,8 @@ Ce que les lots Mur et Éditeur trouvent prêt dans `frontend/shared/src/`.
 ## `shapes.ts`
 
 `usefulSizes(hass, entityId)` : les formes du domaine (`domains.json`), sans les formes à jauge (`tall`, `large`) quand l'appareil n'a pas de jauge. Sans état connu, toutes.
+
+`hasWideButtons(hass, entityId)` : si la forme large de l'appareil porte des boutons, demandé au dessin du mur (un appareil éteint qui les montre allumé compte).
 
 ## `home.ts`
 
@@ -38,7 +40,6 @@ Ce que les lots Mur et Éditeur trouvent prêt dans `frontend/shared/src/`.
 | `home-save.ts` | `saveHome(hass, rev, home)`, `HomeSettings` |
 | `panels-delete.ts`, `panels-dissociate.ts`, `panels-restore.ts` | `deletePanel`, `dissociatePanel`, `restorePanel` |
 | `panels-follow.ts` | `followPanel(panelId)`, `PanelState` |
-| `panels-forget.ts` | gardé pour l'éditeur actuel ; utiliser `deletePanel` |
 | `proposal-get.ts` | `getProposal(hass, areaIds, format?, name?)` |
 
 ## `draw/rooms.ts`
@@ -52,7 +53,7 @@ Ce que les lots Mur et Éditeur trouvent prêt dans `frontend/shared/src/`.
 | `draw/row.ts` | La rangée : `capsulesOf`, `rowOfScreen`, `capsuleCount`, `rowPlace`, `drawRow`. |
 | `draw/page.ts` | La page d'un écran dessine sa rangée elle-même et prend la classe `rowed` ; `capsulesOfPage` dit ce qu'elle porte. |
 | `draw/geometry.ts` | `withRow(box)` : la grille 19 px plus bas, la page de la même taille. `rowArea(box)` : où est la rangée, en pixels de la page. |
-| `draw/pages.ts` | `screenPages` pour le mur. `pagesOf` et `homePageOf` ne servent plus qu'à l'aperçu de l'ancienne page « Maison » : à retirer avec elle. |
+| `draw/pages.ts` | `screenPages` pour le mur, `windowsOf` pour l'aperçu. |
 | `draw/header.ts` | `Extras` gagne `home`, `aside` et `compact` ; `back` est une flèche ronde avant le titre. |
 | `draw/touch.ts` | La directive des gestes, commune à la page et au mur. |
 

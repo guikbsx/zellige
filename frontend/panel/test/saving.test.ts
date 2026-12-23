@@ -12,7 +12,7 @@ const SALON: Screen = {
   id: 'salon',
   rev: 3,
   name: 'Salon',
-  area_id: 'salon',
+  area_ids: ['salon'],
   mode: 'dark',
   sleep_after: 300,
   remind_lights: false,
@@ -21,12 +21,11 @@ const SALON: Screen = {
     { tiles: [{ col: 0, row: 0, size: 'small', kind: 'entity', entity_id: 'light.desk' }] },
     { tiles: [] },
   ],
-  home: { weather: 'weather.home', tiles: [] },
 };
 
 const layoutOf = (): Layout => ({
   screens: [structuredClone(SALON), { ...structuredClone(SALON), id: 'cuisine', rev: 1 }],
-  home: { rev: 5, weather: null, tiles: [] },
+  home: { rev: 5, weather: null },
   settings: { rev: 2, color: '#FFE14D', icons: 'zellige' },
 });
 
@@ -98,7 +97,6 @@ describe('a gesture', () => {
     expect(sent.sleep_after).toBe(300);
     expect(sent.remind_lights).toBe(false);
     expect(sent.header).toEqual(SALON.header);
-    expect(sent.home).toEqual(SALON.home);
   });
 
   it("does not touch what the server sent: the copy is the page's own", () => {

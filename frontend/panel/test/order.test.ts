@@ -40,7 +40,7 @@ const device = (entity_id: string, size: Tile['size'] = 'small'): Tile => ({
 
 const adaptive = (pages?: Tile[][], extra: Partial<Screen> = {}): Screen =>
   screenOf('salon', 'Salon', {
-    area_id: 'living',
+    area_ids: ['living'],
     format: 'adaptive',
     pages: (
       pages ?? [

@@ -24,13 +24,10 @@ const keysOf = (language: string, prefix: string): string[] => {
 
 const sorted = (keys: string[]) => [...keys].sort();
 
-const domains = [...Object.keys(DOMAINS), 'screen', 'lights_off'];
+const domains = [...Object.keys(DOMAINS), 'screen'];
 
-// What each shape of tile does in each size: the domains' own, and the two tiles that have none.
-const shapes = new Map<string, Set<string>>([
-  ['lights_off', new Set(['small'])],
-  ['screen', new Set(['small', 'medium'])],
-]);
+// What each shape of tile does in each size: the domains' own, and the tile of a room.
+const shapes = new Map<string, Set<string>>([['screen', new Set(['small', 'medium'])]]);
 for (const { template, sizes } of Object.values(DOMAINS)) {
   const known = shapes.get(template) ?? new Set<string>();
   sizes.forEach((size) => known.add(size));
@@ -47,7 +44,7 @@ describe.each(['en', 'fr'])('the built texts, in %s', (language) => {
     );
   });
 
-  it('name each domain the editor offers, and the two kinds of tile that are not devices', () => {
+  it('name each domain the editor offers, and the tile of a room', () => {
     expect(keysOf(language, 'editor_domain_')).toEqual(
       sorted(domains.map((domain) => `editor_domain_${domain}`)),
     );

@@ -40,7 +40,7 @@ const HOME: HomeEvent = {
 
 async function mount(home: Partial<SharedHome> = {}, language = 'en', unreadable = 0) {
   const server = new FakeSettings(layoutOf(screenOf('garage', 'Garage')));
-  server.layout.home = { rev: 1, weather: null, tiles: [], ...home };
+  server.layout.home = { rev: 1, weather: null, ...home };
   server.unreadable = { screens: {}, home: unreadable };
   server.home = HOME;
   server.rooms = {

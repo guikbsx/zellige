@@ -67,7 +67,7 @@ const PAGES = [0, 12, 24].map((from) => tilesOf(DOMAIN_NAMES.slice(from, from + 
 
 async function mounted(language: 'en' | 'fr', mode: 'light' | 'dark') {
   const screen: Screen = screenOf('tous', 'Tous', {
-    area_id: 'living',
+    area_ids: ['living'],
     mode,
     pages: PAGES.map((tiles) => ({ tiles })),
   });

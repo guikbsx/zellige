@@ -316,7 +316,7 @@ describe('what cannot be generated', () => {
 
   it('starts with no room ticked when every room has its screen', async () => {
     const layout = layoutOf(
-      ...HOUSE.areas.map((area) => screenOf(area.id, area.name, { area_id: area.id })),
+      ...HOUSE.areas.map((area) => screenOf(area.id, area.name, { area_ids: [area.id] })),
     );
     const window = await mount({ layout });
 

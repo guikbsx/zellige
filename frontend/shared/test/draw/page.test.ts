@@ -18,7 +18,7 @@ import { fakeHass, pointer, SAMPLES, states, tileOf } from './samples';
 const SALON: Screen = {
   id: 'salon',
   name: 'Salon',
-  area_id: 'salon',
+  area_ids: ['salon'],
   mode: 'light',
   sleep_after: null,
   header: { temperature: null, humidity: null, third: null },
@@ -122,7 +122,7 @@ describe('zellige-page', () => {
   });
 
   it('keeps one scope for one room, so that its tiles are not drawn again', () => {
-    const other: WallPage = { ...PAGE, screen: { ...SALON, area_id: 'cuisine' } };
+    const other: WallPage = { ...PAGE, screen: { ...SALON, area_ids: ['cuisine'] } };
 
     expect(scopeOf(PAGE)).toBe(scopeOf({ ...PAGE }));
     expect(scopeOf(PAGE)).toEqual({ kind: 'room', area: 'salon' });

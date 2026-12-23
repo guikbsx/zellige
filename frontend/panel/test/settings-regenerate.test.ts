@@ -71,7 +71,9 @@ describe('what the proposal takes from the pages', () => {
 
   it('loses nothing when the same devices come back', () => {
     const pages: Page[] = [
-      { tiles: [tile('light.a'), { col: 2, row: 0, size: 'small', kind: 'lights_off' }] },
+      {
+        tiles: [tile('light.a'), { col: 2, row: 0, size: 'small', kind: 'screen', screen_id: 'x' }],
+      },
     ];
 
     expect(lossOf(pages, structuredClone(pages))).toEqual({ gone: [], custom: 0 });
@@ -87,7 +89,7 @@ describe('the way in', () => {
 
     const garage = await openSettings(new FakeSettings(), 'garage');
     expect(() => button(page(garage), 'Regenerate from the room')).toThrow();
-    expect(GARAGE.area_id).toBeNull();
+    expect(GARAGE.area_ids).toEqual([]);
   });
 
   it('asks first, and says that nothing changes on the panel before the proposal is validated', async () => {
@@ -232,7 +234,7 @@ describe('validating', () => {
     const saved = lastSaved(server);
     expect(saved).toMatchObject({
       name: 'Living',
-      area_id: 'salon',
+      area_ids: ['salon'],
       mode: 'dark',
       sleep_after: null,
       remind_lights: false,
