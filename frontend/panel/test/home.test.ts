@@ -191,6 +191,55 @@ describe('the actions and the weather of « Maison »', () => {
   });
 });
 
+describe('the panels of « Maison »', () => {
+  const ONE = 'a'.repeat(16);
+  const TWO = 'b'.repeat(16);
+
+  async function open(...ids: string[]) {
+    const { server, panel } = await mount();
+    server.setPanels(ids.map((id, at) => panelOf(id, at + 1, { screen_id: '_home' })));
+    await openHome(panel);
+    return { server, panel };
+  }
+  const group = (panel: ZelligePanel) => page(panel).querySelector<HTMLElement>('.panels-group')!;
+  const actions = (panel: ZelligePanel) =>
+    Array.from(group(panel).querySelectorAll('zellige-ed-panel-action'), (one) =>
+      words(one.shadowRoot!.querySelector('button')),
+    );
+  const unlink = (panel: ZelligePanel) =>
+    Array.from(group(panel).querySelectorAll('zellige-ed-panel-action'), (one) =>
+      one.shadowRoot!.querySelector<HTMLButtonElement>('button.dissociate'),
+    ).find(Boolean)!;
+
+  it('unlinks the panel that shows it, beside « Connect a panel »', async () => {
+    const { server, panel } = await open(ONE);
+    expect(words(group(panel).querySelector('strong')!)).toBe('Panel 1');
+    expect(actions(panel)).toEqual(['Delete', 'Unlink the panel']);
+    const ways = group(panel).querySelector('.ways')!;
+    expect(words(ways.querySelector('button')!)).toBe('Connect a panel');
+    expect(ways.querySelector('zellige-ed-panel-action')).not.toBeNull();
+
+    await click(panel, unlink(panel));
+
+    expect(server.writes).toContainEqual({ type: 'zellige/panels/dissociate', panel_id: ONE });
+    expect(words(group(panel).querySelector('zellige-ed-presence')!.shadowRoot!)).toBe('No panel');
+  });
+
+  it('gives each of several panels its own ways out', async () => {
+    const { panel } = await open(ONE, TWO);
+
+    expect(actions(panel)).toEqual(['Unlink the panel', 'Delete', 'Unlink the panel', 'Delete']);
+  });
+
+  it('offers nothing to unlink while no panel shows it', async () => {
+    const { panel } = await open();
+
+    expect(actions(panel)).toEqual([]);
+    await click(panel, group(panel).querySelector('.ways button'));
+    expect(view(panel).localName).toBe('zellige-ed-panels');
+  });
+});
+
 describe('duplicating « Maison »', () => {
   const dialog = (panel: ZelligePanel) =>
     page(panel).querySelector('zellige-ed-home-duplicate')!.shadowRoot!;
