@@ -30,7 +30,7 @@ La personne ajoute un appareil à un écran. La pièce de l'écran est déjà co
 4. **Given** « Salon » et l'étiquette « Ambiance », **When** on lit la liste, **Then** seuls les appareils du Salon qui portent cette étiquette y sont.
 5. **Given** un appareil masqué dans Home Assistant, **When** « Cachée » n'est pas cochée, **Then** il n'est listé nulle part, même en tapant son nom.
 6. **Given** des filtres posés, **When** on règle une case puis qu'on revient à l'ajout, **Then** les filtres sont les mêmes ; **When** on revient à la liste des écrans et qu'on rouvre l'écran, **Then** ils repartent des pièces de l'écran.
-7. **Given** le choix d'une scène, d'une action ou d'un bouton de la rangée, **When** on l'ouvre, **Then** la même recherche et les mêmes filtres servent.
+7. **Given** la rangée d'actions, **When** on la choisit, **Then** la même recherche et les mêmes filtres servent, limités à ce qui peut y aller ; une scène ou une action se pose en case par « Ajouter un appareil », sans fenêtre à part.
 
 ---
 
@@ -119,7 +119,7 @@ Comme sur un iPhone : la vue ouverte pousse la précédente, un retour porte le 
 - **FR-012** Les lignes sont groupées par pièce. Ce qui n'est pas sur la page vient d'abord ; ce qui y est déjà est coché, atténué et dit « déjà sur cette page » ; le toucher montre sa case.
 - **FR-013** Une entité placée sur une autre page de l'écran le dit (« sur la page Salon 2 ») ; son bouton la montre au lieu de l'ajouter une deuxième fois (**Proposé**).
 - **FR-014** Les filtres tiennent tant que l'écran reste ouvert, réglages et suggestions compris ; ils repartent des pièces de l'écran à la réouverture.
-- **FR-015** La même recherche sert au choix d'une scène ou d'une action et au choix d'un bouton de la rangée, limitée à ce qui peut y aller. La règle de la rangée ne change pas : jamais d'action à sens risqué. La fenêtre « Appareils d'autres pièces » disparaît.
+- **FR-015** Les scènes et les actions se posent en case par la recherche de « Ajouter un appareil », comme le reste. La même recherche sert au choix d'un bouton de la rangée, limitée à ce qui peut y aller ; les actions composées (tout éteindre, volets, musique) restent au-dessus. La règle de la rangée ne change pas : jamais d'action à sens risqué. Dans la rangée, « Aucune pièce » est cochée avec les pièces de l'écran (une scène ou un script n'en a souvent pas), et ce qui y est coché n'est pas gardé. Les fenêtres « Scène ou action » et « Appareils d'autres pièces » disparaissent, avec leurs boutons.
 - **FR-016** Les mots sont ceux de Home Assistant : pièce, étage, domaine, classe d'appareil, appareil, intégration, étiquette, état.
 - **FR-017** La recherche s'utilise au téléphone, au clavier et par un lecteur d'écran (constitution, spécification 003 FR-056).
 
