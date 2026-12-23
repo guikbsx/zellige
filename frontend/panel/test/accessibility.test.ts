@@ -368,7 +368,7 @@ describe('touch zones of 44 px', () => {
     '.count',
     '.grip',
     '.top',
-    '.remind input',
+    '.check input',
     // The switch of a room of « Maison », whose whole line is touched.
     '.room input',
     // The drawings of the three sizes, inside the choice that is touched.

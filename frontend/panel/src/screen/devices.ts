@@ -453,7 +453,13 @@ export class ZelligeEdDevices extends LitElement {
       ${this.renderSection('unplaced', 'editor_screen_unplaced', found.unplaced)}
       ${
         !searching && roomsOf(screen).length > 0 && this.catalog && found.unplaced.length === 0
-          ? html`<p class="none">${this.text('editor_screen_all_placed')}</p>`
+          ? html`<p class="none">
+              ${this.text(
+                roomsOf(screen).length > 1
+                  ? 'editor_screen_all_placed_rooms'
+                  : 'editor_screen_all_placed',
+              )}
+            </p>`
           : nothing
       }
       ${
@@ -549,8 +555,14 @@ export class ZelligeEdDevices extends LitElement {
             number: at.page + 1,
           })
         : '';
+    // The names of the devices of several rooms need their room to be told apart (FR-011).
+    const room = this.screen && roomsOf(this.screen).length > 1 ? row.room : undefined;
     const line = html`${iconSvg(row.icon)}
-      <span class="text"><span class="name">${row.name}</span></span>
+      <span class="text"
+        ><span class="name">${row.name}</span>${
+          room ? html`<span class="sub">${room}</span>` : nothing
+        }</span
+      >
       ${where ? html`<span class="where">${where}</span>` : nothing}
       ${row.isNew ? html`<span class="badge new">${this.text('editor_screen_new')}</span>` : nothing}`;
     return html`<li class=${on ? 'on' : ''}>
