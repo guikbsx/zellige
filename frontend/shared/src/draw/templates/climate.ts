@@ -85,6 +85,21 @@ export const climate: Template = ({ hass, entityId, state, text }) => {
     figure: (value) => temperature(hass, state, at(value)),
     set: (value) => setpoint(entityId, at(value)),
   };
+  // Off, a new setpoint would show nowhere on the tile.
+  if (state.state === 'off') return view;
+  const next = (by: number) => Math.round(Math.min(max, Math.max(min, target + by)) * 10) / 10;
+  view.buttons = [
+    {
+      label: text('wall_lower'),
+      icon: 'ui-minus',
+      command: target > min ? setpoint(entityId, next(-step)) : undefined,
+    },
+    {
+      label: text('wall_raise'),
+      icon: 'ui-plus',
+      command: target < max ? setpoint(entityId, next(step)) : undefined,
+    },
+  ];
   return view;
 };
 

@@ -1,6 +1,6 @@
-// The pages a panel can be turned through (FR-019, FR-020): those of the screen
-// it shows, then the page « Maison » (contracts/wall.md, 1). On an adaptive screen, each of them
-// takes as many pages of the window as its tiles need (specs/004-screen-formats).
+// The pages a panel can be turned through (FR-019): those of the screen it shows (contracts/
+// wall.md, 1). On an adaptive screen, each of them takes as many pages of the window as its tiles
+// need (specs/004-screen-formats). « Maison » is no page of a screen (specs/006, FR-020).
 import { flow, formatOf, homeTilesOf, type Grid } from '../formats';
 import type { HomePage, Layout, PlacedTile, Screen, Tile } from '../layout';
 
@@ -39,8 +39,8 @@ export function windowsOf(page: SourcePage, grid: Grid = geometryOf('adaptive'))
   }));
 }
 
-/** `own` is the screen of this panel; `shown`, the one in front of it. */
-export function pagesOf(layout: Layout, own: Screen, shown: Screen, grid?: Grid): WallPage[] {
+/** The pages of a screen, as the wall turns through them (« Maison » is not one of them). */
+export function screenPages(shown: Screen, grid?: Grid): WallPage[] {
   const pages: WallPage[] = [];
   shown.pages.forEach((page, index) => {
     const source: SourcePage = {
@@ -52,11 +52,19 @@ export function pagesOf(layout: Layout, own: Screen, shown: Screen, grid?: Grid)
     };
     pages.push(...windowsOf(source, grid));
   });
-  // Another room that is visited has its own pages and no « Maison »: the button
-  // that leads back is the way out.
+  return pages;
+}
+
+/**
+ * The pages of `shown` followed by the page « Maison » of 0.3.0, for the preview of the editor
+ * until it draws the generated « Maison ». `own` is the screen of the panel.
+ *
+ * @deprecated specs/006: the wall uses `screenPages`; the server sends no such page any more.
+ */
+export function pagesOf(layout: Layout, own: Screen, shown: Screen, grid?: Grid): WallPage[] {
+  const pages = screenPages(shown, grid);
+  // Another room that is visited has its own pages and no « Maison ».
   if (shown.id !== own.id) return pages;
-  // The screen has a « Maison » of its own, or shows the one all the others show, in its
-  // format.
   const { weather } = layout.home;
   const shared = { weather, tiles: homeTilesOf(layout.home, formatOf(own)) };
   const home = homeSource(own, own.home ?? shared);
@@ -71,8 +79,10 @@ function homeSource(own: Screen, home: HomePage): SourcePage {
 }
 
 /**
- * The page « Maison » of the panel of `own`, as that panel draws it (the editor draws it too):
- * the first of the window, when an adaptive one takes several.
+ * The page « Maison » of 0.3.0 alone, for the same preview: the first of the window, when an
+ * adaptive one takes several.
+ *
+ * @deprecated with `pagesOf`.
  */
 export const homePageOf = (own: Screen, home: HomePage, grid?: Grid): WallPage =>
   windowsOf(homeSource(own, home), grid)[0]!;
