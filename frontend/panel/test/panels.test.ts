@@ -339,6 +339,17 @@ const button = (guide: ZelligeEdPanels, label: string) =>
   Array.from(root(guide).querySelectorAll('button')).find(
     (one) => (one.getAttribute('aria-label') ?? one.textContent!.trim()) === label,
   )!;
+/** The elements that end or unlink a panel, each with its own button and question. */
+const actions = (guide: ZelligeEdPanels) =>
+  Array.from(root(guide).querySelectorAll('zellige-ed-panel-action'));
+const action = (guide: ZelligeEdPanels, label: string) =>
+  actions(guide)
+    .map((one) => one.shadowRoot!.querySelector<HTMLButtonElement>('button')!)
+    .find((one) => one?.getAttribute('aria-label') === label);
+const asked = (guide: ZelligeEdPanels, label: string) =>
+  actions(guide)
+    .find((one) => one.shadowRoot!.querySelector(`button[aria-label="${label}"]`))!
+    .shadowRoot!.querySelector('zellige-ed-ask')!.shadowRoot!;
 
 describe('the guide in four steps (FR-046)', () => {
   it('has four steps: the account, the screen, the address, the wait', async () => {
@@ -552,8 +563,8 @@ describe('the wait for the panel (FR-046, FR-048)', () => {
     ]);
 
     expect(words(steps(guide)[3]!)).toContain('Panel 1 is connected and shows “Salon”.');
-    expect(button(guide, 'Forget Panel 2')).toBeDefined();
-    expect(button(guide, 'Forget Panel 1')).toBeUndefined();
+    expect(action(guide, 'Delete Panel 2')).toBeDefined();
+    expect(action(guide, 'Delete Panel 1')).toBeUndefined();
   });
 
   it('proposes « Panel 1 » as its name, and renames it', async () => {
@@ -635,7 +646,7 @@ describe('the panels it knows', () => {
     expect(root(guide).querySelector('.known')).toBeNull();
   });
 
-  it('lists them with their state, their screen and a way to name or forget them', async () => {
+  it('lists them with their state, their screen and the ways to name or end them', async () => {
     const { guide } = await open({
       panels: [
         seen(ONE, 1, 12, { screen_id: 'salon', name: 'Kitchen wall' }),
@@ -654,33 +665,78 @@ describe('the panels it knows', () => {
         words(row.querySelector('zellige-ed-presence')!.shadowRoot as unknown as Element),
       ),
     ).toEqual(['Online Kitchen wall · seen 12 s ago', 'Offline for 2 h Panel 2']);
-    expect(button(guide, 'Forget Kitchen wall')).toBeDefined();
-    expect(button(guide, 'Forget Panel 2')).toBeDefined();
+    expect(action(guide, 'Delete Kitchen wall')).toBeDefined();
+    expect(action(guide, 'Delete Panel 2')).toBeDefined();
+    // A panel that shows a screen can be unlinked from it.
+    expect(action(guide, 'Unlink Kitchen wall')).toBeDefined();
     // Their name and their end are folded until the panel is opened.
     expect(rows.map((row) => row.querySelector('details')!.open)).toEqual([false, false]);
   });
 
-  it('forgets a panel', async () => {
+  it('says « Home » for a panel that shows the generated screen', async () => {
+    const { guide } = await open({ panels: [seen(ONE, 1, 12, { screen_id: '_home' })] });
+
+    expect(words(root(guide).querySelector('.known li p')!)).toBe('Shows “Home”');
+  });
+
+  it('deletes a panel, even online, after a yes that says what it will show', async () => {
+    const { guide, server, settle } = await open({
+      panels: [seen(ONE, 1, 12, { screen_id: 'salon', name: 'Kitchen wall' })],
+    });
+
+    action(guide, 'Delete Kitchen wall')!.click();
+    await settle();
+    const question = asked(guide, 'Delete Kitchen wall');
+    expect(words(question.querySelector('h2')!)).toBe('Delete “Kitchen wall”?');
+    expect(words(question.querySelector('#lines')!)).toBe(
+      'It will say “Panel removed”, with a way to connect it again. The screen “Salon” stays.',
+    );
+    expect(server.writes.filter((one) => one.type === 'zellige/panels/delete')).toEqual([]);
+
+    (question.querySelector('.btn.danger') as HTMLButtonElement).click();
+    await settle();
+
+    expect(server.writes).toContainEqual({ type: 'zellige/panels/delete', panel_id: ONE });
+    expect(root(guide).querySelector('.known')).toBeNull();
+  });
+
+  it('writes nothing when the question is answered with no', async () => {
+    const { guide, server, settle } = await open({ panels: [seen(ONE, 1, 12)] });
+    action(guide, 'Delete Panel 1')!.click();
+    await settle();
+
+    (asked(guide, 'Delete Panel 1').querySelector('.btn') as HTMLButtonElement).click();
+    await settle();
+
+    expect(server.writes.filter((one) => one.type === 'zellige/panels/delete')).toEqual([]);
+  });
+
+  it('unlinks a panel at once: it stays known, on no screen', async () => {
     const { guide, server, settle } = await open({
       panels: [seen(ONE, 1, 12, { screen_id: 'salon' })],
     });
 
-    button(guide, 'Forget Panel 1').click();
+    action(guide, 'Unlink Panel 1')!.click();
     await settle();
 
-    expect(server.writes).toContainEqual({ type: 'zellige/panels/forget', panel_id: ONE });
+    expect(server.writes).toContainEqual({ type: 'zellige/panels/dissociate', panel_id: ONE });
+    expect(words(root(guide).querySelector('.known li p')!)).toBe('Shows no screen');
+    // It was there already: unlinked is not arrived.
+    expect(words(steps(guide)[3]!)).toContain('Waiting for a panel');
   });
 
-  it('says so when it could not be forgotten', async () => {
+  it('says so when a panel could not be deleted', async () => {
     const { guide, server, settle } = await open({
       panels: [seen(ONE, 1, 12, { screen_id: 'salon' })],
     });
     server.callWS.mockRejectedValue({ code: 'not_found' });
 
-    button(guide, 'Forget Panel 1').click();
+    action(guide, 'Delete Panel 1')!.click();
+    await settle();
+    (asked(guide, 'Delete Panel 1').querySelector('.btn.danger') as HTMLButtonElement).click();
     await settle();
 
-    expect(root(guide).querySelector('[role="alert"]')!.textContent).toBe(
+    expect(words(asked(guide, 'Delete Panel 1').querySelector('[role="alert"]')!)).toBe(
       'That did not work. Try again.',
     );
   });
@@ -692,6 +748,7 @@ describe('the panels it knows', () => {
     await hear([seen(ONE, 1, 12, { screen_id: 'salon' }), seen(TWO, 2, 1)]);
 
     for (const one of Array.from(root(guide).querySelectorAll('button'))) one.click();
+    for (const one of actions(guide)) one.shadowRoot!.querySelector('button')?.click();
     await settle();
 
     expect(server.callService).not.toHaveBeenCalled();

@@ -1,19 +1,20 @@
 // « Connect a panel » (US8, FR-046 to FR-048; mockup ED-10; specs/005-simplified-screens,
 // FR-025): four short steps, one action forward, then the panels the editor knows, each with its
-// name and its end folded. The wall has one address for every panel (R15): the panel keeps the
+// name and its ways out folded (specs/006-home-screens, FR-050 and FR-051). The wall has one address for every panel (R15): the panel keeps the
 // screen that is touched on it, so the screen chosen here only says what this page waits for.
 import { css, html, LitElement, nothing, type PropertyValues } from 'lit';
 
 import type { Hass, Localize } from '@zellige/shared/hass';
+import { HOME_SCREEN_ID } from '@zellige/shared/layout';
 import { sayer } from '@zellige/shared/strings';
 import { getAccountsSummary } from '@zellige/shared/websocket/accounts-summary';
-import { forgetPanel } from '@zellige/shared/websocket/panels-forget';
 import { renamePanel } from '@zellige/shared/websocket/panels-rename';
 import type { WallPanel } from '@zellige/shared/websocket/panels-subscribe';
 
 import { go } from '../route';
 import type { EditorState } from '../store/store';
 import { editorStyles } from '../styles';
+import './action';
 import './line';
 import { nameOfPanel } from './presence';
 
@@ -184,11 +185,13 @@ export class ZelligeEdPanels extends LitElement {
       .known summary p {
         margin: 0;
       }
-      .forget {
+      .ways {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 8px;
         margin-bottom: 12px;
-        border: 0;
-        background: none;
-        color: var(--ed-danger);
       }
       .waiting-list {
         color: var(--ed-muted);
@@ -248,15 +251,24 @@ export class ZelligeEdPanels extends LitElement {
     if (!panels) return;
     this.opened ??= new Map(panels.map((panel) => [panel.id, panel.screen_id]));
     if (this.arrivedId) return;
+    // A panel that was unlinked has moved too, and is not one that arrives.
     const arrived = panels.find(
-      (panel) => !this.opened!.has(panel.id) || this.opened!.get(panel.id) !== panel.screen_id,
+      (panel) =>
+        !this.opened!.has(panel.id) ||
+        (panel.screen_id !== null && this.opened!.get(panel.id) !== panel.screen_id),
     );
     if (arrived) this.arrivedId = arrived.id;
   }
 
   protected override render() {
     const layout = this.state?.layout;
-    const screens = layout?.screens ?? [];
+    // « Maison » is a screen a panel may show too.
+    const screens = [
+      ...(layout?.screens ?? []),
+      ...(this.state?.home?.rooms.length
+        ? [{ id: HOME_SCREEN_ID, name: this.text('wall_home') }]
+        : []),
+    ];
     const screen = screens.find((one) => one.id === this.chosen) ?? screens[0];
     const panels = this.state?.panels?.panels ?? [];
     const arrived = panels.find((panel) => panel.id === this.arrivedId);
@@ -431,7 +443,6 @@ export class ZelligeEdPanels extends LitElement {
 
   private renderKnownPanel(panel: WallPanel) {
     const shown = this.screenName(panel);
-    const name = nameOfPanel(panel, this.text);
     return html`<li>
       <details>
         <summary>
@@ -449,16 +460,22 @@ export class ZelligeEdPanels extends LitElement {
           </p>
         </summary>
         ${this.renderName(panel)}
-        <button
-          class="btn forget"
-          type="button"
-          aria-label=${this.text('editor_panels_forget_named', { name })}
-          @click=${() => void this.forget(panel)}
-        >
-          ${this.text('editor_panels_forget')}
-        </button>
+        <div class="ways">
+          ${panel.screen_id ? this.renderWay('dissociate', panel, shown) : nothing}
+          ${this.renderWay('delete', panel, shown)}
+        </div>
       </details>
     </li>`;
+  }
+
+  private renderWay(kind: 'delete' | 'dissociate', panel: WallPanel, shown: string | undefined) {
+    return html`<zellige-ed-panel-action
+      .hass=${this.hass}
+      .localize=${this.localize}
+      .kind=${kind}
+      .panel=${panel}
+      .screenName=${shown}
+    ></zellige-ed-panel-action>`;
   }
 
   private failure(id: string) {
@@ -468,6 +485,7 @@ export class ZelligeEdPanels extends LitElement {
   }
 
   private screenName(panel: WallPanel): string | undefined {
+    if (panel.screen_id === HOME_SCREEN_ID) return this.text('wall_home');
     return this.state?.layout?.screens.find((screen) => screen.id === panel.screen_id)?.name;
   }
 
@@ -508,16 +526,6 @@ export class ZelligeEdPanels extends LitElement {
       this.drafts = Object.fromEntries(
         Object.entries(this.drafts).filter(([id]) => id !== panel.id),
       );
-    } catch {
-      this.failed = panel.id;
-    }
-  }
-
-  private async forget(panel: WallPanel) {
-    if (!this.hass) return;
-    this.failed = undefined;
-    try {
-      await forgetPanel(this.hass, panel.id);
     } catch {
       this.failed = panel.id;
     }

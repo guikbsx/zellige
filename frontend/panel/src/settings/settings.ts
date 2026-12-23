@@ -16,6 +16,7 @@ import { fold } from '@zellige/shared/search';
 import { sayer, type PlainKey } from '@zellige/shared/strings';
 import { DEFAULT_COLOR } from '@zellige/shared/theme';
 import type { Catalog } from '@zellige/shared/websocket/catalog-subscribe';
+import type { WallPanel } from '@zellige/shared/websocket/panels-subscribe';
 import { createScreen } from '@zellige/shared/websocket/screens-create';
 import { deleteScreen } from '@zellige/shared/websocket/screens-delete';
 
@@ -23,7 +24,9 @@ import { formatChoices, formatStyles } from '../format';
 import { iconStyles, iconSvg } from '../icon';
 import { textLanguage } from '../language';
 import { iconButtonStyles, pageBarStyles, rowStyles, srStyles } from '../look';
+import '../panels/action';
 import '../panels/line';
+import { nameOfPanel } from '../panels/presence';
 import { go } from '../route';
 import type { Saver, Target } from '../saving';
 import { errorKey } from '../errors';
@@ -156,6 +159,24 @@ export class ZelligeEdScreenSettings extends LitElement {
       select:focus-visible {
         outline: 2px solid var(--ed-text);
         outline-offset: 2px;
+      }
+      .panel .who {
+        flex: 1 1 12ch;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .panel strong {
+        display: block;
+      }
+      .line.ways {
+        justify-content: stretch;
+        padding-block: 12px;
+      }
+      .ways > * {
+        flex: 1 1 12ch;
+      }
+      .ways .btn {
+        width: 100%;
       }
       .invalid {
         margin: 0;
@@ -419,8 +440,8 @@ export class ZelligeEdScreenSettings extends LitElement {
     `;
   }
 
-  private renderGroup(title: PlainKey, rows: unknown) {
-    return html`<section class="group">
+  private renderGroup(title: PlainKey, rows: unknown, name = '') {
+    return html`<section class="group ${name}">
       <h2>${this.text(title)}</h2>
       <div class="rows">${rows}</div>
     </section>`;
@@ -530,7 +551,8 @@ export class ZelligeEdScreenSettings extends LitElement {
 
   private renderRest(screen: Screen, settled: boolean) {
     const sleep = this.sleep(screen);
-    return html`${this.renderGroup(
+    return html`${this.renderPanels(screen)}
+      ${this.renderGroup(
         'editor_settings_rest',
         html`${this.renderFolded(
             'editor_settings_header_title',
@@ -541,16 +563,6 @@ export class ZelligeEdScreenSettings extends LitElement {
             'editor_settings_sleep_title',
             sleep.choices.find(([value]) => value === sleep.current)?.[1],
             this.renderSleep(screen),
-          )}
-          ${this.renderFolded(
-            'editor_settings_panel_title',
-            html`<zellige-ed-presence
-              .localize=${this.localize}
-              .panels=${this.state?.panels}
-              .screenId=${screen.id}
-              .compact=${true}
-            ></zellige-ed-presence>`,
-            this.renderPanels(screen),
           )}
           ${this.renderFolded(
             'editor_device_title',
@@ -684,17 +696,55 @@ export class ZelligeEdScreenSettings extends LitElement {
     );
   }
 
+  // The panels that show the screen, and their ways out (specs/006-home-screens, FR-050, FR-051).
   private renderPanels(screen: Screen) {
-    return html`<zellige-ed-presence
+    const panels = (this.state?.panels?.panels ?? []).filter(
+      (panel) => panel.screen_id === screen.id,
+    );
+    const alone = panels.length === 1 ? panels[0] : undefined;
+    const way = (kind: 'delete' | 'dissociate', panel: WallPanel) =>
+      html`<zellige-ed-panel-action
+        .hass=${this.hass}
         .localize=${this.localize}
-        .panels=${this.state?.panels}
-        .screenId=${screen.id}
-      ></zellige-ed-presence>
-      <div class="more">
-        <button class="btn" type="button" @click=${() => go(this, { view: 'panels' })}>
-          ${this.text('editor_panels_title')}
-        </button>
-      </div>`;
+        .kind=${kind}
+        .panel=${panel}
+        .screenName=${screen.name}
+      ></zellige-ed-panel-action>`;
+    return this.renderGroup(
+      'editor_settings_panel_title',
+      html`${
+          panels.length === 0
+            ? html`<div class="line">
+                <zellige-ed-presence
+                  .localize=${this.localize}
+                  .panels=${this.state?.panels}
+                  .screenId=${screen.id}
+                ></zellige-ed-presence>
+              </div>`
+            : panels.map(
+                (panel) =>
+                  html`<div class="line panel">
+                    <span class="who">
+                      <strong>${nameOfPanel(panel, this.text)}</strong>
+                      <zellige-ed-presence
+                        .localize=${this.localize}
+                        .panels=${this.state?.panels}
+                        .panelId=${panel.id}
+                        .compact=${true}
+                      ></zellige-ed-presence>
+                    </span>
+                    ${alone ? nothing : way('dissociate', panel)} ${way('delete', panel)}
+                  </div>`,
+              )
+        }
+        <div class="line ways">
+          <button class="btn" type="button" @click=${() => go(this, { view: 'panels' })}>
+            ${this.text('editor_panels_title')}
+          </button>
+          ${alone ? way('dissociate', alone) : nothing}
+        </div>`,
+      'panels-group',
+    );
   }
 
   // The screen is a device of Home Assistant, with three entities for its automations (FR-053).

@@ -203,8 +203,14 @@ export class FakeZellige {
         name: message.name as string | null,
       }));
     }
-    if (message.type === 'zellige/panels/forget') {
+    if (message.type === 'zellige/panels/delete') {
       return this.changePanels(message.panel_id as string, () => undefined);
+    }
+    if (message.type === 'zellige/panels/dissociate') {
+      return this.changePanels(message.panel_id as string, (panel) => ({
+        ...panel,
+        screen_id: null,
+      }));
     }
     if (message.type === 'zellige/home/save') return this.saveHome(message);
     if (
