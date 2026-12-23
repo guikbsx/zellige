@@ -19,32 +19,18 @@ export interface Box {
 /** The distance from a cell to the next, across and down. */
 const stepOf = (page: Geometry) => ({ x: CELL + page.gapX, y: CELL + page.gapY });
 
+/** A rectangle given in pixels of the page, in percent of it. */
+export const percentOf = (page: Geometry, { left, top, width, height }: Box): Box => ({
+  left: (left / page.width) * 100,
+  top: (top / page.height) * 100,
+  width: (width / page.width) * 100,
+  height: (height / page.height) * 100,
+});
+
 /** The box of a tile, in percent of the page. */
 export function boxOf(page: Geometry, spot: Spot, size: Size): Box {
   const { x, y } = cornerOf(page, spot);
-  const { width, height } = extentOf(page, size);
-  return {
-    left: (x / page.width) * 100,
-    top: (y / page.height) * 100,
-    width: (width / page.width) * 100,
-    height: (height / page.height) * 100,
-  };
-}
-
-// The row of actions stands under the header, above the grid (mockups of specs/006): 46 px high,
-// from 61 px. Where the grid has not moved down for it, the touch keeps above the grid.
-const ROW_TOP = 61;
-const ROW_HEIGHT = 46;
-
-/** Where the row of actions stands on its page, in percent: the editor lays its button there. */
-export function rowBoxOf(page: Geometry): Box {
-  const width = page.columns * CELL + (page.columns - 1) * page.gapX;
-  return {
-    left: (page.left / page.width) * 100,
-    top: (ROW_TOP / page.height) * 100,
-    width: (width / page.width) * 100,
-    height: (Math.min(ROW_HEIGHT, page.top - ROW_TOP) / page.height) * 100,
-  };
+  return percentOf(page, { left: x, top: y, ...extentOf(page, size) });
 }
 
 /** The corner of a tile as the wall draws it (`.tile`), in pixels of the page. */

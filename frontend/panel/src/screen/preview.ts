@@ -5,7 +5,8 @@
 // which changes its shape (specs/006-home-screens, FR-040).
 import { css, html, LitElement, nothing } from 'lit';
 
-import { geometryOf, type Geometry } from '@zellige/shared/draw/geometry';
+import { geometryOf, rowArea, withRow, type Geometry } from '@zellige/shared/draw/geometry';
+import { capsulesOfPage } from '@zellige/shared/draw/page';
 import { formatOf } from '@zellige/shared/formats';
 import type { Hass, Localize } from '@zellige/shared/hass';
 import type { Layout, PlacedTile, Rooms, Screen, Size, Tile } from '@zellige/shared/layout';
@@ -19,7 +20,16 @@ import { pullSide, spanOf, type Pull, type Side, type Spot } from '../place';
 import '../preview';
 import { editorStyles } from '../styles';
 import { tilesOf } from './edits';
-import { boxOf, CELL, cellAt, cornerOf, cornersOf, extentOf, rowBoxOf, styleOfBox } from './grid';
+import {
+  boxOf,
+  CELL,
+  cellAt,
+  cornerOf,
+  cornersOf,
+  extentOf,
+  percentOf,
+  styleOfBox,
+} from './grid';
 import type { Target } from './moves';
 
 export class ZelligeEdStage extends LitElement {
@@ -293,9 +303,26 @@ export class ZelligeEdStage extends LitElement {
     return tilesOf(this.screen, this.index ?? 0);
   }
 
-  /** The page of the format of the screen, as the preview below draws it. */
-  private get page(): Geometry {
-    return geometryOf(formatOf(this.screen));
+  /** The page as the preview below draws it: a row of actions moves its grid down. */
+  private page: Geometry = geometryOf('square');
+
+  protected override willUpdate() {
+    const { screen, hass, rooms, localize } = this;
+    const box = geometryOf(formatOf(screen));
+    const rowed =
+      !!screen &&
+      capsulesOfPage(hass, rooms, { key: '', kind: 'screen', screen, tiles: [] }, box, localize)
+        .length > 0;
+    this.page = rowed ? withRow(box) : box;
+  }
+
+  // On the row where the page draws one; else in the gap above the grid, so that an empty row
+  // can still be set.
+  private rowEntry(): string {
+    const box = this.page;
+    const row = rowArea(box);
+    const height = Math.min(row.height, box.top - row.top);
+    return styleOfBox(percentOf(box, { ...row, height }));
   }
 
   // A wider page is shown wider, a taller one no taller than the window holds: the column of
@@ -520,7 +547,7 @@ export class ZelligeEdStage extends LitElement {
       <button
         class="row-hit"
         type="button"
-        style=${styleOfBox(rowBoxOf(box))}
+        style=${this.rowEntry()}
         aria-label=${this.text('editor_row_choose')}
         aria-pressed=${this.rowOpen ? 'true' : 'false'}
         @click=${() => this.fire('zellige-ed-row-open', {})}

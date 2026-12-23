@@ -5,10 +5,10 @@
 import './setup';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { geometryOf } from '@zellige/shared/draw/geometry';
+import { geometryOf, rowArea, withRow } from '@zellige/shared/draw/geometry';
 import type { PlacedTile, Screen } from '@zellige/shared/layout';
 
-import { boxOf, cornersOf, styleOfBox } from '../src/screen/grid';
+import { boxOf, cornersOf, percentOf, styleOfBox } from '../src/screen/grid';
 import { ZelligeEdStage } from '../src/screen/preview';
 import { FakeZellige, layoutOf, NO_ROOMS, screenOf } from './fake-zellige';
 
@@ -97,6 +97,34 @@ describe('the preview of an open screen', () => {
         `${styleOfBox(box)};${cornersOf(geometryOf('square'), tile.size)}`,
       );
     });
+  });
+
+  it('lies on the grid that a row of actions moves down, as the page draws it', async () => {
+    const lit = { ...NO_ROOMS, lights: [{ entity_id: 'light.desk', area_id: null }] };
+    const stage = await mount({ rooms: lit });
+    const box = withRow(geometryOf('square'));
+
+    const page = preview(stage).shadowRoot!.querySelector('zellige-page')!;
+    expect(page.classList.contains('rowed')).toBe(true);
+    for (const [index, tile] of TILES.entries()) {
+      expect(hits(stage)[index]!.getAttribute('style')).toContain(
+        styleOfBox(boxOf(box, tile, tile.size)),
+      );
+    }
+    expect(stage.shadowRoot!.querySelector('.row-hit')!.getAttribute('style')).toBe(
+      styleOfBox(percentOf(box, rowArea(box))),
+    );
+  });
+
+  it('keeps a way to set a row that holds nothing, above the grid', async () => {
+    const stage = await mount();
+    const box = geometryOf('square');
+
+    const page = preview(stage).shadowRoot!.querySelector('zellige-page')!;
+    expect(page.classList.contains('rowed')).toBe(false);
+    expect(stage.shadowRoot!.querySelector('.row-hit')!.getAttribute('style')).toBe(
+      styleOfBox(percentOf(box, { ...rowArea(box), height: box.top - rowArea(box).top })),
+    );
   });
 
   it('rounds each button as the wall rounds its tile, 22 px on the page', () => {
