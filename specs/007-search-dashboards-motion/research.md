@@ -37,7 +37,7 @@ La règle actuelle (`placedEntities`, `planFor`) ne place pas deux fois la même
 - **Rationale** : voie documentée pour une intégration ; aucune ressource à ajouter à la main. Lu dans l'interface installée : ces modules sont importés par les deux versions (récente et ancienne), après la mise en place du registre d'éléments.
 - **Alternatives** : une ressource Lovelace (à écrire dans la configuration de la personne) ; la carte dans le paquet du mur (tout télécharger partout).
 - **Pièges** : une carte dessinée avant que son élément existe montre une erreur puis se reconstruit (le chargeur définit tout de suite) ; `customElements.define` protégé (B-11) ; la stratégie doit être définie en moins de 5 s (lu : « Timeout waiting for strategy element ») ; pris en compte au prochain chargement de la page.
-- **Les adresses** : le chargeur reçoit l'empreinte du mur dans sa propre adresse (`?v=…&wall=…`) et la lit avec `import.meta.url` (Chrome 64). `check:built`, qui lit les scripts en ES2019, doit accepter ce fichier. À essayer au lot 5 sur le plus ancien navigateur visé.
+- **Les adresses** : le chargeur reçoit l'empreinte du mur dans sa propre adresse (`?v=…&wall=…`) et la lit avec `import.meta.url` (Chrome 64). `check:built` lit ce fichier en ES2020, pour `import.meta`, et y refuse `?.`, `??` et `globalThis`. Essayé au lot 5 dans un Chrome récent seulement ; le plus ancien navigateur visé reste à essayer.
 
 ## R6. La stratégie, pour « Ajouter un tableau de bord »
 
@@ -58,7 +58,9 @@ La règle actuelle (`placedEntities`, `planFor`) ne place pas deux fois la même
 
 ## R8. Le mur dans une carte
 
-À changer dans `frontend/wall/` (lu) : `:host { position: fixed }` ; la veille (`Sleep`) et `reloadPage`, qui rechargerait toute la page de Home Assistant ; `document.documentElement.lang` ; l'écran, donné par la configuration au lieu de `route` et de la mémoire ; la présence et `panels/follow` ; l'écoute d'Échap sur `window` (`sheets/sheet.ts`) ; la liste des écrans proposée quand l'écran manque. La carte vit dans le document de Home Assistant (B-05) : la hauteur se mesure (`innerHeight` moins le haut de la carte), sans variable `--header-height` ni unité `dvh`.
+À changer dans `frontend/wall/` (lu) : `:host { position: fixed }` ; la veille (`Sleep`) et `reloadPage`, qui rechargerait toute la page de Home Assistant ; `document.documentElement.lang` ; l'écran, donné par la configuration au lieu de `route` et de la mémoire ; la présence et `panels/follow` ; l'écoute d'Échap sur `window` (`sheets/sheet.ts`) ; la liste des écrans proposée quand l'écran manque. La carte vit dans le document de Home Assistant (B-05) : la hauteur se mesure (`innerHeight` moins le haut de la carte), sans variable `--header-height` ni unité `dvh`. Seule la marge basse des téléphones (`--safe-area-inset-bottom`) est lue, avec zéro pour repli.
+
+Vu au lot 5 (Home Assistant 2026.12.3) : en vue `panel` la carte tient sans barre de défilement ; intégration désactivée, un tableau créé par la stratégie montre « Error » et une carte posée à la main « Erreur de configuration ». Échap n'atteint le mur que si le clavier est dedans : le plein écran prend donc le focus à son ouverture.
 
 ## R9. Les contraintes des tests de l'éditeur
 

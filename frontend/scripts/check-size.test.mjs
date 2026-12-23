@@ -140,6 +140,17 @@ describe('warnSize', () => {
   });
 });
 
+describe('the budget of the card', () => {
+  it('is 5 kB, for a script that every page of Home Assistant downloads', () => {
+    file('card/zellige-card.js.gz', 5_000);
+    expect(checkSize(directory)).toEqual([]);
+
+    file('card/chunk.js.gz', 1);
+
+    expect(checkSize(directory).join('\n')).toContain('Scripts of card weigh 5001 bytes');
+  });
+});
+
 describe('the budget of the editor', () => {
   it('is larger than the one of the wall: 160 kB of scripts, 260 kB in all', () => {
     file('panel/zellige-panel.js.gz', 160_000);

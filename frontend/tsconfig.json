@@ -15,5 +15,14 @@
     "isolatedModules": true,
     "skipLibCheck": true
   },
-  "include": ["shared/src", "shared/test", "wall/src", "wall/test", "wall/vite.config.ts"]
+  "include": [
+    "shared/src",
+    "shared/test",
+    "wall/src",
+    "wall/test",
+    "wall/vite.config.ts",
+    "card/src",
+    "card/test",
+    "card/vite.config.ts"
+  ]
 }

@@ -29,7 +29,7 @@ function sources(folder: string): string[] {
   });
 }
 
-const code = ['shared/src', 'wall/src', 'panel/src'].flatMap((folder) =>
+const code = ['shared/src', 'wall/src', 'panel/src', 'card/src'].flatMap((folder) =>
   sources(join(FRONTEND, folder)),
 );
 const quoted = new Set(
@@ -58,8 +58,8 @@ describe('the texts of the interface (FR-036, SC-009)', () => {
     const unused = Object.keys(english).filter(
       (key) => !quoted.has(key) && !BUILT.test(key) && !SERVER.test(key),
     );
-    // Texts of the panel are all written with a prefix: wall_ for the wall, editor_ for the editor.
-    const asked = Array.from(quoted).filter((word) => /^(wall|editor)_/.test(word));
+    // Texts of the panel are all written with a prefix: wall_, editor_ for the editor, card_.
+    const asked = Array.from(quoted).filter((word) => /^(wall|editor|card)_/.test(word));
     const missing = asked.filter((word) => !(word in english));
 
     expect(unused).toEqual([]);

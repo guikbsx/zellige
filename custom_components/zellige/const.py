@@ -17,3 +17,6 @@ PANEL_ENTRY: Final = "panel/zellige-panel.js"
 WALL_URL_PATH: Final = "zellige_wall"
 WALL_ELEMENT: Final = "zellige-wall"
 WALL_ENTRY: Final = "wall/zellige-wall.js"
+
+# Permanent once published: specs/007-search-dashboards-motion/contracts/dashboards.md
+CARD_ENTRY: Final = "card/zellige-card.js"

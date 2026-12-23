@@ -15,6 +15,7 @@ from homeassistant.loader import async_get_integration
 import probatio
 
 from . import (
+    card,
     devices,
     display,
     domains,
@@ -25,7 +26,13 @@ from . import (
     suggestions,
     websocket,
 )
-from .const import DEVELOPMENT_VERSION, DOMAIN, PANEL_ENTRY, WALL_ENTRY
+from .const import (
+    CARD_ENTRY,
+    DEVELOPMENT_VERSION,
+    DOMAIN,
+    PANEL_ENTRY,
+    WALL_ENTRY,
+)
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -69,10 +76,15 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:  # noqa:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ZelligeConfigEntry) -> None:
-    """Read the screens, then add the tab and the wall."""
+    """Read the screens, then add the tab, the wall and the card."""
     panel_fingerprint = await static_files.async_fingerprint(hass, PANEL_ENTRY)
     wall_fingerprint = await static_files.async_fingerprint(hass, WALL_ENTRY)
-    if panel_fingerprint is None or wall_fingerprint is None:
+    card_fingerprint = await static_files.async_fingerprint(hass, CARD_ENTRY)
+    if (
+        panel_fingerprint is None
+        or wall_fingerprint is None
+        or card_fingerprint is None
+    ):
         raise ConfigEntryError(
             translation_domain=DOMAIN, translation_key="frontend_missing"
         )
@@ -98,6 +110,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZelligeConfigEntry) -> N
     version = entry.runtime_data.version
     await panel.async_register_tab(hass, version, panel_fingerprint)
     await panel.async_register_wall(hass, version, wall_fingerprint)
+    entry.async_on_unload(card.async_add(hass, card_fingerprint, wall_fingerprint))
     screens.wall = wall_fingerprint
     # A screen is a device with three entities. The platforms add those of the screens
     # that exist and of the screens made later; a device left by a screen that is gone
@@ -110,7 +123,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ZelligeConfigEntry) -> N
     screens.async_notify()
     # Files are cached for a month: in development, pick up each new build.
     if version == DEVELOPMENT_VERSION:
-        served = {PANEL_ENTRY: panel_fingerprint, WALL_ENTRY: wall_fingerprint}
+        served = {
+            PANEL_ENTRY: panel_fingerprint,
+            WALL_ENTRY: wall_fingerprint,
+            CARD_ENTRY: card_fingerprint,
+        }
         reload = partial(hass.config_entries.async_schedule_reload, entry.entry_id)
         entry.async_on_unload(static_files.async_watch(hass, served, reload))
 

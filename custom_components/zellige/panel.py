@@ -1,4 +1,4 @@
-"""The two panels: the only module that talks to `panel_custom` and `frontend`."""
+"""The two panels: the only module that talks to `panel_custom`."""
 
 from homeassistant.components import frontend, panel_custom
 from homeassistant.core import HomeAssistant, callback
