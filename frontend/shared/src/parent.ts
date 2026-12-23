@@ -53,3 +53,19 @@ export function openWall(screenId: string, format: Format = 'square'): void {
   const name = format === 'square' ? 'zellige-wall' : `zellige-wall-${format}`;
   window.open(wallAddress(screenId), name, `popup,width=${width},height=${height}`);
 }
+
+// The page around the iframe goes to a page of Home Assistant; where it cannot be reached, a
+// window opens on it instead.
+function goTo(path: string) {
+  try {
+    window.parent.location.assign(path);
+  } catch {
+    window.open(path, '_blank');
+  }
+}
+
+/** « Open »: the dashboard itself. */
+export const openDashboard = (urlPath: string) => goTo(`/${encodeURIComponent(urlPath)}`);
+
+/** « Manage it in Home Assistant »: the list of the dashboards, in its settings. */
+export const openDashboardSettings = () => goTo('/config/lovelace/dashboards');

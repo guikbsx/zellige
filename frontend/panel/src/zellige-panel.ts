@@ -9,6 +9,7 @@ import { DEFAULT_COLOR } from '@zellige/shared/theme';
 import { haDarkMode } from '@zellige/shared/theme/ha-mode';
 
 import { browserName } from './browser';
+import { DASHBOARDS_CHANGED } from './dashboards/window';
 import { textLanguage } from './language';
 import { BAR_HEIGHT } from './phone/bar';
 import { PHONE_WIDTH, TOUCH_QUERY } from './phone/layout';
@@ -215,6 +216,8 @@ export class ZelligePanel extends LitElement {
     this.resizes.observe(this);
     this.addEventListener(GO, this.onGo);
     this.addEventListener(RETRY, this.onRetry);
+    this.addEventListener(DASHBOARDS_CHANGED, this.readDashboards);
+    this.ownerDocument.addEventListener('visibilitychange', this.readDashboards);
     this.addEventListener(FILTERS_KEPT, this.onFilters);
   }
 
@@ -222,6 +225,8 @@ export class ZelligePanel extends LitElement {
     this.resizes?.disconnect();
     this.removeEventListener(GO, this.onGo);
     this.removeEventListener(RETRY, this.onRetry);
+    this.removeEventListener(DASHBOARDS_CHANGED, this.readDashboards);
+    this.ownerDocument.removeEventListener('visibilitychange', this.readDashboards);
     this.removeEventListener(FILTERS_KEPT, this.onFilters);
     this.store.stop();
     super.disconnectedCallback();
@@ -420,7 +425,11 @@ export class ZelligePanel extends LitElement {
       if (after && !this.saver.open(after)) route = { view: 'list' };
     }
     this.current = route;
+    // Made or deleted in Home Assistant since they were last read.
+    if (['list', 'home', 'screen-settings'].indexOf(route.view) >= 0) this.readDashboards();
   }
+
+  private readonly readDashboards = () => this.store.readDashboards();
 
   private reload(target: Target) {
     // The screen is gone: what is left to show is the list.

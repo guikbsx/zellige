@@ -21,6 +21,7 @@ export class ZelligeEdAsk extends LitElement {
     danger: { attribute: false },
     busy: { attribute: false },
     failure: { attribute: false },
+    option: { attribute: false },
   };
 
   static override styles = [
@@ -40,6 +41,22 @@ export class ZelligeEdAsk extends LitElement {
         margin: 8px 0 0;
         color: var(--ed-muted);
         line-height: 1.5;
+      }
+      .check {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 44px;
+        margin-top: 12px;
+        line-height: 1.4;
+        cursor: pointer;
+      }
+      .check input {
+        flex: none;
+        width: 20px;
+        height: 20px;
+        margin: 0;
+        accent-color: var(--ed-accent-edge);
       }
       .failure {
         color: var(--ed-danger);
@@ -78,6 +95,9 @@ export class ZelligeEdAsk extends LitElement {
   /** The sentence for a yes that was refused. */
   declare failure?: string | undefined;
 
+  /** A choice beside the answer, never checked when the question comes. */
+  declare option?: string | undefined;
+
   private readonly text = sayer(() => this.localize);
 
   protected override firstUpdated() {
@@ -95,6 +115,14 @@ export class ZelligeEdAsk extends LitElement {
       <div class="sheet">
         <h2 id="title">${this.heading}</h2>
         <div id="lines">${this.lines?.map((line) => html`<p>${line}</p>`)}</div>
+        ${
+          this.option
+            ? html`<label class="check">
+                <input type="checkbox" />
+                <span>${this.option}</span>
+              </label>`
+            : nothing
+        }
         ${this.failure ? html`<p class="failure" role="alert">${this.failure}</p>` : nothing}
         <div class="row">
           <button class="btn" type="button" ?disabled=${this.busy} @click=${this.no}>
@@ -113,7 +141,10 @@ export class ZelligeEdAsk extends LitElement {
     </dialog>`;
   }
 
-  private readonly ok = () => this.dispatchEvent(new CustomEvent(YES));
+  private readonly ok = () => {
+    const option = this.renderRoot.querySelector<HTMLInputElement>('.check input');
+    this.dispatchEvent(new CustomEvent(YES, { detail: { option: !!option?.checked } }));
+  };
 
   private readonly no = () => this.dispatchEvent(new CustomEvent(NO));
 

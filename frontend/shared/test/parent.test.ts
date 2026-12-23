@@ -1,7 +1,14 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { openWall, reloadPage, screenInAddress, wallAddress } from '../src/parent';
+import {
+  openDashboard,
+  openDashboardSettings,
+  openWall,
+  reloadPage,
+  screenInAddress,
+  wallAddress,
+} from '../src/parent';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -140,5 +147,33 @@ describe('« See on the panel » (R15)', () => {
     openWall('kitchen');
 
     expect(open).toHaveBeenCalledOnce();
+  });
+});
+
+describe('a dashboard of Home Assistant (specs/007, FR-032)', () => {
+  it('is opened, and managed, in the page that holds the iframe', () => {
+    const assign = vi.fn();
+    const open = vi.fn();
+    vi.stubGlobal('window', { open, parent: { location: { assign } } });
+
+    openDashboard('zellige-salon');
+    openDashboardSettings();
+
+    expect(assign.mock.calls).toEqual([['/zellige-salon'], ['/config/lovelace/dashboards']]);
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it('opens in a new window when the page around cannot be reached', () => {
+    const open = vi.fn();
+    vi.stubGlobal('window', {
+      open,
+      get parent(): never {
+        throw new DOMException('Blocked a frame', 'SecurityError');
+      },
+    });
+
+    openDashboard('zellige-salon');
+
+    expect(open).toHaveBeenCalledWith('/zellige-salon', '_blank');
   });
 });

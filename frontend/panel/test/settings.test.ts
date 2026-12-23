@@ -112,6 +112,7 @@ describe('the groups of the page (FR-023)', () => {
     expect(groups(panel)).toEqual([
       ['Screen', ['Rooms']],
       ['Appearance', []],
+      ['Home Assistant dashboard', []],
       ['Panel', []],
       ['More', ['Header', 'Sleep', 'Home Assistant device']],
     ]);
@@ -123,7 +124,8 @@ describe('the groups of the page (FR-023)', () => {
     ]);
     const last = Array.from(page(panel).querySelectorAll('fieldset button')).at(-1);
     expect(words(last)).toBe('Delete the screen');
-    expect(page(panel).querySelectorAll('.btn.primary')).toHaveLength(0);
+    // The one button in the colour makes a dashboard (specs/007, mockup).
+    expect(Array.from(page(panel).querySelectorAll('.btn.primary'), words)).toEqual(['Create']);
   });
 
   it('say on each folded row what it holds', async () => {
