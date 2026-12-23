@@ -73,35 +73,35 @@ Les tests s'écrivent avant le code (constitution V). Quatre lots : **Fondations
 
 ### US2 - La rangée d'actions
 
-- [ ] T030 [US2] Dessiner la rangée de capsules sous le titre, « Tout éteindre » / « Tout allumer », trois sur un carré (`frontend/shared/src/draw/`, FR-001, FR-002, FR-005)
-- [ ] T031 [US2] Lancer chaque action avec son attente et son échec, et ne jamais lancer ce que `allowedEntity` refuse (`frontend/shared/src/draw/`, `frontend/wall/src/`, FR-003, FR-004, SC-003)
-- [ ] T032 [US2] Retirer la case `lights_off` du dessin (`frontend/shared/src/draw/templates/`)
+- [X] T030 [US2] Dessiner la rangée de capsules sous le titre, « Tout éteindre » / « Tout allumer », trois sur un carré (`frontend/shared/src/draw/`, FR-001, FR-002, FR-005)
+- [X] T031 [US2] Lancer chaque action avec son attente et son échec, et ne jamais lancer ce que `allowedEntity` refuse (`frontend/shared/src/draw/`, `frontend/wall/src/`, FR-003, FR-004, SC-003)
+- [X] T032 [US2] Retirer la case `lights_off` du dessin (`frontend/shared/src/draw/templates/`)
 
 ### US3 - L'écran « Maison »
 
-- [ ] T033 [US3] Suivre `home/subscribe` ; en-tête (qui est là, météo, heure) et rangée de « Maison » (`frontend/wall/src/`, FR-021)
-- [ ] T034 [US3] Résumé par pièce du panneau carré, feuilleté sur le côté (`frontend/wall/src/`, FR-022)
-- [ ] T035 [US3] Sections qui défilent pour les autres formats, sans jauge ni forme haute (`frontend/wall/src/`, FR-023, SC-006)
-- [ ] T036 [US3] Retirer l'ancienne page « Maison » (`frontend/shared/src/draw/pages.ts`, FR-020)
-- [ ] T037 [US3] Laisser un panneau prendre « Maison » comme écran (`frontend/wall/src/`, `HOME_SCREEN_ID`)
+- [X] T033 [US3] Suivre `home/subscribe` ; en-tête (qui est là, météo, heure) et rangée de « Maison » (`frontend/wall/src/`, FR-021)
+- [X] T034 [US3] Résumé par pièce du panneau carré, feuilleté sur le côté (`frontend/wall/src/`, FR-022)
+- [X] T035 [US3] Sections qui défilent pour les autres formats, sans jauge ni forme haute (`frontend/wall/src/`, FR-023, SC-006)
+- [X] T036 [US3] Retirer l'ancienne page « Maison » (`frontend/shared/src/draw/pages.ts`, FR-020) — le mur ne la dessine plus ; `pagesOf` et `homePageOf` restent pour l'aperçu de l'éditeur jusqu'à T052
+- [X] T037 [US3] Laisser un panneau prendre « Maison » comme écran (`frontend/wall/src/`, `HOME_SCREEN_ID`)
 
 ### US4 - Aller et revenir
 
-- [ ] T038 [US4] Bouton « maison », ouverture d'une pièce (son écran ou composée), retour (`frontend/wall/src/`, FR-024, FR-026)
-- [ ] T039 [US4] Glissement de navigation, coupé sous `prefers-reduced-motion`, et retour automatique au délai de veille (`frontend/wall/src/`, FR-025, FR-026)
+- [X] T038 [US4] Bouton « maison », ouverture d'une pièce (son écran ou composée), retour (`frontend/wall/src/`, FR-024, FR-026)
+- [X] T039 [US4] Glissement de navigation, coupé sous `prefers-reduced-motion`, et retour automatique au délai de veille (`frontend/wall/src/`, FR-025, FR-026)
 
 ### US5 - Plusieurs pièces
 
-- [ ] T040 [US5] Noms d'appareils entiers et en-tête au nom de l'écran sur un écran de plusieurs pièces (`frontend/shared/src/draw/page.ts`, FR-011)
+- [X] T040 [US5] Noms d'appareils entiers et en-tête au nom de l'écran sur un écran de plusieurs pièces (`frontend/shared/src/draw/page.ts`, FR-011)
 
 ### US6 - Les formes
 
-- [ ] T041 [US6] Dessiner la forme haute, jauge fine à poignée sur le côté droit (`frontend/shared/src/draw/tile.ts`, FR-030, FR-031)
-- [ ] T042 [US6] Boutons de la forme large : volet, thermostat, musique, lumière (`frontend/shared/src/draw/`, FR-032)
+- [X] T041 [US6] Dessiner la forme haute, jauge fine à poignée sur le côté droit (`frontend/shared/src/draw/tile.ts`, FR-030, FR-031)
+- [X] T042 [US6] Boutons de la forme large : volet, thermostat, musique, lumière (`frontend/shared/src/draw/`, FR-032)
 
 ### US8 - Panneaux
 
-- [ ] T043 [US8] Suivre `panels/follow` : « Panneau supprimé » avec « Le rebrancher », et retour à la liste quand il est dissocié (`frontend/wall/src/`, FR-050, FR-051, SC-004)
+- [X] T043 [US8] Suivre `panels/follow` : « Panneau supprimé » avec « Le rebrancher », et retour à la liste quand il est dissocié (`frontend/wall/src/`, FR-050, FR-051, SC-004)
 
 ## Lot Éditeur
 
