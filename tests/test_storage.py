@@ -51,13 +51,9 @@ def _reference() -> dict[str, Any]:
     return json.loads(REFERENCE.read_text(encoding="utf-8"))
 
 
-def _migrated(stored: dict[str, Any]) -> dict[str, Any]:
-    """Return what migrating to 1.3 must write: a `rev` and `remind_lights`, no more.
-
-    1.3 adds the formats, which a square screen does not write (specs/004).
-    """
+def _posed(stored: dict[str, Any]) -> dict[str, Any]:
+    """Return the file with what 1.2 added: a `rev` and `remind_lights`."""
     result = deepcopy(stored)
-    result["minor_version"] = 3
     data = result["data"]
     for screen in data["screens"]:
         screen["rev"] = 1
@@ -65,6 +61,31 @@ def _migrated(stored: dict[str, Any]) -> dict[str, Any]:
     for name in ("home", "settings"):
         if name in data:
             data[name]["rev"] = 1
+    return result
+
+
+def _migrated(stored: dict[str, Any]) -> dict[str, Any]:
+    """Return what migrating a file of 1.1 to 1.4 must write.
+
+    The "Home" page becomes a screen of its own, and is left empty (specs/006).
+    """
+    result = _posed(stored)
+    result["minor_version"] = 4
+    data = result["data"]
+    data["screens"].append(
+        {
+            "id": "my_home",
+            "rev": 1,
+            "name": "My home",
+            "area_id": None,
+            "mode": "auto",
+            "sleep_after": 60,
+            "remind_lights": True,
+            "header": {"temperature": None, "humidity": None, "third": None},
+            "pages": [{"tiles": data["home"]["tiles"]}],
+        }
+    )
+    data["home"]["tiles"] = []
     return result
 
 
@@ -99,7 +120,7 @@ async def test_screens_are_written_and_survive_a_reload(
     assert (await client.receive_json())["success"]
 
     assert hass_storage[KEY]["version"] == 1
-    assert hass_storage[KEY]["minor_version"] == 3
+    assert hass_storage[KEY]["minor_version"] == 4
     assert hass_storage[KEY]["data"]["screens"][0]["id"] == "hall"
 
     assert await hass.config_entries.async_reload(config_entry.entry_id)
@@ -229,7 +250,7 @@ def _examples() -> dict[str, Any]:
     ],
 )
 @pytest.mark.usefixtures("static_dir")
-async def test_a_1_1_file_becomes_a_1_3_file_without_loss(
+async def test_a_1_1_file_becomes_a_1_4_file_without_loss(
     hass: HomeAssistant,
     config_entry: MockConfigEntry,
     hass_ws_client: WebSocketGenerator,
@@ -244,19 +265,27 @@ async def test_a_1_1_file_becomes_a_1_3_file_without_loss(
     # Version 1 stays: only a new major version is a change a 1.1 reader cannot skip.
     assert hass_storage[KEY] == _migrated(stored)
     layout = await _read(hass_ws_client, hass)
-    assert [screen["id"] for screen in layout["screens"]] == [
-        screen["id"] for screen in stored["data"]["screens"]
-    ]
-    for screen, before in zip(
-        layout["screens"], stored["data"]["screens"], strict=True
-    ):
+    *screens, home = layout["screens"]
+    assert home["id"] == "my_home"
+    for screen, before in zip(screens, stored["data"]["screens"], strict=True):
         assert screen["rev"] == 1
         assert screen["remind_lights"] is True
-        assert screen["home"] is None
-        # Nothing the file said has changed.
-        assert all(screen[key] == value for key, value in before.items())
+        assert screen["actions"] is None
+        area = before.get("area_id")
+        assert screen["area_ids"] == ([] if area is None else [area])
+        # Nothing the file said has changed, but the button now in the row.
+        assert all(
+            screen[key] == value
+            for key, value in before.items()
+            if key not in {"area_id", "pages"}
+        )
+        assert [page["tiles"] for page in screen["pages"]] == [
+            [tile for tile in page["tiles"] if tile["kind"] != "lights_off"]
+            for page in before["pages"]
+        ]
     assert layout["home"]["rev"] == 1
-    assert layout["home"]["tiles"] == stored["data"]["home"]["tiles"]
+    assert layout["home"]["tiles"] == []
+    assert layout["home"]["weather"] == stored["data"]["home"]["weather"]
     assert layout["settings"]["rev"] == 1
     if "settings" in stored["data"]:
         assert layout["settings"]["color"] == stored["data"]["settings"]["color"]
@@ -265,7 +294,7 @@ async def test_a_1_1_file_becomes_a_1_3_file_without_loss(
 def test_migrating_twice_changes_nothing() -> None:
     """The second pass finds every field already there, and keeps the revisions."""
     once = storage.migrate(_reference()["data"])
-    assert once == _migrated(_reference())["data"]
+    assert once == _posed(_reference())["data"]
     assert storage.migrate(deepcopy(once)) == once
 
     once["screens"][0]["rev"] = 7
@@ -292,7 +321,7 @@ def test_migrating_what_is_not_a_document_leaves_it_to_the_checks(
 
 
 @pytest.mark.usefixtures("static_dir")
-async def test_a_1_3_file_is_loaded_without_migration(
+async def test_a_1_4_file_is_loaded_without_migration(
     hass: HomeAssistant,
     config_entry: MockConfigEntry,
     hass_ws_client: WebSocketGenerator,
@@ -303,7 +332,6 @@ async def test_a_1_3_file_is_loaded_without_migration(
     stored = _migrated(_reference())
     stored["data"]["screens"][0]["rev"] = 7
     stored["data"]["screens"][1]["remind_lights"] = False
-    stored["data"]["screens"][1]["home"] = {"weather": None, "tiles": []}
     stored["data"]["home"]["rev"] = 3
     hass_storage[KEY] = deepcopy(stored)
 
@@ -314,28 +342,24 @@ async def test_a_1_3_file_is_loaded_without_migration(
     layout = await _read(hass_ws_client, hass)
     assert layout["screens"][0]["rev"] == 7
     assert layout["screens"][1]["remind_lights"] is False
-    assert layout["screens"][1]["home"] == {"weather": None, "tiles": []}
     assert layout["home"]["rev"] == 3
 
 
 @pytest.mark.usefixtures("static_dir")
-async def test_a_1_2_file_becomes_a_1_3_file_with_the_same_content(
+async def test_a_1_2_file_becomes_a_1_4_file_with_the_same_content(
     hass: HomeAssistant,
     config_entry: MockConfigEntry,
     hass_ws_client: WebSocketGenerator,
     hass_storage: dict[str, Any],
 ) -> None:
-    """The screens of 0.1.0 are square, and their "Home" page is the square one."""
-    stored = {**_migrated(_reference()), "minor_version": 2}
-    hass_storage[KEY] = deepcopy(stored)
+    """The screens of 0.1.0 are square."""
+    hass_storage[KEY] = {**_posed(_reference()), "minor_version": 2}
 
     assert await _setup(hass, config_entry)
 
-    assert hass_storage[KEY] == {**stored, "minor_version": 3}
+    assert hass_storage[KEY] == _migrated(_reference())
     layout = await _read(hass_ws_client, hass)
     assert {screen["format"] for screen in layout["screens"]} == {"square"}
-    assert "formats" not in layout["home"]
-    assert layout["home"]["tiles"] == stored["data"]["home"]["tiles"]
 
 
 @pytest.mark.usefixtures("static_dir")
@@ -373,20 +397,24 @@ async def test_a_screen_that_cannot_be_read_loses_nothing_to_the_migration(
 
 
 def _with_unreadable(stored: dict[str, Any]) -> dict[str, Any]:
-    """Return the file with broken tiles on Salon, on Chambre and on the home page."""
+    """Return the file with broken tiles on Salon and Chambre, and a broken action."""
     result = deepcopy(stored)
     salon, chambre = result["data"]["screens"][:2]
     # A size the domain has not, and a place that is taken.
     salon["pages"][0]["tiles"] += [
         {"col": 0, "row": 0, "size": "large", "kind": "entity", "entity_id": "lock.a"},
-        {"col": 0, "row": 0, "size": "small", "kind": "lights_off"},
+        {
+            "col": 0,
+            "row": 0,
+            "size": "small",
+            "kind": "entity",
+            "entity_id": "switch.over",
+        },
     ]
     chambre["pages"][0]["tiles"].append(
         {"col": 3, "row": 2, "size": "large", "kind": "entity", "entity_id": "lock.b"}
     )
-    result["data"]["home"]["tiles"].append(
-        {"col": 0, "row": 0, "size": "small", "kind": "lights_off"}
-    )
+    result["data"]["home"]["actions"] = [{"kind": "dance"}]
     return result
 
 
@@ -409,12 +437,10 @@ async def test_unreadable_tiles_are_counted_and_kept_until_their_object_is_writt
     event = await session.follow()
 
     assert event["unreadable"] == {"screens": {"salon": 2, "chambre": 1}, "home": 1}
-    assert len(event["layout"]["screens"][0]["pages"][0]["tiles"]) == 5
+    assert len(event["layout"]["screens"][0]["pages"][0]["tiles"]) == 4
     # The file still holds them: migrating does not read tiles.
-    assert (
-        hass_storage[KEY]["data"]["screens"][0]
-        == _migrated(stored)["data"]["screens"][0]
-    )
+    salon = _posed(stored)["data"]["screens"][0]
+    assert hass_storage[KEY]["data"]["screens"][0] == salon
 
     # Saving the settings writes the file, and touches no screen.
     reply = await session.call(
@@ -427,7 +453,7 @@ async def test_unreadable_tiles_are_counted_and_kept_until_their_object_is_writt
     assert event["unreadable"] == {"screens": {"salon": 2, "chambre": 1}, "home": 1}
     assert _file_tiles(hass_storage, 0) == 7
     assert _file_tiles(hass_storage, 1) == 4
-    assert len(hass_storage[KEY]["data"]["home"]["tiles"]) == 4
+    assert hass_storage[KEY]["data"]["home"]["actions"] == [{"kind": "dance"}]
 
     # Saving one screen sheds the tiles of that screen, and of that screen only.
     reply = await session.call(
@@ -436,20 +462,15 @@ async def test_unreadable_tiles_are_counted_and_kept_until_their_object_is_writt
     assert reply["result"] == {"rev": 2}
     event = await session.event()
     assert event["unreadable"] == {"screens": {"chambre": 1}, "home": 1}
-    assert _file_tiles(hass_storage, 0) == 5
+    assert _file_tiles(hass_storage, 0) == 4
     assert _file_tiles(hass_storage, 1) == 4
-    assert len(hass_storage[KEY]["data"]["home"]["tiles"]) == 4
+    assert hass_storage[KEY]["data"]["home"]["actions"] == [{"kind": "dance"}]
 
-    home = event["layout"]["home"]
-    reply = await session.call(
-        "home/save",
-        base_rev=1,
-        home={"weather": home["weather"], "tiles": home["tiles"]},
-    )
+    reply = await session.call("home/save", base_rev=1, home={"weather": None})
     assert reply["result"] == {"rev": 2}
     event = await session.event()
     assert event["unreadable"] == {"screens": {"chambre": 1}, "home": 0}
-    assert len(hass_storage[KEY]["data"]["home"]["tiles"]) == 3
+    assert hass_storage[KEY]["data"]["home"]["actions"] == []
     assert _file_tiles(hass_storage, 1) == 4
 
 
@@ -470,9 +491,9 @@ async def test_replacing_the_whole_document_sheds_every_unreadable_tile(
 
     event = await session.event()
     assert event["unreadable"] == {"screens": {}, "home": 0}
-    assert _file_tiles(hass_storage, 0) == 5
+    assert _file_tiles(hass_storage, 0) == 4
     assert _file_tiles(hass_storage, 1) == 3
-    assert len(hass_storage[KEY]["data"]["home"]["tiles"]) == 3
+    assert hass_storage[KEY]["data"]["home"]["actions"] == []
 
 
 @pytest.mark.usefixtures("static_dir")
@@ -482,7 +503,7 @@ async def test_deleting_a_screen_rewrites_the_pages_that_showed_it(
     hass_ws_client: WebSocketGenerator,
     hass_storage: dict[str, Any],
 ) -> None:
-    """Its count goes, and the home page that lost a tile sheds its broken one."""
+    """Its count goes, and the screen that lost a tile is written anew."""
     hass_storage[KEY] = _with_unreadable(_reference())
     assert await _setup(hass, config_entry)
     session = Session(await hass_ws_client(hass))
@@ -493,12 +514,11 @@ async def test_deleting_a_screen_rewrites_the_pages_that_showed_it(
     ]
 
     event = await session.event()
-    assert event["unreadable"] == {"screens": {"chambre": 1}, "home": 0}
-    assert len(hass_storage[KEY]["data"]["home"]["tiles"]) == 2
-    assert [screen["id"] for screen in hass_storage[KEY]["data"]["screens"]] == [
-        "chambre",
-        "atelier",
-    ]
+    assert event["unreadable"] == {"screens": {"chambre": 1}, "home": 1}
+    screens = hass_storage[KEY]["data"]["screens"]
+    assert [screen["id"] for screen in screens] == ["chambre", "atelier", "my_home"]
+    shown = [tile.get("screen_id") for tile in screens[-1]["pages"][0]["tiles"]]
+    assert "salon" not in shown
 
 
 @pytest.mark.usefixtures("static_dir")
@@ -513,7 +533,6 @@ async def test_the_screens_survive_a_reload_and_leave_with_zellige(
     assert await _setup(hass, config_entry)
     session = Session(await hass_ws_client(hass))
     document = (await session.follow())["layout"]
-    document["screens"][0]["home"] = {"weather": "weather.demo", "tiles": []}
     document["screens"][1]["remind_lights"] = False
     assert (await session.call("layout/save", layout=document))["success"]
     written = (await session.event())["layout"]
@@ -522,7 +541,6 @@ async def test_the_screens_survive_a_reload_and_leave_with_zellige(
     await hass.async_block_till_done()
 
     assert await _read(hass_ws_client, hass) == written
-    assert written["screens"][0]["home"] == {"weather": "weather.demo", "tiles": []}
     assert written["screens"][1]["remind_lights"] is False
     assert hass_storage[KEY]["data"]["settings"] == written["settings"]
 

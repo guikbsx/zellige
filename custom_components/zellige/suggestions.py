@@ -1,7 +1,8 @@
 """What the editor may suggest for a screen, worked out from Home Assistant on demand.
 
-Three situations (FR-049): a device arrived in the room of the screen, a tile no longer
-answers, a tile's device is gone or in another room. A suggestion only proposes:
+Three situations (FR-049): a device arrived in a room of the screen, a tile no longer
+answers, a tile's device is gone or in another room. A screen without a room has no
+suggestion (specs/006, FR-013). A suggestion only proposes:
 nothing here ever changes a screen (FR-006, FR-050). What the administrator sets aside,
 « Ignorer » or « Garder », is a mark in the memory of the editor; it goes away with its
 situation, and the suggestion can then come back (FR-051).
@@ -115,11 +116,13 @@ def _fit(screen: Screen, row: Domain) -> tuple[str, list[str], Place | None]:
     grid = GRIDS.get(screen["format"])
     places = {size: _first_free(screen["pages"], size, grid) for size in row["sizes"]}
     sizes = [size for size, place in places.items() if place]
-    # What the domain proposes if it fits, else the largest that does.
+    # What the domain proposes if it fits, else the largest that does. A tall tile
+    # is offered but never chosen: not every device of a domain has a gauge.
+    chosen = [size for size in sizes if size != "tall"]
     size = (
         row["proposed"]
         if row["proposed"] in sizes
-        else (sizes or [row["proposed"]])[-1]
+        else (chosen or [row["proposed"]])[-1]
     )
     return size, sizes, places.get(size)
 
@@ -142,18 +145,20 @@ class Suggestions:
         """
         hass = self._hass
         screens = hass.data[SCREENS]
-        listed = {
-            screen["id"]: _entities(screen) for screen in screens.layout["screens"]
-        }
+        with_rooms = [
+            screen for screen in screens.layout["screens"] if screen["area_ids"]
+        ]
+        listed = {screen["id"]: _entities(screen) for screen in with_rooms}
         self.watched = frozenset().union(*listed.values())
         down = await self._read_outages()
         new_devices = self._new_devices()
         found: list[Suggestion] = []
-        for screen in screens.layout["screens"]:
+        for screen in with_rooms:
             on_screen = listed[screen["id"]]
             mine: list[Suggestion] = [
                 self._new_device(screen, entity, screens.domains)
-                for entity in new_devices.get(screen["area_id"] or "", [])
+                for area_id in screen["area_ids"]
+                for entity in new_devices.get(area_id, [])
                 if entity["entity_id"] not in on_screen
             ]
             for entity_id in on_screen:
@@ -219,7 +224,7 @@ class Suggestions:
         """Return the devices a room would offer, by room."""
         rooms: dict[str, list[catalog.Entity]] = {}
         screens = self._hass.data[SCREENS]
-        if not any(screen["area_id"] for screen in screens.layout["screens"]):
+        if not any(screen["area_ids"] for screen in screens.layout["screens"]):
             return rooms
         for entity in catalog.async_snapshot(self._hass, screens.domains)["entities"]:
             if entity["level"] == 1 and entity["area_id"]:
@@ -246,7 +251,7 @@ class Suggestions:
         }
 
     def _is_gone(self, screen: Screen, entity_id: str) -> bool:
-        """Say if the entity no longer exists, or is in another room than the screen's.
+        """Say if the entity no longer exists, or is in no room of the screen.
 
         An entity that is in no room at all is not said to have left one: most of
         what is added by hand never was in a room.
@@ -256,7 +261,7 @@ class Suggestions:
         if hass.states.get(entity_id) is None and (entry is None or entry.disabled):
             return True
         room = area_id_of(hass, entry)
-        return bool(screen["area_id"] and room and room != screen["area_id"])
+        return bool(room and room not in screen["area_ids"])
 
 
 def _suggestion(

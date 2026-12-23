@@ -45,7 +45,13 @@ SALON: dict[str, Any] = {
                     "entity_id": "switch.fan",
                     "name": "Ventilo",
                 },
-                {"col": 3, "row": 2, "size": "small", "kind": "lights_off"},
+                {
+                    "col": 3,
+                    "row": 2,
+                    "size": "small",
+                    "kind": "entity",
+                    "entity_id": "switch.plug",
+                },
             ]
         },
         {
@@ -60,7 +66,6 @@ SALON: dict[str, Any] = {
             ]
         },
     ],
-    "home": None,
 }
 CHAMBRE: dict[str, Any] = {
     "id": "chambre",
@@ -82,37 +87,21 @@ CHAMBRE: dict[str, Any] = {
                     "entity_id": "light.bed",
                 }
             ]
-        }
-    ],
-    "home": {
-        "weather": "weather.home",
-        "tiles": [
-            {
-                "col": 0,
-                "row": 0,
-                "size": "medium",
-                "kind": "screen",
-                "screen_id": "salon",
-            },
-            {"col": 2, "row": 0, "size": "small", "kind": "lights_off"},
-        ],
-    },
-}
-HOME: dict[str, Any] = {
-    "rev": 5,
-    "weather": "weather.home",
-    "tiles": [
-        {"col": 0, "row": 0, "size": "medium", "kind": "screen", "screen_id": "salon"},
-        {
-            "col": 2,
-            "row": 0,
-            "size": "medium",
-            "kind": "screen",
-            "screen_id": "chambre",
         },
-        {"col": 0, "row": 1, "size": "small", "kind": "lights_off"},
+        {
+            "tiles": [
+                {
+                    "col": 0,
+                    "row": 0,
+                    "size": "medium",
+                    "kind": "screen",
+                    "screen_id": "salon",
+                }
+            ]
+        },
     ],
 }
+HOME: dict[str, Any] = {"rev": 5, "weather": "weather.home", "tiles": []}
 SETTINGS = {"rev": 2, "color": "#FFE14D", "icons": "zellige"}
 DOCUMENT: dict[str, Any] = {
     "screens": [SALON, CHAMBRE],
@@ -128,17 +117,24 @@ NEW: dict[str, Any] = {
     "remind_lights": True,
     "header": {"temperature": None, "humidity": None, "third": None},
     "pages": [{"tiles": []}],
-    "home": None,
 }
 LIGHT = {"col": 0, "row": 0, "size": "small", "kind": "entity"}
 
 
 def _told(screen: dict[str, Any]) -> dict[str, Any]:
-    """Return a screen of the file as the server tells it: square, no colour."""
-    return {"format": "square", "color": None, **screen}
+    """Return a screen of the file as the server tells it: rooms, row, format."""
+    told = {"format": "square", "color": None, "actions": None, **screen}
+    if "area_id" in told:
+        area = told.pop("area_id")
+        told["area_ids"] = [] if area is None else [area]
+    return told
 
 
-TOLD = {**DOCUMENT, "screens": [_told(SALON), _told(CHAMBRE)]}
+TOLD = {
+    **DOCUMENT,
+    "screens": [_told(SALON), _told(CHAMBRE)],
+    "home": {**HOME, "actions": None, "hidden_areas": []},
+}
 
 
 @pytest.fixture
@@ -148,10 +144,10 @@ async def installed(
     hass_storage: dict[str, Any],
     static_dir: object,  # noqa: ARG001
 ) -> None:
-    """Add Zellige over a 1.2 file with two screens."""
+    """Add Zellige over a 1.4 file with two screens."""
     hass_storage[KEY] = {
         "version": 1,
-        "minor_version": 2,
+        "minor_version": 4,
         "key": KEY,
         "data": deepcopy(DOCUMENT),
     }
@@ -286,10 +282,10 @@ async def test_creating_a_screen(
     created = {**NEW, "id": "bureau", "rev": 1}
     event = await wall.event()
     assert event["layout"]["screens"] == [*TOLD["screens"], _told(created)]
-    assert event["layout"]["home"] == HOME
+    assert event["layout"]["home"] == TOLD["home"]
     assert event["layout"]["settings"] == SETTINGS
     assert _stored(hass_storage)["screens"][2] == created
-    assert hass_storage[KEY]["minor_version"] == 3
+    assert hass_storage[KEY]["minor_version"] == 4
     assert await wall.quiet()
 
 
@@ -405,29 +401,24 @@ def _entity_twice_on_a_page(screen: dict[str, Any]) -> None:
 
 
 def _unknown_screen(screen: dict[str, Any]) -> None:
-    screen["home"] = {
-        "weather": None,
-        "tiles": [
-            {
-                "col": 0,
-                "row": 0,
-                "size": "small",
-                "kind": "screen",
-                "screen_id": "cave",
-            }
-        ],
-    }
+    screen["pages"] = [
+        {
+            "tiles": [
+                {
+                    "col": 0,
+                    "row": 0,
+                    "size": "small",
+                    "kind": "screen",
+                    "screen_id": "cave",
+                }
+            ]
+        }
+    ]
 
 
 def _thirteen_places(screen: dict[str, Any]) -> None:
-    screen["home"] = {
-        "weather": None,
-        "tiles": [
-            {"col": index % 4, "row": index // 4, "size": "small", "kind": "lights_off"}
-            for index in range(12)
-        ]
-        + [{"col": 0, "row": 0, "size": "small", "kind": "lights_off"}],
-    }
+    devices = [f"light.n{index}" for index in range(12)]
+    screen["pages"] = [{"tiles": [*_small(*devices), *_small("light.one_more")]}]
 
 
 type Change = Callable[[dict[str, Any]], None]
@@ -450,11 +441,13 @@ INVALID_SCREENS = [
     pytest.param(_set(colour="red"), "colour", id="unknown key"),
     pytest.param(_set(remind_lights="yes"), "remind_lights", id="not a boolean"),
     pytest.param(_set(remind_lights=1), "remind_lights", id="number for a boolean"),
-    pytest.param(_set(home=3), "home", id="home page that is not one"),
+    pytest.param(
+        _set(home={"weather": None, "tiles": []}), "home", id="home page of its own"
+    ),
     pytest.param(_entity_twice, "light.a", id="same device on two pages"),
     pytest.param(_entity_twice_on_a_page, "light.a", id="same device twice on a page"),
-    pytest.param(_unknown_screen, "screen_id", id="home tile of a missing screen"),
-    pytest.param(_thirteen_places, "tiles", id="thirteen places on an own home page"),
+    pytest.param(_unknown_screen, "screen_id", id="tile of a missing screen"),
+    pytest.param(_thirteen_places, "tiles", id="thirteen places on a page"),
     pytest.param(
         _set(
             pages=[
@@ -512,17 +505,6 @@ async def test_the_id_and_the_rev_belong_to_the_server(
     assert _stored(hass_storage) == DOCUMENT
 
 
-async def test_a_device_may_be_on_the_own_home_page_and_on_a_page(
-    admin: Session,
-) -> None:
-    """The home page is another page: the rule is about the pages of a screen."""
-    screen = deepcopy(NEW)
-    screen["pages"] = [{"tiles": _small("light.a")}]
-    screen["home"] = {"weather": None, "tiles": _small("light.a")}
-
-    assert (await admin.call("screens/create", screen=screen))["success"]
-
-
 async def test_saving_a_screen_raises_its_rev_by_one(
     admin: Session, wall: Session, hass_storage: dict[str, Any]
 ) -> None:
@@ -537,7 +519,7 @@ async def test_saving_a_screen_raises_its_rev_by_one(
     written = {**screen, "rev": 4}
     event = await wall.event()
     assert event["layout"]["screens"] == [_told(written), _told(CHAMBRE)]
-    assert event["layout"]["home"] == HOME
+    assert event["layout"]["home"] == TOLD["home"]
     assert event["layout"]["settings"] == SETTINGS
     assert _stored(hass_storage)["screens"] == [written, CHAMBRE]
 
@@ -682,7 +664,8 @@ async def test_renaming_a_screen_keeps_its_id(
 
     assert reply["result"] == {"rev": 4}
     assert _stored(hass_storage)["screens"][0]["id"] == "salon"
-    assert _stored(hass_storage)["home"]["tiles"][0]["screen_id"] == "salon"
+    tile = _stored(hass_storage)["screens"][1]["pages"][1]["tiles"][0]
+    assert tile["screen_id"] == "salon"
 
 
 @pytest.mark.parametrize("name", ["SALON", "Sâlon", " Salon "])
@@ -731,51 +714,30 @@ async def test_an_invalid_screen_is_not_saved(
     assert await wall.quiet()
 
 
-async def test_an_own_home_page_is_written_and_given_back(
-    admin: Session, wall: Session
-) -> None:
-    """A screen may have a page of its own, and go back to the shared one."""
-    await wall.follow()
-    own = {"weather": None, "tiles": _small("light.a")}
-
-    assert (
-        await admin.call(
-            "screens/save", base_rev=3, screen={**deepcopy(SALON), "home": own}
-        )
-    )["result"] == {"rev": 4}
-    assert (await wall.event())["layout"]["screens"][0]["home"] == own
-
-    assert (
-        await admin.call(
-            "screens/save", base_rev=4, screen={**deepcopy(SALON), "home": None}
-        )
-    )["result"] == {"rev": 5}
-    assert (await wall.event())["layout"]["screens"][0]["home"] is None
-
-
 async def test_a_screen_tile_may_show_a_screen_that_exists(admin: Session) -> None:
     """The check is made on the document as it will be."""
     screen = deepcopy(SALON)
-    screen["home"] = {
-        "weather": None,
-        "tiles": [
-            {
-                "col": 0,
-                "row": 0,
-                "size": "medium",
-                "kind": "screen",
-                "screen_id": "chambre",
-            }
-        ],
-    }
+    screen["pages"].append(
+        {
+            "tiles": [
+                {
+                    "col": 0,
+                    "row": 0,
+                    "size": "medium",
+                    "kind": "screen",
+                    "screen_id": "chambre",
+                }
+            ]
+        }
+    )
 
     assert (await admin.call("screens/save", base_rev=3, screen=screen))["success"]
 
 
-async def test_deleting_a_screen_takes_its_tiles_off_every_home_page(
+async def test_deleting_a_screen_takes_its_tiles_off_every_screen(
     admin: Session, wall: Session, hass_storage: dict[str, Any]
 ) -> None:
-    """One write: the screen, and its tiles on the shared page and on own pages."""
+    """One write: the screen, and its tiles on the pages of the others."""
     await wall.follow()
 
     reply = await admin.call("screens/delete", screen_id="salon", base_rev=3)
@@ -786,15 +748,15 @@ async def test_deleting_a_screen_takes_its_tiles_off_every_home_page(
     layout = event["layout"]
     assert [screen["id"] for screen in layout["screens"]] == ["chambre"]
     # The other tiles keep their places: nothing moves by itself.
-    assert layout["home"] == {**HOME, "rev": 6, "tiles": HOME["tiles"][1:]}
     chambre = {
         **CHAMBRE,
         "rev": 2,
-        "home": {**CHAMBRE["home"], "tiles": CHAMBRE["home"]["tiles"][1:]},
+        "pages": [CHAMBRE["pages"][0], {"tiles": []}],
     }
     assert layout["screens"][0] == _told(chambre)
+    assert layout["home"] == TOLD["home"]
     assert layout["settings"] == SETTINGS
-    assert _stored(hass_storage) == {**layout, "screens": [chambre]}
+    assert _stored(hass_storage)["screens"] == [chambre]
     assert await wall.quiet()
 
 
@@ -830,7 +792,7 @@ async def test_deleting_a_screen_that_no_page_shows_touches_only_it(
 
     layout = (await wall.event())["layout"]
     assert layout["screens"] == TOLD["screens"]
-    assert layout["home"] == HOME
+    assert layout["home"] == TOLD["home"]
     assert layout["settings"] == SETTINGS
     assert created["result"] == {"id": "bureau", "rev": 1}
 
@@ -852,23 +814,31 @@ async def test_deleting_a_screen_that_does_not_exist(admin: Session) -> None:
     assert reply["error"]["code"] == "not_found"
 
 
-async def test_saving_the_home_page(
+async def test_saving_the_choices_of_the_home_screen(
     admin: Session, wall: Session, hass_storage: dict[str, Any]
 ) -> None:
-    """Its own revision rises, and no screen is touched."""
+    """Its own revision rises, no screen is touched, what is not sent is kept."""
     await wall.follow()
-    home = {
+    chosen = {
         "weather": None,
-        "tiles": [{"col": 1, "row": 1, "size": "small", "kind": "lights_off"}],
+        "actions": [{"kind": "entity", "entity_id": "scene.night"}],
+        "hidden_areas": ["cave"],
     }
 
-    reply = await admin.call("home/save", base_rev=5, home={**home, "rev": 99})
+    reply = await admin.call("home/save", base_rev=5, home={**chosen, "rev": 99})
 
     assert reply["result"] == {"rev": 6}
     layout = (await wall.event())["layout"]
-    assert layout["home"] == {**home, "rev": 6}
+    assert layout["home"] == {**chosen, "rev": 6, "tiles": []}
     assert layout["screens"] == TOLD["screens"]
-    assert _stored(hass_storage)["home"] == {**home, "rev": 6}
+    assert _stored(hass_storage)["home"] == {**chosen, "rev": 6, "tiles": []}
+
+    reply = await admin.call("home/save", base_rev=6, home={"actions": None})
+
+    assert reply["result"] == {"rev": 7}
+    kept = (await wall.event())["layout"]["home"]
+    assert (kept["actions"], kept["hidden_areas"]) == (None, ["cave"])
+    assert "actions" not in _stored(hass_storage)["home"]
 
 
 async def test_saving_the_home_page_with_a_stale_revision(
@@ -887,50 +857,24 @@ async def test_saving_the_home_page_with_a_stale_revision(
     ("home", "where"),
     [
         pytest.param(
-            {
-                "tiles": [
-                    {
-                        "col": 0,
-                        "row": 0,
-                        "size": "small",
-                        "kind": "screen",
-                        "screen_id": "cave",
-                    }
-                ]
-            },
-            "screen_id",
-            id="screen that is not there",
-        ),
-        pytest.param(
-            {
-                "tiles": [
-                    {"col": 0, "row": 0, "size": "small", "kind": "lights_off"},
-                    {"col": 0, "row": 0, "size": "small", "kind": "lights_off"},
-                ]
-            },
+            {"tiles": [{"col": 0, "row": 0, "size": "small", "kind": "lights_off"}]},
             "tiles",
-            id="two tiles on one place",
+            id="a tile",
         ),
         pytest.param(
-            {
-                "tiles": [
-                    {
-                        "col": index % 4,
-                        "row": index // 4,
-                        "size": "small",
-                        "kind": "lights_off",
-                    }
-                    for index in range(12)
-                ]
-                + [{"col": 3, "row": 2, "size": "small", "kind": "lights_off"}]
-            },
-            "tiles",
-            id="thirteen places",
+            {"actions": [{"kind": "lights"}, {"kind": "lights"}]},
+            "twice",
+            id="twice the same action",
         ),
         pytest.param(
-            {"weather": "sensor.outside", "tiles": []}, "weather", id="weather"
+            {"actions": [{"kind": "entity", "entity_id": "lock.door"}]},
+            "actions",
+            id="a lock",
         ),
-        pytest.param({"tiles": [], "colour": "red"}, "colour", id="unknown key"),
+        pytest.param({"actions": [{"kind": "lights"}] * 9}, "actions", id="nine"),
+        pytest.param({"hidden_areas": ["cave", "cave"]}, "hidden_areas", id="twice"),
+        pytest.param({"weather": "sensor.outside"}, "weather", id="weather"),
+        pytest.param({"colour": "red"}, "colour", id="unknown key"),
     ],
 )
 async def test_an_invalid_home_page_is_refused(
@@ -966,7 +910,7 @@ async def test_saving_the_settings(
     layout = (await wall.event())["layout"]
     assert layout["settings"] == {**settings, "rev": 3}
     assert layout["screens"] == TOLD["screens"]
-    assert layout["home"] == HOME
+    assert layout["home"] == TOLD["home"]
     assert _stored(hass_storage)["settings"] == {**settings, "rev": 3}
 
 

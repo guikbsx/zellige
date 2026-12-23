@@ -20,9 +20,9 @@ NOTHING = {
     "version": "0.0.0",
     "frontend": {"fingerprint": None, "wall_fingerprint": None},
     "storage": {
-        "version": "1.3",
+        "version": "1.4",
         "screens": None,
-        "editor": {"version": "1.1", "panels": None},
+        "editor": {"version": "1.2", "panels": None},
     },
 }
 
@@ -48,9 +48,9 @@ async def test_diagnostics(
             "wall_fingerprint": hashlib.sha256(WALL_SCRIPT).hexdigest()[:16],
         },
         "storage": {
-            "version": "1.3",
+            "version": "1.4",
             "screens": 0,
-            "editor": {"version": "1.1", "panels": 0},
+            "editor": {"version": "1.2", "panels": 0},
         },
     }
 
@@ -91,6 +91,6 @@ async def test_diagnostics_count_the_panels_and_name_none(
         hass, hass_client, config_entry
     )
 
-    assert diagnostics["storage"]["editor"] == {"version": "1.1", "panels": 2}
+    assert diagnostics["storage"]["editor"] == {"version": "1.2", "panels": 2}
     assert "Camille" not in str(diagnostics)
     assert PANEL not in str(diagnostics)

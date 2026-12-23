@@ -33,7 +33,6 @@ TWELVE = [
         ("cover.shutter", "medium", 2, 1),
         ("script.movie", "small", 0, 2),
         ("scene.evening", "small", 1, 2),
-        ("lights_off", "small", 2, 2),
     ],
 ]
 
@@ -50,7 +49,7 @@ async def _propose(
     area_id: str,
     taken: frozenset[str] = frozenset(),
 ) -> Proposal:
-    return await proposal.async_propose(hass, table, area_id, taken)
+    return await proposal.async_propose(hass, table, [area_id], taken)
 
 
 def _tiles(result: Proposal) -> list[list[tuple[Any, ...]]]:
@@ -96,7 +95,7 @@ def _twelve(hass: HomeAssistant, *, reverse: bool = False) -> str:
 async def test_twelve_devices_make_two_pages(
     hass: HomeAssistant, table: Domains
 ) -> None:
-    """Twelve devices, two pages: the scenes come after them, the lights button last."""
+    """Twelve devices, two pages: the scenes come after them."""
     room = _twelve(hass)
 
     result = await _propose(hass, table, room)
@@ -117,10 +116,9 @@ async def test_twelve_devices_make_two_pages(
     assert result["history"] == "none"
     pages = _tiles(result)
     assert len(pages) == 2
-    # Every device, two scenes, and the button that turns the lights off.
-    assert sum(len(page) for page in pages) == 12 + 2 + 1
-    assert pages[-1][-1][:2] == ("lights_off", "small")
-    assert [tile[0] for page in pages for tile in page][-3:-1] == [
+    # Every device and two scenes: « Tout éteindre » is in the row, not on a page.
+    assert sum(len(page) for page in pages) == 12 + 2
+    assert [tile[0] for page in pages for tile in page][-2:] == [
         "script.movie",
         "scene.evening",
     ]
@@ -149,7 +147,7 @@ async def test_without_history_every_size_is_the_shape_of_its_domain(
     assert sizes["light.ceiling"] == "medium"
     assert sizes["switch.tv"] == sizes["lock.door"] == sizes["scene.evening"] == "small"
     reasons = {reason["ref"]: reason for reason in result["reasons"]}
-    assert len(result["reasons"]) == len(reasons) == 12 + 2 + 1
+    assert len(result["reasons"]) == len(reasons) == 12 + 2
     assert reasons["light.ceiling"] == {
         "ref": "light.ceiling",
         "code": "domain_shape",
@@ -158,11 +156,6 @@ async def test_without_history_every_size_is_the_shape_of_its_domain(
     assert (
         reasons["scene.evening"]["code"] == reasons["script.movie"]["code"] == "scene"
     )
-    assert reasons["lights_off"] == {
-        "ref": "lights_off",
-        "code": "lights_off",
-        "count": 4,
-    }
 
 
 @pytest.mark.parametrize("reverse", [False, True])
@@ -201,25 +194,6 @@ async def test_a_room_of_seventy_devices_stops_at_five_pages(
     assert len(result["reasons"]) == 60
 
 
-async def test_a_full_screen_has_no_room_for_the_lights_button(
-    hass: HomeAssistant, table: Domains
-) -> None:
-    """Five pages of sixty places: the button is the one thing left out."""
-    room = add_area(hass, "Garage")
-    add_entity(hass, "light.lamp", area_id=room, name="Lampe")
-    for number in range(60):
-        add_entity(
-            hass, f"switch.plug_{number:02}", area_id=room, name=f"Prise {number:02}"
-        )
-
-    result = await _propose(hass, table, room)
-
-    assert result["summary"]["pages"] == 5
-    assert all(reason["ref"] != "lights_off" for reason in result["reasons"])
-    assert all(tile[0] != "lights_off" for page in _tiles(result) for tile in page)
-    assert len(result["unplaced"]) == 2
-
-
 async def test_a_device_that_does_not_answer_is_placed_all_the_same(
     hass: HomeAssistant, table: Domains
 ) -> None:
@@ -229,25 +203,7 @@ async def test_a_device_that_does_not_answer_is_placed_all_the_same(
 
     result = await _propose(hass, table, room)
 
-    assert _tiles(result) == [
-        [("light.lamp", "medium", 0, 0), ("lights_off", "small", 2, 0)]
-    ]
-
-
-async def test_lights_off_needs_a_light_of_the_room(
-    hass: HomeAssistant, table: Domains
-) -> None:
-    """A room without a light has no button for them; a hidden one is not counted."""
-    room = add_area(hass, "Cave")
-    add_entity(hass, "switch.pump", area_id=room)
-    add_entity(hass, "light.hidden", area_id=room, hidden=True)
-    other = add_area(hass, "Salon")
-    add_entity(hass, "light.elsewhere", area_id=other)
-
-    result = await _propose(hass, table, room)
-
-    assert [tile[0] for page in _tiles(result) for tile in page] == ["switch.pump"]
-    assert all(reason["code"] != "lights_off" for reason in result["reasons"])
+    assert _tiles(result) == [[("light.lamp", "medium", 0, 0)]]
 
 
 async def test_scenes_come_from_the_room_only(
@@ -310,14 +266,13 @@ async def test_the_screen_is_a_new_one_named_after_the_room(
 
     assert result["screen"] == {
         "name": "Salon 2",
-        "area_id": room,
+        "area_ids": [room],
         "format": "square",
         "mode": "auto",
         "sleep_after": 60,
         "remind_lights": True,
         "header": {"temperature": None, "humidity": None, "third": None},
         "pages": result["screen"]["pages"],
-        "home": None,
     }
     assert "id" not in result["screen"]
     assert "rev" not in result["screen"]
@@ -504,7 +459,7 @@ async def test_the_pages_hold_what_the_format_holds(
             hass, f"switch.plug_{number:02}", area_id=room, name=f"Prise {number:02}"
         )
 
-    result = await proposal.async_propose(hass, table, room, frozenset(), form)
+    result = await proposal.async_propose(hass, table, [room], frozenset(), form)
 
     assert result["screen"]["format"] == form
     assert [len(page["tiles"]) for page in result["screen"]["pages"]] == pages
@@ -555,10 +510,100 @@ async def test_a_large_tile_without_room_goes_to_the_next_page(
     pages = _tiles(result)
     # Row one and row two of the first page are full of plugs: no large fits there,
     # though row three would take a medium one.
-    assert [tile[0] for tile in pages[0]] == [
-        *(f"switch.plug_{n}" for n in range(8)),
-        "lights_off",
-    ]
+    assert [tile[0] for tile in pages[0]] == [f"switch.plug_{n}" for n in range(8)]
     assert pages[1][0] == ("light.lamp", "large", 0, 0)
     reasons = {reason["ref"]: reason for reason in result["reasons"]}
     assert reasons["light.lamp"]["code"] == "adjusted_often"
+
+
+def _room_of(hass: HomeAssistant, name: str, *entity_ids: str) -> str:
+    """Return a room that has these entities."""
+    room = add_area(hass, name)
+    for entity_id in entity_ids:
+        add_entity(hass, entity_id, area_id=room)
+    return room
+
+
+async def test_each_room_of_several_starts_a_page(
+    hass: HomeAssistant, table: Domains
+) -> None:
+    """In the order given; no header of one room, a name made of theirs (FR-011)."""
+    living = _room_of(hass, "Salon", "light.sofa", "scene.film")
+    kitchen = _room_of(hass, "Cuisine", "light.sink")
+    add_entity(hass, "sensor.heat", area_id=living, device_class="temperature")
+
+    result = await proposal.async_propose(
+        hass, table, [kitchen, living, kitchen], frozenset()
+    )
+
+    screen = result["screen"]
+    assert screen["area_ids"] == [kitchen, living]
+    assert screen["name"] == "Cuisine, Salon"
+    assert screen["header"] == {"temperature": None, "humidity": None, "third": None}
+    assert [[tile[0] for tile in page] for page in _tiles(result)] == [
+        ["light.sink"],
+        ["light.sofa", "scene.film"],
+    ]
+    assert result["summary"]["devices"] == 2
+    named = await proposal.async_propose(
+        hass, table, [living, kitchen], frozenset({"rez"}), name="Rez"
+    )
+    assert named["screen"]["name"] == "Rez 2"
+
+
+async def test_a_room_without_anything_takes_no_page(
+    hass: HomeAssistant, table: Domains
+) -> None:
+    """A room of scenes alone has its page; a screen needs a device somewhere."""
+    living = _room_of(hass, "Salon", "light.sofa")
+    cellar = add_area(hass, "Cave")
+    hall = _room_of(hass, "Entrée", "scene.leave")
+
+    result = await proposal.async_propose(
+        hass, table, [cellar, living, hall], frozenset()
+    )
+
+    assert [[tile[0] for tile in page] for page in _tiles(result)] == [
+        ["light.sofa"],
+        ["scene.leave"],
+    ]
+    with pytest.raises(proposal.ProposalError, match=proposal.EMPTY_AREA):
+        await proposal.async_propose(hass, table, [cellar, hall], frozenset())
+    with pytest.raises(proposal.ProposalError, match=proposal.NOT_FOUND):
+        await proposal.async_propose(hass, table, [living, "attic"], frozenset())
+
+
+async def test_a_full_room_leaves_a_page_to_each_room_after_it(
+    hass: HomeAssistant, table: Domains
+) -> None:
+    """Five pages: a page per room first, the rest of the large room waits."""
+    garage = _room_of(hass, "Garage", *(f"switch.plug_{n:02}" for n in range(60)))
+    hall = _room_of(hass, "Entrée", "light.hall")
+    office = _room_of(hass, "Bureau", "light.desk")
+
+    result = await proposal.async_propose(
+        hass, table, [garage, hall, office], frozenset()
+    )
+
+    pages = _tiles(result)
+    assert [len(page) for page in pages] == [12, 12, 12, 1, 1]
+    assert [page[0][0] for page in pages[-2:]] == ["light.hall", "light.desk"]
+    assert len(result["unplaced"]) == 24
+
+
+async def test_past_five_rooms_the_last_ones_share_the_free_places(
+    hass: HomeAssistant, table: Domains
+) -> None:
+    """A screen keeps five pages at most."""
+    rooms = [_room_of(hass, f"Pièce {n}", f"light.room_{n}") for n in range(7)]
+
+    result = await proposal.async_propose(hass, table, rooms, frozenset())
+
+    assert [[tile[0] for tile in page] for page in _tiles(result)] == [
+        ["light.room_0", "light.room_5", "light.room_6"],
+        ["light.room_1"],
+        ["light.room_2"],
+        ["light.room_3"],
+        ["light.room_4"],
+    ]
+    assert result["unplaced"] == []

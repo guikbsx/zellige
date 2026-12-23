@@ -78,7 +78,7 @@ async def test_a_signal_is_written_after_a_minute(
     assert KEY not in hass_storage
     await _pass(hass, freezer, 2)
 
-    assert hass_storage[KEY] == stored([panel(seen_at=seen())])
+    assert hass_storage[KEY] == stored([panel(seen_at=seen())], minor=2)
 
 
 async def test_signals_do_not_push_the_write_back(

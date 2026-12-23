@@ -46,7 +46,8 @@ TEMPLATES = {
 def _rows_of_the_sheet() -> dict[str, tuple[str, set[str]]]:
     """Read the tables of the 33 domains: how each is found, and its sizes.
 
-    A dash means the size does not exist.
+    A dash means the size does not exist. The tall shape, a thin gauge, exists
+    where the large one does (rule 1).
     """
     section = SHEET.read_text(encoding="utf-8")
     start = section.index("## Domaines avec cellule")
@@ -59,6 +60,8 @@ def _rows_of_the_sheet() -> dict[str, tuple[str, set[str]]]:
         sizes = {
             size for size, cell in zip(SIZES, cells[:3], strict=True) if cell != "—"
         }
+        if "large" in sizes:
+            sizes.add("tall")
         # A cover has two rows: shutters, then garages and gates.
         for domain in re.findall(r"`([a-z_]+)`", name):
             _, known = found.get(domain, (FINDS[level], set()))

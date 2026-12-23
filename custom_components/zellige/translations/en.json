@@ -991,7 +991,11 @@
     "wall_alert_seen": "I have seen it",
     "wall_alert_more": "and {count} more",
     "wall_alert_pill": "{count} alerts",
-    "wall_alert_show": "Show the alert"
+    "wall_alert_show": "Show the alert",
+    "server_home_screen": "My home",
+    "server_home_portrait": "portrait",
+    "server_home_landscape": "landscape",
+    "server_home_adaptive": "adaptive"
   },
   "exceptions": {
     "frontend_missing": {

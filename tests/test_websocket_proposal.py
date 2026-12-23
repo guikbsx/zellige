@@ -50,11 +50,11 @@ async def test_the_proposal_of_a_room(
     assert response["success"]
     result = response["result"]
     assert result["screen"]["name"] == "Salon"
-    assert result["screen"]["area_id"] == room
-    assert result["summary"] == {"devices": 12, "pages": 3, "by_domain": {"light": 12}}
+    assert result["screen"]["area_ids"] == [room]
+    assert result["summary"] == {"devices": 12, "pages": 2, "by_domain": {"light": 12}}
     assert result["history"] == "none"
     assert result["unplaced"] == []
-    assert len(result["reasons"]) == 12 + 1
+    assert len(result["reasons"]) == 12
 
 
 @pytest.mark.usefixtures("static_dir")
@@ -259,3 +259,55 @@ async def test_twelve_devices_and_a_month_of_adjustments_answer_in_three_seconds
         "adjusted_often"
     }
     assert elapsed < 3
+
+
+@pytest.mark.usefixtures("static_dir")
+async def test_the_proposal_of_several_rooms_and_its_name(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+) -> None:
+    """The editor writes the name in the language of the person (FR-012)."""
+    living, kitchen = add_area(hass, "Salon"), add_area(hass, "Cuisine")
+    add_entity(hass, "light.sofa", area_id=living)
+    add_entity(hass, "light.sink", area_id=kitchen)
+    await _setup(hass, config_entry)
+    client = await hass_ws_client(hass)
+
+    await client.send_json_auto_id(
+        {
+            "type": "zellige/proposal/get",
+            "area_ids": [living, kitchen],
+            "name": "Salon et cuisine",
+        }
+    )
+    screen = (await client.receive_json())["result"]["screen"]
+
+    assert screen["name"] == "Salon et cuisine"
+    assert screen["area_ids"] == [living, kitchen]
+    assert len(screen["pages"]) == 2
+
+
+@pytest.mark.parametrize(
+    "rooms",
+    [
+        pytest.param({}, id="neither"),
+        pytest.param({"area_ids": []}, id="none"),
+        pytest.param({"area_ids": ["a"] * 21}, id="too many"),
+        pytest.param({"area_ids": "salon"}, id="not a list"),
+    ],
+)
+@pytest.mark.usefixtures("static_dir")
+async def test_a_proposal_needs_one_to_twenty_rooms(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+    rooms: dict[str, Any],
+) -> None:
+    """A screen without a room is created empty, not proposed."""
+    await _setup(hass, config_entry)
+    client = await hass_ws_client(hass)
+
+    await client.send_json_auto_id({"type": "zellige/proposal/get", **rooms})
+
+    assert (await client.receive_json())["error"]["code"] == "invalid_format"

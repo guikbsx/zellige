@@ -1,8 +1,8 @@
 """What the wall shows of the rooms, so that it never reads a registry.
 
 One block for the whole installation: the rooms, the lights to turn off, the
-openings, the safety sensors, the alarms, the vacuums that clean by room, who
-is home and the weather.
+covers, players and locks, the openings, the safety sensors, the alarms, the
+vacuums that clean by room, who is home and the weather.
 """
 
 from collections.abc import Callable, Iterable
@@ -25,13 +25,20 @@ from homeassistant.helpers.event import (
 
 OPENINGS: Final = frozenset({"door", "window", "garage_door", "opening"})
 SAFETY: Final = frozenset({"smoke", "gas", "carbon_monoxide", "moisture"})
+# The domains listed as they are, and the name of each list.
+LISTED: Final = {
+    "cover": "covers",
+    "light": "lights",
+    "lock": "locks",
+    "media_player": "players",
+}
 DOMAINS: Final = (
     "alarm_control_panel",
     "binary_sensor",
-    "light",
     "person",
     "vacuum",
     "weather",
+    *LISTED,
 )
 # Registries change in bursts, at start-up above all.
 COOLDOWN: Final = 0.5
@@ -71,6 +78,9 @@ class Rooms(TypedDict):
 
     areas: list[Area]
     lights: list[Placed]
+    covers: list[Placed]
+    players: list[Placed]
+    locks: list[Placed]
     openings: list[Placed]
     safety: list[Sensor]
     alarms: list[Placed]
@@ -127,6 +137,9 @@ def async_snapshot(hass: HomeAssistant, user: User) -> Rooms:
             for area in ar.async_get(hass).async_list_areas()
         ],
         "lights": [],
+        "covers": [],
+        "players": [],
+        "locks": [],
         "openings": [],
         "safety": [],
         "alarms": [],
@@ -146,9 +159,11 @@ def async_snapshot(hass: HomeAssistant, user: User) -> Rooms:
             "area_id": area_id_of(hass, entry),
         }
         match state.domain:
-            # FR-015: neither a setting of a device nor a hidden light.
-            case "light" if not (entry and (entry.hidden or entry.entity_category)):
-                rooms["lights"].append(placed)
+            # FR-015: neither a setting of a device nor a hidden entity.
+            case "cover" | "light" | "lock" | "media_player" if not (
+                entry and (entry.hidden or entry.entity_category)
+            ):
+                rooms[LISTED[state.domain]].append(placed)
             case "binary_sensor":
                 _sort_binary_sensor(rooms, state, placed, entry)
             case "alarm_control_panel":

@@ -25,36 +25,26 @@ NEW = {"name": "Bureau", "pages": [{"tiles": []}]}
 
 
 def _button(col: int, row: int, size: str = "small") -> dict[str, Any]:
-    return {"col": col, "row": row, "size": size, "kind": "lights_off"}
-
-
-def _to(screen_id: str, col: int = 0, row: int = 0) -> dict[str, Any]:
+    """Return a tile whose device is named after its place: each once on a screen."""
+    domain = "light" if size == "large" else "switch"
     return {
         "col": col,
         "row": row,
-        "size": "small",
-        "kind": "screen",
-        "screen_id": screen_id,
+        "size": size,
+        "kind": "entity",
+        "entity_id": f"{domain}.at_{col}_{row}",
     }
 
 
 def _tablet() -> dict[str, Any]:
-    """Return a portrait screen, a square one, and a "Home" page in two formats."""
-    stored = document(
+    """Return a portrait screen and a square one."""
+    return document(
         {
             **screen("salon", None, [_button(0, 0), _button(3, 5)]),
             "format": "portrait",
         },
         screen("chambre", None, [_button(3, 2)]),
     )
-    stored["minor_version"] = 3
-    stored["data"]["home"] = {
-        "rev": 2,
-        "weather": "weather.home",
-        "tiles": [_to("salon"), _button(3, 2)],
-        "formats": {"portrait": {"tiles": [_to("salon", 0, 4), _to("chambre", 1, 4)]}},
-    }
-    return stored
 
 
 @pytest.fixture
@@ -93,12 +83,10 @@ def _file(hass_storage: dict[str, Any]) -> dict[str, Any]:
 def _flow(size: str = "small", name: object = "lamp") -> dict[str, Any]:
     """Return a tile of an adaptive page: it has a rank and no place.
 
-    A small one turns the lights off; a larger one, which that does not come in, is a
-    light: a screen takes a device once only, so each has a name.
+    A screen takes a device once only, so each tile of a page needs a name of its own.
     """
-    if size == "small":
-        return {"size": size, "kind": "lights_off"}
-    return {"size": size, "kind": "entity", "entity_id": f"light.{name}"}
+    domain = "switch" if size == "small" else "light"
+    return {"size": size, "kind": "entity", "entity_id": f"{domain}.{name}"}
 
 
 async def _layout(session: Session) -> dict[str, Any]:
@@ -270,133 +258,6 @@ async def test_a_larger_format_keeps_every_place(
     assert saved["pages"][0]["tiles"] == [_button(3, 2)]
 
 
-async def test_the_own_home_page_is_in_the_format_of_its_screen(
-    admin: Session,
-) -> None:
-    """A portrait screen has six rows on its own "Home" page too."""
-    salon, chambre = (await _layout(admin))["screens"]
-    own = {"weather": None, "tiles": [_button(0, 5)]}
-
-    reply = await admin.call("screens/save", base_rev=1, screen={**salon, "home": own})
-    assert reply["success"], reply
-    reply = await admin.call(
-        "screens/save", base_rev=1, screen={**chambre, "home": own}
-    )
-
-    assert reply["error"]["code"] == "invalid_screen"
-
-
-async def test_the_home_page_of_a_format_is_written_beside_the_square_one(
-    admin: Session, hass_storage: dict[str, Any], stored: dict[str, Any]
-) -> None:
-    """The square page does not move; the weather and the revision are shared."""
-    page = {"weather": "weather.garden", "tiles": [_button(5, 2)]}
-
-    reply = await admin.call("home/save", base_rev=2, format="landscape", home=page)
-
-    assert reply["result"] == {"rev": 3}
-    home = _file(hass_storage)["home"]
-    before = stored["data"]["home"]
-    assert home["tiles"] == before["tiles"]
-    assert home["weather"] == "weather.garden"
-    assert home["formats"] == {
-        "portrait": before["formats"]["portrait"],
-        "landscape": {"tiles": [_button(5, 2)]},
-    }
-    assert (await _layout(admin))["home"] == home
-
-
-async def test_a_format_page_saved_without_a_weather_keeps_it(
-    admin: Session, hass_storage: dict[str, Any]
-) -> None:
-    """Only what is said changes."""
-    reply = await admin.call(
-        "home/save", base_rev=2, format="portrait", home={"tiles": []}
-    )
-
-    assert reply["success"], reply
-    assert _file(hass_storage)["home"]["weather"] == "weather.home"
-    assert _file(hass_storage)["home"]["formats"]["portrait"] == {"tiles": []}
-
-
-@pytest.mark.parametrize(
-    "extra",
-    [
-        pytest.param({}, id="a client of 0.1.0"),
-        pytest.param({"format": "square"}, id="said square"),
-    ],
-)
-async def test_saving_the_square_home_page_keeps_the_others(
-    admin: Session,
-    hass_storage: dict[str, Any],
-    stored: dict[str, Any],
-    extra: dict[str, str],
-) -> None:
-    """What the page was read with is sent back as it was, or not at all."""
-    before = stored["data"]["home"]
-
-    reply = await admin.call(
-        "home/save", base_rev=2, home={"weather": None, "tiles": []}, **extra
-    )
-    assert reply["success"], reply
-    home = (await _layout(admin))["home"]
-    # A 0.1.0 editor spreads the whole page back: its copy of the others is old news.
-    echoed = {**home, "formats": {}, "tiles": [_button(0, 0)]}
-    reply = await admin.call("home/save", base_rev=3, home=echoed, **extra)
-
-    assert reply["success"], reply
-    saved = _file(hass_storage)["home"]
-    assert saved["tiles"] == [_button(0, 0)]
-    assert saved["formats"] == before["formats"]
-
-
-@pytest.mark.parametrize(
-    ("data", "code"),
-    [
-        pytest.param(
-            {"format": "portrait", "home": {"tiles": [_button(4, 0)]}},
-            "invalid_home",
-            id="outside the grid",
-        ),
-        pytest.param(
-            {"format": "portrait", "home": {"tiles": [], "colour": "red"}},
-            "invalid_home",
-            id="unknown key",
-        ),
-        pytest.param(
-            {"format": "panorama", "home": {"tiles": []}},
-            "invalid_format",
-            id="unknown format",
-        ),
-    ],
-)
-async def test_an_invalid_home_page_of_a_format_is_refused(
-    admin: Session,
-    hass_storage: dict[str, Any],
-    stored: dict[str, Any],
-    data: dict[str, Any],
-    code: str,
-) -> None:
-    """Nothing is written."""
-    reply = await admin.call("home/save", base_rev=2, **data)
-
-    assert reply["error"]["code"] == code
-    assert _file(hass_storage) == stored["data"]
-
-
-async def test_deleting_a_screen_takes_it_off_the_home_page_of_every_format(
-    admin: Session, hass_storage: dict[str, Any]
-) -> None:
-    """No page is left with a tile that leads nowhere (FR-010)."""
-    reply = await admin.call("screens/delete", screen_id="salon", base_rev=1)
-
-    assert reply["success"], reply
-    home = _file(hass_storage)["home"]
-    assert home["rev"] == 3
-    assert home["tiles"] == [_button(3, 2)]
-    assert home["formats"]["portrait"]["tiles"] == [_to("chambre", 1, 4)]
-
-
 @pytest.mark.parametrize(
     "sent",
     [
@@ -405,10 +266,7 @@ async def test_deleting_a_screen_takes_it_off_the_home_page_of_every_format(
     ],
 )
 async def test_a_tool_of_0_1_0_replaces_the_document_and_loses_no_format(
-    admin: Session,
-    hass_storage: dict[str, Any],
-    stored: dict[str, Any],
-    sent: tuple[str, ...],
+    admin: Session, hass_storage: dict[str, Any], sent: tuple[str, ...]
 ) -> None:
     """`layout/save` with no format anywhere keeps them all."""
     old = deepcopy(await _layout(admin))
@@ -417,19 +275,11 @@ async def test_a_tool_of_0_1_0_replaces_the_document_and_loses_no_format(
         for one in old["screens"]
         if one["id"] in sent
     ]
-    del old["home"]["formats"]
-    old["home"]["tiles"] = [_to("salon")]
 
     reply = await admin.call("layout/save", layout=old)
 
     assert reply["success"], reply
-    data = _file(hass_storage)
-    assert data["screens"][0]["format"] == "portrait"
-    # A tile of a screen that is gone goes from the page the tool knows nothing of.
-    kept = stored["data"]["home"]["formats"]["portrait"]["tiles"]
-    assert data["home"]["formats"]["portrait"]["tiles"] == [
-        one for one in kept if one["screen_id"] in sent
-    ]
+    assert _file(hass_storage)["screens"][0]["format"] == "portrait"
 
 
 @pytest.mark.parametrize(
@@ -453,18 +303,6 @@ async def test_a_document_that_is_none_is_refused_as_before(
     assert _file(hass_storage) == stored["data"]
 
 
-async def test_a_document_that_says_its_formats_replaces_them(
-    admin: Session, hass_storage: dict[str, Any]
-) -> None:
-    """What is said wins: an empty `formats` takes the pages of the formats away."""
-    new = deepcopy(await _layout(admin))
-    new["home"]["formats"] = {}
-
-    assert (await admin.call("layout/save", layout=new))["success"]
-
-    assert "formats" not in _file(hass_storage)["home"]
-
-
 @pytest.mark.parametrize(
     "stored",
     [
@@ -478,7 +316,7 @@ async def test_the_formats_survive_a_return_to_0_1_0(
     admin: Session, hass_storage: dict[str, Any], stored: dict[str, Any]
 ) -> None:
     """0.1.0 sets the header back to 1.2 and keeps the content: nothing is lost."""
-    assert hass_storage[LAYOUT_KEY]["minor_version"] == 3
+    assert hass_storage[LAYOUT_KEY]["minor_version"] == 4
     assert _file(hass_storage) == stored["data"]
     assert [one["format"] for one in (await _layout(admin))["screens"]] == [
         "portrait",
@@ -498,7 +336,6 @@ async def test_the_formats_survive_a_return_to_0_1_0(
                         "format": "landscape",
                     },
                 ),
-                "minor_version": 3,
             },
             id="tiles outside their grid",
         )
@@ -535,7 +372,7 @@ async def test_a_new_device_is_offered_a_place_in_the_grid_of_the_format(
         add_entity(hass, entity_id, area_id=room)
     full = [tile(one, n % 4, n // 4) for n, one in enumerate(taken)]
     salon = (await _layout(admin))["screens"][0]
-    salon.update(area_id=room, format=form, pages=[{"tiles": full}])
+    salon.update(area_ids=[room], format=form, pages=[{"tiles": full}])
     assert (await admin.call("screens/save", base_rev=1, screen=salon))["success"]
     # The layout it follows was told of the write: that is not what comes next.
     admin.events.clear()
@@ -715,7 +552,7 @@ class TestAdaptive:
     @pytest.mark.parametrize(
         "tiles",
         [
-            pytest.param([_flow()] * 60, id="sixty small"),
+            pytest.param([_flow(name=n) for n in range(60)], id="sixty small"),
             pytest.param([_flow("large", n) for n in range(15)], id="fifteen large"),
             pytest.param([], id="nothing"),
         ],
@@ -728,40 +565,6 @@ class TestAdaptive:
 
         assert (await admin.call("screens/create", screen=new))["success"]
 
-    async def test_the_home_page_has_an_adaptive_version(
-        self,
-        admin: Session,
-        hass_storage: dict[str, Any],
-        stored: dict[str, Any],
-    ) -> None:
-        """An ordered list too, beside the pages of the other formats."""
-        tiles = [_flow("medium"), _flow()]
-
-        reply = await admin.call(
-            "home/save", base_rev=2, format="adaptive", home={"tiles": tiles}
-        )
-
-        assert reply["success"], reply
-        home = _file(hass_storage)["home"]
-        assert home["formats"]["adaptive"] == {"tiles": tiles}
-        assert home["tiles"] == stored["data"]["home"]["tiles"]
-
-    async def test_deleting_a_screen_cleans_the_adaptive_home_page(
-        self, admin: Session, hass_storage: dict[str, Any]
-    ) -> None:
-        """Its tile goes there too."""
-        room = {"size": "medium", "kind": "screen", "screen_id": "chambre"}
-        reply = await admin.call(
-            "home/save", base_rev=2, format="adaptive", home={"tiles": [room, _flow()]}
-        )
-        assert reply["success"], reply
-
-        reply = await admin.call("screens/delete", screen_id="chambre", base_rev=1)
-
-        assert reply["success"], reply
-        home = _file(hass_storage)["home"]
-        assert home["formats"]["adaptive"] == {"tiles": [_flow()]}
-
     @pytest.mark.parametrize(
         "stored",
         [
@@ -773,7 +576,6 @@ class TestAdaptive:
                             "format": "adaptive",
                         }
                     ),
-                    "minor_version": 3,
                 },
                 id="a tile too many",
             )
@@ -805,14 +607,20 @@ class TestAdaptive:
             hass, "switch.shelf", device=add_device(hass, "Etagère", area_id=room)
         )
         salon = (await _layout(admin))["screens"][0]
-        salon.update(area_id=room, format="adaptive")
+        salon.update(area_ids=[room], format="adaptive")
         # With two pages, the first one is full.
         if pages > 1:
-            salon["pages"] = [{"tiles": [_flow()] * 60}, {"tiles": []}]
+            full = [_flow(name=n) for n in range(60)]
+            salon["pages"] = [{"tiles": full}, {"tiles": []}]
         assert (await admin.call("screens/save", base_rev=1, screen=salon))["success"]
         admin.events.clear()
 
         assert (await admin.call("suggestions/subscribe"))["success"]
-        (found,) = (await admin.event())["suggestions"]
+        # The sixty devices of the full page are unknown here: only the new one counts.
+        (found,) = [
+            one
+            for one in (await admin.event())["suggestions"]
+            if one["kind"] == "new_device"
+        ]
 
         assert found["place"] == {"page": offered}

@@ -8,7 +8,7 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 import probatio
 
-from .. import edit, memory
+from .. import actions, edit, memory
 from ..const import DOMAIN
 from ..storage import SCREENS, Screens
 
@@ -42,6 +42,22 @@ def require_loaded(
         command(hass, connection, msg)
 
     return checked
+
+
+@callback
+def refuse_risky(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+    code: str,
+    *rows: object,
+) -> bool:
+    """Answer `code` and say yes if a row would restart or install at a tap (FR-004)."""
+    for row in rows:
+        if entity_id := actions.risky_button(hass, row):
+            connection.send_error(msg["id"], code, f"{entity_id} cannot be in the row")
+            return True
+    return False
 
 
 async def write(

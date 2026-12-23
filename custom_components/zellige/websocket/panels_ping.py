@@ -8,6 +8,7 @@ import probatio
 
 from .. import edit
 from ..const import DOMAIN
+from ..layout import HOME_SCREEN_ID
 from ..memory import MEMORY, PAGES, PANEL_ID
 from ..storage import SCREENS
 from .common import remember, require_loaded
@@ -37,9 +38,8 @@ def ping(
 ) -> None:
     """Take the signal; a screen that does not exist is the waiting screen."""
     screen_id = msg["screen_id"]
-    if screen_id not in {
-        screen["id"] for screen in hass.data[SCREENS].layout["screens"]
-    }:
+    known = {screen["id"] for screen in hass.data[SCREENS].layout["screens"]}
+    if screen_id not in {HOME_SCREEN_ID, *known}:
         screen_id = None
     remember(
         connection,

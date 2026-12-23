@@ -1,10 +1,10 @@
 """Writing the screens: one object at a time, against the revision that was read.
 
-An object is a screen, the shared "Home" page or the settings. Each carries a `rev`
-that only the server moves (specs/003-editor/research.md, R7). A write names the
-`rev` it was made from; if the object has moved since, nothing is written. All the
-functions work on a document and return the next one: they never change what they
-are given, and the caller stores the result in one piece (FR-004).
+An object is a screen, the choices for the "Home" screen or the settings. Each
+carries a `rev` that only the server moves (specs/003-editor/research.md, R7). A
+write names the `rev` it was made from; if the object has moved since, nothing is
+written. All the functions work on a document and return the next one: they never
+change what they are given, and the caller stores the result in one piece (FR-004).
 """
 
 from collections.abc import Mapping
@@ -18,7 +18,7 @@ import probatio
 
 from . import layout
 from .domains import Domains
-from .layout import DEFAULT_FORMAT, HOME_OBJECT, Layout, Screen, Tile
+from .layout import HOME_OBJECT, Action, Layout, Screen, Tile
 
 MAX_ID_LENGTH: Final = 64
 _LIGATURES = str.maketrans({"œ": "oe", "æ": "ae"})
@@ -54,7 +54,7 @@ class InvalidScreenError(EditError):
 
 
 class InvalidHomeError(EditError):
-    """The shared "Home" page breaks a rule of the document."""
+    """The "Home" screen breaks a rule of the document or of a write."""
 
     code = "invalid_home"
 
@@ -125,26 +125,16 @@ def save(
 def delete(current: Layout, screen_id: str, base_rev: int) -> Edit:
     """Remove a screen, and the tiles that showed it, in the same write (FR-022).
 
-    The tiles go from every page that has them: the shared "Home" page, the own
-    "Home" page of a screen, and the pages themselves. Their places stay empty.
+    The tiles go from every page of every screen. Their places stay empty.
     """
     index, existing = _find(current, screen_id)
     _check_base(existing["rev"], base_rev)
     document: Layout = deepcopy(current)
     del document["screens"][index]
     rewritten = {screen_id}
-    home = document["home"]
-    # The shared page of every format: each is cleaned, none is skipped.
-    shared = [
-        _forget(page["tiles"], screen_id)
-        for page in (home, *home.get("formats", {}).values())
-    ]
-    if any(shared):
-        home["rev"] += 1
-        rewritten.add(HOME_OBJECT)
     for screen in document["screens"]:
         # Every page is cleaned: none is skipped because an earlier one had a tile.
-        cleaned = [_forget(page["tiles"], screen_id) for page in _pages(screen)]
+        cleaned = [_forget(page["tiles"], screen_id) for page in screen["pages"]]
         if any(cleaned):
             screen["rev"] += 1
             rewritten.add(screen["id"])
@@ -152,31 +142,14 @@ def delete(current: Layout, screen_id: str, base_rev: int) -> Edit:
 
 
 def save_home(
-    current: Layout,
-    base_rev: int,
-    home: dict[str, Any],
-    domains: Domains,
-    form: str = DEFAULT_FORMAT,
+    current: Layout, base_rev: int, home: dict[str, Any], domains: Domains
 ) -> Edit:
-    """Replace the shared "Home" page of one format, and keep those of the others.
-
-    The weather and the revision are of the page as a whole. What the client sends
-    back of the other formats is not believed: only the one it names is written.
-    """
+    """Change what was chosen for the "Home" screen; what is not said is kept."""
     _check_base(current["home"]["rev"], base_rev)
     candidate = _copy(current)
-    stored = candidate["home"]
-    sent = {key: value for key, value in home.items() if key != "formats"}
-    if form == DEFAULT_FORMAT:
-        candidate["home"] = {**sent, "rev": stored["rev"]}
-        if "formats" in stored:
-            candidate["home"]["formats"] = stored["formats"]
-    else:
-        # What is not the weather is the page of the format, and is checked as one.
-        sent.pop("rev", None)
-        stored["weather"] = sent.pop("weather", stored["weather"])
-        stored.setdefault("formats", {})[form] = sent
+    candidate["home"] = {**candidate["home"], **home, "rev": current["home"]["rev"]}
     document = _validated(candidate, domains, InvalidHomeError)
+    _check_row(document["home"]["actions"], InvalidHomeError)
     document["home"]["rev"] = current["home"]["rev"] + 1
     return Edit(document, {"rev": document["home"]["rev"]}, frozenset({HOME_OBJECT}))
 
@@ -210,45 +183,32 @@ def keep_revisions(current: Layout, document: Layout) -> Layout:
 
 
 def keep_unsaid(current: Layout, document: dict[str, Any]) -> dict[str, Any]:
-    """Give a whole document what it does not say of 1.3: 0.1.0 knows none of it.
+    """Give a whole document what it does not say: an older client knows none of it.
 
-    A screen keeps its format and its colour, and the "Home" page those of the other
-    formats, without the tiles that show a screen the document has no more.
+    A screen keeps its format, colour, rooms and row, and the "Home" screen its row
+    and its hidden rooms.
     """
     result = dict(document)
     screens = result.get("screens")
     if not isinstance(screens, list):
         return result
     known = {screen["id"]: _unsaid(screen) for screen in current["screens"]}
-    sent: set[str] = set()
-    result["screens"] = []
-    for screen in screens:
-        if isinstance(screen, dict) and isinstance(screen.get("id"), str):
-            sent.add(screen["id"])
-            screen = {**known.get(screen["id"], {}), **screen}  # noqa: PLW2901
-        result["screens"].append(screen)
+    result["screens"] = [
+        {**known.get(screen["id"], {}), **screen}
+        if isinstance(screen, dict) and isinstance(screen.get("id"), str)
+        else screen
+        for screen in screens
+    ]
     home = result.get("home", {})
-    formats = current["home"].get("formats")
-    if formats and isinstance(home, dict) and "formats" not in home:
-        result["home"] = {
-            **home,
-            "formats": {
-                name: {
-                    "tiles": [
-                        tile
-                        for tile in page["tiles"]
-                        if tile["kind"] != "screen" or tile["screen_id"] in sent
-                    ]
-                }
-                for name, page in formats.items()
-            },
-        }
+    if isinstance(home, dict):
+        kept = {key: current["home"][key] for key in ("actions", "hidden_areas")}
+        result["home"] = {**kept, **home}
     return result
 
 
 def _unsaid(screen: Screen) -> dict[str, Any]:
     """Return what a screen keeps when a write does not say it."""
-    return {"format": screen["format"], "color": screen["color"]}
+    return {key: screen[key] for key in ("format", "color", "area_ids", "actions")}
 
 
 def make_id(name: str, taken: set[str]) -> str:
@@ -296,12 +256,24 @@ def _find(current: Layout, screen_id: str) -> tuple[int, Screen]:
     raise NotFoundError(msg)
 
 
+def _check_row(actions: list[Action] | None, refusal: type[EditError]) -> None:
+    """Refuse a row that holds the same action twice."""
+    seen: set[tuple[str, str | None]] = set()
+    for action in actions or []:
+        what = action["kind"], action.get("entity_id")
+        if what in seen:
+            msg = f"{what[1] or what[0]} is in the row twice"
+            raise refusal(msg)
+        seen.add(what)
+
+
 def _check_screen(screen: Screen, others: list[Screen]) -> None:
     """Apply the rules a write adds to what reading checks (data-model.md)."""
     name = _plain(screen["name"])
     if not name:
         msg = "the name is blank at 'screen.name'"
         raise InvalidScreenError(msg)
+    _check_row(screen["actions"], InvalidScreenError)
     seen: set[str] = set()
     for number, page in enumerate(screen["pages"]):
         for tile in page["tiles"]:
@@ -315,11 +287,6 @@ def _check_screen(screen: Screen, others: list[Screen]) -> None:
     if any(_plain(other["name"]) == name for other in others):
         msg = "another screen has this name"
         raise NameTakenError(msg)
-
-
-def _pages(screen: Screen) -> list[Any]:
-    """Return the pages of a screen, its own "Home" page included."""
-    return [*screen["pages"], *([screen["home"]] if screen["home"] else [])]
 
 
 def _forget(tiles: list[Tile], screen_id: str) -> bool:

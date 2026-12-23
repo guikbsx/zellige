@@ -78,7 +78,7 @@ async def test_a_device_that_arrives_in_the_room_is_suggested(
                 "entity_id": "light.shelf",
                 "since": _stamp(shelf.created_at),
                 "size": "medium",
-                "sizes": ["small", "medium", "large"],
+                "sizes": ["small", "medium", "tall", "large"],
                 "place": {"page": 0, "col": 1, "row": 0},
             }
         ],
@@ -100,15 +100,36 @@ async def test_a_device_that_is_on_the_screen_is_no_news(
     assert (await suggestions.async_current())["suggestions"] == []
 
 
-async def test_a_screen_without_a_room_has_no_new_device(
+async def test_a_screen_without_a_room_has_no_suggestion(
     hass: HomeAssistant, install: Install
 ) -> None:
-    """Scenario 11 of story 9: no room, nothing arrives in it."""
+    """Scenario 11 of story 9, and specs/006, FR-013: nothing arrives nor goes."""
     room = add_area(hass, "Salon")
     add_entity(hass, "light.shelf", device=add_device(hass, "Etagere", area_id=room))
-    suggestions = await install(_screen("salon", None, []))
+    suggestions = await install(_screen("salon", None, [_tile("light.vanished")]))
 
     assert (await suggestions.async_current())["suggestions"] == []
+
+
+async def test_a_screen_follows_every_one_of_its_rooms(
+    hass: HomeAssistant, install: Install
+) -> None:
+    """A device arrives in any of them; one that moves between them has not left."""
+    living, kitchen = add_area(hass, "Salon"), add_area(hass, "Cuisine")
+    add_entity(hass, "light.sofa", device=add_device(hass, "Sofa", area_id=living))
+    add_entity(hass, "light.sink", device=add_device(hass, "Evier", area_id=kitchen))
+    add_entity(hass, "light.moved", device=add_device(hass, "Parti", area_id=kitchen))
+    screen = _screen("salon", "salon", [_tile("light.moved")])
+    suggestions = await install(screen | {"area_id": None, "area_ids": []})
+    screens = hass.data[SCREENS]
+    screens.layout["screens"][0]["area_ids"] = [living, kitchen]
+
+    found = (await suggestions.async_current())["suggestions"]
+
+    assert [(one["kind"], one["entity_id"]) for one in found] == [
+        ("new_device", "light.sink"),
+        ("new_device", "light.sofa"),
+    ]
 
 
 async def test_only_a_device_the_room_would_offer_arrives(
@@ -134,7 +155,11 @@ async def test_only_a_device_the_room_would_offer_arrives(
     [
         pytest.param(
             [_tile("light.a", 0, 0), _tile("light.b", 1, 0, "medium")],
-            ("medium", ["small", "medium", "large"], {"page": 0, "col": 0, "row": 1}),
+            (
+                "medium",
+                ["small", "medium", "tall", "large"],
+                {"page": 0, "col": 0, "row": 1},
+            ),
             id="the first free place, row by row",
         ),
         pytest.param(
@@ -205,7 +230,7 @@ async def test_a_tile_that_does_not_answer_for_three_days(
     hass.states.async_set("switch.fan", "unavailable", timestamp=ago(4))
     hass.states.async_set("switch.pump", "unavailable", timestamp=ago(2))
     suggestions = await install(
-        _screen("salon", None, [_tile("switch.fan"), _tile("switch.pump", 1)])
+        _screen("salon", "salon", [_tile("switch.fan"), _tile("switch.pump", 1)])
     )
 
     current = await suggestions.async_current()
@@ -229,7 +254,7 @@ async def test_three_days_go_by_and_the_tile_is_suggested(
     """The threshold is on the clock: nothing is stored about the outage."""
     freezer.move_to(START)
     add_entity(hass, "switch.fan", state="unavailable")
-    suggestions = await install(_screen("salon", None, [_tile("switch.fan")]))
+    suggestions = await install(_screen("salon", "salon", [_tile("switch.fan")]))
     assert (await suggestions.async_current())["suggestions"] == []
 
     freezer.tick(timedelta(days=3, minutes=1))
@@ -251,7 +276,7 @@ async def test_the_start_of_an_outage_comes_from_the_history(
         (ago(6), "unavailable", {}),
         (ago(1), "unavailable", {"restored": True}),
     )
-    suggestions = await install(_screen("salon", None, [_tile("switch.fan")]))
+    suggestions = await install(_screen("salon", "salon", [_tile("switch.fan")]))
 
     (found,) = (await suggestions.async_current())["suggestions"]
 
@@ -266,7 +291,7 @@ async def test_a_history_that_cannot_be_read_falls_back_on_the_state(
     """Whatever the recorder says, the state still tells."""
     add_entity(hass, "switch.fan", state=None)
     hass.states.async_set("switch.fan", "unavailable", timestamp=ago(5))
-    suggestions = await install(_screen("salon", None, [_tile("switch.fan")]))
+    suggestions = await install(_screen("salon", "salon", [_tile("switch.fan")]))
 
     with patch(
         "custom_components.zellige.usage.history.get_significant_states",
@@ -314,21 +339,6 @@ async def test_a_tile_whose_device_has_vanished_or_left_the_room(
     ]
 
 
-async def test_a_screen_without_a_room_only_loses_what_vanished(
-    hass: HomeAssistant, install: Install
-) -> None:
-    """Only the first half of the rule: no room to leave."""
-    other = add_area(hass, "Cuisine")
-    add_entity(hass, "light.moved", device=add_device(hass, "Parti", area_id=other))
-    suggestions = await install(
-        _screen("salon", None, [_tile("light.moved"), _tile("light.missing", 1)])
-    )
-
-    found = (await suggestions.async_current())["suggestions"]
-
-    assert [one["entity_id"] for one in found] == ["light.missing"]
-
-
 async def test_the_suggestions_come_in_the_order_of_the_screens_then_the_kinds(
     hass: HomeAssistant, install: Install
 ) -> None:
@@ -339,7 +349,7 @@ async def test_the_suggestions_come_in_the_order_of_the_screens_then_the_kinds(
     add_entity(hass, "switch.fan", state=None)
     hass.states.async_set("switch.fan", "unavailable", timestamp=ago(4))
     suggestions = await install(
-        _screen("chambre", None, [_tile("light.gone")]),
+        _screen("chambre", "chambre", [_tile("light.gone")]),
         _screen("salon", room, [_tile("switch.fan"), _tile("light.vanished", 1)]),
     )
 
@@ -383,7 +393,7 @@ async def test_a_mark_sets_a_suggestion_aside(
     add_entity(hass, "switch.fan", state=None)
     hass.states.async_set("switch.fan", "unavailable", timestamp=ago(4))
     suggestions = await install(
-        _screen("salon", None, [_tile("switch.fan"), _tile("light.vanished", 1)])
+        _screen("salon", "salon", [_tile("switch.fan"), _tile("light.vanished", 1)])
     )
     (fan, vanished) = (await suggestions.async_current())["suggestions"]
 
@@ -405,7 +415,7 @@ async def test_a_mark_goes_with_its_situation_and_the_suggestion_can_return(
     freezer.move_to(START)
     add_entity(hass, "switch.fan", state=None)
     hass.states.async_set("switch.fan", "unavailable", timestamp=ago(4))
-    suggestions = await install(_screen("salon", None, [_tile("switch.fan")]))
+    suggestions = await install(_screen("salon", "salon", [_tile("switch.fan")]))
     (fan,) = (await suggestions.async_current())["suggestions"]
     hass.data[MEMORY].async_mark("salon", "unreachable", "switch.fan", fan["since"])
     assert (await suggestions.async_current())["suggestions"] == []
@@ -432,7 +442,7 @@ async def test_a_mark_does_not_hide_an_outage_that_began_after_it(
     freezer.move_to(START)
     add_entity(hass, "switch.fan", state=None)
     hass.states.async_set("switch.fan", "unavailable", timestamp=ago(4))
-    suggestions = await install(_screen("salon", None, [_tile("switch.fan")]))
+    suggestions = await install(_screen("salon", "salon", [_tile("switch.fan")]))
     old = _stamp(START - timedelta(days=20))
     hass.data[MEMORY].async_mark("salon", "unreachable", "switch.fan", old)
 
@@ -446,7 +456,7 @@ async def test_a_mark_is_replaced_when_the_outage_is_another(
     hass: HomeAssistant, install: Install
 ) -> None:
     """Marking the same card again keeps one mark, with the start it has now."""
-    await install(_screen("salon", None, []))
+    await install(_screen("salon", "salon", []))
     memory = hass.data[MEMORY]
 
     memory.async_mark("salon", "unreachable", "switch.fan", "2026-12-01T00:00:00+00:00")
@@ -482,7 +492,7 @@ async def test_the_marks_survive_a_restart(
         ]
     }
     hass_storage[EDITOR_KEY] = stored([], suggestions=marks)
-    suggestions = await install(_screen("salon", None, [_tile("light.vanished")]))
+    suggestions = await install(_screen("salon", "salon", [_tile("light.vanished")]))
 
     current = await suggestions.async_current()
 
@@ -514,7 +524,7 @@ async def test_the_marks_of_a_deleted_screen_are_forgotten_at_load(
     hass_storage[EDITOR_KEY] = stored(
         [], suggestions={"salon": [mark], "ghost": [deepcopy(mark)]}
     )
-    await install(_screen("salon", None, [_tile("light.a")]))
+    await install(_screen("salon", "salon", [_tile("light.a")]))
 
     assert list(_marks(hass)) == ["salon"]
     freezer.tick(timedelta(seconds=61))
@@ -527,7 +537,7 @@ async def test_nothing_is_suggested_nor_forgotten_while_home_assistant_starts(
     hass: HomeAssistant, install: Install
 ) -> None:
     """The states of the other integrations are not there yet: no mark is lost."""
-    suggestions = await install(_screen("salon", None, [_tile("light.vanished")]))
+    suggestions = await install(_screen("salon", "salon", [_tile("light.vanished")]))
     hass.data[MEMORY].async_mark("salon", "gone", "light.vanished", None)
     hass.data[MEMORY].async_mark("salon", "gone", "light.not_yet", None)
 

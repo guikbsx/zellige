@@ -15,7 +15,7 @@
 
 ## Règles
 
-1. **La taille fixe le niveau de contrôle.** Petit 1×1 = appui ; moyen 2×1 = appui et état affiché ; grand 2×2 = jauge verticale à glisser ; appui long = sous-écran (plein écran) ; pas de curseur horizontal dans la grille ; un appareil sans simple marche/arrêt ouvre son sous-écran à l'appui.
+1. **La forme fixe le niveau de contrôle.** Petit 1×1 = appui ; large 2×1 = appui, état affiché et, quand l'appareil s'y prête, boutons ; haut 1×2 = jauge fine, là où le grand carreau existe ; grand 2×2 = jauge verticale à glisser ; appui long = sous-écran (plein écran) ; pas de curseur horizontal dans la grille ; un appareil sans simple marche/arrêt ouvre son sous-écran à l'appui.
 2. **Tout ce qu'on sait dessiner entre en v1.**
 3. **Quatre places** : la cellule (on agit), l'en-tête (on lit), la veille, l'alerte plein écran. Une cellule sert à agir ; ouvrir un sous-écran compte comme agir ; il n'y a pas de cellule en lecture seule.
 4. **Sens sûr, sens risqué.** Le sens sûr part au premier appui (verrouiller, fermer, arrêter). Le sens risqué (déverrouiller, ouvrir un garage, un portail ou une vanne, déclencher une sirène, redémarrer) ouvre le sous-écran, où il faut pousser la jauge verticale jusqu'en haut. Désarmer une alarme passe par son code. Sur le grand carreau d'un garage, d'un portail ou d'une vanne fermés, le doigt poussé jusqu'en haut vaut cette confirmation, sans sous-écran. Les classes `garage`, `gate` et `door` d'un `cover` suivent le sens risqué ; toute autre classe est un volet.
