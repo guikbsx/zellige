@@ -131,13 +131,13 @@ Les tests s'écrivent avant le code (constitution V). Quatre lots : **Fondations
 
 - [X] T057 [US8] « Supprimer » avec confirmation et « Dissocier le panneau » (`frontend/panel/src/panels/`, `settings/`, FR-050, FR-051)
 
-Lot vérifié seul, sans le dessin du lot Mur : `script/check` (hassfest sur GitHub), et chaque écran regardé dans un Home Assistant temporaire. À revoir après la fusion des deux (T060) : la rangée et la forme haute dessinées dans les aperçus, la zone de la rangée et les poignées sur la grille descendue (`withRow`, `rowArea` de `draw/geometry.ts`), « Voir sur le panneau » de « Maison ».
+Lot vérifié seul, sans le dessin du lot Mur : `script/check` (hassfest sur GitHub), et chaque écran regardé dans un Home Assistant temporaire. La rangée et la forme haute dans les aperçus, les poignées sur la grille descendue et « Voir sur le panneau » de « Maison » ont été revus après la fusion (T060).
 
 ## Lot Vérification
 
-- [ ] T060 Regarder les scénarios de [quickstart.md](./quickstart.md) dans un Home Assistant de développement, en clair et en sombre
-- [ ] T061 [P] Retirer les champs anciens (`area_id`, `Screen.home`, `SharedHome.tiles`, `formats`, `lights_off`, `panels-forget.ts`) de `frontend/shared/src/`
-- [ ] T062 [P] Vérifier les poids (mur 100 ko, éditeur 160 ko) avec `script/check frontend` (SC-005)
+- [X] T060 Regarder les scénarios de [quickstart.md](./quickstart.md) dans un Home Assistant de développement, en clair et en sombre — à partir de fichiers écrits par le code de la 0.3.0 publiée
+- [X] T061 [P] Retirer les champs anciens (`area_id`, `Screen.home`, `SharedHome.tiles`, `formats`, `lights_off`, `panels-forget.ts`) de `frontend/shared/src/` — le serveur les lit toujours et garde `panels/forget` pour un éditeur 0.3.0 resté ouvert
+- [X] T062 [P] Vérifier les poids (mur 100 ko, éditeur 160 ko) avec `script/check frontend` (SC-005) — scripts compressés : mur 78,1 ko, éditeur 126,5 ko ; 824 tests Python (couverture 99 %), 2311 tests d'interface
 - [ ] T063 (panneau) Essai sur un vrai panneau et une tablette
 - [ ] T064 (mainteneur) Publier la 0.4.0
 

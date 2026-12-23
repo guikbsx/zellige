@@ -284,6 +284,15 @@ Posés en écrivant, à changer si la personne préfère.
 | Panneau endormi, supprimé ou dissocié | Il se réveille pour le dire. |
 | « Maison » dans la liste d'un panneau | Proposée dès qu'elle a une pièce à montrer. |
 
+### Choix ajoutés au raccord du mur et de l'éditeur
+
+| Sujet | Choix |
+| --- | --- |
+| Aperçus de l'éditeur | Ils dessinent la rangée et le bouton « maison » comme le mur ; le bouton n'y mène nulle part. |
+| Actions dans l'éditeur | Mêmes icônes qu'au mur ; une scène ou un script y porte le même nom qu'au mur. Les actions que Zellige compose gardent un nom qui dit ce qu'elles font (« Tout éteindre / allumer »). |
+| Forme large sans boutons | L'éditeur dit « Avec son état » quand le mur n'y dessine aucun bouton (ventilateur, vanne, chauffe-eau, humidificateur, lumière sans variateur). |
+| Panneaux connus | Une flèche montre que la ligne s'ouvre sur le nom, « Dissocier » et « Supprimer ». |
+
 ## Ce qui ne change pas
 
 Les gestes, le sens sûr et le sens risqué, les formats, Citron et les hachures, le plancher des navigateurs (Chrome 67 pour le mur), le budget de poids.
