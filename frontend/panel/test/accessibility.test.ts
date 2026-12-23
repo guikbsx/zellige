@@ -254,11 +254,13 @@ describe('a way without dragging for every drag', () => {
     expect(lastWrite().pages[0]!.tiles[0]).toMatchObject({ col: 1, row: 1 });
   });
 
-  it('moves a tile with buttons only: « Move to… », the arrows and « Place it here »', async () => {
+  it('gives the move started by M its buttons: the arrows and « Place it here »', async () => {
     stubWindow(true);
     const panel = await open(salon([[tile('light.desk', 0, 0, 'small')]]));
-    await click(panel, hit(panel, 0));
-    await click(panel, parts(panel).tile.querySelector('.btn.move'));
+    hit(panel, 0).dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'm', bubbles: true, composed: true }),
+    );
+    await settle(panel);
 
     const move = inside(parts(panel).root, 'zellige-ed-move').shadowRoot!;
     const press = async (label: string) =>

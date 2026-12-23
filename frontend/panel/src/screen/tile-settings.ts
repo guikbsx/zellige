@@ -220,14 +220,6 @@ export class ZelligeEdTile extends LitElement {
         <span class="sr icon-name">${iconText ? this.text(iconText) : icon}</span>
         ${iconSvg(icon)} <span class="chevron">${iconSvg('ui-chevron')}</span>
       </button>
-      <button
-        class="btn action move"
-        type="button"
-        @click=${() => this.ask('zellige-ed-move-start')}
-      >
-        <span class="what">${this.text('editor_drag_start')}</span>
-        <span class="chevron">${iconSvg('ui-chevron')}</span>
-      </button>
       <button class="btn remove" type="button" @click=${() => this.ask('zellige-ed-remove')}>
         ${this.text('editor_tile_remove')}
       </button>`;

@@ -875,11 +875,10 @@ export class ZelligeEdScreen extends LitElement {
     if (phase === 'drop') this.commitMove();
   };
 
-  private readonly onMoveStart = (event: CustomEvent<{ page?: number; index?: number }>) => {
+  private readonly onMoveStart = (event: CustomEvent<{ page: number; index: number }>) => {
     const screen = this.screen;
-    const page = event.detail?.page ?? this.picked?.page;
-    const index = event.detail?.index ?? this.picked?.index;
-    if (!screen || page === undefined || index === undefined) return;
+    const { page, index } = event.detail;
+    if (!screen) return;
     const tile = tilesOf(screen, page)[index];
     if (!tile) return;
     this.page = page;
