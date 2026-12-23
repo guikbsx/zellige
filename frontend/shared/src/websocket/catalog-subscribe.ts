@@ -20,6 +20,34 @@ export interface CatalogEntity {
   why: CatalogWhy | null;
   /** When the entity arrived in Home Assistant, in ISO 8601; null when it has no registry entry. */
   added: string | null;
+  /** The integration that provides it; null when it has no registry entry. */
+  platform: string | null;
+  device_class: string | null;
+  /** The labels of the entity and of its device, sorted. */
+  labels: string[];
+}
+
+export interface CatalogArea {
+  id: string;
+  name: string;
+  floor_id: string | null;
+}
+
+export interface CatalogFloor {
+  id: string;
+  name: string;
+}
+
+export interface CatalogLabel {
+  id: string;
+  name: string;
+  /** A colour of the theme of Home Assistant by its name, a `#RRGGBB` code, or none. */
+  color: string | null;
+}
+
+export interface CatalogIntegration {
+  domain: string;
+  name: string;
 }
 
 export interface CatalogSensor {
@@ -31,7 +59,13 @@ export interface CatalogSensor {
 
 /** What `zellige/catalog/subscribe` sends: the devices the editor may offer, and the rooms. */
 export interface Catalog {
-  areas: Array<{ id: string; name: string }>;
+  /** By name. */
+  areas: CatalogArea[];
+  /** In the order of Home Assistant. */
+  floors: CatalogFloor[];
+  labels: CatalogLabel[];
+  /** Those of the entities sent. */
+  integrations: CatalogIntegration[];
   entities: CatalogEntity[];
   sensors: CatalogSensor[];
 }

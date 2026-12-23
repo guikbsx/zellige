@@ -8,12 +8,12 @@ Les tests s'écrivent avant le code (constitution V). Un lot = une branche et un
 
 **Essai** : le catalogue dit étages, étiquettes, intégrations et classes ; les fonctions de filtrage passent sur une maison inventée.
 
-- [ ] T001 [US1] Relever les tests et les poids de départ avec `script/check` pour la pull request
-- [ ] T002 [US1] Tester dans `tests/test_catalog.py` et `tests/test_websocket_catalog.py` les nouveaux champs (`data-model.md` `Catalog.floors`, `Catalog.labels`, `Catalog.integrations`, `Area.floor_id`, `Entity.platform`, `Entity.device_class`, `Entity.labels`) et le renvoi quand un étage ou une étiquette change
-- [ ] T003 [US1] Les écrire dans `custom_components/zellige/catalog.py`, `rooms.py` et `websocket/catalog_subscribe.py` (`contracts/catalog.md`)
-- [ ] T004 [P] [US1] Mettre à jour `frontend/shared/src/websocket/catalog-subscribe.ts` et les fausses réponses de `frontend/panel/test/`
-- [ ] T005 [US1] Tester puis écrire `frontend/panel/src/search/filters.ts` avec `frontend/panel/test/filters.test.ts` (`data-model.md` `Filters.rooms`, `Filters.states`, `Filters.places` ; FR-003, FR-004, FR-007 à FR-010, FR-012, FR-013)
-- [ ] T006 [P] [US1] Ajouter `script/load_examples.py` (`--rich`) des étages, des étiquettes colorées et une entité masquée, avec `tests/test_rich_examples.py`
+- [x] T001 [US1] Relever les tests et les poids de départ avec `script/check` pour la pull request
+- [x] T002 [US1] Tester dans `tests/test_catalog.py` et `tests/test_websocket_catalog.py` les nouveaux champs (`data-model.md` `Catalog.floors`, `Catalog.labels`, `Catalog.integrations`, `Area.floor_id`, `Entity.platform`, `Entity.device_class`, `Entity.labels`) et le renvoi quand un étage ou une étiquette change
+- [x] T003 [US1] Les écrire dans `custom_components/zellige/catalog.py`, `rooms.py` et `websocket/catalog_subscribe.py` (`contracts/catalog.md`)
+- [x] T004 [P] [US1] Mettre à jour `frontend/shared/src/websocket/catalog-subscribe.ts` et les fausses réponses de `frontend/panel/test/`
+- [x] T005 [US1] Tester puis écrire `frontend/panel/src/search/filters.ts` avec `frontend/panel/test/filters.test.ts` (`data-model.md` `Filters.rooms`, `Filters.states`, `Filters.places` ; FR-003, FR-004, FR-007 à FR-010, FR-012, FR-013)
+- [x] T006 [P] [US1] Ajouter `script/load_examples.py` (`--rich`) des étages, des étiquettes colorées et une entité masquée, avec `tests/test_rich_examples.py`
 
 ## Lot 2 - La recherche dans « Ajouter un appareil » (US1, MVP)
 

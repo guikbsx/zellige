@@ -183,10 +183,12 @@ def async_listen(
     on_change: Callable[[], None],
     domains: Iterable[str] = DOMAINS,
     cooldown: float = COOLDOWN,
+    events: Iterable[str] = (),
 ) -> CALLBACK_TYPE:
     """Call `on_change` when the snapshot may differ, until unsubscribed.
 
-    The registries and the states of `domains` are what it watches.
+    The registries and the states of `domains` are what it watches; `events` adds
+    others, such as those of the floors and the labels.
     """
     debouncer = Debouncer(
         hass, _LOGGER, cooldown=cooldown, immediate=False, function=callback(on_change)
@@ -201,6 +203,7 @@ def async_listen(
         hass.bus.async_listen(ar.EVENT_AREA_REGISTRY_UPDATED, changed),
         hass.bus.async_listen(dr.EVENT_DEVICE_REGISTRY_UPDATED, changed),
         hass.bus.async_listen(er.EVENT_ENTITY_REGISTRY_UPDATED, changed),
+        *(hass.bus.async_listen(event, changed) for event in events),
         async_track_state_added_domain(hass, watched, changed),
         async_track_state_removed_domain(hass, watched, changed),
     ]

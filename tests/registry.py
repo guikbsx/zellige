@@ -7,6 +7,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import floor_registry as fr
+from homeassistant.helpers import label_registry as lr
 from pytest_homeassistant.common import MockConfigEntry
 
 OWNER = "test"
@@ -22,9 +24,19 @@ def _owner(hass: HomeAssistant) -> MockConfigEntry:
     return entry
 
 
-def add_area(hass: HomeAssistant, name: str) -> str:
-    """Create a room and return its id."""
-    return ar.async_get(hass).async_create(name).id
+def add_area(hass: HomeAssistant, name: str, *, floor_id: str | None = None) -> str:
+    """Create a room, on a floor or not, and return its id."""
+    return ar.async_get(hass).async_create(name, floor_id=floor_id).id
+
+
+def add_floor(hass: HomeAssistant, name: str) -> str:
+    """Create a floor and return its id."""
+    return fr.async_get(hass).async_create(name).floor_id
+
+
+def add_label(hass: HomeAssistant, name: str, color: str | None = None) -> str:
+    """Create a label and return its id."""
+    return lr.async_get(hass).async_create(name, color=color).label_id
 
 
 def add_device(

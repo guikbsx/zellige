@@ -21,7 +21,14 @@ export const NO_ROOMS: Rooms = {
   weather: [],
 };
 
-export const NO_CATALOG: Catalog = { areas: [], entities: [], sensors: [] };
+export const NO_CATALOG: Catalog = {
+  areas: [],
+  floors: [],
+  labels: [],
+  integrations: [],
+  entities: [],
+  sensors: [],
+};
 
 export const screenOf = (id: string, name: string, extra: Partial<Screen> = {}): Screen => ({
   id,

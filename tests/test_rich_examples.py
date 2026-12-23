@@ -28,6 +28,7 @@ from script.rich_house import (
     GONE_TILE,
     ITEMS,
     KITCHEN,
+    LABELS,
     ROOMS,
     Item,
     all_entity_ids,
@@ -324,6 +325,7 @@ class FakeApi:
         self.devices = devices
         self.entities = entities
         self.floors: list[dict[str, Any]] = []
+        self.labels: list[dict[str, Any]] = []
         self.sent: list[tuple[str, dict[str, Any]]] = []
         self.helpers: dict[str, list[dict[str, Any]]] = {}
 
@@ -336,6 +338,12 @@ class FakeApi:
             case "config/floor_registry/create":
                 made = {"floor_id": data["name"].lower(), **data}
                 self.floors.append(made)
+                return made
+            case "config/label_registry/list":
+                return self.labels
+            case "config/label_registry/create":
+                made = {"label_id": data["name"].lower(), **data}
+                self.labels.append(made)
                 return made
             case "config/area_registry/list":
                 return self.areas
@@ -424,6 +432,46 @@ async def test_the_loader_places_hides_and_names() -> None:
     )
     # Made by flows and absent from this registry: told, not fatal.
     assert any("not in the registry" in problem for problem in problems)
+
+
+def test_the_labels_have_colours_and_name_things_of_the_house() -> None:
+    """Three coloured labels, each on things that are there and can be listed."""
+    names = {item.name: item for item in ITEMS}
+
+    assert len(LABELS) >= 2
+    for color, wearers in LABELS.values():
+        assert color
+        assert wearers
+        for name in wearers:
+            assert not names[name].disabled
+    assert any(item.hidden for item in ITEMS)
+
+
+async def test_the_loader_makes_and_wears_the_labels_once() -> None:
+    """A label that exists is kept, what an entity wears already stays on it."""
+    color, wearers = LABELS["Ambiance"]
+    first = next(item for item in ITEMS if item.name == wearers[0])
+    entry = _entry(first.entity_id) | {"labels": ["kept"]}
+    api = FakeApi([], [], [entry])
+    api.labels.append({"label_id": "ambiance", "name": "Ambiance", "color": color})
+    problems = load_rich.Problems()
+
+    await load_rich.label(api, ITEMS, problems)
+
+    created = [d["name"] for c, d in api.sent if c == "config/label_registry/create"]
+    assert created == [name for name in LABELS if name != "Ambiance"]
+    assert (
+        "config/entity_registry/update",
+        {"entity_id": first.entity_id, "labels": ["ambiance", "kept"]},
+    ) in api.sent
+    # Absent from this registry: told, not fatal.
+    assert any("not in the registry" in problem for problem in problems)
+
+    api.sent.clear()
+    api.entities = [entry | {"labels": ["ambiance", "kept"]}]
+    await load_rich.label(api, ITEMS, load_rich.Problems())
+
+    assert [c for c, _ in api.sent if c.endswith(("/create", "/update"))] == []
 
 
 async def test_the_loader_makes_the_helpers_it_lacks() -> None:

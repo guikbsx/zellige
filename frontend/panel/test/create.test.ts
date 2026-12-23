@@ -87,7 +87,7 @@ describe('the rooms to start from', () => {
 
   it('counts a device once, never a scene, an action or what is found by hand', () => {
     const catalog: Catalog = {
-      areas: [{ id: 'loft', name: 'Loft' }],
+      areas: [{ id: 'loft', name: 'Loft', floor_id: null }],
       entities: [
         entityOf('light.one', 'loft'),
         entityOf('scene.one', 'loft'),
@@ -96,6 +96,9 @@ describe('the rooms to start from', () => {
         entityOf('light.elsewhere', 'attic'),
         entityOf('light.nowhere', null),
       ],
+      floors: [],
+      labels: [],
+      integrations: [],
       sensors: [],
     };
 
@@ -178,8 +181,11 @@ describe('the window', () => {
 
   it('writes one device, not one devices', async () => {
     const catalog: Catalog = {
-      areas: [{ id: 'loft', name: 'Loft' }],
+      areas: [{ id: 'loft', name: 'Loft', floor_id: null }],
       entities: [entityOf('light.one', 'loft')],
+      floors: [],
+      labels: [],
+      integrations: [],
       sensors: [],
     };
     const window = await mount({ catalog, layout: layoutOf() });
@@ -296,7 +302,14 @@ describe('what cannot be generated', () => {
 
   it('says why when no room has a device, and still creates an empty screen', async () => {
     const window = await mount({
-      catalog: { areas: [{ id: 'cave', name: 'Cave' }], entities: [], sensors: [] },
+      catalog: {
+        areas: [{ id: 'cave', name: 'Cave', floor_id: null }],
+        entities: [],
+        floors: [],
+        labels: [],
+        integrations: [],
+        sensors: [],
+      },
       layout: layoutOf(),
     });
 
@@ -306,7 +319,9 @@ describe('what cannot be generated', () => {
   });
 
   it('says why when Home Assistant has no room', async () => {
-    const window = await mount({ catalog: { areas: [], entities: [], sensors: [] } });
+    const window = await mount({
+      catalog: { areas: [], entities: [], floors: [], labels: [], integrations: [], sensors: [] },
+    });
 
     expect(words(root(window).querySelector('.stuck'))).toBe('Home Assistant has no room yet.');
     expect(radios(window, 'room')).toEqual([]);

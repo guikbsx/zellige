@@ -4,6 +4,8 @@ from typing import Any
 
 from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import floor_registry as fr
+from homeassistant.helpers import label_registry as lr
 import probatio
 
 from .. import catalog, rooms
@@ -41,7 +43,11 @@ def subscribe(
 
     # Sensors are not tiles, but the header of a screen takes them.
     connection.subscriptions[msg["id"]] = rooms.async_listen(
-        hass, send, domains=[*table, "sensor"], cooldown=COOLDOWN
+        hass,
+        send,
+        domains=[*table, "sensor"],
+        cooldown=COOLDOWN,
+        events=[fr.EVENT_FLOOR_REGISTRY_UPDATED, lr.EVENT_LABEL_REGISTRY_UPDATED],
     )
     connection.send_result(msg["id"])
     send()
