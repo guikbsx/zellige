@@ -2,21 +2,28 @@
 
 Des tableaux de bord en carreaux pour les écrans muraux Home Assistant.
 
-> **Version 0.3.** Des écrans plus simples, sur le mur comme dans l'éditeur, pour voir d'un coup d'œil ce qui est allumé. L'éditeur et le mur ont été essayés dans un Home Assistant de développement, pas encore sur un vrai panneau mural.
+> **Version 0.4.** Une rangée d'actions en haut de chaque écran, un écran « Maison » composé tout seul, des écrans sur plusieurs pièces ou sur aucune, et de nouvelles formes de cellules. L'éditeur et le mur ont été essayés dans un Home Assistant de développement, pas encore sur un vrai panneau mural.
 
 Zellige est une intégration personnalisée pour [Home Assistant](https://www.home-assistant.io/). Elle remplace les cartes libres par une grille fixe de carreaux, pensée pour les écrans tactiles posés au mur. Chaque carreau a une taille, et sa taille décide de ce qu'on peut y faire : un appui, un état, une jauge.
 
 ## Usage
 
-Zellige ajoute un onglet « Zellige » dans la barre latérale de Home Assistant, réservé aux administrateurs. C'est l'éditeur : on y voit la liste des écrans muraux, on crée un écran depuis une pièce (Zellige place les appareils de la pièce et propose une taille à chacun d'après l'usage des trente derniers jours) ou on part d'un écran vide, puis on retouche : taille, nom et icône de chaque cellule, ordre des pages, page « Maison », mode clair, sombre ou automatique, veille, capteurs de l'en-tête. L'éditeur propose aussi des suggestions quand un appareil rejoint ou quitte une pièce, sans jamais changer un écran de lui-même, et montre quels panneaux sont branchés. Il s'enregistre à chaque geste et fonctionne aussi sur un téléphone.
+Zellige ajoute un onglet « Zellige » dans la barre latérale de Home Assistant, réservé aux administrateurs. C'est l'éditeur : on y voit la liste des écrans muraux, on crée un écran depuis une, plusieurs ou aucune pièce (Zellige place les appareils des pièces et propose une taille à chacun d'après l'usage des trente derniers jours) ou on part d'un écran vide, puis on retouche : forme, nom et icône de chaque cellule, rangée d'actions, ordre des pages, mode clair, sombre ou automatique, veille, capteurs de l'en-tête. L'éditeur propose aussi des suggestions quand un appareil rejoint ou quitte une pièce, sans jamais changer un écran de lui-même, et montre quels panneaux sont branchés ; on peut en dissocier un de son écran, ou le supprimer. Il s'enregistre à chaque geste et fonctionne aussi sur un téléphone.
 
 L'éditeur demande un navigateur récent : Chrome 100, Safari 15.4 ou Firefox 98 et plus. Le mur, lui, s'ouvre sur les navigateurs embarqués de 2018 (Chrome 67).
 
 L'affichage mural est une page de Home Assistant à l'adresse `/zellige_wall`, absente de la barre latérale et ouverte à tous les comptes : une tablette au mur ou un interrupteur à écran l'ouvre avec un compte sans droits d'administrateur, par l'application compagnon ou un navigateur en mode kiosque. Au premier affichage, le panneau propose les écrans et se souvient de son choix ; on peut aussi le brancher depuis l'éditeur (« Brancher un panneau »). `/zellige_wall/<identifiant de l'écran>` (ou `/zellige_wall?screen=<identifiant de l'écran>`) ouvre un écran précis sans rien enregistrer : c'est ce que fait « Voir sur le panneau ». Sur la page d'une pièce, l'en-tête montre la température et l'heure ; l'humidité n'y apparaît que sous 35 % ou au-dessus de 65 %, et le CO₂ au-dessus de 1 000 ppm. Les écrans d'exemple de `script/examples` servent à essayer le tout dans le Home Assistant de développement ; avec `--formats`, il y en a aussi un en portrait, un en paysage et un adaptatif.
 
+### Les actions, « Maison » et les formes (à partir de la version 0.4.0)
+
+- **La rangée d'actions.** Sous le titre, des capsules lancent ce qu'on fait souvent : « Tout éteindre » (qui devient « Tout allumer »), une scène, un script, une automatisation, les volets, la pause. Aucune action à sens risqué n'y est proposée : ni serrure, ni garage, ni alarme. On les choisit en touchant la rangée dans l'aperçu.
+- **Les pièces.** Un écran a aucune, une ou plusieurs pièces.
+- **« Maison ».** Zellige compose tout seul un écran de la maison : un résumé par pièce sur le panneau carré, une section par pièce sur une tablette, un ordinateur ou un téléphone, où l'on fait défiler. Toucher une pièce ouvre son écran, avec un retour. On ne le retouche pas : on peut y masquer une pièce, y ajouter une action, ou le dupliquer.
+- **Les formes.** Petit (1 × 1), large (2 × 1, avec des boutons quand l'appareil s'y prête), haut (1 × 2, une jauge fine) et grand (2 × 2). Dans l'éditeur, la case choisie porte quatre poignées pour changer sa forme ; si la place est prise, rien ne bouge.
+
 ### Les formats d'écran (à partir de la version 0.2.0)
 
-Chaque écran a son format, choisi à sa création et modifiable dans ses réglages. Les cellules restent carrées, dans les mêmes trois tailles.
+Chaque écran a son format, choisi à sa création et modifiable dans ses réglages. Les cellules restent carrées.
 
 | Format | Grille | Pour | Ce que fait la page |
 | --- | --- | --- | --- |
@@ -25,9 +32,9 @@ Chaque écran a son format, choisi à sa création et modifiable dans ses régla
 | Paysage | 6 × 3 | Une tablette couchée | De même. |
 | Adaptatif | Selon la fenêtre | Tablette, téléphone, ordinateur | Les cellules gardent leur taille et leur ordre ; la fenêtre décide du nombre de colonnes, et la suite se balaie sur le côté. |
 
-Aucune page ne défile de haut en bas. En carré, portrait et paysage, les cellules ont la même place sur tous les appareils. En adaptatif, on ne les place pas : on les met dans l'ordre, avec un aperçu aux largeurs d'un téléphone, d'une tablette et d'un ordinateur.
+Hormis la vue en sections de « Maison », aucune page ne défile de haut en bas. En carré, portrait et paysage, les cellules ont la même place sur tous les appareils. En adaptatif, on ne les place pas : on les met dans l'ordre, avec un aperçu aux largeurs d'un téléphone, d'une tablette et d'un ordinateur.
 
-Passer à un format plus grand garde chaque cellule à sa place. Passer à un format plus petit nomme d'abord les cellules qui ne tiennent plus, et ne change rien sans confirmation ; les appareils retirés retournent dans « Pas encore placés ». La page « Maison » d'un format suit la carrée tant qu'on ne l'a pas retouchée depuis un écran de ce format.
+Passer à un format plus grand garde chaque cellule à sa place. Passer à un format plus petit nomme d'abord les cellules qui ne tiennent plus, et ne change rien sans confirmation ; les appareils retirés retournent dans « Pas encore placés ».
 
 ### La couleur d'un écran (à partir de la version 0.2.0)
 
@@ -43,6 +50,7 @@ L'application Android peut servir d'écran d'accueil et garder l'écran allumé 
 
 Les écrans sont enregistrés dans le dossier `.storage` de Home Assistant.
 
+- **De la 0.4.0 à la 0.3.0.** À la mise à jour, une copie du fichier d'avant est gardée (`.storage/zellige.layout_before_0_4`). Tant qu'on n'a rien modifié, la 0.3.0 ouvre tout ; une page « Maison » retouchée y reste un écran à part. Une fois les nouveautés utilisées (plusieurs pièces, rangée d'actions réglée), la 0.3.0 refuse le document sans le toucher : **ne pas supprimer Zellige**. Pour retrouver l'état d'avant, Home Assistant arrêté, copier `.storage/zellige.layout_before_0_4` sur `.storage/zellige.layout`.
 - **De la 0.3.0 à la 0.2.0.** La forme des écrans enregistrés n'a pas changé : rien à perdre, rien à faire.
 - **De la 0.2.0 à la 0.1.0.** Une installation qui n'a utilisé ni format autre que le carré, ni couleur d'écran, ni page « Maison » d'un autre format revient sans rien perdre et sans rien faire. Sinon, la 0.1.0 refuse le document : le mur et l'éditeur ne s'ouvrent plus. Rien n'est effacé, et repasser en 0.2.0 retrouve tout.
 - **Attention :** le message que la 0.1.0 affiche alors (« Les écrans Zellige enregistrés sont illisibles ») propose entre autres de supprimer Zellige. **Ne pas le faire** : cela efface vos écrans.
