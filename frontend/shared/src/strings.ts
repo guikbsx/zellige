@@ -112,8 +112,6 @@ export const TEXT_VALUES = {
   editor_place_shrink_detail: ['from', 'lost', 'name', 'tile', 'to'],
   editor_place_new_page_detail: ['name'],
   editor_place_confirm: ['name'],
-  editor_pick_placed: ['page'],
-  editor_pick_show_named: ['name'],
   editor_pickers_icon_start: ['name'],
   editor_drag_title: ['name'],
   editor_drag_now_place: ['col', 'name', 'row'],

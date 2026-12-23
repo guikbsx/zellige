@@ -19,9 +19,7 @@ import { BAR_HEIGHT, type Section } from '../../phone/bar';
 import '../../phone/bar';
 import { PHONE_WIDTH, PhoneLayout } from '../../phone/layout';
 import '../../phone/sheet';
-import '../../pickers/device';
 import '../../pickers/icon';
-import '../../pickers/scene-action';
 import { tileFor, whereIs } from '../../pickers/refs';
 import type { AddOption, DirectPlan } from '../../place';
 import { go } from '../../route';
@@ -128,7 +126,6 @@ export class ZelligeEdOrder extends LitElement {
     moving: { state: true },
     device: { state: true },
     choosingIcon: { state: true },
-    choosing: { state: true },
     asking: { state: true },
     removed: { state: true },
     refused: { state: true },
@@ -325,8 +322,6 @@ export class ZelligeEdOrder extends LitElement {
 
   declare private choosingIcon: boolean;
 
-  declare private choosing: 'scene' | 'device' | undefined;
-
   declare private asking: Asking | undefined;
 
   declare private removed: Removed | undefined;
@@ -394,12 +389,6 @@ export class ZelligeEdOrder extends LitElement {
     },
     'zellige-ed-icon-cancel': () => {
       this.choosingIcon = false;
-    },
-    'zellige-ed-picker': (detail: { kind: 'scene' | 'device' }) => {
-      this.choosing = detail.kind;
-    },
-    'zellige-ed-picker-close': () => {
-      this.choosing = undefined;
     },
     'zellige-ed-place-choose': (detail: { option: AddOption }) => {
       const asked = this.asking;
@@ -1190,10 +1179,8 @@ export class ZelligeEdOrder extends LitElement {
   }
 
   private renderWindows(screen: Screen) {
-    const { picked, choosing } = this;
+    const { picked } = this;
     const tile = picked && listOf(screen, picked.page)[picked.index];
-    const pages = screen.pages.map((one) => one.tiles);
-    const labels = screen.pages.map((_, at) => this.pageLabel(at));
     return html`${
       this.choosingIcon && tile
         ? html`<zellige-ed-icon-picker
@@ -1202,25 +1189,6 @@ export class ZelligeEdOrder extends LitElement {
             .current=${tile.icon}
           ></zellige-ed-icon-picker>`
         : nothing
-    }
-    ${
-      choosing === 'scene'
-        ? html`<zellige-ed-scene-action
-            .hass=${this.hass}
-            .localize=${this.localize}
-            .catalog=${this.state?.catalog}
-            .pages=${pages}
-            .labels=${labels}
-          ></zellige-ed-scene-action>`
-        : choosing === 'device'
-          ? html`<zellige-ed-device-picker
-              .hass=${this.hass}
-              .localize=${this.localize}
-              .catalog=${this.state?.catalog}
-              .pages=${pages}
-              .labels=${labels}
-            ></zellige-ed-device-picker>`
-          : nothing
     }
     ${
       this.asking

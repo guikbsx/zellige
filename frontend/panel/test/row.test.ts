@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Rooms, RowAction, Screen } from '@zellige/shared/layout';
 
 import { homeAssistantLocalize } from '../../shared/test/localize';
-import { offersOf } from '../src/screen/row-offers';
+import { composedOf, offerable } from '../src/screen/row-offers';
 import { NO_ROOMS } from './fake-zellige';
 import { BROKEN, said } from './said';
 import {
@@ -27,6 +27,7 @@ import {
   state,
   STATES_NAMED,
   tile,
+  type,
   words,
 } from './screen-fixtures';
 import type { ZelligePanel } from '../src/zellige-panel';
@@ -89,55 +90,42 @@ beforeEach(() => {
 });
 afterEach(cleanScreenTests);
 
-const offers = (areas: string[], row: RowAction[] = []) =>
-  offersOf({
+const composed = (areas: string[], row: RowAction[] = []) =>
+  composedOf({
     hass: hass({ states: STATES }),
     catalog: ACTIONS_CATALOG,
     rooms: ROOMS,
     areas,
     row,
-  });
+  }).map(({ kind }) => kind);
 
-const keys = (list: Array<{ action: RowAction }>) =>
-  list.map(({ action }) => action.entity_id ?? action.kind);
+const may = (id: string, row: RowAction[] = [], why: 'hidden' | 'config' | null = null) =>
+  offerable(
+    { hass: hass({ states: STATES }), row },
+    { ...entity(id, id, 'living'), why, level: why ? 2 : 1 },
+  );
 
 describe('what a row is proposed', () => {
-  it('proposes what goes with the rooms of the screen, and the rest apart', () => {
-    const found = offers(['living']);
-
-    // The living room has a light and a shutter, but no music; « Leaving » is of no room.
-    expect(keys(found.near)).toEqual([
-      'lights',
-      'scene.movie',
-      'covers_open',
-      'covers_close',
-      'script.bye',
-    ]);
-    expect(keys(found.elsewhere)).toEqual(['scene.cooking']);
+  it('composes what has something to act on in the rooms of the screen', () => {
+    // The living room has a light and a shutter, but no music.
+    expect(composed(['living'])).toEqual(['lights', 'covers_open', 'covers_close']);
+    expect(composed([])).toEqual(['lights', 'covers_open', 'covers_close', 'media_pause']);
+    expect(composed([], [{ kind: 'lights' }])).not.toContain('lights');
   });
 
-  it('proposes everything of the house to a screen without a room', () => {
-    const found = offers([]);
-
-    expect(keys(found.near)).toEqual([
-      'lights',
-      'scene.cooking',
-      'scene.movie',
-      'covers_open',
-      'covers_close',
-      'script.bye',
-      'media_pause',
-    ]);
-    expect(found.elsewhere).toEqual([]);
-  });
-
-  it('never proposes a lock, a cover, a restart button, nor what is chosen already', () => {
-    const found = offers([], [{ kind: 'lights' }, { kind: 'entity', entity_id: 'scene.movie' }]);
-    const all = keys([...found.near, ...found.elsewhere]);
-
-    expect(all).not.toContain('lights');
-    expect(all).not.toContain('scene.movie');
-    expect(all.filter((key) => /^(lock|cover|button)\./.test(String(key)))).toEqual([]);
+  it('never lets a lock, a cover or a restart button be chosen, nor what is chosen already', () => {
+    expect(may('scene.movie')).toBe(true);
+    expect(may('script.bye')).toBe(true);
+    expect(may('lock.door')).toBe(false);
+    expect(may('cover.garage')).toBe(false);
+    expect(may('cover.shutter')).toBe(false);
+    expect(may('button.restart_box')).toBe(false);
+    expect(may('switch.gone')).toBe(false);
+    // Not there, hidden, or kept for the settings of a device.
+    expect(may('scene.gone')).toBe(false);
+    expect(may('scene.movie', [], 'hidden')).toBe(false);
+    expect(may('scene.movie', [], 'config')).toBe(false);
+    expect(may('scene.movie', [{ kind: 'entity', entity_id: 'scene.movie' }])).toBe(false);
   });
 });
 
@@ -161,10 +149,18 @@ const chosen = (panel: ZelligePanel) =>
     words(line.querySelector('.name')!),
     words(line.querySelector('.sub')!),
   ]);
-const offered = (panel: ZelligePanel) =>
-  Array.from(row(panel)!.querySelectorAll('.offers.near li .name'), (one) => words(one));
-const add = (panel: ZelligePanel, name: string) =>
-  click(panel, row(panel)!.querySelector(`button[aria-label="Add ${name}"]`));
+const composedNames = (panel: ZelligePanel) =>
+  Array.from(row(panel)!.querySelectorAll('.offers li .name'), (one) => words(one));
+const searching = (panel: ZelligePanel) =>
+  row(panel)!.querySelector('zellige-ed-search')!.shadowRoot!;
+const found = (panel: ZelligePanel) =>
+  Array.from(searching(panel).querySelectorAll('li .name'), (one) => words(one));
+const add = (panel: ZelligePanel, name: string) => {
+  const label = `button[aria-label="Add ${name}"]`;
+  return click(panel, row(panel)!.querySelector(label) ?? searching(panel).querySelector(label));
+};
+const typed = (panel: ZelligePanel, text: string) =>
+  type(panel, inside<HTMLInputElement>(searching(panel), 'input[type="search"]'), text);
 const written = () => lastWrite().actions;
 
 async function openRow(panel: ZelligePanel) {
@@ -186,7 +182,9 @@ describe('the row of actions in the editor', () => {
     expect(words(row(panel)!)).toContain('Three at most on a square screen.');
     // Never set: the row of its own accord, « Turn everything off ».
     expect(chosen(panel)).toEqual([['Turn everything off or on', 'Lights of the room']]);
-    expect(offered(panel)).toEqual(['Movie', 'Open the shutters', 'Close the shutters', 'Leaving']);
+    expect(composedNames(panel)).toEqual(['Open the shutters', 'Close the shutters']);
+    // « Leaving » is of no room: it stays with those of the living room.
+    expect(found(panel)).toEqual(['Movie', 'Leaving']);
     expect(inside<HTMLElement>(parts(panel).root, 'zellige-ed-search').hasAttribute('hidden')).toBe(
       true,
     );
@@ -201,7 +199,45 @@ describe('the row of actions in the editor', () => {
 
     expect(written()).toEqual([{ kind: 'lights' }, { kind: 'entity', entity_id: 'scene.movie' }]);
     expect(chosen(panel).at(-1)).toEqual(['Movie', 'Scene']);
-    expect(offered(panel)).not.toContain('Movie');
+    expect(found(panel)).not.toContain('Movie');
+    // Not a tile.
+    expect(lastWrite().pages[0]!.tiles.map((one) => one.entity_id)).toEqual(
+      salon().pages[0]!.tiles.map((one) => one.entity_id),
+    );
+  });
+
+  it('chooses with the search of the editor, rooms and types included', async () => {
+    const panel = await mount();
+    await openRow(panel);
+    const list = searching(panel);
+
+    expect(list.querySelector('h2')).toBeNull();
+    expect(Array.from(list.querySelectorAll('.chip'), (one) => words(one))).toEqual([
+      'Living room',
+      'No room',
+    ]);
+    expect(Array.from(list.querySelectorAll('.type'), (one) => words(one))).toEqual([
+      'All 2',
+      'Scenes 1',
+      'Actions 1',
+    ]);
+    await typed(panel, 'cook');
+    expect(found(panel)).toEqual(['Cooking']);
+    await click(panel, list.querySelector('.filters'));
+    const filters = list.querySelector('zellige-ed-filter-panel')!.shadowRoot!;
+    expect(filters.querySelector('[data-field="places"]')).toBeNull();
+    expect(filters.querySelector('[data-field="rooms"]')).not.toBeNull();
+  });
+
+  it('never finds what may not be in a row, whatever is typed or shown', async () => {
+    const panel = await mount({ ...salon(), area_ids: [] });
+    await openRow(panel);
+
+    expect(found(panel).sort()).toEqual(['Cooking', 'Leaving', 'Movie']);
+    for (const name of ['door', 'restart', 'shutter', 'garage', 'desk']) {
+      await typed(panel, name);
+      expect(found(panel)).toEqual([]);
+    }
   });
 
   it('keeps an emptied row empty, and says the row takes no room', async () => {
@@ -300,7 +336,7 @@ describe('the row of actions in the editor', () => {
     ]);
   });
 
-  it('shows eight of the actions proposed, then the next ones; a search shows all', async () => {
+  it('shows eight of what may be chosen, then the next ones', async () => {
     const scripts = Array.from({ length: 20 }, (_, at) =>
       entity(`script.s${at}`, `Do ${at}`, null),
     );
@@ -313,15 +349,9 @@ describe('the row of actions in the editor', () => {
     await settle(panel);
     await openRow(panel);
 
-    expect(offered(panel)).toHaveLength(8);
-    await click(panel, row(panel)!.querySelector('.more'));
-    expect(offered(panel)).toHaveLength(16);
-
-    const search = row(panel)!.querySelector<HTMLInputElement>('.search')!;
-    search.value = 'do';
-    search.dispatchEvent(new Event('input'));
-    await settle(panel);
-    expect(offered(panel)).toHaveLength(20);
+    expect(found(panel)).toHaveLength(8);
+    await click(panel, searching(panel).querySelector('.next'));
+    expect(found(panel)).toHaveLength(16);
   });
 
   it('says « the next one » when one is left, and drops the note of a handle', async () => {
@@ -342,10 +372,10 @@ describe('the row of actions in the editor', () => {
     await openRow(panel);
 
     expect(view.note).toBe('');
-    expect(words(row(panel)!.querySelector('.more')!)).toBe('Afficher le suivant');
+    expect(words(searching(panel).querySelector('.next')!)).toBe('Afficher le suivant');
   });
 
-  it('proposes nothing more to a row of eight', async () => {
+  it('adds nothing more to a row of eight', async () => {
     const actions: RowAction[] = Array.from({ length: 8 }, (_, at) => ({
       kind: 'entity' as const,
       entity_id: `script.s${at}`,
@@ -354,8 +384,11 @@ describe('the row of actions in the editor', () => {
     await openRow(panel);
 
     expect(words(row(panel)!)).toContain('Eight actions at most.');
-    const buttons = Array.from(row(panel)!.querySelectorAll<HTMLButtonElement>('.offers button'));
-    expect(buttons.length).toBeGreaterThan(0);
+    const buttons = [
+      ...row(panel)!.querySelectorAll<HTMLButtonElement>('.offers button'),
+      ...searching(panel).querySelectorAll<HTMLButtonElement>('li .plus'),
+    ];
+    expect(buttons.length).toBeGreaterThan(2);
     expect(buttons.every((button) => button.disabled)).toBe(true);
   });
 
@@ -392,7 +425,8 @@ describe('the row of actions in the editor', () => {
     await click(panel, order().querySelector('.row-link'));
     const editor = () => inside<HTMLElement>(order(), 'zellige-ed-row').shadowRoot!;
     expect(words(editor())).toContain('Eight at most, as many as the width shows.');
-    await click(panel, editor().querySelector('button[aria-label="Add Movie"]'));
+    const list = editor().querySelector('zellige-ed-search')!.shadowRoot!;
+    await click(panel, list.querySelector('button[aria-label="Add Movie"]'));
 
     expect(written()).toEqual([{ kind: 'lights' }, { kind: 'entity', entity_id: 'scene.movie' }]);
   });
@@ -401,7 +435,7 @@ describe('the row of actions in the editor', () => {
     const panel = await mount(salon([[tile('light.desk', 0, 0, 'small')]]), language);
     await openRow(panel);
 
-    const text = said(row(panel)!);
+    const text = said(row(panel)!) + said(searching(panel));
 
     expect(text.length).toBeGreaterThan(100);
     expect(text.match(BROKEN)?.[0]).toBeUndefined();

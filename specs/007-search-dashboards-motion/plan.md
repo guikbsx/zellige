@@ -65,7 +65,7 @@ Un écart assumé avec la spécification 003 : sans « Déplacer vers… », un 
 | `panel/src/search/filters.ts` (nouveau) | Fonctions pures : valeurs d'une entité, filtrage, nombres, pastilles, propositions « Filtrer par », groupes. |
 | `panel/src/search/search.ts`, `panel.ts`, `rows.ts` (nouveaux) | `zellige-ed-search` (champ, bouton, pastilles, types, liste), le panneau des filtres, les lignes. |
 | `screen/devices.ts`, `screen/screen-view.ts`, phone | La colonne « Ajouter un appareil » et la feuille « Appareils » prennent la recherche. |
-| `pickers/scene-action.ts`, `screen/row.ts`, `row-offers.ts` | La même recherche, limitée aux domaines permis ; `pickers/device.ts` et `pickers/list.ts` disparaissent. |
+| `screen/row.ts`, `row-offers.ts` | La même recherche, limitée à ce que la rangée peut lancer ; `pickers/scene-action.ts`, `device.ts` et `list.ts` disparaissent. |
 | `zellige-panel.ts` | Garde les filtres de l'écran ouvert. |
 
 ### Tableau de bord

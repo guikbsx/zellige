@@ -28,12 +28,12 @@ Les tests s'écrivent avant le code (constitution V). Un lot = une branche et un
 
 ## Lot 3 - Une seule recherche partout (US1)
 
-**Essai** : scénario 7 ; la fenêtre « Appareils d'autres pièces » n'existe plus.
+**Essai** : scénario 7 ; les fenêtres « Scène ou action » et « Appareils d'autres pièces » n'existent plus.
 
-- [ ] T020 [US1] Tester dans `frontend/panel/test/scene-action.test.ts` et `row.test.ts` la recherche limitée, et qu'aucune action à sens risqué n'est proposée (FR-015, SC-003)
-- [ ] T021 [US1] Passer `frontend/panel/src/pickers/scene-action.ts` sur la recherche
-- [ ] T022 [US1] Passer le choix de la rangée (`frontend/panel/src/screen/row.ts`, `row-offers.ts`) sur la recherche ; les actions composées (« Tout éteindre », volets, musique) restent en tête
-- [ ] T023 [US1] Retirer `frontend/panel/src/pickers/device.ts`, `list.ts`, leurs tests et leurs textes ; mettre à jour `specs/003-editor/contracts/names.md`
+- [X] T020 [US1] Tester dans `frontend/panel/test/scene-action.test.ts` et `row.test.ts` la recherche limitée, et qu'aucune action à sens risqué n'est proposée (FR-015, SC-003)
+- [X] T021 [US1] Retirer `frontend/panel/src/pickers/scene-action.ts` : la recherche de « Ajouter un appareil » liste déjà les scènes et les actions
+- [X] T022 [US1] Passer le choix de la rangée (`frontend/panel/src/screen/row.ts`, `row-offers.ts`) sur la recherche ; les actions composées (« Tout éteindre », volets, musique) restent en tête
+- [X] T023 [US1] Retirer `frontend/panel/src/pickers/device.ts`, `list.ts`, leurs tests et leurs textes ; mettre à jour `specs/003-editor/contracts/names.md`
 
 ## Lot 4 - Sans « Déplacer vers… » (US2)
 

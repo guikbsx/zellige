@@ -13,9 +13,7 @@ import { roomsOf } from '@zellige/shared/layout';
 import { openWall } from '@zellige/shared/parent';
 import { sayer } from '@zellige/shared/strings';
 
-import '../pickers/device';
 import '../pickers/icon';
-import '../pickers/scene-action';
 import { gridOf } from '../format';
 import { tileFor, whereIs } from '../pickers/refs';
 import { stepFrom, type Direction, type KeyAction } from '../keys';
@@ -123,7 +121,6 @@ export class ZelligeEdScreen extends LitElement {
     page: { state: true },
     picked: { state: true },
     choosingIcon: { state: true },
-    choosing: { state: true },
     asking: { state: true },
     removed: { state: true },
     refused: { state: true },
@@ -261,9 +258,6 @@ export class ZelligeEdScreen extends LitElement {
 
   declare private choosingIcon: boolean;
 
-  /** The choice of a scene, an action or a device from another room, when one is open. */
-  declare private choosing: 'scene' | 'device' | undefined;
-
   declare private asking: Asking | undefined;
 
   declare private removed: Removed | undefined;
@@ -355,8 +349,6 @@ export class ZelligeEdScreen extends LitElement {
     this.addEventListener('zellige-ed-remove', this.onRemove);
     this.addEventListener('zellige-ed-tile-close', this.onSheetClose);
     this.addEventListener('zellige-ed-icon', this.onIcon);
-    this.addEventListener('zellige-ed-picker', this.onChoose as EventListener);
-    this.addEventListener('zellige-ed-picker-close', this.onChooseDone);
     this.addEventListener('zellige-ed-icon-chosen', this.onIconChosen as EventListener);
     this.addEventListener('zellige-ed-icon-cancel', this.onIconCancel);
     this.addEventListener('zellige-ed-place-choose', this.onPlaceChoose as EventListener);
@@ -390,8 +382,6 @@ export class ZelligeEdScreen extends LitElement {
     this.removeEventListener('zellige-ed-remove', this.onRemove);
     this.removeEventListener('zellige-ed-tile-close', this.onSheetClose);
     this.removeEventListener('zellige-ed-icon', this.onIcon);
-    this.removeEventListener('zellige-ed-picker', this.onChoose as EventListener);
-    this.removeEventListener('zellige-ed-picker-close', this.onChooseDone);
     this.removeEventListener('zellige-ed-icon-chosen', this.onIconChosen as EventListener);
     this.removeEventListener('zellige-ed-icon-cancel', this.onIconCancel);
     this.removeEventListener('zellige-ed-place-choose', this.onPlaceChoose as EventListener);
@@ -584,7 +574,6 @@ export class ZelligeEdScreen extends LitElement {
       ${phone ? this.renderBar(screen) : nothing}
       <div class="sr" role="status" aria-live="polite">${this.announcement}</div>
       ${this.choosingIcon && this.picked ? this.renderIconPicker(screen) : nothing}
-      ${this.choosing ? this.renderChoice(screen, this.choosing) : nothing}
       ${
         this.asking
           ? html`<zellige-ed-page-full
@@ -770,31 +759,6 @@ export class ZelligeEdScreen extends LitElement {
       name: labelOf(tile, this.names(screen)),
       target: { page: place.page, spot: place.spot, size: aim.size, ok: true, dashed: true },
     };
-  }
-
-  private renderChoice(screen: Screen, kind: 'scene' | 'device') {
-    const props = {
-      hass: this.hass,
-      localize: this.localize,
-      catalog: this.state?.catalog,
-      pages: screen.pages.map((one) => one.tiles),
-      labels: screen.pages.map((_, at) => this.pageLabel(screen, at)),
-    };
-    return kind === 'scene'
-      ? html`<zellige-ed-scene-action
-          .hass=${props.hass}
-          .localize=${props.localize}
-          .catalog=${props.catalog}
-          .pages=${props.pages}
-          .labels=${props.labels}
-        ></zellige-ed-scene-action>`
-      : html`<zellige-ed-device-picker
-          .hass=${props.hass}
-          .localize=${props.localize}
-          .catalog=${props.catalog}
-          .pages=${props.pages}
-          .labels=${props.labels}
-        ></zellige-ed-device-picker>`;
   }
 
   private renderIconPicker(screen: Screen) {
@@ -1130,14 +1094,6 @@ export class ZelligeEdScreen extends LitElement {
 
   private readonly onIcon = () => {
     this.choosingIcon = true;
-  };
-
-  private readonly onChoose = (event: CustomEvent<{ kind: 'scene' | 'device' }>) => {
-    this.choosing = event.detail.kind;
-  };
-
-  private readonly onChooseDone = () => {
-    this.choosing = undefined;
   };
 
   private readonly onIconCancel = () => {

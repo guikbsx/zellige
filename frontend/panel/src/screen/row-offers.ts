@@ -1,7 +1,7 @@
 // What the row of actions of a screen is offered, and what each action is called (specs/006,
-// FR-003 and FR-004): what goes with the rooms of the screen first, the rest of the house apart.
+// FR-003 and FR-004): the actions Zellige composes, and what the search of the row may choose.
 // Pure functions of what the editor follows.
-import { ACTION_DOMAINS, allowedEntity, targetsOf } from '@zellige/shared/actions';
+import { allowedEntity, targetsOf } from '@zellige/shared/actions';
 import { domainOf } from '@zellige/shared/domains';
 import { type Capsule, capsulesOf, ROW_ICONS } from '@zellige/shared/draw/row';
 import { nameOf } from '@zellige/shared/draw/shown';
@@ -20,62 +20,37 @@ export interface RowInput {
   row: RowAction[];
 }
 
-export interface Offers {
-  /** What goes with the rooms of the screen, and what is of no room. */
-  near: Array<{ action: RowAction }>;
-  elsewhere: Array<{ action: RowAction }>;
-}
-
 /** Two actions are the same when they do the same thing: a row never holds one twice. */
 export const actionKey = ({ kind, entity_id }: RowAction) => `${kind}:${entity_id ?? ''}`;
 
-const ORDER = ['scene', 'script', 'automation', 'button', 'input_button'];
-
-export function offersOf({ hass, catalog, rooms, areas, row }: RowInput): Offers {
-  const states = hass?.states;
+/** The actions Zellige composes, proposed when they have something to act on. */
+export function composedOf({ hass, rooms, areas, row }: RowInput): RowAction[] {
   const taken = new Set(row.map(actionKey));
-  const reaches = (kind: RowAction['kind']) =>
-    targetsOf({ kind }, rooms, states, areas).length > 0 ? [{ action: { kind } }] : [];
-  const entities = (catalog?.entities ?? [])
-    .filter(({ entity_id, why }) => {
-      if (!ACTION_DOMAINS.includes(domainOf(entity_id))) return false;
-      // What Home Assistant hides or keeps for the settings of a device is not offered.
-      if (why === 'hidden' || why === 'config') return false;
-      const state = states?.[entity_id];
-      return !!state && allowedEntity(entity_id, state.attributes.device_class);
-    })
-    .sort((one, other) => one.name.localeCompare(other.name, hass?.language));
-  const near = (entity: CatalogEntity) =>
-    areas.length === 0 || entity.area_id === null || areas.includes(entity.area_id);
-  const of = (list: CatalogEntity[], ...domains: string[]) =>
-    list
-      .filter((entity) => domains.includes(domainOf(entity.entity_id)))
-      .sort(
-        (one, other) =>
-          ORDER.indexOf(domainOf(one.entity_id)) - ORDER.indexOf(domainOf(other.entity_id)),
-      )
-      .map(({ entity_id }) => ({ action: { kind: 'entity' as const, entity_id } }));
-  const here = entities.filter(near);
-  const away = entities.filter((entity) => !near(entity));
-  const free = ({ action }: { action: RowAction }) => !taken.has(actionKey(action));
-  return {
-    near: [
-      ...reaches('lights'),
-      ...of(here, 'scene'),
-      ...reaches('covers_open'),
-      ...reaches('covers_close'),
-      ...of(here, 'script'),
-      ...of(here, 'automation'),
-      ...of(here, 'button', 'input_button'),
-      ...reaches('media_pause'),
-    ].filter(free),
-    elsewhere: [
-      ...of(away, 'scene'),
-      ...of(away, 'script'),
-      ...of(away, 'automation'),
-      ...of(away, 'button', 'input_button'),
-    ].filter(free),
-  };
+  return (['lights', 'covers_open', 'covers_close', 'media_pause'] as const)
+    .map((kind): RowAction => ({ kind }))
+    .filter(
+      (action) =>
+        !taken.has(actionKey(action)) && targetsOf(action, rooms, hass?.states, areas).length > 0,
+    );
+}
+
+/**
+ * Whether an entity may be chosen for the row: a scene, a script, an automation or a button that
+ * is there and not chosen already. Never a risky one (`allowedEntity`), nor what Home Assistant
+ * hides or keeps for the settings of a device.
+ */
+export function offerable(
+  { hass, row }: Pick<RowInput, 'hass' | 'row'>,
+  { entity_id, why }: CatalogEntity,
+): boolean {
+  const state = hass?.states?.[entity_id];
+  return (
+    why !== 'hidden' &&
+    why !== 'config' &&
+    !!state &&
+    allowedEntity(entity_id, state.attributes.device_class) &&
+    !row.some((action) => action.entity_id === entity_id)
+  );
 }
 
 /** What the wall draws for an action; nothing when it has nothing to act on. */

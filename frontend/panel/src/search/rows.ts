@@ -11,8 +11,8 @@ import { iconSvg } from '../icon';
 import { TOUCH_QUERY } from '../phone/layout';
 import type { Line } from './filters';
 
-/** Their state is the time they were last used: it says nothing on a line. */
-const NO_STATE = new Set(['scene', 'button', 'input_button', 'image']);
+/** Their state is the time they were last used, or whether they are running: it says nothing. */
+const NO_STATE = new Set(['scene', 'script', 'button', 'input_button', 'image']);
 
 export interface RowContext {
   hass: Hass | undefined;
@@ -22,6 +22,8 @@ export interface RowContext {
   /** « Salon 2 ». */
   pageName: (page: number) => string;
   selected: { page: number; index: number } | undefined;
+  /** Nothing more can be added: a row of actions holds eight. */
+  full: boolean;
   add: (entityId: string) => void;
   show: (at: { page: number; index: number }) => void;
 }
@@ -91,6 +93,7 @@ export function renderLine(context: RowContext, line: Line, elsewhere: boolean):
             class="plus"
             type="button"
             aria-label=${text('editor_screen_add', { name: line.name })}
+            ?disabled=${context.full}
             @click=${() => context.add(line.entityId)}
           >
             ${iconSvg('ui-plus')}
@@ -226,6 +229,10 @@ export const rowStyles = css`
     border-radius: 50%;
     background: var(--ed-surface);
     cursor: pointer;
+  }
+  .plus:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
   }
   @media ${unsafeCSS(TOUCH_QUERY)} {
     .plus {

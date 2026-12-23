@@ -53,6 +53,7 @@ export class ZelligeEdFilterPanel extends LitElement {
     filters: { attribute: false },
     translated: { attribute: false },
     results: { attribute: false },
+    without: { attribute: false },
     open: { state: true },
     device: { state: true },
   };
@@ -190,6 +191,9 @@ export class ZelligeEdFilterPanel extends LitElement {
   /** How many lines the list would show: what the button says. */
   declare results?: number;
 
+  /** A filter that means nothing where the search is used. */
+  declare without?: Field | undefined;
+
   declare private open: Set<Field>;
 
   declare private device: string;
@@ -207,7 +211,9 @@ export class ZelligeEdFilterPanel extends LitElement {
     if (!catalog || !filters || !lines || !translated) return nothing;
     const naming: Naming = { text: this.text, catalog, lines, translated };
     const results = this.results ?? 0;
-    return html`${FIELDS.map((field) => this.renderSection(naming, filters, field))}
+    return html`${FIELDS.filter((field) => field !== this.without).map((field) =>
+        this.renderSection(naming, filters, field),
+      )}
       <div class="foot">
         <button class="btn reset" type="button" @click=${() => this.change(clearFilters(filters))}>
           ${this.text('editor_search_reset')}

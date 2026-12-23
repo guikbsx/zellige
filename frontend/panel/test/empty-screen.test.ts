@@ -280,19 +280,16 @@ describe('creating the empty screen', () => {
 
     expect(list.querySelectorAll('li.free').length).toBeGreaterThan(0);
     expect(list.querySelector('.chip')).toBeNull();
-    expect(list.querySelector('button[data-picker="device"]')).not.toBeNull();
   });
 
-  it('then takes a device from the choice onto the empty page, and writes the page', async () => {
+  it('then takes a device of the list onto the empty page, and writes the page', async () => {
     const { fake, panel } = await emptyWindow();
     await typed(panel, 'Garage');
     press(windowOf(panel), 'Create the screen');
     await settle(panel);
 
-    press(inside(panel, 'zellige-ed-search')!.shadowRoot!, 'Devices from other rooms');
-    await settle(panel);
-    const choice = view(panel).shadowRoot!.querySelector('zellige-ed-device-picker')!;
-    const plus = choice.shadowRoot!.querySelector<HTMLButtonElement>('li .plus')!;
+    const list = inside(panel, 'zellige-ed-search')!.shadowRoot!;
+    const plus = list.querySelector<HTMLButtonElement>('li.free .plus')!;
     plus.click();
     await settle(panel);
 

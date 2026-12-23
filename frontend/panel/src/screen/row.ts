@@ -1,39 +1,35 @@
 // The row of actions above the tiles (specs/006-home-screens, FR-001 to FR-005 and FR-041;
 // mockup « Actions-editeur »): the actions chosen, in their order, with a grip to move each and a
-// cross to take it off; under them, what goes with the rooms of the screen. It changes nothing
+// cross to take it off; under them, the actions Zellige composes, then the search of the editor,
+// limited to what a row may run (specs/007-search-dashboards-motion, FR-015). It changes nothing
 // itself: each gesture gives the whole row as it would be (`zellige-ed-row-set`).
 import { css, html, LitElement, nothing } from 'lit';
 
 import { MAX_ACTIONS, rowOf, shownCount, targetsOf } from '@zellige/shared/actions';
 import { IconFollower } from '@zellige/shared/draw/icon-follower';
 import type { Hass, Localize } from '@zellige/shared/hass';
-import type { Format, Rooms, RowAction } from '@zellige/shared/layout';
-import { matches } from '@zellige/shared/search';
+import type { Format, Rooms, RowAction, Screen } from '@zellige/shared/layout';
 import { sayer } from '@zellige/shared/strings';
 import type { Catalog } from '@zellige/shared/websocket/catalog-subscribe';
 
 import { iconStyles, iconSvg } from '../icon';
 import { iconButtonStyles, srStyles } from '../look';
 import { editorStyles } from '../styles';
-import { moreText } from './devices';
+import '../search/search';
+import type { Choice } from '../search/search';
 import {
   actionIcon,
   actionKey,
   actionName,
   actionWord,
   capsuleOf,
-  offersOf,
+  composedOf,
+  offerable,
   type RowInput,
 } from './row-offers';
 
 export const ROW_SET = 'zellige-ed-row-set';
 export const ROW_CLOSE = 'zellige-ed-row-close';
-
-/** More offers than this, and they are searched. */
-const SEARCHED_FROM = 8;
-
-/** The offers shown before « Show the next », so that a house full of scripts stays short. */
-const CHUNK = 8;
 
 /** The row moved: the action at `from` goes to `to`. */
 export function moved(row: RowAction[], from: number, to: number): RowAction[] {
@@ -52,8 +48,6 @@ export class ZelligeEdRow extends LitElement {
     actions: { attribute: false },
     format: { attribute: false },
     compact: { attribute: false },
-    query: { state: true },
-    limit: { state: true },
     dragging: { state: true },
     announcement: { state: true },
   };
@@ -148,6 +142,11 @@ export class ZelligeEdRow extends LitElement {
       li > svg {
         flex: none;
       }
+      /* In the sheet of a phone, which sits above the bar: the foot of the filters has no bar
+         to keep clear of. */
+      zellige-ed-search {
+        --ed-bar-h: 0px;
+      }
       .offers .add {
         border-radius: 50%;
         background: var(--ed-surface);
@@ -155,37 +154,6 @@ export class ZelligeEdRow extends LitElement {
       .add:disabled {
         opacity: 0.4;
         cursor: not-allowed;
-      }
-      .more {
-        align-self: flex-start;
-        min-height: 44px;
-        padding: 0;
-        border: 0;
-        background: none;
-        color: var(--ed-muted);
-        font-size: 14px;
-        font-weight: 600;
-        cursor: pointer;
-      }
-      .search {
-        box-sizing: border-box;
-        width: 100%;
-        min-height: 44px;
-        padding: 0 12px;
-        border: 1px solid var(--ed-line);
-        border-radius: 12px;
-        background: none;
-        color: inherit;
-        font: inherit;
-        font-size: 14px;
-      }
-      summary {
-        min-height: 44px;
-        color: var(--ed-muted);
-        font-size: 14px;
-        font-weight: 600;
-        line-height: 44px;
-        cursor: pointer;
       }
     `,
   ];
@@ -209,10 +177,6 @@ export class ZelligeEdRow extends LitElement {
   /** In the sheet of a phone, which has its own heading and way out. */
   declare compact?: boolean;
 
-  declare private query: string;
-
-  declare private limit: number;
-
   /** The action held by its grip, and where it would go. */
   declare private dragging: { from: number; to: number } | undefined;
 
@@ -225,10 +189,12 @@ export class ZelligeEdRow extends LitElement {
 
   private readonly text = sayer(() => this.localize);
 
+  /** What the search is given: the same while the rooms and the row stay, so that it keeps what
+      it has built and what was checked in it. */
+  private searched: { key: string; screen: Screen; choice: Choice } | undefined;
+
   constructor() {
     super();
-    this.query = '';
-    this.limit = CHUNK;
     this.announcement = '';
   }
 
@@ -245,6 +211,28 @@ export class ZelligeEdRow extends LitElement {
       areas: this.areas ?? [],
       row: this.row,
     };
+  }
+
+  private searchOf({ areas, row }: RowInput) {
+    const rooms = areas.join(' ');
+    const key = `${rooms} ${row.map(actionKey).join(' ')}`;
+    if (this.searched?.key !== key) {
+      this.searched = {
+        key,
+        // The search reads the rooms of a screen; a row has no tile to mark.
+        screen: {
+          id: `row ${rooms}`,
+          name: '',
+          area_ids: [...areas],
+          pages: [],
+        } as unknown as Screen,
+        choice: {
+          allowed: (entity) => offerable({ hass: this.hass, row }, entity),
+          full: row.length >= MAX_ACTIONS,
+        },
+      };
+    }
+    return this.searched;
   }
 
   protected override updated() {
@@ -324,72 +312,41 @@ export class ZelligeEdRow extends LitElement {
   }
 
   private renderOffers(input: RowInput) {
-    const found = offersOf(input);
     const { row, areas } = input;
     const full = row.length >= MAX_ACTIONS;
-    const total = found.near.length + found.elsewhere.length;
-    const query = total > SEARCHED_FROM ? this.query : '';
-    const wanted = ({ action }: { action: RowAction }) =>
-      matches(
-        query,
-        actionName(input, action, this.text),
-        this.text(actionWord(action, areas)),
-        action.entity_id,
-      );
-    const near = found.near.filter(wanted);
-    const elsewhere = found.elsewhere.filter(wanted);
-    // A search shows all it finds.
-    const limit = query !== '' ? near.length : this.limit;
+    const composed = composedOf(input);
     const heading =
       areas.length === 0
         ? 'editor_row_offered_house'
         : areas.length === 1
           ? 'editor_row_offered_room'
           : 'editor_row_offered_rooms';
+    const { screen, choice } = this.searchOf(input);
     return html`${full ? html`<p class="full">${this.text('editor_row_full')}</p>` : nothing}
-    ${
-      total > SEARCHED_FROM
-        ? html`<input
-            class="search"
-            type="search"
-            .value=${this.query}
-            placeholder=${this.text('editor_row_search')}
-            aria-label=${this.text('editor_row_search')}
-            @input=${(event: Event) => (this.query = (event.target as HTMLInputElement).value)}
-          />`
-        : nothing
-    }
-    ${
-      near.length > 0
-        ? html`<h3>${this.text(heading)}</h3>
-            ${this.renderList(input, near.slice(0, limit), 'near', full)}
-            ${
-              near.length > limit
-                ? html`<button class="more" type="button" @click=${() => (this.limit += CHUNK)}>
-                    ${moreText(this.text, Math.min(CHUNK, near.length - limit))}
-                  </button>`
-                : nothing
-            }`
-        : nothing
-    }
-    ${
-      elsewhere.length > 0
-        ? html`<details ?open=${query !== ''}>
-            <summary>${this.text('editor_row_elsewhere')} (${elsewhere.length})</summary>
-            ${this.renderList(input, elsewhere, 'elsewhere', full)}
-          </details>`
-        : nothing
-    }`;
+      ${
+        composed.length > 0
+          ? html`<h3>${this.text(heading)}</h3>
+              ${this.renderList(input, composed, full)}`
+          : nothing
+      }
+      <zellige-ed-search
+        .hass=${this.hass}
+        .localize=${this.localize}
+        .catalog=${this.catalog}
+        .screen=${screen}
+        .choice=${choice}
+        @zellige-ed-add=${(event: CustomEvent<{ entityId: string }>) => {
+          // Not a tile: the screen around must not hear of it.
+          event.stopPropagation();
+          this.set([...row, { kind: 'entity', entity_id: event.detail.entityId }]);
+        }}
+        @zellige-ed-filters=${(event: Event) => event.stopPropagation()}
+      ></zellige-ed-search>`;
   }
 
-  private renderList(
-    input: RowInput,
-    list: Array<{ action: RowAction }>,
-    where: 'near' | 'elsewhere',
-    full: boolean,
-  ) {
-    return html`<ul class="offers ${where}">
-      ${list.map(({ action }) => {
+  private renderList(input: RowInput, list: RowAction[], full: boolean) {
+    return html`<ul class="offers">
+      ${list.map((action) => {
         const name = actionName(input, action, this.text);
         return html`<li data-action=${actionKey(action)}>
           ${iconSvg(actionIcon(input, action, this.text))}
