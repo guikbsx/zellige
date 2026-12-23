@@ -10,22 +10,19 @@ import type { Hass, Localize } from '@zellige/shared/hass';
 import type { Size, Tile } from '@zellige/shared/layout';
 import { sayer, type PlainKey } from '@zellige/shared/strings';
 
+import { hasWideButtons } from '../foundations';
+
 import type { SizeOption } from '../place';
 import { sentenceFor, sizeWord } from '../screen/words';
 
 import { editorStyles } from '../styles';
 
-// The devices whose wide tile carries buttons (specs/006-home-screens, FR-032).
-const WITH_BUTTONS = new Set(['climate', 'cover', 'light', 'media_player']);
-
-/** What a shape gives, in a few words; the buttons of a light are those of its gauge. */
-function inShort(tile: Tile, size: Size, options: SizeOption[]): PlainKey {
+/** What a shape gives, in a few words. */
+function inShort(size: Size, buttons: boolean): PlainKey {
   if (size === 'small') return 'editor_shape_tap';
   if (size === 'tall') return 'editor_shape_thin';
   if (size === 'large') return 'editor_shape_big';
-  const domain = tile.entity_id ? domainOf(tile.entity_id) : '';
-  const gauges = options.some((one) => one.size === 'large' || one.size === 'tall');
-  return WITH_BUTTONS.has(domain) && gauges ? 'editor_shape_buttons' : 'editor_shape_state';
+  return buttons ? 'editor_shape_buttons' : 'editor_shape_state';
 }
 
 export class ZelligeEdSize extends LitElement {
@@ -168,13 +165,14 @@ export class ZelligeEdSize extends LitElement {
   protected override render() {
     const { tile, options } = this;
     if (!tile || !options) return nothing;
-    const sentence = sentenceFor(tile, tile.size);
+    const buttons = !!tile.entity_id && hasWideButtons(this.hass, tile.entity_id);
+    const sentence = sentenceFor(tile, tile.size, buttons);
     const says = sentence ? this.text(sentence) : '';
     const domain = tile.entity_id ? DOMAINS[domainOf(tile.entity_id)] : undefined;
     const left = !!domain && options.length < domain.sizes.length;
     return html`<fieldset>
       <legend>${this.text('editor_tile_size')}</legend>
-      <div class="shapes">${options.map((option) => this.renderShape(tile, option, options))}</div>
+      <div class="shapes">${options.map((option) => this.renderShape(tile, option, buttons))}</div>
       ${left ? html`<p class="sentence">${this.text('editor_tile_shapes_hint')}</p>` : nothing}
       ${says ? html`<p class="sentence">${says}</p>` : nothing}
       ${options
@@ -188,7 +186,7 @@ export class ZelligeEdSize extends LitElement {
     </fieldset>`;
   }
 
-  private renderShape(tile: Tile, option: SizeOption, options: SizeOption[]) {
+  private renderShape(tile: Tile, option: SizeOption, buttons: boolean) {
     const { size } = option;
     const on = tile.size === size;
     return html`<label class="shape ${size} ${on ? 'on' : option.fits ? '' : 'off'}">
@@ -202,7 +200,7 @@ export class ZelligeEdSize extends LitElement {
       />
       <span class="art" aria-hidden="true"><span class="box"></span></span>
       <span class="name">${this.text(sizeWord(size))}</span>
-      <span class="short">${this.text(inShort(tile, size, options))}</span>
+      <span class="short">${this.text(inShort(size, buttons))}</span>
     </label>`;
   }
 

@@ -9,7 +9,7 @@ export {
   targetsOf,
 } from '../../shared/src/actions';
 export { pagesFor } from '../../shared/src/home';
-export { usefulSizes } from '../../shared/src/shapes';
+export { hasWideButtons, usefulSizes } from '../../shared/src/shapes';
 export {
   HOME_SUBSCRIBE,
   type HomeEvent,

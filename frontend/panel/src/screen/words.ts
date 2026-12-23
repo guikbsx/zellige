@@ -27,10 +27,16 @@ const SIZE_WORDS: Record<Size, PlainKey> = {
 
 export const sizeWord = (size: Size): PlainKey => SIZE_WORDS[size];
 
-/** What a tile does in a size. */
-export function sentenceFor(tile: Tile, size: Size): PlainKey | undefined {
+/** The templates whose sentence for a wide tile speaks of its buttons. */
+const SPEAKS_OF_BUTTONS = new Set(['climate', 'cover', 'light', 'media']);
+
+/** What a tile does in a size; `buttons`: whether its wide tile carries some. */
+export function sentenceFor(tile: Tile, size: Size, buttons = true): PlainKey | undefined {
   const shape = shapeOf(tile);
-  return shape ? (`editor_size_${shape}_${size}` as PlainKey) : undefined;
+  if (!shape) return undefined;
+  if (size === 'medium' && !buttons && SPEAKS_OF_BUTTONS.has(shape))
+    return 'editor_shape_no_buttons';
+  return `editor_size_${shape}_${size}` as PlainKey;
 }
 
 /** What a tile gives up by getting smaller, in a sentence. */

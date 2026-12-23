@@ -208,6 +208,7 @@ export class ZelligeEdTile extends LitElement {
           : nothing
       }
       <zellige-ed-size
+        .hass=${this.hass}
         .localize=${this.localize}
         .tile=${tile}
         .options=${options}
