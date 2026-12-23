@@ -150,3 +150,10 @@ Lot vérifié seul, sans le dessin du lot Mur : `script/check` (hassfest sur Git
 **En parallèle** : les tâches `[P]` d'une même histoire (serveur d'un côté, fichiers communs de l'autre) ; puis les lots Mur et Éditeur entiers.
 
 **Stratégie** : US1 à US3 d'abord (rien ne se perd, la rangée, « Maison »), puis US5, US6 et US8 ; US4 et US7 n'ont que de l'interface. Tout sort ensemble dans la 0.4.0 : aucun lot ne se publie seul.
+
+## Phase 5: Convergence
+
+- [ ] T065 Proposer « haut » et « grand » à un lecteur éteint, et à un thermostat qui ne dit pas sa consigne quand il est éteint : `usefulSizes` les retire, parce que Home Assistant ne donne alors ni volume ni consigne (`frontend/shared/src/shapes.ts`, avec son test) per FR-033, US6/AC1, US7/AC1 (partial)
+- [ ] T066 Dupliquer « Maison » avec plus de cinq pièces sans écarter d'appareil tant qu'il reste des places : les dernières pièces partagent les places libres de toutes les pages, comme la proposition du serveur, et non la seule cinquième page (`pagesFor`, `frontend/shared/src/home.ts`, avec son test) per FR-020, Edge Cases « Plus de cinq pièces » (partial)
+- [ ] T067 Montrer au moins trois capsules sur une page adaptative étroite : sous 366 px de large, dont un téléphone de 360 px, il n'y en a que deux (`capsulesThatFit`, `frontend/shared/src/draw/row.ts`, avec son test) per spec.md « Choix ajoutés en codant le mur », Capsules hors carré (contradicts)
+- [ ] T068 Mettre « Dissocier le panneau » à côté de « Brancher un panneau » sur la page « Maison » de l'éditeur, comme dans les réglages d'un écran (`frontend/panel/src/home/home.ts`) per FR-051 (partial)
