@@ -119,6 +119,11 @@ export class ZelligeEdFilterPanel extends LitElement {
       .floor {
         font-weight: 700;
       }
+      .floorless {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+      }
       input[type='checkbox'] {
         flex: none;
         width: 20px;
@@ -316,6 +321,8 @@ export class ZelligeEdFilterPanel extends LitElement {
 
   private renderRooms(naming: Naming, filters: Filters, counts: Map<string, number>) {
     const sections = roomSections(naming.catalog);
+    // In a house with floors, the rooms without one say so: they are not of the floor above.
+    const floored = sections.some(({ floor }) => floor);
     const room = (id: string) =>
       this.renderChoice(
         id,
@@ -327,9 +334,13 @@ export class ZelligeEdFilterPanel extends LitElement {
     return html`<ul>
       ${sections.map(({ floor, rooms }) => {
         const list = rooms.map(
-          (one) => html`<li class=${floor ? 'room' : ''}>${room(one.id)}</li>`,
+          (one) => html`<li class=${floored ? 'room' : ''}>${room(one.id)}</li>`,
         );
-        if (!floor) return list;
+        if (!floor) {
+          return floored
+            ? [html`<li class="floor floorless">${this.text('editor_search_no_floor')}</li>`, list]
+            : list;
+        }
         const count = rooms.reduce((sum, one) => sum + (counts.get(one.id) ?? 0), 0);
         const state = floorState(filters, rooms);
         return html`<li class="floor">

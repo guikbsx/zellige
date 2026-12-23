@@ -205,6 +205,20 @@ export class ZelligeEdScreen extends LitElement {
         :host {
           --ed-bar-h: ${BAR_HEIGHT}px;
         }
+        /* One line for the way back, the name and the menu of the page: a long name goes to the
+           line within it, and what is saved goes under. */
+        header.top h1 {
+          flex: 1 1 0;
+          min-width: 6ch;
+        }
+        header.top .spacer {
+          display: none;
+        }
+        /* The page gives it a fixed size, which only « important » passes over from here. */
+        header.top ::slotted(*) {
+          order: 1;
+          flex-basis: 100% !important;
+        }
         .zones {
           grid-template-columns: minmax(0, 1fr);
           gap: 12px;

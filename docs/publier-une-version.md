@@ -32,7 +32,7 @@ Le workflow **Release** démarre (onglet **Actions**). Il compte deux étapes et
 
 1. Dans **Actions**, le workflow **Release** est vert, avec ses deux étapes.
 2. Sur la page de la release, `zellige.zip` figure dans **Assets**.
-3. Télécharger le fichier, puis `unzip -Z1 zellige.zip` : `manifest.json` doit être à la racine, et la liste doit contenir `static/panel/zellige-panel.js` et `static/wall/zellige-wall.js`. `unzip -p zellige.zip manifest.json` montre le numéro de version.
+3. Télécharger le fichier, puis `unzip -Z1 zellige.zip` : `manifest.json` doit être à la racine, et la liste doit contenir `static/panel/zellige-panel.js`, `static/wall/zellige-wall.js` et `static/card/zellige-card.js`. `unzip -p zellige.zip manifest.json` montre le numéro de version.
 4. Installer par la Marketplace de Home Assistant en suivant l'installation du [README](../README.md), choisir la version, redémarrer, ajouter l'intégration. L'onglet « Zellige » s'ouvre, et `/zellige_wall` affiche le mur.
 
 ## Si le workflow échoue

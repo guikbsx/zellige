@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-23
 
-**Status**: spécification, plan et tâches écrits ; aucun code
+**Status**: codée (lots 1 à 9) et essayée dans un Home Assistant de développement ; restent le plus vieux navigateur, un vrai panneau et la publication
 
 **Input**: demandes après l'essai de la 0.4.0, validées sur maquettes le 2026-12-23. Les maquettes sont hors dépôt. La spécification l'emporte sur elles ; elles guident l'allure. Les images « côté Home Assistant » sont des dessins, pas des captures.
 

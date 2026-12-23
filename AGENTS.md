@@ -18,12 +18,12 @@ Le socle est en place : l'intégration, son onglet, l'outillage et les contrôle
 | `docs/publier-une-version.md` | Les étapes, dans l'ordre, pour publier une version. |
 | `specs/004-screen-formats/` | Les formats d'écran (carré, portrait, paysage, adaptatif) et la couleur par écran : spécification, plan et lots. Les fondations sont faites ; le mur et l'éditeur restent. |
 | `specs/003-editor/` | L'éditeur : la spécification, ses maquettes et leur couverture, son plan, `research.md` (chaque précision et chaque écart, R1 à R130), ses contrats (`contracts/`, dont `names.md` pour les noms), `quickstart.md` (quoi regarder, les mesures) et ses tâches, en seize lots. Lots 1 à 14 faits, le 15 en cours, le 16 en attente. |
-| `specs/007-search-dashboards-motion/` | La 0.5.0 : recherche à filtres, tableaux de bord, navigation animée. Spécification, plan et lots ; aucun code. |
+| `specs/007-search-dashboards-motion/` | La 0.5.0 : recherche à filtres, tableaux de bord, navigation animée. Spécification, plan et lots ; codés et essayés dans un Home Assistant de développement. Restent Chrome 67 pour la carte, Safari, un vrai panneau et la publication. |
 | `specs/002-wall-display/` | L'affichage mural : la spécification, son plan et ses tâches. |
 | `.specify/` et `.claude/skills/speckit-*` | Spec Kit : constitution, gabarits, commandes. |
 | `specs/001-foundation/` | La spécification du socle, première fonction, son plan et ses tâches. Les cases cochées disent ce qui est fait. |
 | `custom_components/zellige/` | L'intégration, ses textes et ses images de marque. `static/` reçoit l'interface construite, hors git. |
-| `frontend/` | Les sources de l'interface : `shared/`, ce que les surfaces partagent, `panel/`, l'onglet (l'éditeur), et `wall/`, le mur. |
+| `frontend/` | Les sources de l'interface : `shared/`, ce que les surfaces partagent, `panel/`, l'onglet (l'éditeur), `wall/`, le mur, et `card/`, la carte et la stratégie de tableau de bord. |
 | `tests/` | Les tests Python. Ceux de l'interface sont à côté de son code. |
 | `.github/` | Les six contrôles et Dependabot. |
 | `.pre-commit-config.yaml` | Les contrôles rapides avant un commit, lancés par `prek`. |
@@ -90,6 +90,7 @@ Quatre statuts. **Sourcé** : une règle de Home Assistant l'impose. **Décidé*
 | Version minimale de Home Assistant | La version stable du jour de la première release, jamais en dessous de 2026.11. | Décidé le 2026-12-21 (C-04) |
 | Module ou iframe | L'affichage mural se charge dans un iframe (`embed_iframe`) : il n'a besoin de rien de Home Assistant autour de lui et reste à l'abri des changements de son interface. Les appels vers la fenêtre parente tiennent dans un seul module, avec un repli. L'éditeur est le même panneau, lui aussi dans un iframe. | Décidé le 2026-12-21, sous réserve de l'essai sur un vrai panneau (B-04, B-05, B-24) |
 | Bibliothèque de l'interface | Lit pour l'affichage mural, pour le poids, et pour l'éditeur (décidé le 2026-12-22, `specs/003-editor/research.md`, R1). Dans tous les cas, un seul espace de travail npm avec un paquet partagé : types de `hass`, commandes, thème et couleur, table des domaines. | Décidé le 2026-12-21 (B-01, B-05, B-33) |
+| Transitions de l'éditeur | Les transitions de vues du navigateur, lancées par le seul `panel/src/motion.ts`, et des animations d'entrée en CSS. Sans la fonction, ou sous « moins de mouvement », le changement est immédiat. Aucune bibliothèque, et le mur garde les siennes. | Décidé le 2026-12-23, choix délégué (B-35 ; `specs/007-search-dashboards-motion/research.md`, R10) |
 | Composants dans l'éditeur | Aucun composant de Home Assistant : les sélecteurs d'appareil et d'icône sont des listes avec recherche écrites pour Zellige. La question 14 est tranchée. | Décidé le 2026-12-22, choix délégué (B-22, B-23 ; `specs/003-editor/research.md`, R1) |
 | Aperçu de l'éditeur | L'aperçu est le dessin du mur : `zellige-tile` et `zellige-page` vivent dans `frontend/shared/src/draw/`, avec un mode lecture seule qui ne commande jamais un appareil. | Décidé le 2026-12-22 (principe III ; R2) |
 | Poids de l'éditeur | 260 ko compressés dont 160 ko de code, avec une alerte à 144 ko. Le mur garde 200 ko dont 100 ko de code : il tourne sur des panneaux lents, l'éditeur n'est ouvert que par un administrateur sur un ordinateur ou un téléphone. Un changement de budget passe par `specs/001-foundation/contracts/checks.md`, avec le mainteneur. | Décidé le 2026-12-22, relevé de 100 à 160 ko de code avec l'accord du mainteneur le même jour (B-33 ; R3) |

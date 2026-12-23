@@ -84,6 +84,8 @@ Le détail par domaine d'entité, avec le sens sûr et le sens risqué, est dans
 | Un panneau se supprime même branché (« Panneau supprimé », « Le rebrancher ») ou se dissocie et revient à la liste des écrans. | Décidé le 2026-12-22 |
 | Dans l'éditeur, les vues, menus, fenêtres et feuilles s'animent à la manière d'Apple, avec un retour qui porte le nom d'où l'on vient ; rien ne bouge sous « moins de mouvement ». | Décidé le 2026-12-23 |
 | Le réglage d'une case n'a pas de bouton « Déplacer vers… » : on tire la case. | Décidé le 2026-12-23 |
+| Le geste de retour et le bouton retour du navigateur ne sont pas suivis : l'éditeur n'a ni adresses ni historique de navigateur. | Proposé, non contesté |
+| Au téléphone, le retour, le nom de l'écran et « … » tiennent sur une ligne ; « Enregistré » passe dessous. | Proposé, non contesté |
 | Un panneau apprend son écran sur place : la première fois, on touche son nom dans une liste. Un appui long sur le nom de la pièce la rouvre. | Décidé le 2026-12-21 |
 
 ## Tableau de bord Home Assistant
@@ -91,12 +93,16 @@ Le détail par domaine d'entité, avec le sens sûr et le sens risqué, est dans
 | Point | Statut |
 |---|---|
 | Un écran, adaptatif surtout mais quel qu'il soit, peut devenir un tableau de bord de Home Assistant, que la personne gère elle-même (barre latérale, administrateurs, titre, suppression). Il montre l'écran comme au mur ; le mur reste `/zellige_wall`. | Décidé le 2026-12-23 |
+| Dans un tableau, l'écran ne se met pas en veille, ne recharge pas la page, n'est pas compté comme un panneau et ne retient rien ; tout compte qui y a accès s'en sert, seul un administrateur en crée depuis Zellige. | Proposé, non contesté |
+| À la suppression d'un écran, on propose de supprimer les tableaux qui ne montrent que lui, case décochée ; un tableau où l'on a ajouté autre chose est gardé. | Proposé, non contesté |
 
 ## Choisir un appareil
 
 | Point | Statut |
 |---|---|
 | Une seule recherche, avec les filtres et les mots de Home Assistant, en sections à déplier et cases à cocher ; les pièces de l'écran sont cochées d'avance et ne cachent rien à ce qu'on tape. | Décidé le 2026-12-23 |
+| La même recherche sert à la rangée d'actions ; les fenêtres « Scène ou action » et « Appareils d'autres pièces » ont disparu. | Proposé, non contesté |
+| Les capteurs et les détecteurs d'ouverture n'ont pas de case : la recherche ne les liste pas. Une entité n'est qu'une fois par écran : placée sur une autre page, on la montre. | Proposé, non contesté |
 
 ## Créer un écran
 

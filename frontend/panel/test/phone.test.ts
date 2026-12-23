@@ -456,3 +456,19 @@ describe('every view keeps to the width of a phone', () => {
     expect(wide).toEqual([]);
   });
 });
+
+describe('the bar of a screen on a phone', () => {
+  // The way back names where it leads, so it takes room: the name of the screen shrinks and what
+  // is saved goes under, so that the « … » of the page stays on the line of the title.
+  it('keeps the menu of the page on the line of the title', () => {
+    const view = customElements.get('zellige-ed-screen') as unknown as {
+      styles: Array<{ cssText: string }>;
+    };
+    const css = view.styles.map((one) => one.cssText).join('\n');
+
+    expect(css).toMatch(/header\.top h1 \{\s*flex: 1 1 0;/);
+    expect(css).toMatch(
+      /header\.top ::slotted\(\*\) \{\s*order: 1;\s*flex-basis: 100% !important;/,
+    );
+  });
+});
