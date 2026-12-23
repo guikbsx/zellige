@@ -158,6 +158,21 @@ describe('climate', () => {
   ])('has no gauge with %s', (_name, attributes) => {
     expect(view('climate.room', 'heat', attributes).gauge).toBeUndefined();
   });
+
+  // Some say no setpoint while off: the gauge stays, at the bottom (specs/006, FR-033).
+  it.each(['climate', 'water_heater', 'humidifier'])(
+    'keeps the gauge of a %s that says no target, and asks nothing of it',
+    (domain) => {
+      const attributes = { supported_features: 1, temperature: null };
+      const shown = view(`${domain}.room`, 'off', attributes);
+
+      expect(shown.figure).toBeUndefined();
+      expect(shown.buttons).toBeUndefined();
+      expect(shown.gauge?.value).toBe(0);
+      expect(shown.gauge?.figure(0)).toEqual({ value: '—', unit: '' });
+      expect(shown.gauge?.set(0.5)).toBeUndefined();
+    },
+  );
 });
 
 describe('lock', () => {

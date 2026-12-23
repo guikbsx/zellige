@@ -293,6 +293,12 @@ Posés en écrivant, à changer si la personne préfère.
 | Forme large sans boutons | L'éditeur dit « Avec son état » quand le mur n'y dessine aucun bouton (ventilateur, vanne, chauffe-eau, humidificateur, lumière sans variateur). |
 | Panneaux connus | Une flèche montre que la ligne s'ouvre sur le nom, « Dissocier » et « Supprimer ». |
 
+### Choix ajoutés à la convergence
+
+| Sujet | Choix |
+| --- | --- |
+| Formes d'un appareil éteint | Les formes viennent de ce que l'appareil sait faire, pas de son état. Éteint, il peut ne dire ni volume ni consigne : la jauge reste en bas, avec sa poignée, et ne demande rien à l'appareil. Sans consigne connue, elle écrit « — ». |
+
 ## Ce qui ne change pas
 
 Les gestes, le sens sûr et le sens risqué, les formats, Citron et les hachures, le plancher des navigateurs (Chrome 67 pour le mur), le budget de poids.

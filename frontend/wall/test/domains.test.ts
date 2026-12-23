@@ -202,6 +202,21 @@ describe('the media players', () => {
     expect(shown.gauge).toBeUndefined();
   });
 
+  // Off, Home Assistant gives no volume: the gauge stays, at the bottom (FR-033).
+  it('keep their gauge at the bottom while off, where nothing can be asked', () => {
+    const shown = view(player('off', { supported_features: 4 | 128 | 256 }));
+
+    expect(shown.gauge?.value).toBe(0);
+    expect(shown.gauge?.figure(0)).toEqual({ value: '0', unit: '%' });
+    expect(shown.gauge?.set(0.5)).toBeUndefined();
+  });
+
+  it('set the volume of a player on standby, which says it', () => {
+    const shown = view(player('standby', { supported_features: 4, volume_level: 0.3 }));
+
+    expect(shown.gauge?.set(0.5)).toMatchObject({ service: 'volume_set' });
+  });
+
   it('play and pause with the circle when they have no power of their own', () => {
     const shown = view(player('playing', { supported_features: 1 | 16384 }));
 

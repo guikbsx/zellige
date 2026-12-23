@@ -26,6 +26,9 @@ export interface Figure {
   unit: string;
 }
 
+/** The figure of a gauge whose device does not say where it stands. */
+export const UNKNOWN: Figure = { value: '—', unit: '' };
+
 export interface Gauge {
   label: string;
   /** From 0 to 1. */
