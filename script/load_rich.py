@@ -4,11 +4,13 @@ Called by `script/examples --rich`, once the accounts and Zellige are there. It 
 the floors, rooms, labels, helpers and devices through the same doors the interface of
 Home Assistant uses (the configuration flows and the WebSocket API), puts everything in
 its room and gives each entity the state its past ends in. Running it again makes
-nothing twice. Nothing here goes to the Internet: the pictures are drawn on the spot.
+nothing twice. Once Home Assistant has the packages of its own components,
+nothing here goes to the Internet: the pictures are drawn on the spot.
 """
 
 import asyncio
 from collections.abc import Iterable
+import json
 from pathlib import Path
 import struct
 from typing import Any, Protocol
@@ -16,7 +18,7 @@ import zlib
 
 import aiohttp
 
-from . import rich_house
+from . import load_essais, rich_essais, rich_house
 from .rich_house import Item
 
 # Seconds the entities of a new entry have to appear in the registry.
@@ -30,13 +32,22 @@ COLORS = (
 )
 
 
-# What the example scenes, scripts and automations need to become entities: the
-# configuration of a new Home Assistant of `script/develop` does not load them.
+TEMPLATES_FILE = "zellige_dev_templates.yaml"
+# What the house needs that the configuration of a new Home Assistant of
+# `script/develop` does not load.
 FILES = {
     "scene": "scene: !include scenes.yaml",
     "script": "script: !include scripts.yaml",
     "automation": "automation: !include automations.yaml",
+    "template": f"template: !include {TEMPLATES_FILE}",
+    "person": "person:",
+    "counter": "counter:",
+    "energy": "energy:",
+    "history": "history:",
+    "media_source": "media_source:",
 }
+# Those whose lines Home Assistant reads again without a restart.
+RELOADABLE = {"template"}
 
 
 def ensure_configuration(config: Path, lines: Iterable[str]) -> list[str]:
@@ -160,8 +171,21 @@ async def make_rooms(api: Api) -> dict[str, str]:
     return {name: area["area_id"] for name, area in areas.items()}
 
 
+def write_templates(config: Path, items: Iterable[Item]) -> None:
+    """Write the template entities of the house: JSON is YAML too."""
+    blocks = rich_essais.blocks(
+        [
+            (item.domain, item.entity_id, dict(item.options))
+            for item in items
+            if item.how == "yaml"
+        ]
+    )
+    text = json.dumps(blocks, indent=2, ensure_ascii=False)
+    (config / TEMPLATES_FILE).write_text(text + "\n", encoding="utf-8")
+
+
 async def make_helpers(api: Api, items: Iterable[Item]) -> None:
-    """Make the `input_*` helpers and the timers, unless they are there."""
+    """Make the helpers, unless they are there."""
     known: dict[str, set[str]] = {}
     for item in items:
         if item.how != "helper":
@@ -236,7 +260,7 @@ async def make_with_flows(
     entries, devices = await _snapshot(api)
     assets = str(config / "www" / "zellige-dev")
     for item in items:
-        if item.how in ("demo", "helper", "config", "ghost") or find_entry(
+        if item.how in ("demo", "helper", "config", "ghost", "yaml") or find_entry(
             entries, devices, item
         ):
             continue
@@ -329,6 +353,9 @@ async def place(
                 update["hidden_by"] = "user"
             if item.disabled and not entry["disabled_by"]:
                 update["disabled_by"] = "user"
+            device_class = item.options.get("device_class")
+            if item.how == "wrap" and device_class and entity_id == item.entity_id:
+                update["device_class"] = device_class
             if update:
                 await api.call(
                     "config/entity_registry/update", entity_id=entity_id, **update
@@ -409,20 +436,30 @@ async def make(
     """Make the house. Return what did not go as planned, to tell at the end."""
     problems = Problems()
     write_pictures(config / "www" / "zellige-dev")
-    waiting = ensure_configuration(config, FILES.values())
-    if waiting:
+    write_templates(config, rich_house.ITEMS)
+    added = ensure_configuration(config, FILES.values())
+    waiting_domains = {line.partition(":")[0] for line in added} - RELOADABLE
+    if waiting_domains:
         problems.append(
-            "scenes, scripts and automations: configuration.yaml now loads them, "
-            "restart Home Assistant, then run `script/examples --rich` again"
+            "configuration.yaml now loads "
+            f"{', '.join(sorted(waiting_domains))}: restart Home Assistant, then run "
+            "`script/examples --rich` again"
         )
     rooms = await make_rooms(api)
-    await make_helpers(api, rich_house.ITEMS)
+    await make_helpers(
+        api, [i for i in rich_house.ITEMS if i.domain not in waiting_domains]
+    )
     await write_configurations(http, address, access, rich_house.CONFIGURATIONS)
     await make_with_flows(
         http, api, address, access, config, rich_house.ITEMS, problems
     )
+    try:
+        await api.call(
+            "call_service", domain="template", service="reload", service_data={}
+        )
+    except RuntimeError as err:
+        problems.append(f"the YAML templates: {err}")
     # What `configuration.yaml` did not load yet cannot be placed: said once above.
-    waiting_domains = {line.partition(":")[0] for line in waiting}
     ready = [
         item for item in rich_house.EVERYTHING if item.domain not in waiting_domains
     ]
@@ -432,4 +469,11 @@ async def make(
     await label(api, ready, problems)
     await settle(api, ready, problems)
     await map_vacuum(api, rooms[rich_house.BIG_ROOM], problems)
+    await load_essais.make(
+        api,
+        config=config,
+        items=rich_house.ITEMS,
+        waiting=waiting_domains,
+        problems=problems,
+    )
     return problems

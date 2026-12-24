@@ -73,8 +73,29 @@ ignore = [
 # entities take any option a form takes (ANN401), and two functions map a domain to
 # what it needs, one case each (C901, PLR0911, PLR0912). The history is simulated:
 # the random numbers only vary what is invented, and the seeds are fixed (S311).
-"script/rich_house.py" = ["ANN401", "C901", "INP001", "PLR0911", "PLR0912"]
-"script/load_rich.py" = ["ANN401", "C901", "INP001", "PLR0913", "PLR0917", "PLR2004"]
+"script/rich_house.py" = [
+    "ANN401",
+    "C901",
+    "INP001",
+    "PLR0911",
+    "PLR0912",
+    "PLR0913",
+    "PLR0917",
+    "PLR2004",
+]
+"script/load_rich.py" = [
+    "ANN401",
+    "C901",
+    "INP001",
+    "PLR0912",
+    "PLR0913",
+    "PLR0917",
+    "PLR2004",
+]
+# The same house: what it makes by hand, its energy and what the loader does beside.
+"script/rich_essais.py" = ["ANN401", "INP001"]
+"script/rich_energy.py" = ["INP001", "PLR2004"]
+"script/load_essais.py" = ["ANN401", "INP001"]
 "script/rich_history.py" = [
     "ANN401",
     "C901",

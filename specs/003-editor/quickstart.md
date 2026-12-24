@@ -38,25 +38,63 @@ Les pièces d'exemple couvrent : une pièce avec écran, une pièce sans écran,
 
 Pour essayer l'éditeur et le mur sur autre chose que quelques exemples, `script/examples --rich` charge une maison inventée (Alix et Sam : aucun nom réel) à la place des exemples :
 
-- 14 pièces sur deux étages (rez-de-chaussée, étage, plus le jardin et la terrasse sans étage) et 237 entités, des 33 domaines. 49 viennent de l'intégration de démonstration de Home Assistant, qui garde ses identifiants et reçoit un nom français et une pièce ; les 188 autres sont inventées, faites avec les assistants de Home Assistant (modèles, groupes, thermostat et hygrostat génériques, interrupteur « vu comme » une vanne ou une sirène, caméras sur fichier, entrées `input_*`, minuteurs) et avec des fichiers de scènes, de scripts et d'automatisations.
-- Cinq écrans (Salon, Chambre, Entrée, Jardin, Chambre de Sam) et une page « Maison » ; les neuf autres pièces attendent que l'éditeur fasse leur écran.
+- 14 pièces sur deux étages (rez-de-chaussée, étage, plus le jardin et la terrasse sans étage), une pièce « Essais » (voir plus bas) et environ 380 entités. Celles de l'intégration de démonstration de Home Assistant gardent leurs identifiants et reçoivent un nom français et, quand la démonstration leur donne un identifiant unique, une pièce. Les autres sont inventées : assistants de Home Assistant (modèles, groupes, thermostat et hygrostat génériques, interrupteur « vu comme » une vanne ou une sirène, caméras sur fichier, entrées `input_*`, minuteurs, compteurs, liste de tâches et calendrier locaux), entités de modèle écrites en YAML (`script/rich_essais.py`, copiées dans `config/zellige_dev_templates.yaml`) et fichiers de scènes, de scripts et d'automatisations.
+- Six écrans (Salon, Chambre, Entrée, Jardin, Chambre de Sam, Essais) et une page « Maison » ; les neuf autres pièces attendent que l'éditeur fasse leur écran.
 - Les cas difficiles : un salon de 21 appareils (quatre pages proposées), une cuisine de 17 appareils, une cave où rien n'est à proposer (appareil masqué, appareil désactivé, scène), des noms longs et accentués, des capteurs sans pièce, des scènes et des scripts avec et sans pièce, quatre appareils « injoignables » depuis plusieurs jours (état `unavailable`), une lampe arrivée il y a trois jours, des appareils qui ont plusieurs entités. Pour les suggestions (lot 13) : sur l'écran de la chambre de Sam, l'enceinte et la console sont injoignables depuis six et quatre jours et la nouvelle lampe n'a pas de carreau ; sur celui du salon, un carreau montre une suspension qui n'existe plus.
 
 Le même document sert à donner **un passé de 30 jours** aux appareils : `script/history`, **Home Assistant arrêté**, écrit dans l'enregistreur de Home Assistant (avec ses propres tables) des états plausibles : lampes allumées le soir, volets le matin et le soir, chauffages programmés ou réglés à la main, capteurs qui suivent la journée, appareils très utilisés ou jamais. Tout ce passé est **simulé** (graines fixes : deux passages donnent la même maison) ; ce qui est réel, c'est qu'il est lu par le lecteur même de l'éditeur, comme celui d'une vraie installation. Les pièces annoncent un historique complet (`complete`) ; la chambre de Sam, où une lampe vient d'arriver, un historique partiel (`partial`). Les dates de création des entités sont reculées dans le passé, sauf pour la lampe arrivée récemment. Les quatre appareils injoignables ne sont faits que par `script/history` : une entité de modèle repasserait par l'état « inconnu » à chaque démarrage, et l'éditeur ne saurait plus depuis quand l'appareil se tait ; l'historique les met donc dans le registre comme les verrait Home Assistant si l'intégration d'un appareil n'arrivait plus à le joindre.
 
-Pour l'appliquer au Home Assistant d'essai partagé, dans cet ordre (il faut le redémarrer une fois) :
+#### Ce qu'elle permet d'essayer
+
+| Famille | Dans la maison |
+| --- | --- |
+| Lumières | marche/arrêt seul, intensité, blancs, teinte, XY, RVB, RVBW, RVBWW, blanc pur, effets, bande à cinq segments et son groupe |
+| Volets et accès | position, sans position, lames, rideau, banne, pergola, fenêtre de toit, porte, portail, garage, vitesses |
+| Climat | chaud, froid, automatique, deux consignes, humidité visée, ventilation, balayage vertical et horizontal, préréglages, sans consigne ; chauffe-eau avec et sans consigne ; ventilateurs ; humidificateurs et déshumidificateur à modes |
+| Sécurité | serrures (loquet, code, porte qui coince), alarmes (à code, sans code, deux modes, déclenchée), sirènes (sons, durée, volume), vannes (position, eau, gaz), caméras, aspirateurs (pièces, en panne), tondeuse |
+| Média | volume, sources, modes de son, lecture aléatoire, répétition, file d'attente, pochette ; regroupement et bibliothèque avec les lecteurs de la démonstration |
+| Autres | météo (par jour, par heure, matin et soir, sans prévisions), listes avec échéances, agenda, minuteurs, compteurs, nombres, choix, heures, mises à jour avec progression, réglages et diagnostics d'un même appareil |
+| Personnes et énergie | Alix, Sam et Camille avec les zones Travail et École ; soleil, batterie, réseau, gaz, eau, coûts et neuf appareils, avec trente et un jours de statistiques et le tableau de bord Énergie réglé |
+
+**La pièce « Essais »** déclenche à la main ce qui arrive tout seul dans une maison ; son écran se montre sur le mur comme les autres.
+
+| Geste | Effet |
+| --- | --- |
+| Interrupteurs « Essai : … » | fuite, fumée, monoxyde, fenêtre ouverte, porte ouverte, pluie, pile faible ; le même toucher arrête |
+| « Essai : capteurs muets » | les capteurs de l'en-tête de l'écran Essais deviennent indisponibles |
+| Curseurs « Essai : température, humidité, CO₂ » | les valeurs de ce même en-tête, pour les signalements |
+| « Sonner à la porte » | un événement de la sonnette |
+| « Pâtes », « Thé » | lancer un minuteur de 3 minutes ou de 20 secondes, le mettre en pause |
+| « Déclencher l'alarme », « Faire sonner la sirène » | l'alarme sans code passe à « déclenchée » |
+| « Situation énergie » | l'heure du jour, ou un cas fixe : revente, batterie en charge, sur batterie, tout au réseau, capteur solaire muet… |
+| « Où est Alix, Sam, Camille » | déplacer quelqu'un : maison, travail, école, ailleurs |
+| « Tout remettre au calme » | tout revient au repos |
+
+Les alarmes et la serrure à code de la maison acceptent le code à quatre chiffres que les modèles ne vérifient pas ; l'alarme « Alarme de la maison » est celle de la démonstration, avec le sien.
+
+#### Charger
+
+Depuis la copie du dépôt à essayer, après `script/setup` et `script/build`, dans cet ordre :
 
 ```bash
-script/examples --rich   # Home Assistant lancé : pièces, appareils, écrans
-# arrêter Home Assistant (Ctrl+C dans le terminal de script/develop), puis :
-script/history           # le passé de 30 jours ; ajoute `recorder:` à configuration.yaml
-script/develop           # relancer
-script/examples --rich   # une seconde fois : place les scènes et les scripts dans leurs pièces
+script/develop            # dans un terminal, à laisser ouvert
+script/examples --rich    # pièces, appareils, écrans ; ajoute des lignes à configuration.yaml
+# arrêter Home Assistant (Ctrl+C), puis :
+script/history            # le passé de 30 jours ; ajoute `recorder:`
+script/develop            # relancer
+script/examples --rich    # termine : scènes, scripts, personnes, compteurs, listes, énergie
 ```
 
-Le premier passage ajoute à `configuration.yaml` les lignes qui chargent les scènes, scripts et automatisations (un Home Assistant neuf ne les charge pas, et Home Assistant ne lit ce fichier qu'au démarrage) et le dit ; le second passage ne refait rien de ce qui existe. `--rich` remplace les écrans enregistrés, comme les exemples le font. Pour repartir de zéro : arrêter Home Assistant, supprimer le dossier `config/` de la copie principale (les comptes d'essai y sont, ils seront refaits), puis reprendre « Préparer » avec `--rich`. Pour ne refaire que le passé : arrêter Home Assistant, supprimer `config/home-assistant_v2.db` (et ses fichiers `-wal` et `-shm`), relancer `script/history`. Les variables `ZELLIGE_DEV_ADDRESS` et `ZELLIGE_DEV_CONFIG` aiguillent `script/examples` et `script/history` vers un autre Home Assistant d'essai, lancé à la main sur un autre port et dans un autre dossier : c'est ainsi que la maison a été essayée sans toucher à celui du port 8123.
+Le premier passage dit ce qui attend le redémarrage (Home Assistant ne lit `configuration.yaml` qu'au démarrage) ; les suivants ne refont rien de ce qui existe et remettent les états de départ. Au premier lancement, Home Assistant télécharge depuis PyPI les paquets de ses composants ; ensuite la maison n'a plus besoin d'Internet. `--rich` remplace les écrans enregistrés, comme les exemples le font. Pour repartir de zéro : arrêter Home Assistant, supprimer le dossier `config/` de la copie principale (les comptes d'essai y sont, ils seront refaits), puis reprendre ci-dessus. Pour ne refaire que le passé : arrêter Home Assistant, supprimer `config/home-assistant_v2.db` (et ses fichiers `-wal` et `-shm`), relancer `script/history` puis, Home Assistant relancé, `script/examples --rich`. Les variables `ZELLIGE_DEV_ADDRESS` et `ZELLIGE_DEV_CONFIG` aiguillent `script/examples` et `script/history` vers un autre Home Assistant d'essai, lancé à la main sur un autre port et dans un autre dossier.
 
-Ce que cette maison ne fait pas : pas d'entité de catégorie « configuration » (l'API du registre de Home Assistant ne permet pas d'en fixer une), pas de calendrier, de caméra ni de télécommande de la démonstration dans une pièce (elles n'ont pas d'identifiant unique), pas de calendrier local ni de liste de tâches locale (leurs paquets ne sont pas installés), pas de statistiques pour le tableau de bord Énergie.
+#### Ce qu'on ne peut pas imiter
+
+- Les flux vidéo en direct des caméras (`camera/stream`) : il faut une vraie source et ffmpeg ; seules les images sont là.
+- La prévision solaire et l'intensité carbone du tableau de bord Énergie : leurs intégrations interrogent des services sur Internet.
+- Les lecteurs, la caméra et le calendrier de la démonstration n'ont pas d'identifiant unique : aucune pièce ne les range ; on les pose à la main sur un écran.
+- Le regroupement d'enceintes et la bibliothèque ne marchent qu'avec ces lecteurs de démonstration, pas avec les enceintes de modèle.
+- La catégorie « configuration » ou « diagnostic » d'une entité : l'API du registre ne permet pas de la fixer.
+- Les changements d'un volet ou d'un aspirateur sont immédiats pour les entités de modèle : pas de mouvement progressif.
 
 **Deux fenêtres.** L'éditeur dans une fenêtre, connecté avec le compte d'administrateur, sur `http://127.0.0.1:8123/zellige`. Le mur dans une seconde fenêtre, d'un autre profil ou de navigation privée, connectée avec le compte du panneau, sur `http://127.0.0.1:8123/zellige_wall`, dans une zone de 480 × 480 px. Un changement fait dans la première doit se voir dans la seconde en moins de 2 secondes.
 

@@ -649,7 +649,8 @@ def without_screens(screens: dict[str, Any]) -> dict[str, Any]:
 
 def report(problems: list[str]) -> None:
     """Say what the house could not make, so that it is not lost in the output."""
-    print(f"The house: {len(rich_house.all_entity_ids())} entities in 14 rooms.")
+    count = len(rich_house.all_entity_ids())
+    print(f"The house: {count} entities in {len(rich_house.ROOMS)} rooms.")
     if problems:
         print(f"To note ({len(problems)}):")
         for problem in problems:
@@ -668,7 +669,7 @@ def arguments() -> argparse.Namespace:
     parser.add_argument(
         "--rich",
         action="store_true",
-        help="make a house of fourteen rooms and two hundred and thirty-seven entities "
+        help="make a whole invented house with a room of switches to try it by hand, "
         "instead of the few examples; script/history gives it a past",
     )
     parser.add_argument(

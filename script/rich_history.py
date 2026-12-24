@@ -532,6 +532,9 @@ def raw_rows(
 ) -> list[Row]:
     """Return what the device did, before the start and the end are fitted."""
     domain = item.domain
+    # A YAML entity says what its template says: its past is only its first state.
+    if item.how == "yaml":
+        return []
     if domain == "sensor":
         return _sensor_rows(item, rng, days, zone)
     if domain in ROWS:

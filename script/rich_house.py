@@ -1,13 +1,17 @@
 """An invented house of fourteen rooms on two floors, for the development instance.
 
+A fifteenth, "Essais", holds what sets off by hand what happens by itself.
+
 Only data and the small functions that read it, so that a test can check the house
 without a running Home Assistant. `load_rich.py` makes it, `rich_history.py` gives it
 thirty days of past. Everything is invented: first names, rooms, devices, values.
 
 Each `Item` is one entity and the way to get it, in order of preference: the demo
 integration when it makes one a room can hold, else the helpers Home Assistant has
-(template, group, switch as X, generic thermostat and hygrostat, local file), else the
-helpers and files its configuration API writes. The devices that do not answer are
+(template, group, switch as X, generic thermostat and hygrostat, local file, local
+calendar and to-do), else template entities written in YAML (`rich_essais.py`, which
+also holds the switches of the "Essais" room), else the files its configuration API
+writes. The devices that do not answer are
 entries of the registry that `rich_history.py` writes. The demo's own lights, covers,
 climates and the like keep their identifiers and get French names; the helpers'
 identifiers are made from their names, as Home Assistant makes them.
@@ -18,6 +22,8 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Final
 
 from homeassistant.util import slugify
+
+from . import rich_energy, rich_essais
 
 # An action that does nothing: the entity is then optimistic, it keeps the state the
 # last service call gave it, which is what a wall tile needs to be tried.
@@ -59,6 +65,8 @@ ROOMS: Final = {
     "Salle de bain": ("Étage", "mdi:shower"),
     "Jardin": (None, "mdi:flower"),
     "Terrasse": (None, "mdi:table-furniture"),
+    # Not a room of a house: what sets off by hand what happens by itself.
+    rich_essais.ROOM: (None, "mdi:flask"),
 }
 # The room of more than twenty devices, the kitchen the proposal has to split into
 # two pages, and the room with nothing to propose: a hidden device, a disabled one.
@@ -105,8 +113,8 @@ class Item:
     domain: str
     name: str
     room: str | None = None
-    # demo, template, group, wrap, thermostat, hygrostat, camera, image, helper, config
-    # or ghost.
+    # demo, template, yaml, group, wrap, thermostat, hygrostat, camera, image, local,
+    # helper, config or ghost.
     how: str = "template"
     # The identifier the entity has already (demo, config), else made from the name.
     known_id: str | None = None
@@ -593,6 +601,7 @@ def _build() -> list[Item]:
             "Arrivée d'eau de la cuisine",
             "Cuisine",
             "wrap",
+            options={"device_class": "water"},
             state=("open", {}),
             usage="never",
         ),
@@ -1177,8 +1186,306 @@ def _build() -> list[Item]:
 # A device that does not answer is not made by a flow: it is a registry entry that no
 # integration claims, which `rich_history.haunt` writes (a template entity says
 # `unknown` at each start, which would hide how long it has been silent).
+def yaml_item(
+    domain: str,
+    name: str,
+    room: str | None,
+    config: dict[str, Any],
+    triggers: list[dict[str, Any]] | None = None,
+    state: State | None = None,
+) -> Item:
+    """Return a template entity written in YAML, which keeps what it is told."""
+    options = {"name": name, "config": config, "triggers": triggers}
+    return Item(domain, name, room, "yaml", options=options, state=state, usage="never")
+
+
+# What the YAML entities are told once made; the others say what their template does.
+_YAML_STATES: Final[dict[str, State]] = {
+    "Réglette de la cuisine": lit(180, color_temp_kelvin=3000),
+    "Lampe d'ambiance du bureau": lit(120, xy_color=[0.5, 0.4]),
+    "Globe de couleur": lit(160, rgb_color=[200, 80, 220]),
+    "Ruban LED de la télévision": lit(140, hs_color=[30, 80], effect="candle"),
+    "Guirlande segment 1": lit(200, xy_color=[0.68, 0.31]),
+    "Guirlande segment 2": lit(160, xy_color=[0.55, 0.41]),
+    "Guirlande segment 3": lit(120, xy_color=[0.17, 0.7]),
+    "Guirlande segment 4": lit(90, xy_color=[0.15, 0.06]),
+    "Guirlande segment 5": OFF,
+    "Néon de la buanderie": OFF,
+    "Brise-soleil du bureau": shutter(60),
+    "Store banne du balcon": shutter(0),
+    "Rideau du salon": shutter(45),
+    "Fenêtre de toit": shutter(0),
+    "Volet à deux vitesses": shutter(70),
+    "Porte de l'atelier": shutter(0),
+    "Volet du cellier sans position": shutter(0),
+    "Climatisation du salon": (
+        "cool",
+        {
+            "temperature": 22.0,
+            "humidity": 50,
+            "fan_mode": "auto",
+            "swing_mode": "off",
+            "swing_horizontal_mode": "center",
+            "preset_mode": "comfort",
+        },
+    ),
+    "Convecteur sans consigne": ("heat", {}),
+    "Ballon sans consigne": ("eco", {}),
+    "Portillon à loquet": ("locked", {}),
+    # Any four digits: the template does not check them.
+    "Serrure à code": ("locked", {"code": "0000"}),
+    "Alarme sans code": ("disarmed", {}),
+    "Alarme à deux modes avec code": ("disarmed", {"code": "0000"}),
+    "Ampli du salon": (
+        "playing",
+        {
+            "volume_level": 0.35,
+            "is_volume_muted": False,
+            "source": "Platine",
+            "sound_mode": "Stéréo",
+            "shuffle": False,
+            "repeat": "off",
+        },
+    ),
+}
+
+
+def _settings(device: str) -> list[Item]:
+    """Return the settings and measures a real appliance has beside its switch."""
+
+    def add(domain: str, name: str, form: dict[str, Any], **kw: Any) -> Item:
+        return _tpl(domain, name, None, form, device=device, usage="never", **kw)
+
+    if device == "Living Room RGBWW Lights":
+        return [
+            add(
+                "number",
+                "Vitesse de l'effet",
+                {"min": 0, "max": 255, "step": 1, "set_value": NOOP},
+                state=("128", {}),
+            ),
+            add(
+                "select",
+                "Palette de l'effet",
+                {
+                    "options": "{{ ['Océan', 'Forêt', 'Lave', 'Arc-en-ciel'] }}",
+                    "select_option": NOOP,
+                },
+                state=("Océan", {}),
+            ),
+            add("switch", "Sens inversé de l'effet", {}, state=OFF),
+            add("button", "Redémarrer le ruban", {"press": NOOP}),
+        ]
+    if device == "Decorative Lights":
+        return [
+            add(
+                "select",
+                "Au retour du courant",
+                {
+                    "options": "{{ ['éteinte', 'allumée', 'comme avant'] }}",
+                    "select_option": NOOP,
+                },
+                state=("comme avant", {}),
+            ),
+            add("switch", "Verrou enfant", {}, state=OFF),
+            *(
+                add(
+                    "sensor",
+                    name,
+                    {
+                        "state": f"{{{{ {value} }}}}",
+                        "device_class": kind,
+                        "state_class": "measurement",
+                        "unit_of_measurement": unit,
+                    },
+                )
+                for name, value, kind, unit in (
+                    ("Tension de la prise", 231, "voltage", "V"),
+                    ("Courant de la prise", 0.12, "current", "A"),
+                    ("Puissance de la prise", 27, "power", "W"),
+                )
+            ),
+        ]
+    return [
+        *(
+            add(
+                "sensor",
+                name,
+                {"state": f"{{{{ {value} }}}}", "unit_of_measurement": "%"},
+            )
+            for name, value in (
+                ("Filtre restant", 64),
+                ("Brosse principale restante", 41),
+                ("Brosse latérale restante", 8),
+                ("Capteurs à nettoyer dans", 55),
+            )
+        ),
+        add("button", "Remettre le filtre à neuf", {"press": NOOP}),
+    ]
+
+
+def _trials() -> list[Item]:
+    """Return what the Essais room and the rarer features add to the house."""
+    items: list[Item] = [
+        yaml_item(domain, name, room, config, triggers, _YAML_STATES.get(name))
+        for domain, name, room, config, triggers in rich_essais.TEMPLATES
+    ]
+    segments = tuple(f"light.guirlande_segment_{n}" for n in range(1, 6))
+    items.append(
+        Item(
+            "light",
+            "Guirlande à segments",
+            "Terrasse",
+            "group",
+            options={"group": "light"},
+            members=segments,
+            usage="never",
+        )
+    )
+    for switch, *_rest in rich_essais.TRIGGERS:
+        items.append(helper("input_boolean", switch, rich_essais.ROOM))
+    items.append(helper("input_boolean", rich_essais.MUTE_SENSORS, rich_essais.ROOM))
+    items.append(
+        replace(
+            helper(
+                "input_select",
+                "Situation énergie",
+                rich_essais.ROOM,
+                options=list(rich_energy.SITUATIONS),
+            ),
+            state=(next(iter(rich_energy.SITUATIONS)), {}),
+        )
+    )
+    items.extend(
+        replace(
+            helper(
+                "input_select",
+                rich_essais.whereabouts(person),
+                rich_essais.ROOM,
+                options=list(rich_essais.PLACES),
+            ),
+            state=("Travail" if person == "Camille" else "Maison", {}),
+        )
+        for person in rich_essais.PEOPLE
+    )
+    for name, low, high, step, value, unit in (
+        ("Essai : température", 5, 35, 0.5, "20", "°C"),
+        ("Essai : humidité", 0, 100, 1, "72", "%"),
+        ("Essai : CO₂", 400, 2500, 10, "1240", "ppm"),
+    ):
+        items.append(
+            replace(
+                helper(
+                    "input_number",
+                    name,
+                    rich_essais.ROOM,
+                    min=low,
+                    max=high,
+                    step=step,
+                    mode="slider",
+                    unit_of_measurement=unit,
+                ),
+                state=(value, {}),
+            )
+        )
+    items += [
+        helper("timer", "Minuteur des pâtes", "Cuisine", duration="0:09:00"),
+        helper("timer", "Minuteur du thé", "Cuisine", duration="0:04:00"),
+        helper("counter", "Cafés du jour", "Cuisine", initial=0, step=1),
+        helper("counter", "Lessives du mois", "Buanderie", initial=0, step=1),
+        helper(
+            "input_select",
+            "Programme du lave-linge",
+            "Buanderie",
+            options=[
+                "Coton 40",
+                "Coton 60",
+                "Synthétique",
+                "Délicat",
+                "Laine",
+                "Rapide 15 min",
+                "Rinçage",
+                "Essorage",
+            ],
+        ),
+        helper(
+            "input_datetime",
+            "Coucher des enfants",
+            "Chambre d'Alix",
+            has_time=True,
+            has_date=True,
+        ),
+        *(
+            plug(
+                f"Multiprise du bureau, prise {n}",
+                "Bureau",
+                ON if n <= 3 else OFF,
+                usage="never",
+            )
+            for n in range(1, 8)
+        ),
+        Item(
+            "valve",
+            "Arrivée de gaz",
+            "Cuisine",
+            "wrap",
+            options={"device_class": "gas"},
+            state=("open", {}),
+            usage="never",
+        ),
+        Item("todo", "Travaux", None, "local", options={"handler": "local_todo"}),
+        Item(
+            "calendar", "Famille", None, "local", options={"handler": "local_calendar"}
+        ),
+        *_settings("Living Room RGBWW Lights"),
+        *_settings("Decorative Lights"),
+        *_settings("Demo vacuum 0 ground floor"),
+        demo("lock.openable_lock", "Serrure de la remise", "Jardin"),
+        demo("lock.poorly_installed_door", "Porte qui coince", "Buanderie"),
+        demo("siren.siren_with_all_features", "Sirène réglable", "Garage", state=OFF),
+        demo("humidifier.humidifier", "Humidificateur du salon", "Salon"),
+        demo("humidifier.dehumidifier", "Déshumidificateur", "Buanderie"),
+        demo("humidifier.hygrostat", "Hygrostat du bureau", "Bureau"),
+        demo("weather.demo_weather_south", "Météo du littoral", "Jardin"),
+        demo(
+            "update.demo_update_with_progress",
+            "Mise à jour de la box",
+            "Bureau",
+        ),
+        demo(
+            "update.demo_update_with_decimal_progress",
+            "Mise à jour de la passerelle",
+            "Bureau",
+        ),
+        demo(
+            "update.demo_living_room_bulb_update",
+            "Mise à jour du lampadaire",
+            "Salon",
+        ),
+        demo("update.demo_add_on", "Mise à jour du module", "Bureau"),
+        demo("update.demo_update_no_install", "Mise à jour à la main", "Bureau"),
+        demo("update.demo_no_update", "Déjà à jour", "Bureau"),
+    ]
+    # The demo gives these no identifier of their own: no room holds them.
+    items += [
+        demo(f"{entity}", name, None)
+        for entity, name in (
+            ("media_player.walkman", "Walkman"),
+            ("media_player.kitchen", "Kitchen"),
+            ("media_player.living_room", "Living Room"),
+            ("media_player.lounge_room", "Lounge room"),
+            ("media_player.browse", "Browse"),
+            ("media_player.group", "Group"),
+            ("camera.demo_camera", "Demo camera"),
+            ("calendar.calendar_2", "Calendar 2"),
+        )
+    ]
+    return items
+
+
 ITEMS: Final[tuple[Item, ...]] = tuple(
-    replace(item, how="ghost") if item.unavailable else item for item in _build()
+    replace(item, how="ghost") if item.unavailable else item
+    for item in (*_build(), *_trials())
 )
 
 
@@ -1334,6 +1641,66 @@ def _configurations() -> list[Item]:
                 act("light.turn_off", *everywhere),
             ],
         ),
+        script(
+            "Sonner à la porte",
+            rich_essais.ROOM,
+            [{"event": rich_essais.DOORBELL_EVENT}],
+        ),
+        script(
+            "Pâtes : lancer 3 minutes",
+            rich_essais.ROOM,
+            [act("timer.start", eid("Minuteur des pâtes"), duration="0:03:00")],
+        ),
+        script(
+            "Thé : lancer 20 secondes",
+            rich_essais.ROOM,
+            [act("timer.start", eid("Minuteur du thé"), duration="0:00:20")],
+        ),
+        script(
+            "Pâtes : mettre en pause",
+            rich_essais.ROOM,
+            [act("timer.pause", eid("Minuteur des pâtes"))],
+        ),
+        script(
+            "Déclencher l'alarme",
+            rich_essais.ROOM,
+            [act("alarm_control_panel.alarm_trigger", eid("Alarme sans code"))],
+        ),
+        script(
+            "Faire sonner la sirène",
+            rich_essais.ROOM,
+            [act("siren.turn_on", "siren.siren_with_all_features")],
+        ),
+        script(
+            "Tout remettre au calme",
+            rich_essais.ROOM,
+            [
+                act(
+                    "input_boolean.turn_off",
+                    *in_room(rich_essais.ROOM, "input_boolean"),
+                ),
+                act(
+                    "timer.cancel",
+                    eid("Minuteur des pâtes"),
+                    eid("Minuteur du thé"),
+                ),
+                act("alarm_control_panel.alarm_disarm", eid("Alarme sans code")),
+                act("siren.turn_off", "siren.siren_with_all_features"),
+                act(
+                    "input_select.select_option",
+                    eid("Situation énergie"),
+                    option=next(iter(rich_energy.SITUATIONS)),
+                ),
+                *(
+                    act(
+                        "input_select.select_option",
+                        eid(rich_essais.whereabouts(person)),
+                        option="Maison",
+                    )
+                    for person in rich_essais.PEOPLE
+                ),
+            ],
+        ),
         automation(
             "Volets du soir",
             None,
@@ -1473,6 +1840,10 @@ def flows(
             return [("generic_hygrostat", [form])]
         case "camera":
             return [("local_file", [{"file_path": f"{assets}/{item.options['file']}"}])]
+        case "local":
+            handler = item.options["handler"]
+            field = "todo_list_name" if handler == "local_todo" else "calendar_name"
+            return [(handler, [{field: name}])]
     msg = f"{item.entity_id} is not made by a flow"
     raise ValueError(msg)
 
@@ -1516,19 +1887,33 @@ def calls(item: Item) -> list[tuple[str, str, dict[str, Any]]]:
         case "valve":
             return [("valve", "open_valve" if state == "open" else "close_valve", {})]
         case "lock":
-            return [("lock", "lock" if state == "locked" else "unlock", {})]
+            action = "lock" if state == "locked" else "unlock"
+            return [("lock", action, dict(attributes))]
         case "climate":
             steps: list[tuple[str, str, dict[str, Any]]] = [
                 ("climate", "set_hvac_mode", {"hvac_mode": state})
             ]
-            if attributes:
-                steps.append(("climate", "set_temperature", dict(attributes)))
+            setpoints = ("temperature", "target_temp_low", "target_temp_high")
+            aims = {k: v for k, v in attributes.items() if k in setpoints}
+            if aims:
+                steps.append(("climate", "set_temperature", aims))
+            steps.extend(
+                ("climate", f"set_{key}", {key: value})
+                for key, value in attributes.items()
+                if key not in setpoints
+            )
             return steps
         case "water_heater":
-            return [
-                ("water_heater", "set_operation_mode", {"operation_mode": state}),
-                ("water_heater", "set_temperature", dict(attributes)),
-            ]
+            steps = [("water_heater", "set_operation_mode", {"operation_mode": state})]
+            if attributes:
+                steps.append(("water_heater", "set_temperature", dict(attributes)))
+            return steps
+        case "alarm_control_panel" if item.how == "yaml":
+            return [("alarm_control_panel", "alarm_disarm", dict(attributes))]
+        case "input_select":
+            return [("input_select", "select_option", {"option": state})]
+        case "input_number":
+            return [("input_number", "set_value", {"value": float(state)})]
         case "humidifier":
             return [
                 ("humidifier", "turn_on", {}),
@@ -1540,14 +1925,18 @@ def calls(item: Item) -> list[tuple[str, str, dict[str, Any]]]:
             steps = [("media_player", "turn_on", {})]
             if state == "playing":
                 steps.append(("media_player", "media_play", {}))
-            if "volume_level" in attributes:
-                steps.append(
-                    (
-                        "media_player",
-                        "volume_set",
-                        {"volume_level": attributes["volume_level"]},
-                    )
-                )
+            services = {
+                "volume_level": "volume_set",
+                "source": "select_source",
+                "sound_mode": "select_sound_mode",
+                "is_volume_muted": "volume_mute",
+                "shuffle": "shuffle_set",
+                "repeat": "repeat_set",
+            }
+            steps.extend(
+                ("media_player", services[key], {key: value})
+                for key, value in attributes.items()
+            )
             return steps
         case "number":
             return [("number", "set_value", {"value": float(state)})]
@@ -1636,7 +2025,7 @@ def _screen(
 
 
 def layout() -> dict[str, Any]:
-    """Return the screens of the house: four rooms have one, ten have none."""
+    """Return the screens of the house: five rooms and Essais, nine without."""
     salon = _screen(
         "salon",
         "Salon",
@@ -1740,9 +2129,34 @@ def layout() -> dict[str, Any]:
             (eid("Humidificateur de Sam"), "medium"),
         ],
     )
+    essais = _screen(
+        "essais",
+        rich_essais.ROOM,
+        "auto",
+        (eid("Température d'essai"), eid("Humidité d'essai"), eid("CO₂ d'essai")),
+        [
+            *((eid(switch), "small") for switch, *_rest in rich_essais.TRIGGERS),
+            (eid(rich_essais.MUTE_SENSORS), "small"),
+            (eid("Sonner à la porte"), "small"),
+            (eid("Pâtes : lancer 3 minutes"), "small"),
+            (eid("Thé : lancer 20 secondes"), "small"),
+            (eid("Pâtes : mettre en pause"), "small"),
+            (eid("Déclencher l'alarme"), "small"),
+            (eid("Faire sonner la sirène"), "small"),
+            (eid("Tout remettre au calme"), "small"),
+            (eid("Situation énergie"), "medium"),
+            *(
+                (eid(rich_essais.whereabouts(person)), "medium")
+                for person in rich_essais.PEOPLE
+            ),
+            (eid("Essai : température"), "medium"),
+            (eid("Essai : humidité"), "medium"),
+            (eid("Essai : CO₂"), "medium"),
+        ],
+    )
     link = {"size": "medium", "kind": "screen"}
     return {
-        "screens": [salon, chambre, entree, jardin, sam],
+        "screens": [salon, chambre, entree, jardin, sam, essais],
         "home": {
             "weather": eid("Météo de la maison"),
             "tiles": [
