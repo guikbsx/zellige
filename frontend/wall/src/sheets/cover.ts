@@ -3,13 +3,7 @@
 // offers only the gauge to push (FR-011); once open, the position is free.
 import { domainOf } from '@zellige/shared/domains';
 
-import {
-  directions,
-  drawing,
-  guarded,
-  placed,
-  position,
-} from '@zellige/shared/draw/templates/cover';
+import { directions, guarded, placed, position } from '@zellige/shared/draw/templates/cover';
 import {
   type Choice,
   type Controls,
@@ -31,7 +25,6 @@ export const coverSheet: Sheet = ({ hass, entityId, state, text }) => {
   if (risky && !free && open) {
     controls.push = {
       label: text(state.attributes.device_class === 'water' ? 'wall_open_water' : 'wall_open'),
-      icon: drawing(state, true),
       command: open,
     };
   }

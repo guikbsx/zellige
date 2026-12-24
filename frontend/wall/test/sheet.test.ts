@@ -48,19 +48,16 @@ afterEach(() => {
 });
 
 describe('the full screen', () => {
-  // The line under the name: what it says, and whether it is written or only heard.
-  const line = (wall: Awaited<ReturnType<typeof mount>>) => {
-    const found = wall.sheet()!.shadowRoot!.querySelector('.state')!;
-    return [found.textContent!.trim(), found.classList.contains('quiet') ? 'heard' : 'written'];
-  };
+  // The line under the name.
+  const line = (wall: Awaited<ReturnType<typeof mount>>) => wall.read('header .state');
 
-  it('opens on a long press, with the name alone: on and off are only heard', async () => {
+  it('opens on a long press, with the name and the state written', async () => {
     const wall = await mount();
 
     await wall.hold(0);
 
     expect(wall.read('h1')).toBe('Ceiling');
-    expect(line(wall)).toEqual(['word on', 'heard']);
+    expect(line(wall)).toBe('word on');
     expect(wall.button('Close')).toBeDefined();
     expect(wall.callService).not.toHaveBeenCalled();
   });
@@ -70,7 +67,7 @@ describe('the full screen', () => {
 
     await wall.hold(2);
 
-    expect(line(wall)).toEqual(['word heat', 'written']);
+    expect(line(wall)).toBe('word heat');
   });
 
   it('opens on a tap of the heating', async () => {
@@ -138,7 +135,7 @@ describe('the full screen', () => {
 
     await wall.change({ ...CEILING, state: 'off', attributes: { ...CEILING.attributes } });
 
-    expect(line(wall)).toEqual(['word off', 'heard']);
+    expect(line(wall)).toBe('word off');
   });
 
   it('keeps no control for a device that stops answering', async () => {
@@ -147,7 +144,7 @@ describe('the full screen', () => {
 
     await wall.change(entity('light.ceiling', 'unavailable', { friendly_name: 'Ceiling' }));
 
-    expect(line(wall)).toEqual(['Unreachable', 'written']);
+    expect(line(wall)).toBe('Unreachable');
     expect(wall.sheet()!.shadowRoot!.querySelectorAll('button')).toHaveLength(1);
   });
 
@@ -361,7 +358,8 @@ describe('a full screen that says little (specs/005, FR-011 and FR-012)', () => 
 
     await wall.press('Colours');
 
-    expect(labels(wall)).toEqual(['Red', 'Orange', 'Green', 'Cyan', 'Blue', 'Purple', 'Back']);
+    expect(labels(wall)).toEqual(['Red', 'Orange', 'Green', 'Cyan', 'Blue', 'Purple']);
+    expect(wall.read('h1')).toBe('Colours');
     await wall.press('Blue');
     const { calls } = wall.callService.mock;
     expect(calls[calls.length - 1]).toContainEqual({
@@ -388,7 +386,10 @@ describe('a full screen that says little (specs/005, FR-011 and FR-012)', () => 
 
   it('hands the keyboard on to the button that takes the place of the one it used', async () => {
     const wall = await opened();
-    const focused = () => inside(wall).activeElement?.textContent!.trim();
+    const focused = () => {
+      const found = inside(wall).activeElement;
+      return found?.getAttribute('aria-label') ?? found?.textContent!.trim();
+    };
     const activate = async (name: string) => {
       wall.button(name).focus();
       wall.button(name).click();
@@ -413,7 +414,7 @@ describe('a full screen that says little (specs/005, FR-011 and FR-012)', () => 
 
     expect(labels(wall)).toEqual(['Warm', 'Neutral', 'Cool', 'Levels']);
     await wall.press('Levels');
-    expect(labels(wall)).toEqual(['Full', 'Dim', 'Night light', 'Back']);
+    expect(labels(wall)).toEqual(['Full', 'Dim', 'Night light']);
   });
 
   it('shows the levels of a light that only dims straight away', async () => {

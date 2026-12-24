@@ -12,6 +12,7 @@ export type TextKey = keyof typeof english;
  * text without them does not compile. A test keeps this list equal to the files.
  */
 export const TEXT_VALUES = {
+  wall_push_to: ['verb'],
   editor_common_unreadable_one: ['count'],
   editor_common_unreadable_many: ['count'],
   editor_create_devices_one: ['count'],

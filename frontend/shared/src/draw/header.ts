@@ -1,5 +1,5 @@
 // The top of a page: its name, what to know at a glance, and the time. The page of a room
-// says little (specs/005, FR-007 and FR-008): the air is written when it asks for something.
+// writes the measures it was given, up to three (specs/008, FR-001).
 import { html, nothing } from 'lit';
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 
@@ -28,7 +28,7 @@ export function homePhrase(hass: Hass | undefined, rooms: Rooms | undefined, tex
     : text('wall_nobody_home');
   const open = openCount(hass.states, rooms);
   if (open === 0) return people;
-  return `${people} · ${open} ${text(open === 1 ? 'wall_open_one' : 'wall_open_many')}`;
+  return `${people}, ${open} ${text(open === 1 ? 'wall_open_one' : 'wall_open_many')}`;
 }
 
 /** The condition of the sky, as a drawing: Home Assistant's names, ours for the files. */
@@ -65,8 +65,8 @@ const icon = (name: string) => html`<svg viewBox="0 0 24 24">${unsafeSVG(iconBod
  */
 const NOT_A_MEASURE = new Set(['battery', 'signal_strength', 'timestamp', 'date', 'enum']);
 
-/** The temperature stands large and alone; a warning is in the warning colour. */
-export type Look = 'temperature' | 'plain' | 'warning';
+/** A measure out of the ordinary is in the warning colour. */
+export type Look = 'plain' | 'warning';
 
 export interface Measure {
   icon: string;
@@ -75,7 +75,7 @@ export interface Measure {
   look: Look;
 }
 
-/** The measures of the air a room shows only out of the ordinary. */
+/** The measures of the air that warn when out of the ordinary. */
 const OUT_OF_THE_ORDINARY: Record<string, (value: number) => boolean> = {
   humidity: (percent) => percent < 35 || percent > 65,
   carbon_dioxide: (ppm) => ppm > 1000,
@@ -119,15 +119,14 @@ function measureOf(
   const kind = declared || (slot === 'third' ? undefined : slot);
   const unusual = kind ? OUT_OF_THE_ORDINARY[kind] : undefined;
   const number = Number(state.state);
-  const watched = unusual !== undefined && Number.isFinite(number);
-  if (watched && !unusual!(number)) return undefined;
+  const warns = unusual !== undefined && Number.isFinite(number) && unusual(number);
   const written = hass.formatEntityState?.(state) ?? state.state;
   const drawn = (kind && THIRD_ICON[kind]) || 'ui-info';
   return {
     icon: hasIcon(drawn) ? drawn : 'ui-info',
     value: degrees(written).value,
     label: `${nameOf(hass, state)} ${written}`,
-    look: watched ? 'warning' : slot === 'temperature' ? 'temperature' : 'plain',
+    look: warns ? 'warning' : 'plain',
   };
 }
 
@@ -232,7 +231,7 @@ export const header = (
       ${(extras.measures ?? []).map(
         (measure) =>
           html`<span class=${`measure ${measure.look}`} aria-label=${measure.label}
-            >${measure.look === 'temperature' ? nothing : icon(measure.icon)}${measure.value}</span
+            >${icon(measure.icon)}${measure.value}</span
           >`,
       )}
       ${

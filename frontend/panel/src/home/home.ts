@@ -278,7 +278,7 @@ export class ZelligeEdHome extends LitElement {
       <span class="text">
         <span class="name">${room.name}</span>
         <span class="sub">${devices}</span>
-        ${hidden ? html`<span class="sub">· ${this.text('editor_home_hidden')}</span>` : nothing}
+        ${hidden ? html`<span class="sub">(${this.text('editor_home_hidden')})</span>` : nothing}
       </span>
       <input
         type="checkbox"

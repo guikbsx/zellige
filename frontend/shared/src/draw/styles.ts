@@ -124,10 +124,6 @@ export const pageStyles = css`
   header .side .round {
     align-self: center;
   }
-  header.room .side .round {
-    position: relative;
-    top: -5px;
-  }
   .pill.danger {
     min-width: 30px;
     height: 30px;
@@ -182,29 +178,29 @@ export const pageStyles = css`
   header[data-fit='tight'] .side > * + * {
     margin-left: 6px;
   }
-  /* The page of a room: a large name, the temperature and the time on its line. */
+  /* The page of a room: a large name, what it measures and the time, on one line of 40. */
   header.room {
+    left: 19px;
+    right: 19px;
     top: 28px;
-    align-items: baseline;
+    align-items: flex-start;
   }
   header.room h1 {
     margin: 0;
-    font-size: 36px;
+    font-size: 32px;
     font-weight: 700;
-    letter-spacing: -0.7px;
+    letter-spacing: -0.64px;
+    line-height: 40px;
   }
   header.room .state {
     min-height: 0;
     margin-top: 2px;
   }
   header.room .side {
-    align-items: baseline;
+    height: 40px;
   }
   header.room .side > * + * {
-    margin-left: 16px;
-  }
-  header.room .pill.danger {
-    align-self: center;
+    margin-left: 14px;
   }
   header.room .pill.weather {
     padding: 0;
@@ -219,28 +215,24 @@ export const pageStyles = css`
     font-size: 16px;
     white-space: nowrap;
   }
-  /* A block of text, so that what is read sits on the line of the name. */
   header.room .measure {
-    display: block;
     font-size: 17px;
   }
   header.room .measure svg {
-    display: inline-block;
-    vertical-align: -2px;
+    width: 16px;
+    height: 16px;
   }
-  header.room .measure.temperature {
-    font-size: 24px;
-  }
-  header.room .clock {
+  header.room .side > .clock {
     display: block;
+    margin-left: 18px;
     padding: 0;
     background: none;
     color: var(--sub);
-    font-size: 17px;
+    font-size: 16px;
     font-weight: 500;
   }
   header.room[data-fit] h1 {
-    font-size: 28px;
+    font-size: 26px;
     letter-spacing: -0.5px;
   }
   header.room[data-fit='flat'] .side > * + *,
@@ -249,13 +241,9 @@ export const pageStyles = css`
   }
   header.room[data-fit='flat'] .measure,
   header.room[data-fit='tight'] .measure,
-  header.room[data-fit='flat'] .clock,
-  header.room[data-fit='tight'] .clock {
+  header.room[data-fit='flat'] .side > .clock,
+  header.room[data-fit='tight'] .side > .clock {
     font-size: 15px;
-  }
-  header.room[data-fit='flat'] .measure.temperature,
-  header.room[data-fit='tight'] .measure.temperature {
-    font-size: 19px;
   }
   .pill svg {
     width: 18px;
@@ -358,8 +346,7 @@ export const pageStyles = css`
   .rowed header.room {
     top: 13px;
   }
-  .rowed header h1,
-  .rowed header.room h1 {
+  .rowed header h1 {
     font-size: 32px;
   }
   .rowed header[data-fit] h1,
@@ -486,6 +473,20 @@ export const tileStyles = css`
       border-color 0.35s,
       color 0.35s,
       transform 0.45s cubic-bezier(0.34, 1.7, 0.45, 1);
+  }
+  /* A fan that runs turns (specs/008, FR-013). */
+  .circle.spin svg {
+    animation: spin 2s linear infinite;
+  }
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .circle.spin svg {
+      animation: none;
+    }
   }
   .circle.on {
     border-color: var(--accent);

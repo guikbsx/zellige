@@ -91,7 +91,7 @@ describe('the list of the devices of the room', () => {
 
     const headings = Array.from(devices.querySelectorAll('h3'), words);
 
-    expect(headings).toEqual(['Living room · 4']);
+    expect(headings).toEqual(['Living room (4)']);
     expect(names(Array.from(devices.querySelectorAll<HTMLElement>('li')))).toEqual([
       'Éclairage d’angle',
       'Shutter',
@@ -187,7 +187,7 @@ describe('the devices of a screen of several rooms', () => {
 
     const headings = Array.from(parts(panel).devices.querySelectorAll('h3'), words);
 
-    expect(headings).toEqual(['Living room · 4', 'Kitchen · 1']);
+    expect(headings).toEqual(['Living room (4)', 'Kitchen (1)']);
   });
 });
 

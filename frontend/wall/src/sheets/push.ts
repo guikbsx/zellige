@@ -2,19 +2,15 @@
 // the bottom, follows the finger, and asks nothing unless the finger lets go at
 // the very top; anywhere else it springs back and nothing happens.
 import { html, LitElement } from 'lit';
-import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
-
-import { iconBody } from '@zellige/shared/icons';
-import { IconFollower } from '@zellige/shared/draw/icon-follower';
 
 import { Spring } from '@zellige/shared/draw/motion';
 import { touch } from '../touch';
 import { pushStyles } from './styles';
 
-// The inner height of the card, and what stays filled at the bottom to say
-// what to do.
+// The inner height of the card, and what stays filled at the bottom to hold
+// the handle.
 const HEIGHT = 384;
-const REST = 92;
+const REST = 84;
 
 /** Letting go from here up counts as the top. */
 const TOP = 0.98;
@@ -24,28 +20,19 @@ const within = (value: number) => Math.min(1, Math.max(0, value));
 const climb = (by: number) => within((by * HEIGHT) / (HEIGHT - REST));
 
 export class ZelligePush extends LitElement {
-  readonly icons = new IconFollower(this);
-
   static override properties = {
     label: {},
-    symbol: {},
-    over: {},
-    push: {},
-    way: {},
+    release: {},
     drag: { state: true },
   };
 
   static override styles = pushStyles;
 
+  /** « Push to unlock ». */
   declare label: string;
 
-  declare symbol: string;
-
-  declare over: string;
-
-  declare push: string;
-
-  declare way: string;
+  /** Written at the top, where letting go sends it. */
+  declare release: string;
 
   declare private drag: number | undefined;
 
@@ -62,26 +49,21 @@ export class ZelligePush extends LitElement {
     const value = this.shown();
     const height = Math.round(REST + (HEIGHT - REST) * value);
     const reached = value >= TOP;
+    const words = () =>
+      html`<span class="layer"
+        ><svg viewBox="0 0 24 14"><path d="M4 11l8-8 8 8" /></svg
+        ><span class="what">${reached ? this.release : this.label}</span></span
+      >`;
     return html`<div class=${reached ? 'face reached' : 'face'} aria-hidden="true">
-        <div class="chevrons">
-          ${[0, 1, 2].map(() => html`<svg viewBox="0 0 24 14"><path d="M4 11l8-8 8 8" /></svg>`)}
-        </div>
-        <div class="fill" style="height:${height}px">
-          <span class="legend"><strong>${this.push}</strong><small>${this.way}</small></span>
-        </div>
+        ${words()}
+        <div class="fill" style="height:${height}px">${words()}</div>
         <span class="handle" style="bottom:${height - 15}px"></span>
-        <div class="target">
-          <span class="round"
-            ><svg viewBox="0 0 24 24">${unsafeSVG(iconBody(this.symbol))}</svg></span
-          >
-          <span><span class="over">${this.over}</span><span class="what">${this.label}</span></span>
-        </div>
       </div>
       <div
         class="slide"
         role="slider"
         tabindex="0"
-        aria-label=${`${this.label}: ${this.push} ${this.way}`}
+        aria-label=${this.label}
         aria-valuemin="0"
         aria-valuemax="100"
         aria-valuenow=${Math.round(value * 100)}
@@ -90,7 +72,7 @@ export class ZelligePush extends LitElement {
         ${touch(() => ({
           drag: {
             move: (by: number) => (this.drag = climb(by)),
-            end: (by: number) => this.release(climb(by)),
+            end: (by: number) => this.finish(climb(by)),
             cancel: () => (this.drag = undefined),
           },
         }))}
@@ -106,7 +88,7 @@ export class ZelligePush extends LitElement {
     return within(this.spring.value);
   }
 
-  private release(value: number) {
+  private finish(value: number) {
     this.drag = undefined;
     if (value >= TOP) this.fire();
   }

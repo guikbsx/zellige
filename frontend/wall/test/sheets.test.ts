@@ -173,9 +173,10 @@ describe('the full screen of the heating', () => {
   it('offers the declared presets, under the name of the mode', () => {
     const shown = controls('climate.living', 'heat', HEATER);
 
-    expect(titles(shown)).toEqual(['Mode']);
-    expect(labels(shown)).toEqual(['preset comfort', 'preset eco', 'preset away']);
-    expect(selected(shown)).toEqual(['preset eco']);
+    // The modes, « off » among them, then the presets behind their button.
+    expect(titles(shown)).toEqual(['Mode', 'Preset']);
+    expect(labels(shown, 1)).toEqual(['preset comfort', 'preset eco', 'preset away']);
+    expect(selected(shown, 1)).toEqual(['preset eco']);
     expect(choice(shown, 'preset away').command).toMatchObject({
       domain: 'climate',
       service: 'set_preset_mode',
@@ -183,7 +184,7 @@ describe('the full screen of the heating', () => {
     });
   });
 
-  it('offers a choice of modes when there is more than off and one', () => {
+  it('offers the modes with « off » last, warm for heat and cold for cool', () => {
     const shown = controls('climate.living', 'cool', {
       ...HEATER,
       hvac_modes: ['off', 'heat', 'cool'],
@@ -191,8 +192,13 @@ describe('the full screen of the heating', () => {
 
     expect(titles(shown)).toEqual(['Mode', 'Preset']);
     expect(shown.groups.map((group) => !!group.folded)).toEqual([false, true]);
-    expect(labels(shown)).toEqual(['word heat', 'word cool']);
-    expect(selected(shown)).toEqual(['word cool']);
+    expect(shown.groups[0]!.choices.map((one) => one.label)).toEqual([
+      'word heat',
+      'word cool',
+      'word off',
+    ]);
+    expect(shown.groups[0]!.choices.map((one) => one.tone)).toEqual(['hot', 'cold', undefined]);
+    expect(selected(shown)).toContain('word cool');
     expect(choice(shown, 'word heat').command).toMatchObject({
       service: 'set_hvac_mode',
       data: { hvac_mode: 'heat' },
@@ -200,9 +206,9 @@ describe('the full screen of the heating', () => {
   });
 
   it('shows no preset that the device does not declare as a feature', () => {
-    expect(controls('climate.living', 'heat', { ...HEATER, supported_features: 1 }).groups).toEqual(
-      [],
-    );
+    expect(
+      titles(controls('climate.living', 'heat', { ...HEATER, supported_features: 1 })),
+    ).toEqual(['Mode']);
   });
 
   it('says what the room measures', () => {

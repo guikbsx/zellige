@@ -49,6 +49,21 @@ function power(entityId: string, state: HassState): Command | undefined {
   };
 }
 
+/** How to switch the heating off, whatever it is doing now. */
+export function offCommand(entityId: string, state: HassState): Command | undefined {
+  const command = {
+    entityId,
+    domain: 'climate',
+    expected: { state: 'off' },
+    done: (current: HassState) => current.state === 'off',
+  };
+  if (((state.attributes.hvac_modes ?? []) as string[]).includes('off')) {
+    return { ...command, service: 'set_hvac_mode', data: { hvac_mode: 'off' } };
+  }
+  const features = number(state.attributes.supported_features, 0);
+  return features & TURN_OFF ? { ...command, service: 'turn_off' } : undefined;
+}
+
 function setpoint(entityId: string, value: number): Command {
   return {
     entityId,
@@ -70,6 +85,7 @@ export const climate: Template = ({ hass, entityId, state, text }) => {
   };
   const circle = power(entityId, state);
   if (circle) view.circle = circle;
+  view.noSwitch = true;
   const target = state.attributes.temperature;
   const known = typeof target === 'number';
   if (known) view.figure = temperature(hass, state, target);

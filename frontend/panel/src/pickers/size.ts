@@ -179,7 +179,7 @@ export class ZelligeEdSize extends LitElement {
         .map(
           (option) =>
             html`<p class="sentence why">
-              <strong>${this.text(sizeWord(option.size))}</strong> · ${this.reasonOf(option)}
+              <strong>${this.text(sizeWord(option.size))}</strong>: ${this.reasonOf(option)}
             </p>`,
         )}
     </fieldset>`;

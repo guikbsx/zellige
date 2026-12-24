@@ -122,6 +122,7 @@ export const fan: Template = ({ hass, entityId, state, text }) => {
     tap: command,
     circle: command,
     sheet: true,
+    spins: on,
   };
   if (!(number(state.attributes.supported_features, 0) & SET_SPEED)) return view;
   const shown = on ? Math.round(number(state.attributes.percentage, 0)) : 0;

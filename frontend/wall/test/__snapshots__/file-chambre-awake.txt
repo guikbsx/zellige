@@ -25,7 +25,9 @@
               <h1>
                 Chambre
             <div class="side">
-              <span aria-label="outside_temperature 21.4 unit" class="measure temperature">
+              <span aria-label="outside_temperature 21.4 unit" class="measure plain">
+                <svg viewBox="0 0 24 24">
+                  <path d="43:a35c1daf">
                 21.4 unit
               <span class="clock">
                 10:04
@@ -49,10 +51,6 @@
                   <div aria-hidden="true" class="face">
                     <span class="layer">
                       <span class="head">
-                        <span class="circle on">
-                          <svg viewBox="0 0 24 24">
-                            <circle cx="12" cy="12" r="9.5">
-                            <path d="63:c6fcb3cc">
                         <span class="label">
                           <span class="name">
                             Hvac
@@ -67,7 +65,7 @@
                           20 unit
                     <span class="handle" style="bottom:71px">
                   <button aria-label="Hvac, word heat, 20 unit" class="main" type="button">
-                  <button aria-label="Hvac: Turn off" class="hit" type="button">
+                  <button aria-label="Hvac: Turn off" class="hit none" type="button">
             <zellige-tile style="grid-column:3 / span 1;grid-row:1 / span 1">
               #shadow
                 <div class="tile small    lit     quiet  ">
