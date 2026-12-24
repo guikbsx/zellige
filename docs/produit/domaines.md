@@ -2,6 +2,16 @@
 
 État au 2026-12-21. Cette fiche dit, pour chaque domaine d'entité de Home Assistant, s'il a sa place sur un écran mural et sous quelle forme. Elle est la matière des spécifications : une spécification qui touche une cellule part de la ligne de son domaine.
 
+## Ce qui change avec la 0.6.0
+
+**Décidé le 2026-12-24** ([spécification](../../specs/008-screens-for-every-device/spec.md)). Les tableaux ci-dessous restent ceux du code publié : chaque vague de construction les met à jour avec sa table.
+
+- La règle « il n'y a pas de cellule en lecture seule » est retirée.
+- `sensor` et `binary_sensor` : cellules petite et large, ajoutées à la main ; les mesures de diagnostic restent exclues des cellules.
+- `counter` et `update` passent de « jamais » à des cellules ajoutées à la main.
+- Pas de cellule pour `person` ni `device_tracker` ; `person` et `event` (sonnette) paraissent dans la barre de capsules.
+- Les mesures de diagnostic se lisent sur la page « Infos » de leur appareil.
+
 ## Résultat
 
 - 59 domaines passés en revue : 36 en v1, 23 jamais, aucun « plus tard ».

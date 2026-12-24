@@ -57,6 +57,7 @@ Détail et statuts dans `docs/produit/decisions.md`.
 - Les icônes sont au trait (les nôtres, par défaut) ou celles de Home Assistant, au choix.
 - Le navigateur embarqué d'un panneau est parfois lent : pas de flou en direct, animations sobres.
 - 36 domaines en première version, dont 33 avec un carreau, répartis en 14 gabarits.
+- Avec la 0.6.0 (décidé le 2026-12-24, `specs/008-screens-for-every-device/`) : capteurs, détecteurs, compteurs et mises à jour ont des carreaux, ajoutés à la main, et l'énergie a les siens.
 
 ### Le cadre technique
 

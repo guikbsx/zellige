@@ -1,6 +1,6 @@
 # Décisions de produit
 
-État au 2026-12-23. Ce fichier rassemble ce qui a été arrêté. Les spécifications en partent ; elles ne le redécident pas.
+État au 2026-12-24. Ce fichier rassemble ce qui a été arrêté. Les spécifications en partent ; elles ne le redécident pas.
 
 Chaque point porte un statut :
 
@@ -103,6 +103,20 @@ Le détail par domaine d'entité, avec le sens sûr et le sens risqué, est dans
 | Une seule recherche, avec les filtres et les mots de Home Assistant, en sections à déplier et cases à cocher ; les pièces de l'écran sont cochées d'avance et ne cachent rien à ce qu'on tape. | Décidé le 2026-12-23 |
 | La même recherche sert à la rangée d'actions ; les fenêtres « Scène ou action » et « Appareils d'autres pièces » ont disparu. | Proposé, non contesté |
 | Les capteurs et les détecteurs d'ouverture n'ont pas de case : la recherche ne les liste pas. Une entité n'est qu'une fois par écran : placée sur une autre page, on la montre. | Proposé, non contesté |
+
+## Ce que la 0.6.0 change
+
+Détail dans [specs/008-screens-for-every-device/spec.md](../../specs/008-screens-for-every-device/spec.md). Jusqu'à sa construction, le code suit encore les points plus haut.
+
+| Point | Statut |
+|---|---|
+| L'exclusion « un capteur n'a jamais de case, ni cumul ni graphique » est retirée : capteurs et détecteurs se placent comme les autres appareils, ajoutés à la main, et la recherche les liste avec leurs filtres. La génération et les suggestions n'en ajoutent pas. | Décidé le 2026-12-24 (remplace la ligne de « Choisir un appareil ») |
+| Compteurs et mises à jour ont des cases, ajoutées à la main ; installer demande la jauge poussée. Pas de case de présence d'une personne. | Décidé le 2026-12-24 |
+| La page « Infos » d'un appareil montre ses mesures techniques, en lecture seule. Pas d'image de caméra dans les cases. | Décidé le 2026-12-24 |
+| L'énergie a ses cases et ses pages, avec trois vues au choix dans les paramètres. | Décidé le 2026-12-24 |
+| L'en-tête d'une pièce montre jusqu'à trois infos choisies, et une valeur anormale en orange. | Décidé le 2026-12-24 (remplace la ligne de « Hiérarchie ») |
+| La rangée d'actions devient une barre qui défile : personnes, lumières, scènes et scripts, les évènements du moment devant ; l'ordre se règle dans l'éditeur. | Décidé le 2026-12-24 (remplace « Tout éteindre » en première capsule) |
+| Aucun point séparateur « · » dans les textes. | Décidé le 2026-12-24 |
 
 ## Créer un écran
 
