@@ -1,0 +1,122 @@
+# Tasks: Des écrans pour chaque appareil (0.6.0)
+
+**Input**: [spec.md](./spec.md), [plan.md](./plan.md), [research.md](./research.md), [data-model.md](./data-model.md), [contracts/](./contracts/), [quickstart.md](./quickstart.md)
+
+Les tests s'écrivent avant le code (constitution V). Une vague = une branche et une pull request fusionnable seule, avec `script/check` vert, le poids relevé et ce qui se voit regardé sur la maison d'essai.
+
+## Vague 0 - Règles communes (US1)
+
+**Essai** : en-tête, plein écran, boutons, jauge à pousser, chiffres, plus aucun « · », ventilateur qui tourne, plus de rond marche/arrêt au chauffage et à la clim.
+
+- [ ] T001 [US1] Mesurer et noter dans la pull request le poids du mur et les résultats de `script/check`
+- [ ] T002 [US1] Tester puis écrire les chiffres avec unité, titre et sous-titre, fermeture et marche/arrêt communs (`frontend/wall/src/sheets/sheet.ts`, `styles.ts` ; FR-002, FR-003)
+- [ ] T003 [US1] Tester puis écrire les boutons de choix et la jauge à pousser communs (`sheets/push.ts` ; FR-005, FR-006)
+- [ ] T004 [US1] Tester puis écrire le nouvel en-tête de pièce (`frontend/shared/src/draw/header.ts` ; FR-001)
+- [ ] T005 [US1] Tester qu'aucun texte ne contient « · » puis corriger `header.ts`, `wall/src/sleep.ts`, `panel/src/` (réglages, recherche, tailles, rangée, liste, accueil) et les traductions (FR-008)
+- [ ] T006 [US1] Retirer le rond marche/arrêt du chauffage et de la clim ; faire tourner l'icône du ventilateur, sauf « moins de mouvement » (FR-004, FR-013)
+
+## Vague 1 - Listes et pages d'appareil (US3)
+
+**Essai** : une lumière à effets et un appareil à réglages montrent listes, « Réglages » et « Infos ».
+
+- [ ] T007 [US3] Tester puis écrire `custom_components/zellige/websocket/device_get.py` (contracts/wall.md), compte sans droits compris
+- [ ] T008 [US3] Tester puis écrire la liste défilante et les pages balayées avec leurs points (`frontend/wall/src/sheets/` ; FR-009, FR-015, FR-016)
+- [ ] T009 [US3] Textes dans `custom_components/zellige/translations/en.json` et `fr.json`, commande notée dans `AGENTS.md`, poids relevé
+
+## Vague 2 - Lumières, prises, actions (US2)
+
+**Essai** : toutes les variantes de lumières (segments et groupes compris), prises qui mesurent, scènes, scripts, automatisations, boutons.
+
+- [ ] T010 [US2] Tester puis redessiner les cases de lumière, prise, scène, script, automatisation et bouton (`frontend/shared/src/draw/`)
+- [ ] T011 [US2] Tester puis redessiner le plein écran des lumières : blancs, couleurs, blanc pur, effets, segments, groupes (FR-014)
+- [ ] T012 [US2] Tester puis écrire le plein écran d'une prise et d'une multiprise, et la confirmation « Redémarrer » (FR-011)
+- [ ] T013 [US2] Textes dans `custom_components/zellige/translations/en.json` et `fr.json`, essai sur la maison d'essai, poids relevé
+
+## Vague 3 - Chaleur et air (US2)
+
+**Essai** : chauffage, clim, chauffe-eau, ventilateur, humidité : toutes les variantes, cadrans avec leurs marges.
+
+- [ ] T014 [US2] Tester puis écrire le cadran de la grande case, marges de 12 px, simple et à deux consignes
+- [ ] T015 [US2] Tester puis redessiner les cases et pleins écrans chauffage, clim, chauffe-eau (`sheets/climate.ts`)
+- [ ] T016 [US2] Tester puis redessiner ventilateur, purificateur et humidité (`sheets/fan.ts`)
+- [ ] T017 [US2] Textes dans `custom_components/zellige/translations/en.json` et `fr.json`, essai, poids relevé
+
+## Vague 4 - Ouvertures et sécurité (US2)
+
+**Essai** : volets, stores, lames, garage, portail, porte, vannes, serrures, alarmes, sirènes ; aucun sens risqué en un appui.
+
+- [ ] T018 [US2] Tester puis redessiner volets et accès (`sheets/cover.ts`), jauges à poignée (FR-012)
+- [ ] T019 [US2] Tester puis redessiner vannes, serrures, sirènes (`sheets/lock.ts`, `push.ts`)
+- [ ] T020 [US2] Tester puis redessiner l'alarme et son clavier (`sheets/alarm.ts`, `keypad.ts` ; FR-011)
+- [ ] T021 [US2] Essai avec un compte sans droits, textes dans `custom_components/zellige/translations/en.json` et `fr.json`, poids relevé
+
+## Vague 5 - Médias, caméra, robots (US2)
+
+**Essai** : enceintes (groupe, bibliothèque), télés, amplis, caméras, aspirateurs (pièces), tondeuses.
+
+- [ ] T022 [US2] Vérifier dans la documentation l'association pièces et aspirateur (research R2), puis l'ajouter à `zellige/device/get` avec son test
+- [ ] T023 [US2] Tester puis redessiner enceinte, télé et ampli (`sheets/media.ts`, `remote.ts`)
+- [ ] T024 [US2] Tester puis redessiner caméra (sans image dans la case), aspirateur, tondeuse (`sheets/image.ts`, `robot.ts`)
+- [ ] T025 [US2] Textes dans `custom_components/zellige/translations/en.json` et `fr.json`, essai, poids relevé
+
+## Vague 6 - Temps, listes, météo (US2)
+
+**Essai** : minuteurs, nombres, listes de choix, heures, tâches, agendas, météo et ses prévisions.
+
+- [ ] T026 [US2] Tester puis redessiner minuteur, nombre, choix et heure (`sheets/time.ts`, `selector.ts`)
+- [ ] T027 [US2] Tester puis redessiner tâches, agenda et météo (`sheets/list.ts`)
+- [ ] T028 [US2] Textes dans `custom_components/zellige/translations/en.json` et `fr.json`, essai, poids relevé
+
+## Vague 7 - Capteurs, détecteurs, compteurs, mises à jour (US7)
+
+**Essai** : on les trouve, on les place, rien ne s'ajoute tout seul.
+
+- [ ] T029 [US7] Faire approuver les maquettes des cases de capteur et de détecteur (bloque cette vague seule)
+- [ ] T030 [US7] Tester puis ajouter les quatre domaines à `domains.json` et aux tableaux de `docs/produit/domaines.md`, avec migration si besoin (FR-029)
+- [ ] T031 [US7] Tester puis adapter `catalog.py`, `proposal.py`, `home.py`, `suggestions.py` : ajoutés à la main seulement (FR-031)
+- [ ] T032 [US7] Tester puis adapter la recherche et ses filtres (`frontend/panel/src/search/`), essai avec 500 capteurs inventés (FR-030)
+- [ ] T033 [US7] Tester puis écrire les cases et pleins écrans : mesure, détecteur, compteur, mise à jour avec son droit d'administrateur (FR-032)
+- [ ] T034 [US7] Textes dans `custom_components/zellige/translations/en.json` et `fr.json`, essai, poids relevé
+
+## Vague 8 - En-tête choisi et barre de capsules (US4, US5)
+
+**Essai** : minuteur, sonnette, fuite ; ordre changé dans l'éditeur ; trois infos choisies.
+
+- [ ] T035 [US4] Tester puis écrire la version 1.5 du document : `Screen.bar.order`, `Screen.bar.events_off`, `Screen.bar.shutoff` de data-model.md, avec migration depuis des données 1.4 (`custom_components/zellige/layout.py`, `storage.py`)
+- [ ] T036 [US4] Tester puis compléter `zellige/rooms/subscribe` : évènements et personnes (FR-019, FR-020)
+- [ ] T037 [US4] Tester puis écrire la barre défilante, ses capsules, la liste « +N » et la feuille des personnes (`draw/row.ts` ; FR-018, FR-022)
+- [ ] T038 [US5] Tester puis écrire dans l'éditeur l'ordre, les évènements, la vanne et le choix des infos d'en-tête (FR-021)
+- [ ] T039 [US4] Textes dans `custom_components/zellige/translations/en.json` et `fr.json`, essai, poids relevé
+
+## Vague 9 - Énergie (US6)
+
+**Essai** : les dix-huit situations dans les trois vues, puis les pages.
+
+- [ ] T040 [US6] Vérifier la forme des réponses Énergie et statistiques dans la documentation ; tester les calculs de flux sur les dix-huit situations (FR-025)
+- [ ] T041 [US6] Tester puis écrire la sorte de case `Tile.what` (`custom_components/zellige/layout.py`, `frontend/panel/src/`) et `Settings.energy_view` de data-model.md (FR-023, FR-024)
+- [ ] T042 [US6] Tester puis écrire les vues A, B et C, flèches de A vers le milieu de leur arc
+- [ ] T043 [US6] Tester puis écrire les pages journée, coût, gaz et eau, batterie, appareils, détail (FR-026)
+- [ ] T044 [US6] Textes dans `custom_components/zellige/translations/en.json` et `fr.json`, essai, poids relevé
+
+## Vague 10 - Finitions de l'éditeur (US1)
+
+**Essai** : l'éditeur montre les nouvelles cases comme le mur, à tous les formats.
+
+- [ ] T045 [US1] Vérifier les aperçus de l'éditeur en carré, portrait, paysage, adaptatif, et le mode tableau de bord ; corriger avec leurs tests
+- [ ] T046 [US1] Parcourir tous les textes de `custom_components/zellige/translations/en.json` et `fr.json`
+
+## Vague 11 - Vérification et publication (toutes)
+
+**Essai** : la version entière sur la maison d'essai, puis sur un vrai panneau.
+
+- [ ] T047 Ouvrir un écran 0.5.0 après la mise à jour : mêmes cases, mêmes places (SC-006)
+- [ ] T048 Lancer la veille Home Assistant et la relecture de code de l'ensemble
+- [ ] T049 Mettre à jour README, `AGENTS.md`, `docs/produit/`
+- [ ] T050 Essai sur un vrai panneau par le mainteneur, puis release avec son accord
+
+## Dépendances
+
+- Vague 0, puis vague 1, avant les vagues 2 à 6.
+- Vague 7 : attend l'approbation des maquettes de capteurs.
+- Vagues 8 et 9 : après la vague 0 ; la 9 après la 8 (même version du document).
+- Vague 11 : après toutes les autres.

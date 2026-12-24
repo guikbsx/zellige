@@ -113,6 +113,24 @@ Des cases d'énergie et des pages : ce que la maison consomme et d'où ça vient
 
 ---
 
+### User Story 7 - Les appareils jusqu'ici exclus (Priority: P2)
+
+Un capteur ou un détecteur se place comme n'importe quel appareil. Un compteur et une mise à jour aussi. On les ajoute à la main : la proposition automatique et les suggestions ne s'en remplissent pas.
+
+**Why this priority**: change la recherche et les filtres de l'éditeur, sans dépendre des autres lots.
+
+**Independent Test**: chercher une température, un détecteur de porte, un compteur et une mise à jour, les placer, puis générer un écran depuis une pièce pleine de capteurs.
+
+**Acceptance Scenarios**:
+
+1. **Given** la recherche de l'éditeur, **When** on filtre par sorte, **Then** « Capteurs », « Détecteurs », « Compteurs » et « Mises à jour » sont proposés avec les autres.
+2. **Given** une pièce avec vingt capteurs, **When** on génère son écran, **Then** aucun capteur n'est placé d'office et aucune suggestion n'en propose.
+3. **Given** un capteur placé, **When** on le touche, **Then** rien ne change dans la maison : sa valeur et son unité s'affichent en grand.
+4. **Given** une mise à jour placée, **When** un administrateur pousse la jauge jusqu'en haut, **Then** l'installation part.
+5. **Given** un compte sans droits d'administrateur, **When** il ouvre une mise à jour, **Then** l'écran dit que l'installation est réservée aux administrateurs et ne propose pas la jauge.
+
+---
+
 ### Edge Cases
 
 - Appareil injoignable : grisé à sa place, comme aujourd'hui ; commande sans réponse : « Sans réponse » après 5 s.
@@ -147,8 +165,16 @@ Des cases d'énergie et des pages : ce que la maison consomme et d'où ça vient
 - **FR-013**: L'icône d'un ventilateur en marche DOIT tourner, sauf sous « moins de mouvement ».
 - **FR-014**: Une lumière DOIT proposer, selon ce qu'elle déclare : intensité, blancs, couleurs, blanc pur, effets (avec les noms donnés par l'appareil), segments, et pour un groupe la liste de ses lampes.
 - **FR-015**: Les listes plus longues que la place DOIVENT défiler au doigt, sans changer de page ni fermer l'écran.
-- **FR-016**: Les pages « Réglages » et « Infos » DOIVENT reprendre les réglages et mesures rattachés au même appareil ; « Infos » est en lecture seule.
+- **FR-016**: Les pages « Réglages » et « Infos » DOIVENT reprendre les réglages et mesures rattachés au même appareil ; « Infos » est en lecture seule et peut montrer des mesures techniques (de diagnostic), qui ne se placent jamais en case.
 - **FR-017**: Rien NE DOIT être inventé : pas de courbe, d'avancement, de minuterie ou de dessin que Home Assistant ne fournit pas.
+
+#### Capteurs, compteurs, mises à jour
+
+- **FR-029**: Les capteurs et détecteurs DOIVENT pouvoir se placer en case, petite ou large, ajoutés à la main. Aucune case de présence d'une personne.
+- **FR-030**: La recherche DOIT les lister avec leurs filtres par sorte ; les mesures de diagnostic, les entités désactivées et masquées gardent la règle actuelle.
+- **FR-031**: La génération depuis une pièce, l'écran « Maison » et les suggestions NE DOIVENT PAS ajouter de capteur, détecteur, compteur ni mise à jour.
+- **FR-032**: L'installation d'une mise à jour DOIT demander la jauge poussée ; Home Assistant la réserve aux administrateurs, et l'écran le dit aux autres comptes.
+- **FR-033**: Aucune case NE DOIT contenir d'image de caméra.
 
 #### Barre de capsules et en-tête
 
@@ -199,16 +225,19 @@ Des cases d'énergie et des pages : ce que la maison consomme et d'où ça vient
 - L'alerte plein écran des urgences reste comme décidée.
 - Les lectures supplémentaires (prévisions, agenda, tâches, pièces d'un aspirateur, bibliothèque d'un lecteur, statistiques d'énergie) passent par ce que Home Assistant offre déjà ; le plan le vérifie dans la documentation.
 
-## Questions au mainteneur
+## Décisions du mainteneur (2026-12-24)
 
-Ce que les maquettes montrent contredit [decisions.md](../../docs/produit/decisions.md) ou [domaines.md](../../docs/produit/domaines.md) sur trois points. À trancher avant le plan ; le choix conseillé est celui qui suit les maquettes.
+- L'ancienne règle « un capteur n'a jamais de case, ni cumul ni graphique » est retirée. La recherche et ses filtres changent en conséquence.
+- Compteurs et mises à jour : des cases, ajoutées à la main, l'installation par la jauge à pousser. Pas de case de présence.
+- Mesures techniques en lecture seule sur la page « Infos ». Pas d'image de caméra dans les cases.
+- Une seule version, construite par vagues.
 
-1. **L'énergie** : [NEEDS CLARIFICATION: domaines.md dit que les capteurs n'ont jamais de case, que l'énergie cumulée ne s'affiche jamais et qu'un graphique d'historique est « plus tard ». Conseillé : faire une exception pour l'énergie, avec cases, pages, barres par heure et coûts.]
-2. **Des appareils jusqu'ici « jamais »** : [NEEDS CLARIFICATION: les maquettes ont des cases pour les compteurs et les mises à jour, et des cases de présence proposées. Conseillé : compteurs et mises à jour oui, ajoutés à la main seulement, l'installation passant par la jauge à pousser ; pas de case de présence, les personnes restent dans la barre et sur « Maison ».]
-3. **Les pages Infos et les vignettes** : [NEEDS CLARIFICATION: les pages Réglages et Infos montrent des entités de configuration et de diagnostic, et les cases de caméra une image, alors que domaines.md exclut le diagnostic et les vignettes. Conseillé : diagnostic en lecture seule sur la page Infos uniquement ; pas d'image dans la grille.]
+Décisions à reporter dans [domaines.md](../../docs/produit/domaines.md) avec le code : les tableaux de cette fiche suivent le code, vague par vague.
 
-Changements de décisions déjà voulus, à reporter dans decisions.md et domaines.md avec la construction : en-tête à trois infos choisies (au lieu de la seule température) ; barre commençant par les personnes (au lieu de « Tout éteindre ») ; évènements dans la barre.
+## Questions ouvertes
+
+Elles sont dans [research.md](./research.md#questions-au-mainteneur) : aucune ne bloque les premières vagues.
 
 ## Hors périmètre
 
-Choix d'un thème, ajout d'un article à une liste, sélecteur de date, pavé directionnel de télécommande, seuils réglables, historique d'un capteur hors énergie.
+Choix d'un thème, ajout d'un article à une liste, sélecteur de date, pavé directionnel de télécommande, seuils réglables, courbe d'historique d'un capteur (aucune maquette ne la montre ; plus interdite, pour une version suivante).
