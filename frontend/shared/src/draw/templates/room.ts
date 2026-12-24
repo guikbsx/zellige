@@ -16,7 +16,13 @@ export function degrees(written: string): Figure {
 
 export function reading(hass: Hass, state: HassState): Figure | undefined {
   if (state.state === 'unavailable' || state.state === 'unknown') return undefined;
-  return degrees(hass.formatEntityState?.(state) ?? state.state);
+  const written = hass.formatEntityState?.(state) ?? state.state;
+  // The unit of a large figure is written small; the degree stays against its number.
+  const unit = state.attributes.unit_of_measurement;
+  if (typeof unit === 'string' && unit && !unit.startsWith('°') && written.endsWith(unit)) {
+    return { value: written.slice(0, -unit.length).trim(), unit };
+  }
+  return degrees(written);
 }
 
 /** What the room says about its lights, with the words of the header of a room. */

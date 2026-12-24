@@ -149,7 +149,7 @@ describe('the right column (FR-022)', () => {
     expect(shown).toEqual(['zellige-ed-suggest', 'zellige-ed-search']);
     expect(words(devices(panel).shadowRoot!.querySelector('h2')!)).toBe('Add a device');
     const headings = Array.from(devices(panel).shadowRoot!.querySelectorAll('h3'), words);
-    expect(headings).toEqual(['Living room · 4']);
+    expect(headings).toEqual(['Living room (4)']);
     expect(names(rows(panel, 'Not placed yet'))).toEqual(['Éclairage d’angle']);
   });
 

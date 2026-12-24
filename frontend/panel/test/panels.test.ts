@@ -150,7 +150,7 @@ describe('the state of the panels of a screen (FR-047)', () => {
       panels: heard([seen(ONE, 1, 12, { screen_id: 'salon' })]),
     });
 
-    expect(read(element)).toBe('Online Panel 1 · seen 12 s ago');
+    expect(read(element)).toBe('Online Panel 1, seen 12 s ago');
     expect(element.shadowRoot!.querySelector('.pill')!.classList.contains('online')).toBe(true);
   });
 
@@ -160,7 +160,7 @@ describe('the state of the panels of a screen (FR-047)', () => {
       panels: heard([seen(ONE, 1, 12, { screen_id: 'salon', name: 'Kitchen wall' })]),
     });
 
-    expect(read(element)).toBe('Online Kitchen wall · seen 12 s ago');
+    expect(read(element)).toBe('Online Kitchen wall, seen 12 s ago');
   });
 
   it('counts the panels when several show the screen', async () => {
@@ -185,7 +185,7 @@ describe('the state of the panels of a screen (FR-047)', () => {
       ]),
     });
 
-    expect(read(element)).toBe('Online Panel 1 · seen 12 s ago');
+    expect(read(element)).toBe('Online Panel 1, seen 12 s ago');
   });
 
   it('says « Offline for 2 h » since the last time any of them was heard', async () => {
@@ -216,7 +216,7 @@ describe('the state of the panels of a screen (FR-047)', () => {
       panels: heard([seen(ONE, 1, 5), seen(TWO, 2, 30, { screen_id: 'cuisine' })]),
     });
 
-    expect(read(element)).toBe('Online Panel 2 · seen 30 s ago');
+    expect(read(element)).toBe('Online Panel 2, seen 30 s ago');
   });
 
   it('goes on counting by itself, and falls offline without a new event', async () => {
@@ -224,7 +224,7 @@ describe('the state of the panels of a screen (FR-047)', () => {
       screenId: 'salon',
       panels: heard([seen(ONE, 1, 100, { screen_id: 'salon' })]),
     });
-    expect(read(element)).toBe('Online Panel 1 · seen 1 min ago');
+    expect(read(element)).toBe('Online Panel 1, seen 1 min ago');
 
     await vi.advanceTimersByTimeAsync(30_000);
     await element.updateComplete;
@@ -240,7 +240,7 @@ describe('the state of the panels of a screen (FR-047)', () => {
 
     const element = await line({ screenId: 'salon', panels });
 
-    expect(read(element)).toBe('Online Panel 1 · seen 12 s ago');
+    expect(read(element)).toBe('Online Panel 1, seen 12 s ago');
   });
 
   it('stops counting when it leaves the page', async () => {
@@ -273,7 +273,7 @@ describe('the state of the panels of a screen (FR-047)', () => {
       'fr',
     );
 
-    expect(read(online)).toBe('En ligne Panneau 1 · vu il y a 12 s');
+    expect(read(online)).toBe('En ligne Panneau 1, vu il y a 12 s');
     expect(read(offline)).toBe('Hors ligne depuis 2 h Panneau 1');
     expect(read(none)).toBe('Aucun panneau');
     expect(read(several)).toBe('En ligne 2 panneaux en ligne');
@@ -670,7 +670,7 @@ describe('the panels it knows', () => {
       rows.map((row) =>
         words(row.querySelector('zellige-ed-presence')!.shadowRoot as unknown as Element),
       ),
-    ).toEqual(['Online Kitchen wall · seen 12 s ago', 'Offline for 2 h Panel 2']);
+    ).toEqual(['Online Kitchen wall, seen 12 s ago', 'Offline for 2 h Panel 2']);
     expect(action(guide, 'Delete Kitchen wall')).toBeDefined();
     expect(action(guide, 'Delete Panel 2')).toBeDefined();
     // A panel that shows a screen can be unlinked from it.

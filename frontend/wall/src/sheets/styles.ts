@@ -43,14 +43,18 @@ export const sheetStyles = css`
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
-    padding: 18px;
+    padding: 19px 18px 18px;
   }
+  /* The title at 19 from the top, the round buttons at 20. */
   header {
     display: flex;
     flex: none;
-    align-items: center;
-    height: 48px;
-    margin-bottom: 10px;
+    align-items: flex-start;
+    height: 46px;
+    margin-bottom: 11px;
+  }
+  header .round {
+    margin-top: 1px;
   }
   .titles {
     flex: 1;
@@ -69,19 +73,12 @@ export const sheetStyles = css`
     font-size: 26px;
     font-weight: 700;
     letter-spacing: -0.5px;
-    line-height: 1.15;
+    line-height: 30px;
   }
   .state {
     font-size: 13px;
+    line-height: 16px;
     color: var(--sub);
-  }
-  /* Heard, not seen: the colour says it. */
-  .state.quiet {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
   }
   button {
     margin: 0;
@@ -120,14 +117,6 @@ export const sheetStyles = css`
     height: 44px;
     border: 1px solid var(--line);
     border-radius: 50%;
-  }
-  .round.big {
-    width: 48px;
-    height: 48px;
-  }
-  .round.big svg {
-    width: 26px;
-    height: 26px;
   }
   .on {
     border-color: var(--accent);
@@ -212,7 +201,7 @@ export const sheetStyles = css`
     letter-spacing: 0;
   }
   .gauge.wide .layer .figure small {
-    font-size: 34px;
+    font-size: 38px;
   }
   .layer.off .figure {
     color: var(--off-num);
@@ -338,7 +327,7 @@ export const sheetStyles = css`
     flex: 1 0 40px;
     max-height: 64px;
     margin-top: 10px;
-    border-radius: 999px;
+    border-radius: 22px;
     background: var(--paper);
     text-align: center;
     font-size: 15px;
@@ -350,6 +339,14 @@ export const sheetStyles = css`
   }
   .pill.on {
     background: var(--accent);
+  }
+  .pill.on.hot {
+    background: var(--hot);
+    color: var(--on-tone);
+  }
+  .pill.on.cold {
+    background: var(--cold);
+    color: var(--on-tone);
   }
   .over + .pill {
     margin-top: 10px;
@@ -402,10 +399,10 @@ export const sheetStyles = css`
   .moves .round {
     margin: 4px;
   }
-  .round.ink {
-    border-color: var(--ink);
-    background: var(--ink);
-    color: var(--tile);
+  /* A choice or an action has no outline: the line is for the round controls of the screen. */
+  .moves .round {
+    border: 0;
+    background: var(--paper);
   }
   /* A column beside a large gauge: no card around it. */
   .side.narrow {
@@ -426,6 +423,14 @@ export const sheetStyles = css`
   .side.narrow .list {
     padding: 2px;
   }
+  .side.narrow .moves .round {
+    background: var(--tile);
+  }
+  .moves .round.on,
+  .side.narrow .moves .round.on {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
   .side.narrow .pill {
     flex: none;
     height: 56px;
@@ -433,6 +438,12 @@ export const sheetStyles = css`
   }
   .side.narrow .pill.on {
     background: var(--accent);
+  }
+  .side.narrow .pill.on.hot {
+    background: var(--hot);
+  }
+  .side.narrow .pill.on.cold {
+    background: var(--cold);
   }
   .side.narrow .dots {
     grid-template-columns: repeat(2, 46px);
@@ -509,8 +520,7 @@ export const sheetStyles = css`
     width: 100%;
     height: 48px;
     padding: 0 14px;
-    border: 1px solid var(--edge);
-    border-radius: 18px;
+    border-radius: 22px;
     background: var(--tile);
     font-size: 15px;
     font-weight: 600;
@@ -661,6 +671,28 @@ export const sheetStyles = css`
     margin-bottom: 14px;
   }
 
+  .big small {
+    font-size: 16px;
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+  .mark-card {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    border: 1px solid var(--edge);
+    border-radius: 28px;
+    background: var(--tile);
+    color: var(--sub);
+  }
+  .mark-card svg {
+    width: 120px;
+    height: 120px;
+    stroke-width: 1.2;
+  }
+
   .over + .big {
     margin-top: 8px;
   }
@@ -672,24 +704,19 @@ export const sheetStyles = css`
   }
 `;
 
-/* The gauge to push, drawn once, in its own element. */
+/* The gauge to push, drawn once, in its own element: the same narrow shape everywhere. */
 export const pushStyles = css`
   :host {
     position: relative;
     display: block;
     flex: none;
     box-sizing: border-box;
-    width: 250px;
-    margin-right: 14px;
+    width: 104px;
+    margin-left: 14px;
     overflow: hidden;
-    border: 1px solid var(--edge);
+    border: 1px solid var(--line);
     border-radius: 28px;
     background: var(--tile);
-  }
-  :host(.wide) {
-    flex: 1;
-    width: auto;
-    margin-right: 0;
   }
   .face,
   .slide {
@@ -707,78 +734,36 @@ export const pushStyles = css`
     outline: 2px solid var(--ink);
     outline-offset: -3px;
   }
-  .target {
+  /* The chevron and the words, drawn twice like the figure of a gauge: on the card and on the fill. */
+  .layer {
     position: absolute;
-    top: 0;
     left: 0;
     right: 0;
-    display: flex;
-    align-items: center;
-    box-sizing: border-box;
-    height: 96px;
-    padding: 0 16px;
-    border-bottom: 2px dashed var(--line);
-  }
-  .round {
-    display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    box-sizing: border-box;
-    width: 44px;
-    height: 44px;
-    margin-right: 12px;
-    border: 1px solid var(--line);
-    border-radius: 50%;
-    background: var(--tile);
-    transition:
-      background-color 0.25s,
-      color 0.25s;
-  }
-  .reached .round {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--on-accent);
+    bottom: 0;
+    height: 384px;
   }
   svg {
-    width: 20px;
+    position: absolute;
+    top: 18px;
+    left: 50%;
+    width: 36px;
     height: 20px;
+    margin-left: -18px;
     fill: none;
     stroke: currentColor;
-    stroke-width: 1.8;
+    stroke-width: 2;
     stroke-linecap: round;
     stroke-linejoin: round;
   }
-  .over,
   .what {
-    display: block;
-  }
-  .over {
-    font-size: 11.5px;
-    font-weight: 600;
-    letter-spacing: 0.8px;
-    text-transform: uppercase;
-    color: var(--sub);
-  }
-  .what {
-    margin-top: 2px;
-    font-size: 17px;
-    font-weight: 600;
-    letter-spacing: -0.3px;
-  }
-  .chevrons {
     position: absolute;
-    left: 0;
-    right: 0;
-    top: 150px;
+    left: 2px;
+    right: 2px;
+    top: 50px;
     text-align: center;
-    color: var(--sub);
-  }
-  .chevrons svg {
-    display: block;
-    width: 22px;
-    height: 14px;
-    margin: 0 auto 6px;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.3;
   }
   .fill {
     position: absolute;
@@ -793,35 +778,18 @@ export const pushStyles = css`
     );
     color: var(--on-accent);
   }
-  .legend {
-    position: absolute;
-    left: 16px;
-    bottom: 18px;
-  }
-  .legend strong {
-    display: block;
-    font-size: 22px;
-    font-weight: 600;
-    letter-spacing: -0.6px;
-  }
-  .legend small {
-    display: block;
-    margin-top: 3px;
-    font-size: 12.5px;
-    color: var(--on-accent-sub);
-  }
   .handle {
     position: absolute;
-    right: 20px;
-    width: 48px;
+    left: 50%;
+    width: 44px;
     height: 5px;
+    margin-left: -22px;
     border-radius: 3px;
     background: var(--on-accent);
   }
-  @media (prefers-reduced-motion: reduce) {
-    .round {
-      transition: none;
-    }
+  /* At the top the words say to let go, and the fill has taken the place of the chevron. */
+  .reached svg {
+    visibility: hidden;
   }
 `;
 
@@ -845,7 +813,7 @@ export const keypadStyles = css`
   button {
     margin: 0;
     padding: 0;
-    border: 1px solid var(--edge);
+    border: 0;
     border-radius: 22px;
     background: var(--tile);
     color: inherit;
@@ -863,7 +831,6 @@ export const keypadStyles = css`
     opacity: 0.7;
   }
   button.enter {
-    border-color: var(--accent);
     background: var(--accent);
     color: var(--on-accent);
   }

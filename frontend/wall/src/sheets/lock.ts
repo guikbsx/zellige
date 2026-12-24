@@ -11,7 +11,7 @@ export const lockSheet: Sheet = ({ entityId, state, text }) => {
   if (state.state !== 'locked' && state.state !== 'jammed') return { groups: [] };
   return {
     groups: [],
-    push: { label: text('wall_unlock'), icon: 'lock-open', command: lockCommand(entityId, false) },
+    push: { label: text('wall_unlock'), command: lockCommand(entityId, false) },
   };
 };
 
@@ -21,6 +21,6 @@ export const sirenSheet: Sheet = ({ entityId, state, text }) => {
   }
   return {
     groups: [],
-    push: { label: text('wall_trigger'), icon: 'siren', command: sirenOn(entityId) },
+    push: { label: text('wall_trigger'), command: sirenOn(entityId) },
   };
 };

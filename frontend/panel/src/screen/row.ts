@@ -353,7 +353,7 @@ export class ZelligeEdRow extends LitElement {
           ${iconSvg(actionIcon(input, action, this.text))}
           <span class="text">
             <span class="name">${name}</span>
-            <span class="sub">· ${this.text(actionWord(action, input.areas))}</span>
+            <span class="sub">(${this.text(actionWord(action, input.areas))})</span>
           </span>
           <button
             class="icon-btn add"

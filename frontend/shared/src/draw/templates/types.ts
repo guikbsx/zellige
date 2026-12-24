@@ -84,6 +84,10 @@ export interface View {
   sheet: boolean;
   /** The figure counts time: draw the tile again every second. */
   ticking?: boolean;
+  /** No round switch on the large tile nor on the full screen: « off » is a mode. */
+  noSwitch?: boolean;
+  /** The icon of the circle turns: the device runs. */
+  spins?: boolean;
 }
 
 export type Template = (context: Context) => View;
@@ -95,6 +99,8 @@ export interface Choice {
   label: string;
   selected: boolean;
   command: Command;
+  /** Filled warm or cold rather than in the colour, for what is about temperatures. */
+  tone?: 'hot' | 'cold';
   /** A choice drawn as a dot of this colour. */
   swatch?: string;
   /** A round button with this drawing, its label read aloud. */
@@ -121,6 +127,8 @@ export interface Group {
 export interface Reading {
   title: string;
   value: string;
+  /** Written small after the value. */
+  unit?: string;
   note?: string;
   /** The value says what it is by itself: the title is only read aloud. */
   quiet?: boolean;
@@ -130,7 +138,6 @@ export interface Reading {
 export interface Push {
   /** What pushing it does: "Unlock". */
   label: string;
-  icon: string;
   command: Command;
 }
 

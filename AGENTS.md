@@ -48,7 +48,8 @@ Détail et statuts dans `docs/produit/decisions.md`.
 - Quatre formes de carreau : petit (1 × 1, un appui), large (2 × 1, un appui, un état, des boutons), haut (1 × 2, une jauge fine), grand (2 × 2, une jauge verticale).
 - Un appui agit, un appui long ouvre un sous-écran plein écran, que le carreau rejoint en s'agrandissant jusqu'aux bords. Aucun curseur horizontal.
 - Une jauge montre toujours sa poignée : à zéro ou éteinte, une bande grise reste en bas. Les changements d'état sont animés avec des ressorts.
-- Le rond de l'icône allume ou éteint sur chaque carreau, radiateur compris, sans ouvrir le sous-écran.
+- Le rond de l'icône allume ou éteint sur chaque carreau, sans ouvrir le sous-écran. Exception : chauffage et climatisation n'ont de marche/arrêt ni sur le grand carreau ni en plein écran, « Éteint » y est un mode.
+- Aucun texte ne contient le point séparateur « · ».
 - Le sens sûr part au premier appui (verrouiller, fermer, arrêter). Le sens risqué (déverrouiller, ouvrir un garage, déclencher une sirène) ouvre le sous-écran, où il faut pousser la jauge jusqu'en haut. Sur le grand carreau d'une ouverture fermée, pousser jusqu'en haut suffit.
 - Un écran a aucune, une ou plusieurs pièces. Un écran « Maison » est généré par l'application, pièce par pièce ; sa vue en sections est la seule qui défile de haut en bas.
 - Entre le titre et les carreaux, une rangée d'actions en capsules, sans action à sens risqué. Un panneau choisit son écran sur place et s'en souvient.

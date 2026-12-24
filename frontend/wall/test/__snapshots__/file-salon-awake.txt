@@ -13,7 +13,7 @@
       
       
       
-      21.4 unit
+      21.4 unit48 unit
       
       10:04
       
@@ -25,8 +25,14 @@
               <h1>
                 Salon
             <div class="side">
-              <span aria-label="outside_temperature 21.4 unit" class="measure temperature">
+              <span aria-label="outside_temperature 21.4 unit" class="measure plain">
+                <svg viewBox="0 0 24 24">
+                  <path d="43:a35c1daf">
                 21.4 unit
+              <span aria-label="outside_humidity 48 unit" class="measure plain">
+                <svg viewBox="0 0 24 24">
+                  <path d="69:c8328b23">
+                48 unit
               <span class="clock">
                 10:04
               <button aria-label="Home" class="round home" type="button">
@@ -167,7 +173,7 @@
       
       
       
-      21.4 unit
+      21.4 unit48 unit
       
       10:04
       
@@ -179,8 +185,14 @@
               <h1>
                 Salon
             <div class="side">
-              <span aria-label="outside_temperature 21.4 unit" class="measure temperature">
+              <span aria-label="outside_temperature 21.4 unit" class="measure plain">
+                <svg viewBox="0 0 24 24">
+                  <path d="43:a35c1daf">
                 21.4 unit
+              <span aria-label="outside_humidity 48 unit" class="measure plain">
+                <svg viewBox="0 0 24 24">
+                  <path d="69:c8328b23">
+                48 unit
               <span class="clock">
                 10:04
               <button aria-label="Home" class="round home" type="button">

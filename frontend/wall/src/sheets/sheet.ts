@@ -149,8 +149,11 @@ export class ZelligeSheet extends LitElement {
   /** In a dashboard card: the window is not the wall's, which hears Escape on itself. */
   declare local?: boolean;
 
+  // One level down, Escape goes back up first.
   private readonly escape = (event: KeyboardEvent) => {
-    if (event.key === 'Escape') this.close();
+    if (event.key !== 'Escape') return;
+    if (this.unfolded) this.unfolded = undefined;
+    else this.close();
   };
 
   override connectedCallback() {
@@ -194,7 +197,8 @@ export class ZelligeSheet extends LitElement {
 
   protected override willUpdate(changed: PropertyValues) {
     if (changed.has('unfolded')) {
-      this.moving = this.shadowRoot?.activeElement?.classList.contains('more') === true;
+      const focused = this.shadowRoot?.activeElement;
+      this.moving = !!focused && (focused.matches('.more') || focused.matches('.back'));
     }
     const state = this.hass?.states?.[this.tile?.entity_id ?? ''];
     this.level = (state && percent(state)) || this.level;
@@ -230,7 +234,8 @@ export class ZelligeSheet extends LitElement {
     if (!this.isConnected) return;
     if (this.moving) {
       this.moving = false;
-      this.renderRoot.querySelector<HTMLElement>('.side .more')?.focus();
+      const next = this.unfolded ? 'header .back' : '.side .more';
+      this.renderRoot.querySelector<HTMLElement>(next)?.focus();
     }
     // A page that changes size writes the styles again: the shape is put back where it is.
     if (changed.has('around')) this.paint();
@@ -273,7 +278,9 @@ export class ZelligeSheet extends LitElement {
       controls.help !== undefined ||
       controls.rows !== undefined;
     const ways = gauge || side || controls.push || controls.keypad || controls.picture;
-    const power = typeof view.circle === 'object';
+    const power = typeof view.circle === 'object' && !view.noSwitch;
+    // A folded group that was asked for is a level of its own: it gives the screen its title.
+    const level = controls.groups.find((group) => group.folded && group.title === this.unfolded);
     // With nothing but a switch, the switch takes the page.
     const bare = !ways && power;
     // Grown out of a filled tile, the shape starts in its colour.
@@ -297,37 +304,31 @@ export class ZelligeSheet extends LitElement {
         <div class="backdrop" style=${square}></div>
         <div class="content" style=${square}>
           <header>
-            <button
-              type="button"
-              class="round"
-              aria-label=${this.text('wall_close')}
-              ${touch(() => ({ tap: () => this.close() }))}
-            >
-              ${icon('ui-close')}
-            </button>
+            ${level ? this.renderBack() : this.renderClose()}
             <div class="titles">
-              <h1>${name}</h1>
+              <h1>${level ? level.title : name}</h1>
               ${
-                shown.word
-                  ? html`<span class=${view.quiet ? 'state quiet' : 'state'}>${shown.word}</span>`
+                level || shown.word
+                  ? html`<span class="state">${level ? name : shown.word}</span>`
                   : nothing
               }
             </div>
-            ${power && !bare && !view.action ? this.renderPower(shown, 'round big') : nothing}
+            ${power && !bare && !view.action && !level ? this.renderPower(shown, 'round') : nothing}
           </header>
           <div class="body">
             ${
               controls.keypad
                 ? this.renderKeypad(controls)
-                : html`${
-                    controls.push
-                      ? this.renderPush(controls.push, !side)
-                      : gauge
+                : controls.push
+                  ? // The gauge to push stands against the right edge, whatever is beside it.
+                    html`${side ? this.renderSide(controls) : this.renderMark(shown)}${this.renderPush(controls.push)}`
+                  : html`${
+                      gauge
                         ? this.renderGauge(shown, gauge, !side || controls.narrow === true)
                         : controls.picture
                           ? this.renderPicture(controls.picture)
                           : nothing
-                  }${side ? this.renderSide(controls) : nothing}`
+                    }${side ? this.renderSide(controls) : nothing}`
             }
             ${bare ? this.renderPower(shown, 'card power') : nothing}
           </div>
@@ -350,16 +351,28 @@ export class ZelligeSheet extends LitElement {
     </button>`;
   }
 
-  private renderPush({ label, icon: symbol, command }: Push, wide: boolean) {
+  private renderPush({ label, command }: Push) {
     return html`<zellige-push
-      class=${wide ? 'wide' : ''}
-      label=${label}
-      symbol=${symbol}
-      over=${this.text('wall_until_here')}
-      push=${this.text('wall_push')}
-      way=${this.text('wall_push_up')}
+      label=${this.text('wall_push_to', { verb: label.toLocaleLowerCase(this.hass?.language) })}
+      release=${this.text('wall_release')}
       @zellige-pushed=${() => this.send(command)}
     ></zellige-push>`;
+  }
+
+  /** Alone, the gauge to push has the drawing of the device beside it. */
+  private renderMark({ icon: symbol }: Shown) {
+    return html`<div class="mark-card" aria-hidden="true">${icon(symbol)}</div>`;
+  }
+
+  private renderClose() {
+    return html`<button
+      type="button"
+      class="round"
+      aria-label=${this.text('wall_close')}
+      ${touch(() => ({ tap: () => this.close() }))}
+    >
+      ${icon('ui-close')}
+    </button>`;
   }
 
   // The code goes from the keypad to the call and nowhere else (FR-012).
@@ -494,7 +507,7 @@ export class ZelligeSheet extends LitElement {
       ${lists.length ? this.renderLists(lists) : nothing}
       ${
         opened
-          ? this.renderBack(!!narrow)
+          ? nothing
           : groups.filter((group) => group.folded).map((group) => this.renderMore(group, !!narrow))
       }
     </div>`;
@@ -517,7 +530,7 @@ export class ZelligeSheet extends LitElement {
               (choice) =>
                 html`<button
                   type="button"
-                  class=${choice.selected ? 'pill on' : 'pill'}
+                  class=${choice.selected ? `pill on ${choice.tone ?? ''}` : 'pill'}
                   aria-pressed=${String(choice.selected)}
                   ${this.choose(choice)}
                 >
@@ -553,15 +566,14 @@ export class ZelligeSheet extends LitElement {
     </button>`;
   }
 
-  private renderBack(narrow: boolean) {
-    const label = this.text('wall_back');
+  private renderBack() {
     return html`<button
       type="button"
-      class=${narrow ? 'more' : 'more wide'}
-      aria-label=${label}
+      class="round back"
+      aria-label=${this.text('wall_back')}
       ${touch(() => ({ tap: () => (this.unfolded = undefined) }))}
     >
-      <span class="knob">${icon('ui-back')}</span><span class="what">${label}</span>
+      ${icon('ui-back')}
     </button>`;
   }
 
@@ -573,7 +585,7 @@ export class ZelligeSheet extends LitElement {
           (choice) =>
             html`<button
               type="button"
-              class=${choice.selected ? 'round ink' : 'round'}
+              class=${choice.selected ? 'round on' : 'round'}
               aria-label=${choice.label}
               ${this.choose(choice)}
             >
@@ -608,10 +620,10 @@ export class ZelligeSheet extends LitElement {
     </div>`;
   }
 
-  private renderReading({ title, value, note, quiet }: Reading) {
+  private renderReading({ title, value, unit, note, quiet }: Reading) {
     return html`<div class="card reading" role="group" aria-label=${title}>
       ${quiet ? nothing : html`<span class="over">${title}</span>`}
-      <span class="big">${value}</span>
+      <span class="big">${value}${unit ? html`<small> ${unit}</small>` : nothing}</span>
       ${note ? html`<span class="note">${note}</span>` : nothing}
     </div>`;
   }

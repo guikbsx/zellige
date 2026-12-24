@@ -78,7 +78,6 @@ export const alarmSheet: Sheet = ({ entityId, state, text }) => {
     // No code in Home Assistant: a push stands in for it.
     controls.push = {
       label: text('wall_disarm'),
-      icon: 'alarm-disarmed',
       command: disarm(entityId),
     };
   }

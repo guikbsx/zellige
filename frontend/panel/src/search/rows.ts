@@ -61,7 +61,7 @@ export function renderLine(context: RowContext, line: Line, elsewhere: boolean):
         : undefined,
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
   const content = html`<span class="ico ${lit ? 'lit' : ''}"
       >${iconSvg(defaultIcon(hass, tile))}</span
     >

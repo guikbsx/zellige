@@ -54,5 +54,9 @@ export function themeTokens(dark: boolean, color: string): Record<string, string
     '--on-accent': accent.ink,
     '--on-accent-sub': accent.soft,
     '--tint-a': accent.halo(dark ? 0.1 : 0.32),
+    // Warm and cold, for temperatures only; the same in both modes, under the same dark ink.
+    '--hot': '#ff9f4a',
+    '--cold': '#6fb7ff',
+    '--on-tone': '#111210',
   };
 }

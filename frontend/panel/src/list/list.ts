@@ -280,7 +280,7 @@ export class ZelligeEdList extends LitElement {
           </button>
         </h2>
         <p>
-          ${this.text('editor_home_generated')} ·
+          ${this.text('editor_home_generated')},
           ${
             count === 1
               ? this.text('editor_home_rooms_one', { count })

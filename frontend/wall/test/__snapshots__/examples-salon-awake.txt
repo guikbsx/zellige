@@ -13,7 +13,7 @@
       
       
       
-      21.4 unit
+      21.4 unit48 unit620 unit
       
       10:04
       
@@ -25,8 +25,21 @@
               <h1>
                 Salon
             <div class="side">
-              <span aria-label="outside_temperature 21.4 unit" class="measure temperature">
+              <span aria-label="outside_temperature 21.4 unit" class="measure plain">
+                <svg viewBox="0 0 24 24">
+                  <path d="43:a35c1daf">
                 21.4 unit
+              <span aria-label="outside_humidity 48 unit" class="measure plain">
+                <svg viewBox="0 0 24 24">
+                  <path d="69:c8328b23">
+                48 unit
+              <span aria-label="carbon_dioxide 620 unit" class="measure plain">
+                <svg viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="9.5">
+                  <path d="38:ef44c34d">
+                  <rect height="5.6" rx="1.9" width="3.8" x="9.8" y="9.2">
+                  <path d="75:9fa578ad">
+                620 unit
               <span class="clock">
                 10:04
               <button aria-label="Home" class="round home" type="button">
@@ -195,7 +208,7 @@
       
       
       
-      21.4 unit
+      21.4 unit48 unit620 unit
       
       10:04
       
@@ -207,8 +220,21 @@
               <h1>
                 Salon
             <div class="side">
-              <span aria-label="outside_temperature 21.4 unit" class="measure temperature">
+              <span aria-label="outside_temperature 21.4 unit" class="measure plain">
+                <svg viewBox="0 0 24 24">
+                  <path d="43:a35c1daf">
                 21.4 unit
+              <span aria-label="outside_humidity 48 unit" class="measure plain">
+                <svg viewBox="0 0 24 24">
+                  <path d="69:c8328b23">
+                48 unit
+              <span aria-label="carbon_dioxide 620 unit" class="measure plain">
+                <svg viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="9.5">
+                  <path d="38:ef44c34d">
+                  <rect height="5.6" rx="1.9" width="3.8" x="9.8" y="9.2">
+                  <path d="75:9fa578ad">
+                620 unit
               <span class="clock">
                 10:04
               <button aria-label="Home" class="round home" type="button">
@@ -309,7 +335,7 @@
       
       
       
-      21.4 unit
+      21.4 unit48 unit620 unit
       
       10:04
       
@@ -321,8 +347,21 @@
               <h1>
                 Salon
             <div class="side">
-              <span aria-label="outside_temperature 21.4 unit" class="measure temperature">
+              <span aria-label="outside_temperature 21.4 unit" class="measure plain">
+                <svg viewBox="0 0 24 24">
+                  <path d="43:a35c1daf">
                 21.4 unit
+              <span aria-label="outside_humidity 48 unit" class="measure plain">
+                <svg viewBox="0 0 24 24">
+                  <path d="69:c8328b23">
+                48 unit
+              <span aria-label="carbon_dioxide 620 unit" class="measure plain">
+                <svg viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="9.5">
+                  <path d="38:ef44c34d">
+                  <rect height="5.6" rx="1.9" width="3.8" x="9.8" y="9.2">
+                  <path d="75:9fa578ad">
+                620 unit
               <span class="clock">
                 10:04
               <button aria-label="Home" class="round home" type="button">
@@ -374,7 +413,7 @@
                 <div class="tile medium    lit     quiet  ">
                   <div aria-hidden="true" class="face">
                     <span class="top">
-                      <span class="circle on">
+                      <span class="circle on spin">
                         <svg viewBox="0 0 24 24">
                           <circle cx="12" cy="12" r="1.8">
                           <path d="51:375ff09">
@@ -489,7 +528,7 @@
       
       
       
-      21.4 unit
+      21.4 unit48 unit620 unit
       
       10:04
       
@@ -501,8 +540,21 @@
               <h1>
                 Salon
             <div class="side">
-              <span aria-label="outside_temperature 21.4 unit" class="measure temperature">
+              <span aria-label="outside_temperature 21.4 unit" class="measure plain">
+                <svg viewBox="0 0 24 24">
+                  <path d="43:a35c1daf">
                 21.4 unit
+              <span aria-label="outside_humidity 48 unit" class="measure plain">
+                <svg viewBox="0 0 24 24">
+                  <path d="69:c8328b23">
+                48 unit
+              <span aria-label="carbon_dioxide 620 unit" class="measure plain">
+                <svg viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="9.5">
+                  <path d="38:ef44c34d">
+                  <rect height="5.6" rx="1.9" width="3.8" x="9.8" y="9.2">
+                  <path d="75:9fa578ad">
+                620 unit
               <span class="clock">
                 10:04
               <button aria-label="Home" class="round home" type="button">
@@ -644,7 +696,7 @@
       
       
       
-      21.4 unit
+      21.4 unit48 unit620 unit
       
       10:04
       
@@ -656,8 +708,21 @@
               <h1>
                 Salon
             <div class="side">
-              <span aria-label="outside_temperature 21.4 unit" class="measure temperature">
+              <span aria-label="outside_temperature 21.4 unit" class="measure plain">
+                <svg viewBox="0 0 24 24">
+                  <path d="43:a35c1daf">
                 21.4 unit
+              <span aria-label="outside_humidity 48 unit" class="measure plain">
+                <svg viewBox="0 0 24 24">
+                  <path d="69:c8328b23">
+                48 unit
+              <span aria-label="carbon_dioxide 620 unit" class="measure plain">
+                <svg viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="9.5">
+                  <path d="38:ef44c34d">
+                  <rect height="5.6" rx="1.9" width="3.8" x="9.8" y="9.2">
+                  <path d="75:9fa578ad">
+                620 unit
               <span class="clock">
                 10:04
               <button aria-label="Home" class="round home" type="button">

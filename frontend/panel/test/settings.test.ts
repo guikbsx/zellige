@@ -254,19 +254,19 @@ describe('the header', () => {
     expect(options(select(root, 'select[name="temperature"]'))).toEqual([
       ['', 'None'],
       ['sensor.salon_temperature', 'Salon temperature'],
-      ['sensor.bureau_temperature', 'Bureau temperature · Bureau'],
-      ['sensor.cuisine_temperature', 'Cuisine temperature · Cuisine'],
+      ['sensor.bureau_temperature', 'Bureau temperature (Bureau)'],
+      ['sensor.cuisine_temperature', 'Cuisine temperature (Cuisine)'],
     ]);
     expect(options(select(root, 'select[name="humidity"]'))).toEqual([
       ['', 'None'],
       ['sensor.salon_humidity', 'Salon humidity'],
-      ['sensor.cave_humidity', 'Cave humidity · Cave'],
+      ['sensor.cave_humidity', 'Cave humidity (Cave)'],
     ]);
     expect(options(select(root, 'select[name="third"]'))).toEqual([
       ['', 'None'],
       ['sensor.salon_co2', 'Salon CO2'],
       ['sensor.salon_power', 'Salon power'],
-      ['sensor.cave_light_level', 'Cave light level · Cave'],
+      ['sensor.cave_light_level', 'Cave light level (Cave)'],
     ]);
   });
 

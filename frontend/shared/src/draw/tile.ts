@@ -208,6 +208,7 @@ export class ZelligeTile extends LitElement {
     const shown = this.shown();
     const { name, word, view } = shown;
     const shape = this.shape();
+    const switched = view.circle && !(view.noSwitch && shape === 'large');
     // On is what colours the circle; an action is never on.
     const on = view.active && !view.go;
     const off = !on && !view.go && !view.reading && !shown.unavailable;
@@ -261,7 +262,7 @@ export class ZelligeTile extends LitElement {
               ></button>
               <button
                 type="button"
-                class=${view.circle ? 'hit' : 'hit none'}
+                class=${switched ? 'hit' : 'hit none'}
                 aria-label=${`${name}: ${view.action?.label ?? this.text(view.active ? 'wall_turn_off' : 'wall_turn_on')}`}
               ></button>`
       }
@@ -336,12 +337,13 @@ export class ZelligeTile extends LitElement {
     const written = figure ? this.renderFigure(figure) : '';
     const layer = lit ? 'layer' : 'layer off';
     const chevron = view.chevron ? this.renderChevron() : '';
+    const circle = view.noSwitch && shape === 'large' ? '' : this.renderCircle(shown);
     // The figure is drawn twice, on the tile and on the fill, each in the ink that reads
     // there. The name is above the course of the fill: once is enough.
     return html`<div class="face" aria-hidden="true">
       <span class=${layer}>
         <span class="head">
-          ${this.renderCircle(shown)}
+          ${circle}
           <span class="label"
             ><span class="name">${name}</span><span class="word">${word}</span></span
           >
@@ -363,7 +365,7 @@ export class ZelligeTile extends LitElement {
   private renderCircle({ icon, view }: Shown) {
     // An outline until the device is on: an action is never on.
     const on = view.active && !view.go;
-    const look = on ? 'circle on' : 'circle';
+    const look = `circle${on ? ' on' : ''}${view.spins ? ' spin' : ''}`;
     return html`<span class=${look}
       ><svg viewBox="0 0 24 24">${unsafeSVG(iconBody(icon))}</svg></span
     >`;

@@ -55,7 +55,7 @@ La taille de la cellule fixe le niveau de contrôle. **Décidé.**
 - Grand 2×2 : une jauge verticale à glisser. Elle part de sa valeur et suit le doigt, sans sauter à l'endroit touché ; un frôlement ne change rien (décidé le 2026-12-21, choix délégué).
 - Appui long : le contrôle en plein écran (le sous-écran).
 - Pas de curseur horizontal dans la grille.
-- Le rond de l'icône agit toujours, quelle que soit la taille de la cellule : un appui allume ou éteint sans ouvrir le sous-écran, radiateur compris. Le reste de la cellule garde son geste.
+- Le rond de l'icône agit toujours, quelle que soit la taille de la cellule : un appui allume ou éteint sans ouvrir le sous-écran, radiateur compris (sauf la grande cellule depuis la 0.6.0, voir plus bas). Le reste de la cellule garde son geste.
 - Le rond suit le sens sûr et le sens risqué : sur une serrure verrouillée, il ouvre le sous-écran, où il faut pousser la jauge. (Proposé, non contesté.)
 
 Le détail par domaine d'entité, avec le sens sûr et le sens risqué, est dans [domaines.md](domaines.md).
@@ -106,7 +106,7 @@ Le détail par domaine d'entité, avec le sens sûr et le sens risqué, est dans
 
 ## Ce que la 0.6.0 change
 
-Détail dans [specs/008-screens-for-every-device/spec.md](../../specs/008-screens-for-every-device/spec.md). Jusqu'à sa construction, le code suit encore les points plus haut.
+Détail dans [specs/008-screens-for-every-device/spec.md](../../specs/008-screens-for-every-device/spec.md). La vague 0 (règles communes) est construite ; pour le reste, le code suit encore les points plus haut.
 
 | Point | Statut |
 |---|---|
@@ -117,6 +117,8 @@ Détail dans [specs/008-screens-for-every-device/spec.md](../../specs/008-screen
 | L'en-tête d'une pièce montre jusqu'à trois infos choisies, et une valeur anormale en orange. | Décidé le 2026-12-24 (remplace la ligne de « Hiérarchie ») |
 | La rangée d'actions devient une barre qui défile : personnes, lumières, scènes et scripts, les évènements du moment devant ; l'ordre se règle dans l'éditeur. | Décidé le 2026-12-24 (remplace « Tout éteindre » en première capsule) |
 | Aucun point séparateur « · » dans les textes. | Décidé le 2026-12-24 |
+| Chauffage et climatisation n'ont plus de rond marche/arrêt, ni sur la grande cellule ni en plein écran ; « Éteint » est un mode. | Décidé le 2026-12-24 (remplace « radiateur compris ») |
+| L'icône d'un ventilateur en marche tourne, sauf sous « moins de mouvement ». | Décidé le 2026-12-24 |
 
 ## Créer un écran
 

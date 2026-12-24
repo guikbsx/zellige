@@ -144,7 +144,7 @@ export function sleepView(dark: Dark) {
     month: 'long',
   }).format(dark.now);
   const time = clockText(dark.hass, dark.now);
-  const line = [dark.temperature, dark.lights].filter(Boolean).join(' · ');
+  const line = [dark.temperature, dark.lights].filter(Boolean).join(', ');
   // Awake and shielded, it is clear and still in front, so that the touch that
   // woke it ends on it and acts on nothing underneath.
   return html`<div

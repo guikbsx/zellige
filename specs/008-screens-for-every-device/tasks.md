@@ -8,12 +8,12 @@ Les tests s'écrivent avant le code (constitution V). Une vague = une branche et
 
 **Essai** : en-tête, plein écran, boutons, jauge à pousser, chiffres, plus aucun « · », ventilateur qui tourne, plus de rond marche/arrêt au chauffage et à la clim.
 
-- [ ] T001 [US1] Mesurer et noter dans la pull request le poids du mur et les résultats de `script/check`
-- [ ] T002 [US1] Tester puis écrire les chiffres avec unité, titre et sous-titre, fermeture et marche/arrêt communs (`frontend/wall/src/sheets/sheet.ts`, `styles.ts` ; FR-002, FR-003)
-- [ ] T003 [US1] Tester puis écrire les boutons de choix et la jauge à pousser communs (`sheets/push.ts` ; FR-005, FR-006)
-- [ ] T004 [US1] Tester puis écrire le nouvel en-tête de pièce (`frontend/shared/src/draw/header.ts` ; FR-001)
-- [ ] T005 [US1] Tester qu'aucun texte ne contient « · » puis corriger `header.ts`, `wall/src/sleep.ts`, `panel/src/` (réglages, recherche, tailles, rangée, liste, accueil) et les traductions (FR-008)
-- [ ] T006 [US1] Retirer le rond marche/arrêt du chauffage et de la clim ; faire tourner l'icône du ventilateur, sauf « moins de mouvement » (FR-004, FR-013)
+- [x] T001 [US1] Mesurer et noter dans la pull request le poids du mur et les résultats de `script/check`
+- [x] T002 [US1] Tester puis écrire les chiffres avec unité, titre et sous-titre, fermeture et marche/arrêt communs (`frontend/wall/src/sheets/sheet.ts`, `styles.ts` ; FR-002, FR-003)
+- [x] T003 [US1] Tester puis écrire les boutons de choix et la jauge à pousser communs (`sheets/push.ts` ; FR-005, FR-006)
+- [x] T004 [US1] Tester puis écrire le nouvel en-tête de pièce (`frontend/shared/src/draw/header.ts` ; FR-001)
+- [x] T005 [US1] Tester qu'aucun texte ne contient « · » puis corriger `header.ts`, `wall/src/sleep.ts`, `panel/src/` (réglages, recherche, tailles, rangée, liste, accueil) et les traductions (FR-008)
+- [x] T006 [US1] Retirer le rond marche/arrêt du chauffage et de la clim ; faire tourner l'icône du ventilateur, sauf « moins de mouvement » (FR-004, FR-013)
 
 ## Vague 1 - Listes et pages d'appareil (US3)
 

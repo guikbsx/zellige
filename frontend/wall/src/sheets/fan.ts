@@ -107,9 +107,12 @@ export const humiditySheet: Sheet = ({ hass, entityId, state, text }) => {
   }
   const measured = state.attributes.current_humidity;
   if (typeof measured !== 'number') return { groups };
+  const written = hass.formatEntityAttributeValue?.(state, 'current_humidity') ?? `${measured} %`;
+  const digits = /^(.*\d)\s*%$/.exec(written)?.[1];
   const reading: Reading = {
     title: text('wall_measured_humidity'),
-    value: hass.formatEntityAttributeValue?.(state, 'current_humidity') ?? `${measured} %`,
+    value: digits ?? written,
+    ...(digits === undefined ? {} : { unit: '%' }),
   };
   return { groups, reading };
 };

@@ -315,7 +315,7 @@ describe('the dark screen', () => {
     expect(view.dark()).not.toBeNull();
     expect(view.dark()!.querySelector('.sleep-time')!.textContent).toMatch(/\d:\d\d/);
     expect(view.dark()!.querySelector('.sleep-date')!.textContent).toBe('Monday, January 4');
-    expect(view.dark()!.querySelector('.sleep-line')!.textContent).toBe('21.5° · 2 lights on');
+    expect(view.dark()!.querySelector('.sleep-line')!.textContent).toBe('21.5°, 2 lights on');
     expect(view.stage().style.visibility).toBe('hidden');
   });
 
@@ -339,7 +339,7 @@ describe('the dark screen', () => {
 
     expect(view.dark()!.getAttribute('role')).toBe('img');
     expect(view.dark()!.getAttribute('aria-label')).toMatch(
-      /Monday, January 4, 21.5° · 2 lights on/,
+      /Monday, January 4, 21.5°, 2 lights on/,
     );
   });
 
@@ -388,13 +388,13 @@ describe('the lights left on, on the dark screen (« Rappeler les lumières allu
   it('says the lights when the screen says so', async () => {
     const dark = await asleep(SCREEN({ remind_lights: true }));
 
-    expect(line(dark)).toBe('21.5° · 2 lights on');
+    expect(line(dark)).toBe('21.5°, 2 lights on');
   });
 
   it('says them when the screen says nothing, as a document of version 1.1 does', async () => {
     const dark = await asleep(SCREEN());
 
-    expect(line(dark)).toBe('21.5° · 2 lights on');
+    expect(line(dark)).toBe('21.5°, 2 lights on');
   });
 
   it('leaves them out when the screen asks it, and keeps the time, the date and the temperature', async () => {

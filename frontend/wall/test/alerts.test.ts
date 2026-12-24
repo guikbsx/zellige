@@ -173,7 +173,7 @@ describe('the measures of a room', () => {
   it('shows the temperature next to the name, written the way Home Assistant writes it', async () => {
     const wall = await panel();
 
-    expect(measures(wall)).toEqual([{ text: '21,5°', label: 'Living temperature 21,5 °C' }]);
+    expect(measures(wall)[0]).toEqual({ text: '21,5°', label: 'Living temperature 21,5 °C' });
   });
 
   it.each([
@@ -182,24 +182,22 @@ describe('the measures of a room', () => {
     ['65', false],
     ['34', true],
     ['66', true],
-  ])('shows a humidity of %s % only out of the ordinary: %s', async (value, shown) => {
+  ])('writes a humidity of %s %, in the warning colour: %s', async (value, warns) => {
     const wall = await panel();
 
     await wall.change(humidity(value));
 
-    expect(measures(wall)).toHaveLength(shown ? 2 : 1);
-    if (shown) expect(looks(wall)[1]).toBe('measure warning');
+    expect(looks(wall)).toEqual(['measure plain', warns ? 'measure warning' : 'measure plain']);
   });
 
   it.each([
     ['850', false],
     ['1000', false],
     ['1001', true],
-  ])('shows %s ppm of CO₂ only above 1000: %s', async (value, shown) => {
+  ])('writes %s ppm of CO₂, in the warning colour above 1000: %s', async (value, warns) => {
     const wall = await panel({ screen: THREE, extra: [co2(value)] });
 
-    expect(measures(wall)).toHaveLength(shown ? 2 : 1);
-    if (shown) expect(looks(wall)[1]).toBe('measure warning');
+    expect(looks(wall)[2]).toBe(warns ? 'measure warning' : 'measure plain');
   });
 
   it('keeps the order temperature, humidity, then the third one, without round pads', async () => {
@@ -211,13 +209,13 @@ describe('the measures of a room', () => {
       'Living',
       'CO₂',
     ]);
-    expect(looks(wall)).toEqual(['measure temperature', 'measure warning', 'measure warning']);
+    expect(looks(wall)).toEqual(['measure plain', 'measure warning', 'measure warning']);
     expect(wall.front().querySelector('.pad')).toBeNull();
-    // The temperature stands alone; the others keep a drawing that says what they are.
+    // Each keeps a drawing that says what it is.
     const drawn = Array.from(wall.front().querySelectorAll('.measure')).map(
       (one) => one.querySelector('svg') !== null,
     );
-    expect(drawn).toEqual([false, true, true]);
+    expect(drawn).toEqual([true, true, true]);
   });
 
   it('shows a third measure of another kind as it always did', async () => {
@@ -225,7 +223,7 @@ describe('the measures of a room', () => {
     const watts = entity('sensor.watts', '45', { device_class: 'power', friendly_name: 'Power' });
     const wall = await panel({ screen, extra: [watts] });
 
-    expect(looks(wall)).toEqual(['measure temperature', 'measure plain']);
+    expect(looks(wall)).toEqual(['measure plain', 'measure plain', 'measure plain']);
   });
 
   it('leaves out a measure that does not answer, without a word', async () => {
@@ -233,7 +231,7 @@ describe('the measures of a room', () => {
 
     await wall.change(co2('unavailable'));
 
-    expect(measures(wall).map((one) => one.text)).toEqual(['21,5°']);
+    expect(measures(wall).map((one) => one.text)).toEqual(['21,5°', '48 %']);
   });
 
   it('never shows what is no measure of a room (FR-018)', async () => {

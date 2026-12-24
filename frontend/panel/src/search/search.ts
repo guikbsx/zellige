@@ -628,7 +628,7 @@ export class ZelligeEdSearch extends LitElement {
       const shown = take(all);
       if (shown.length === 0) return nothing;
       return html`<section aria-label=${label}>
-        <h3>${label} · ${total}</h3>
+        <h3>${label} (${total})</h3>
         <ul>
           ${repeat(
             shown,

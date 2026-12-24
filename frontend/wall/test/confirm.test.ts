@@ -45,11 +45,8 @@ describe('the gauge to push', () => {
   async function mountPush() {
     const element = document.createElement('zellige-push') as ZelligePush;
     Object.assign(element, {
-      label: 'Unlock',
-      symbol: 'lock-open',
-      over: 'Up to here',
-      push: 'To push',
-      way: 'to the top, without letting go',
+      label: 'Push to unlock',
+      release: 'Let go',
     });
     const pushed = vi.fn();
     element.addEventListener('zellige-pushed', pushed);
@@ -75,9 +72,7 @@ describe('the gauge to push', () => {
     const { element } = await mountPush();
     const said = element.shadowRoot!.textContent!.replace(/\s+/g, ' ');
 
-    expect(said).toContain('Unlock');
-    expect(said).toContain('To push');
-    expect(said).toContain('to the top, without letting go');
+    expect(said).toContain('Push to unlock');
   });
 
   it.each([0, 10, 120, 250, 300])('does nothing when it is let go after %i px', async (by) => {

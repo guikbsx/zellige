@@ -857,7 +857,7 @@ export class ZelligeEdScreenSettings extends LitElement {
         .filter((sensor) => !own(sensor.area_id))
         .map((sensor): [string, string] => [
           sensor.entity_id,
-          area(sensor.area_id) ? `${sensor.name} · ${area(sensor.area_id)}` : sensor.name,
+          area(sensor.area_id) ? `${sensor.name} (${area(sensor.area_id)})` : sensor.name,
         ]),
     ];
     // A sensor the catalog does not know any more stays as it was chosen until another is.

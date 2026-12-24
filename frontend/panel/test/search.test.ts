@@ -121,10 +121,10 @@ describe('when it opens', () => {
   it('has the rooms of the screen checked, and says how many others there are', async () => {
     const panel = await open(salon(), HOUSE);
 
-    expect(words(inside(list(panel), '.where'))).toBe('Screen “Salon” · its room is checked');
+    expect(words(inside(list(panel), '.where'))).toBe('Screen “Salon”: its room is checked');
     expect(chipNames(panel)).toEqual(['Living room']);
     expect(search(panel).getAttribute('aria-label')).toBe('Search among 6 entities');
-    expect(headings(panel)).toEqual(['Living room · 4']);
+    expect(headings(panel)).toEqual(['Living room (4)']);
     expect(words(inside(list(panel), '.others'))).toContain('2 others in other rooms');
   });
 
@@ -146,7 +146,7 @@ describe('when it opens', () => {
     const panel = await open({ ...salon(), area_ids: [] }, HOUSE);
 
     expect(chipNames(panel)).toEqual([]);
-    expect(headings(panel)).toEqual(['Kitchen · 1', 'Living room · 4', 'Bedroom · 1']);
+    expect(headings(panel)).toEqual(['Kitchen (1)', 'Living room (4)', 'Bedroom (1)']);
     expect(lineNames(panel)).toContain('Kettle');
     expect(list(panel).querySelector('.others')).toBeNull();
   });
@@ -183,7 +183,7 @@ describe('typing', () => {
     await type(panel, search(panel), 'kettle');
 
     expect(words(inside(list(panel), '.empty'))).toBe('Nothing in Living room.');
-    expect(headings(panel)).toEqual(['Elsewhere in the house · 1']);
+    expect(headings(panel)).toEqual(['Elsewhere in the house (1)']);
     expect(words(line(panel, 'Kettle').querySelector('.sub')!)).toContain('Kitchen');
     expect(list(panel).querySelector('.others')).toBeNull();
   });

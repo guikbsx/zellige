@@ -1,7 +1,7 @@
 // The full screen of the heating: the modes and presets the device declares,
 // and what its room measures. Its gauge and its switch are those of its tile.
 import type { Command } from '../commands';
-import { temperature } from '@zellige/shared/draw/templates/climate';
+import { offCommand, temperature } from '@zellige/shared/draw/templates/climate';
 import {
   type Choice,
   type Group,
@@ -37,18 +37,26 @@ function setPreset(entityId: string, preset: string): Command {
 
 export const climateSheet: Sheet = ({ hass, entityId, state, text }) => {
   const groups: Group[] = [];
-  // Off is the switch at the top; a single other mode is no choice.
-  const modes = ((state.attributes.hvac_modes ?? []) as string[]).filter((mode) => mode !== 'off');
-  if (modes.length > 1) {
-    groups.push({
-      title: text('wall_mode'),
-      style: 'list',
-      choices: modes.map((mode) => ({
-        label: hass.formatEntityState?.(state, mode) ?? mode,
-        selected: state.state === mode,
-        command: setMode(entityId, mode),
-      })),
+  // There is no switch at the top: « off » is the last of the modes. One alone is no choice.
+  const off = offCommand(entityId, state);
+  const modes: Choice[] = ((state.attributes.hvac_modes ?? []) as string[])
+    .filter((mode) => mode !== 'off')
+    .map((mode) => ({
+      label: hass.formatEntityState?.(state, mode) ?? mode,
+      selected: state.state === mode,
+      command: setMode(entityId, mode),
+      ...(mode === 'heat' ? { tone: 'hot' as const } : {}),
+      ...(mode === 'cool' ? { tone: 'cold' as const } : {}),
+    }));
+  if (off) {
+    modes.push({
+      label: hass.formatEntityState?.(state, 'off') ?? 'off',
+      selected: state.state === 'off',
+      command: off,
     });
+  }
+  if (modes.length > 1) {
+    groups.push({ title: text('wall_mode'), style: 'list', choices: modes });
   }
   const presets = (state.attributes.preset_modes ?? []) as string[];
   if (number(state.attributes.supported_features, 0) & PRESET_MODE && presets.length) {
@@ -96,6 +104,7 @@ export const waterHeaterSheet: Sheet = ({ hass, entityId, state, text }) => {
       choices: modes.map((mode) => ({
         label: hass.formatEntityState?.(state, mode) ?? mode,
         selected: state.state === mode,
+        tone: 'hot',
         command: {
           entityId,
           domain: 'water_heater',

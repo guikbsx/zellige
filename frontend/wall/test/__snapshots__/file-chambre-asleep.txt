@@ -1,7 +1,7 @@
-<div aria-label="10:13, Monday, January 4, 21.4 unit · 1 light on" class="sleep" role="img">
+<div aria-label="10:13, Monday, January 4, 21.4 unit, 1 light on" class="sleep" role="img">
   <div class="sleep-time">
     10:13
   <div class="sleep-date">
     Monday, January 4
   <div class="sleep-line">
-    21.4 unit · 1 light on
+    21.4 unit, 1 light on
