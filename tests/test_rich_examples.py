@@ -58,13 +58,13 @@ def _devices(room: str | None) -> list[Item]:
 
 
 def test_the_house_is_the_size_of_a_real_one() -> None:
-    """Fourteen rooms on two floors, and between 150 and 250 entities."""
+    """Fourteen rooms on two floors and Essais, and between 350 and 450 entities."""
     ids = all_entity_ids()
 
-    assert len(ROOMS) == 14
+    assert len(ROOMS) == 15
     assert set(FLOORS) == {"Rez-de-chaussée", "Étage"}
     assert {floor for floor, _icon in ROOMS.values() if floor} == set(FLOORS)
-    assert 150 <= len(ids) <= 250
+    assert 350 <= len(ids) <= 450
     assert {item.room for item in EVERYTHING if item.room} == set(ROOMS)
 
 
@@ -124,7 +124,7 @@ def test_the_screens_are_valid_and_show_only_what_the_room_holds() -> None:
 
     # Five rooms have a screen; the "Home" page of the house becomes a sixth one.
     *rooms, home = document["screens"]
-    assert len(rooms) == 5
+    assert len(rooms) == 6
     assert home["name"] == "My home"
     for screen in rooms:
         for page in screen["pages"]:
@@ -164,7 +164,7 @@ def test_the_screens_give_the_suggestions_something_to_say() -> None:
 
 
 def test_the_screens_leave_nine_rooms_for_the_editor() -> None:
-    """Five rooms have a screen, nine wait for the editor to make theirs."""
+    """Five rooms and Essais have a screen, nine wait for the editor to make theirs."""
     names = {screen["name"] for screen in house_layout()["screens"]}
 
     assert names <= set(ROOMS)
@@ -214,10 +214,7 @@ def test_the_configuration_gets_the_blocks_it_misses(tmp_path: Path) -> None:
     added = load_rich.ensure_configuration(tmp_path, load_rich.FILES.values())
     again = load_rich.ensure_configuration(tmp_path, load_rich.FILES.values())
 
-    assert added == [
-        "script: !include scripts.yaml",
-        "automation: !include automations.yaml",
-    ]
+    assert added == [block for key, block in load_rich.FILES.items() if key != "scene"]
     assert again == []
     text = path.read_text(encoding="utf-8")
     assert text.count("scene:") == 1
