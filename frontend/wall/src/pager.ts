@@ -104,7 +104,8 @@ export function swipe(element: HTMLElement, host: PagerHost): () => void {
       if (axis === 'x') host.settle(host.index());
     },
     keydown: (event) => {
-      if (!host.enabled()) return;
+      // An arrow that already moved a gauge turns no page.
+      if (event.defaultPrevented || !host.enabled()) return;
       const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
       const index = Math.min(host.count() - 1, Math.max(0, host.index() + step));
       if (step && index !== host.index()) host.settle(index);

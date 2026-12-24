@@ -105,6 +105,8 @@ export interface Choice {
   swatch?: string;
   /** A round button with this drawing, its label read aloud. */
   icon?: string;
+  /** What stands for none of them: in force, it rings no button. */
+  idle?: boolean;
   /** Sent with the code typed on the keypad, which is never kept in the command. */
   coded?: boolean;
 }
@@ -122,6 +124,8 @@ export interface Group {
   icon?: string;
   /** The title is written even alone: what it holds does not say what it does. */
   titled?: boolean;
+  /** Many names: two columns that scroll, beside a narrow gauge. */
+  grid?: boolean;
 }
 
 export interface Reading {

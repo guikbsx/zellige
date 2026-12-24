@@ -1152,6 +1152,7 @@ export class ZelligeWall extends LitElement {
       .from=${this.open!.from}
       .commands=${this.commands}
       .pending=${this.commands.pending(pending)}
+      .revision=${this.commands.revision}
       .localize=${this.localize}
       .local=${this.card !== undefined}
       @zellige-closed=${() => (this.open = undefined)}

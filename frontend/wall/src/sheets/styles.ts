@@ -123,10 +123,50 @@ export const sheetStyles = css`
     background: var(--accent);
     color: var(--on-accent);
   }
+  /* The pages stand side by side, each as wide as the screen: the body takes the
+     margins of the content, so that a page leaves and arrives at its edges. */
   .body {
     display: flex;
     flex: 1;
     min-height: 0;
+    margin: 0 -18px;
+  }
+  .body.paged {
+    overflow: hidden;
+    touch-action: pan-y;
+  }
+  .track,
+  .sheet-page {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+  }
+  .sheet-page {
+    flex: 0 0 100%;
+    box-sizing: border-box;
+    padding: 0 18px;
+  }
+  /* Under the pages, in the margin of the content. */
+  .page-dots {
+    position: absolute;
+    right: 0;
+    bottom: 6px;
+    left: 0;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .page-dots span {
+    width: 6px;
+    height: 6px;
+    margin: 0 3px;
+    border-radius: 3px;
+    background: var(--line);
+  }
+  .page-dots span.on {
+    width: 20px;
+    background: var(--ink);
   }
 
   /* The gauge is drawn twice, like a large tile: on the card and on the fill. */
@@ -149,6 +189,26 @@ export const sheetStyles = css`
   }
   .gauge.wide + .side {
     margin-left: 18px;
+  }
+  /* Beside names to choose from: the figure above, and no steps to crowd it. */
+  .gauge.slim {
+    width: 150px;
+  }
+  .gauge.slim .steps,
+  .gauge.slim .step {
+    display: none;
+  }
+  .gauge.slim .layer .figure {
+    top: 26px;
+    right: 0;
+    bottom: auto;
+    left: 0;
+    text-align: center;
+    font-size: 40px;
+    letter-spacing: -1.5px;
+  }
+  .gauge.slim .layer .figure small {
+    font-size: 20px;
   }
   .face,
   .slide {
@@ -347,6 +407,24 @@ export const sheetStyles = css`
   .pill.on.cold {
     background: var(--cold);
     color: var(--on-tone);
+  }
+  /* Two columns of names. */
+  .list.choices {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-auto-rows: 60px;
+    grid-gap: 10px;
+    align-content: start;
+  }
+  .list.choices .pill {
+    max-height: none;
+    margin: 0;
+    overflow: hidden;
+    background: var(--tile);
+  }
+  .list.choices .pill.on {
+    background: var(--accent);
+    color: var(--on-accent);
   }
   .over + .pill {
     margin-top: 10px;
@@ -695,6 +773,164 @@ export const sheetStyles = css`
 
   .over + .big {
     margin-top: 8px;
+  }
+
+  .side.narrow.crowded .dots.named .dot {
+    margin-bottom: 8px;
+  }
+  .side.narrow.crowded .dots.named .swatch {
+    width: 44px;
+    height: 44px;
+  }
+  .side.narrow.crowded .knob {
+    width: 44px;
+    height: 44px;
+  }
+
+  /* A finger that goes up or down scrolls a list, a page or its rows (FR-015). */
+  .row,
+  .scroll,
+  .scroll button {
+    touch-action: pan-y;
+  }
+  /* The settings and the measures of the device, on pages of their own. */
+  .scroll {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .setting {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    width: 100%;
+    height: 56px;
+    margin-bottom: 8px;
+    padding: 0 16px;
+    border-radius: 22px;
+    background: var(--tile);
+    font-size: 15px;
+    font-weight: 600;
+    text-align: left;
+  }
+  div.setting {
+    padding-right: 4px;
+  }
+  .setting .label,
+  .half .label,
+  .half .now,
+  .measure .label,
+  .measure .value {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .setting .label {
+    flex: 1;
+    min-width: 0;
+  }
+  .setting .now {
+    padding-right: 10px;
+    color: var(--ink);
+    font-size: 16px;
+  }
+  .setting .value {
+    min-width: 92px;
+    text-align: center;
+    font-size: 20px;
+    white-space: nowrap;
+  }
+  .setting .value small {
+    font-size: 12px;
+  }
+  .notch {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 48px;
+    border-radius: 12px;
+    background: var(--line);
+  }
+  button:disabled {
+    opacity: 0.4;
+  }
+  .halves {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-gap: 8px;
+  }
+  .half {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    height: 72px;
+    padding: 0 10px;
+    border-radius: 22px;
+    background: var(--tile);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .half .label,
+  .half .now {
+    max-width: 100%;
+  }
+  .half .now {
+    margin: 3px 0 0;
+    padding: 0;
+    color: var(--sub);
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .half.on {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .half.on .now {
+    color: var(--on-accent);
+  }
+  .measures {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-gap: 6px 10px;
+  }
+  .measure {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-sizing: border-box;
+    min-width: 0;
+    height: 144px;
+    padding: 14px 16px 16px;
+    border-radius: 24px;
+    background: var(--tile);
+  }
+  .measure .label {
+    color: var(--sub);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .measure .value {
+    font-size: 44px;
+    font-weight: 700;
+    letter-spacing: -1.5px;
+    line-height: 1.1;
+  }
+  .measure .value.long {
+    font-size: 32px;
+    letter-spacing: -1px;
+  }
+  .measure .value.longest {
+    font-size: 22px;
+    letter-spacing: -0.5px;
+  }
+  .measure .value small {
+    font-size: 18px;
+    letter-spacing: 0;
   }
 
   @media (prefers-reduced-motion: reduce) {
