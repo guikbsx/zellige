@@ -1,5 +1,5 @@
 // The full screen of a tile (FR-006): it grows out of the tile and goes back
-// into it.
+// into it. A device with settings or measures has more pages, turned sideways.
 import { html, LitElement, nothing, type PropertyValues } from 'lit';
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 
@@ -8,6 +8,7 @@ import { iconBody } from '@zellige/shared/icons';
 import { IconFollower } from '@zellige/shared/draw/icon-follower';
 import type { Rooms, Tile } from '@zellige/shared/layout';
 import { sayer } from '@zellige/shared/strings';
+import { getDevice, type Sibling } from '@zellige/shared/websocket/device-get';
 
 import type { Command, Commands, Pending } from '../commands';
 import { Spring } from '@zellige/shared/draw/motion';
@@ -24,9 +25,19 @@ import type {
   Reading,
   Rows,
 } from '@zellige/shared/draw/templates/types';
+import { swipe } from '../pager';
 import { touch } from '../touch';
 import { sheetFor } from '.';
 import type { ZelligeKeypad } from './keypad';
+import {
+  choicesPage,
+  devicePages,
+  type Entry,
+  type Host,
+  infoPage,
+  type Page,
+  settingsPage,
+} from './pages';
 import { loaderFor } from './remote';
 import { sheetStyles } from './styles';
 import './keypad';
@@ -89,8 +100,10 @@ export class ZelligeSheet extends LitElement {
     },
     rooms: { attribute: false },
     scope: { attribute: false },
+    revision: { attribute: false },
     drag: { state: true },
     unfolded: { state: true },
+    choosing: { state: true },
   };
 
   static override styles = sheetStyles;
@@ -117,6 +130,30 @@ export class ZelligeSheet extends LitElement {
 
   /** The title of the folded group that is shown in the place of the others. */
   declare private unfolded: string | undefined;
+
+  /** The setting whose choices are shown over its page. */
+  declare private choosing: string | undefined;
+
+  /** Goes up with the commands: those of the settings are not of the tile's entity. */
+  declare revision?: number;
+
+  /** The other entities of the device, and whose they are. */
+  private siblings: Sibling[] = [];
+
+  private siblingsOf: string | undefined;
+
+  /** The page in front, and how many there are. */
+  private page = 0;
+
+  private pages = 1;
+
+  /** Where the pages stand, in pages. */
+  private readonly slide = new Spring(0, () => this.requestUpdate(), 0.34, 1);
+
+  private unswipe: (() => void) | undefined;
+
+  /** The lists that were already brought to their choice in force. */
+  private readonly placed = new WeakMap<Element, string>();
 
   private level: number | undefined;
 
@@ -152,7 +189,8 @@ export class ZelligeSheet extends LitElement {
   // One level down, Escape goes back up first.
   private readonly escape = (event: KeyboardEvent) => {
     if (event.key !== 'Escape') return;
-    if (this.unfolded) this.unfolded = undefined;
+    if (this.choosing) this.choosing = undefined;
+    else if (this.unfolded) this.unfolded = undefined;
     else this.close();
   };
 
@@ -167,6 +205,9 @@ export class ZelligeSheet extends LitElement {
     this.tick(false);
     this.gauge?.stop();
     this.morph.stop();
+    this.slide.stop();
+    this.unswipe?.();
+    this.unswipe = undefined;
     super.disconnectedCallback();
   }
 
@@ -187,6 +228,9 @@ export class ZelligeSheet extends LitElement {
     return (
       !before ||
       (!!id && before.states?.[id] !== this.hass?.states?.[id]) ||
+      this.siblings.some(
+        ({ entity_id }) => before.states?.[entity_id] !== this.hass?.states?.[entity_id],
+      ) ||
       before.formatEntityState !== this.hass?.formatEntityState ||
       before.language !== this.hass?.language
     );
@@ -196,13 +240,37 @@ export class ZelligeSheet extends LitElement {
   private moving = false;
 
   protected override willUpdate(changed: PropertyValues) {
-    if (changed.has('unfolded')) {
+    if (changed.has('unfolded') || changed.has('choosing')) {
       const focused = this.shadowRoot?.activeElement;
       this.moving = !!focused && (focused.matches('.more') || focused.matches('.back'));
     }
     const state = this.hass?.states?.[this.tile?.entity_id ?? ''];
     this.level = (state && percent(state)) || this.level;
     this.load(state);
+    this.loadDevice(state);
+  }
+
+  // Asked once for the entity. A failure, such as Zellige reloading (B-18), is
+  // asked again when the entity next changes; until then there is one page.
+  private failed: HassState | undefined;
+
+  private loadDevice(state: HassState | undefined) {
+    const id = this.tile?.entity_id;
+    if (!id || !state || !this.hass?.callWS || this.siblingsOf === id || this.failed === state) {
+      return;
+    }
+    this.siblingsOf = id;
+    getDevice(this.hass, id).then(
+      (siblings) => {
+        if (!this.isConnected || this.siblingsOf !== id) return;
+        this.siblings = siblings;
+        this.requestUpdate();
+      },
+      () => {
+        this.failed = state;
+        this.siblingsOf = undefined;
+      },
+    );
   }
 
   // Asked again only when the state of the entity is a new one: a ticked item
@@ -234,13 +302,48 @@ export class ZelligeSheet extends LitElement {
     if (!this.isConnected) return;
     if (this.moving) {
       this.moving = false;
-      const next = this.unfolded ? 'header .back' : '.side .more';
+      const next = this.unfolded || this.choosing ? 'header .back' : '.side .more';
       this.renderRoot.querySelector<HTMLElement>(next)?.focus();
     }
     // A page that changes size writes the styles again: the shape is put back where it is.
     if (changed.has('around')) this.paint();
+    this.listenToSwipe();
+    this.showChoice();
     this.refresh(this.refreshEvery);
     this.tick(this.ticking);
+  }
+
+  private listenToSwipe() {
+    const body = this.renderRoot.querySelector<HTMLElement>('.body');
+    if (this.unswipe || !body) return;
+    this.unswipe = swipe(body, {
+      enabled: () => this.pages > 1 && !this.unfolded && !this.choosing && !this.closing,
+      count: () => this.pages,
+      index: () => this.page,
+      follow: (position) => {
+        this.slide.jump(position);
+        this.requestUpdate();
+      },
+      settle: (index) => {
+        this.page = index;
+        this.slide.to(index);
+        this.requestUpdate();
+      },
+    });
+  }
+
+  // A list longer than its place opens on the choice in force (FR-015); after
+  // that it stays where the finger left it.
+  private showChoice() {
+    for (const list of Array.from(this.renderRoot.querySelectorAll<HTMLElement>('[data-list]'))) {
+      const key = list.dataset.list!;
+      if (this.placed.get(list) === key) continue;
+      this.placed.set(list, key);
+      const item = list.querySelector<HTMLElement>('[aria-pressed="true"]');
+      list.scrollTop = item
+        ? Math.max(0, item.offsetTop - (list.clientHeight - item.offsetHeight) / 2)
+        : 0;
+    }
   }
 
   private tick(on: boolean) {
@@ -281,10 +384,31 @@ export class ZelligeSheet extends LitElement {
     const power = typeof view.circle === 'object' && !view.noSwitch;
     // A folded group that was asked for is a level of its own: it gives the screen its title.
     const level = controls.groups.find((group) => group.folded && group.title === this.unfolded);
+    // Names to choose from need the width: the gauge stands narrow beside them.
+    const grid = level?.grid ?? controls.groups.some((group) => group.grid && !group.folded);
     // With nothing but a switch, the switch takes the page.
     const bare = !ways && power;
     // Grown out of a filled tile, the shape starts in its colour.
     const filled = view.active && !view.go && !(this.tile.size === 'large' && gauge);
+    const others = devicePages(this.hass!, this.siblings);
+    this.pages = 1 + others.length;
+    if (this.page >= this.pages) this.slide.jump((this.page = this.pages - 1));
+    const turned: Page | undefined = others[this.page - 1];
+    // The choices of a setting, over its page.
+    const chosen: Entry | undefined = turned?.entries.find((entry) => entry.id === this.choosing);
+    const host: Host = {
+      hass: this.hass!,
+      commands: this.commands!,
+      text: this.text,
+      send: (command) => this.send(command),
+      pick: (id) => (this.choosing = id),
+    };
+    const subtitle =
+      level || chosen
+        ? name
+        : turned
+          ? this.text(turned.key === 'settings' ? 'wall_page_settings' : 'wall_page_info')
+          : shown.word;
     const { around } = this;
     // The shape takes the whole page, so that it can start in a tile that stands around the
     // full screen; its content stays in the square of the full screen.
@@ -294,6 +418,9 @@ export class ZelligeSheet extends LitElement {
     const square = around
       ? `left:${around.x}px;top:${around.y}px;right:auto;bottom:auto;width:${PAGE}px;height:${PAGE}px`
       : nothing;
+    // A page out of sight takes no touch and no focus.
+    const sheetPage = (index: number) =>
+      this.pages > 1 && Math.abs(index - this.slide.value) >= 0.999 ? 'visibility:hidden' : nothing;
     return html`${around ? html`<div class="veil" style=${stage}></div>` : nothing}
       <div
         class=${filled ? 'sheet filled' : 'sheet'}
@@ -304,34 +431,67 @@ export class ZelligeSheet extends LitElement {
         <div class="backdrop" style=${square}></div>
         <div class="content" style=${square}>
           <header>
-            ${level ? this.renderBack() : this.renderClose()}
+            ${level || chosen ? this.renderBack() : this.renderClose()}
             <div class="titles">
-              <h1>${level ? level.title : name}</h1>
-              ${
-                level || shown.word
-                  ? html`<span class="state">${level ? name : shown.word}</span>`
-                  : nothing
-              }
+              <h1>${level ? level.title : chosen ? chosen.name : name}</h1>
+              ${subtitle ? html`<span class="state">${subtitle}</span>` : nothing}
             </div>
-            ${power && !bare && !view.action && !level ? this.renderPower(shown, 'round') : nothing}
-          </header>
-          <div class="body">
             ${
-              controls.keypad
-                ? this.renderKeypad(controls)
-                : controls.push
-                  ? // The gauge to push stands against the right edge, whatever is beside it.
-                    html`${side ? this.renderSide(controls) : this.renderMark(shown)}${this.renderPush(controls.push)}`
-                  : html`${
-                      gauge
-                        ? this.renderGauge(shown, gauge, !side || controls.narrow === true)
-                        : controls.picture
-                          ? this.renderPicture(controls.picture)
-                          : nothing
-                    }${side ? this.renderSide(controls) : nothing}`
+              power && !bare && !view.action && !level && !turned
+                ? this.renderPower(shown, 'round')
+                : nothing
             }
-            ${bare ? this.renderPower(shown, 'card power') : nothing}
+          </header>
+          <div class=${this.pages > 1 ? 'body paged' : 'body'}>
+            <div
+              class="track"
+              style=${this.pages > 1 ? `transform:translateX(${-100 * this.slide.value}%)` : nothing}
+            >
+              <div class="sheet-page" style=${sheetPage(0)}>
+                ${
+                  controls.keypad
+                    ? this.renderKeypad(controls)
+                    : controls.push
+                      ? // The gauge to push stands against the right edge, whatever is beside it.
+                        html`${side ? this.renderSide(controls) : this.renderMark(shown)}${this.renderPush(controls.push)}`
+                      : html`${
+                          gauge
+                            ? this.renderGauge(
+                                shown,
+                                gauge,
+                                grid ? 'slim' : !side || controls.narrow === true ? 'wide' : '',
+                              )
+                            : controls.picture
+                              ? this.renderPicture(controls.picture)
+                              : nothing
+                        }${side ? this.renderSide(controls) : nothing}`
+                }
+                ${bare ? this.renderPower(shown, 'card power') : nothing}
+              </div>
+              ${others.map(
+                (other, index) =>
+                  html`<div class="sheet-page" style=${sheetPage(index + 1)}>
+                    ${
+                      chosen && other === turned
+                        ? choicesPage(host, chosen)
+                        : other.key === 'settings'
+                          ? settingsPage(host, other)
+                          : infoPage(host, other)
+                    }
+                  </div>`,
+              )}
+            </div>
           </div>
+          ${
+            this.pages > 1 && !level && !chosen
+              ? html`<div class="page-dots" aria-hidden="true">
+                  ${Array.from(
+                    { length: this.pages },
+                    (_, index) => html`<span class=${index === this.page ? 'on' : ''}></span>`,
+                  )}
+                </div>`
+              : nothing
+          }
         </div>
       </div>`;
   }
@@ -397,7 +557,7 @@ export class ZelligeSheet extends LitElement {
     >`;
   }
 
-  private renderGauge({ view }: Shown, gauge: Gauge, wide: boolean) {
+  private renderGauge({ view }: Shown, gauge: Gauge, look: 'wide' | 'slim' | '') {
     const value = this.gaugeValue(gauge);
     const lit = value > 0 && (view.active || this.drag !== undefined);
     const height = Math.round(REST + (HEIGHT - REST) * value);
@@ -415,7 +575,7 @@ export class ZelligeSheet extends LitElement {
           >${figure.value}${figure.unit ? html`<small> ${figure.unit}</small>` : ''}</span
         >
       </span>`;
-    return html`<div class=${wide ? 'gauge wide' : 'gauge'}>
+    return html`<div class=${look ? `gauge ${look}` : 'gauge'}>
       <div class="face" aria-hidden="true">
         ${face()}
         <span class=${lit ? 'fill lit' : 'fill'} style="height:${height}px">
@@ -494,8 +654,14 @@ export class ZelligeSheet extends LitElement {
     );
     const dots = shown.filter((group) => group.style === 'swatches');
     const moves = shown.filter((group) => group.style === 'moves');
-    const lists = shown.filter((group) => group.style === 'list');
-    return html`<div class=${narrow ? 'side narrow' : 'side'}>
+    const lists = shown.filter((group) => group.style === 'list' && !group.grid);
+    const grids = shown.filter((group) => group.grid);
+    const folded = opened ? [] : groups.filter((group) => group.folded);
+    // A column holds one button below its dots: with two, both are drawn smaller.
+    const slender = narrow && !grids.length;
+    return html`<div
+      class=${slender ? (folded.length > 1 ? 'side narrow crowded' : 'side narrow') : 'side'}
+    >
       ${
         opened
           ? nothing
@@ -505,12 +671,27 @@ export class ZelligeSheet extends LitElement {
       ${moves.map((group) => this.renderMoves(group, moves.length > 1 || !!group.titled))}
       ${dots.map((group) => this.renderDots(group))}
       ${lists.length ? this.renderLists(lists) : nothing}
-      ${
-        opened
-          ? nothing
-          : groups.filter((group) => group.folded).map((group) => this.renderMore(group, !!narrow))
-      }
+      ${grids.map((group) => this.renderGrid(group))}
+      ${folded.map((group) => this.renderMore(group, !!slender))}
     </div>`;
+  }
+
+  // Many names, in two columns that scroll.
+  private renderGrid({ title, choices }: Group) {
+    return html`<div class="list choices" role="group" aria-label=${title} data-list=${title}>
+      ${choices.map((choice) => this.renderPill(choice))}
+    </div>`;
+  }
+
+  private renderPill(choice: Choice) {
+    return html`<button
+      type="button"
+      class=${choice.selected ? `pill on ${choice.tone ?? ''}` : 'pill'}
+      aria-pressed=${String(choice.selected)}
+      ${this.choose(choice)}
+    >
+      ${choice.label}
+    </button>`;
   }
 
   private renderLists(lists: Group[]) {
@@ -519,24 +700,14 @@ export class ZelligeSheet extends LitElement {
       role="group"
       aria-label=${lists.map((group) => group.title).join(', ')}
     >
-      <div class="list">
+      <div class="list" data-list=${lists.map((group) => group.title).join(' ')}>
         ${lists.map(
           (group) =>
             html`${
               lists.length > 1 || group.titled
                 ? html`<span class="over">${group.title}</span>`
                 : nothing
-            }${group.choices.map(
-              (choice) =>
-                html`<button
-                  type="button"
-                  class=${choice.selected ? `pill on ${choice.tone ?? ''}` : 'pill'}
-                  aria-pressed=${String(choice.selected)}
-                  ${this.choose(choice)}
-                >
-                  ${choice.label}
-                </button>`,
-            )}`,
+            }${group.choices.map((choice) => this.renderPill(choice))}`,
         )}
       </div>
     </div>`;
@@ -544,7 +715,7 @@ export class ZelligeSheet extends LitElement {
 
   // The button to what is folded. It keeps telling what is in force there.
   private renderMore({ title, style, icon: symbol, choices }: Group, narrow: boolean) {
-    const current = choices.find((choice) => choice.selected);
+    const current = choices.find((choice) => choice.selected && !choice.idle);
     // Red, green, blue and purple, as far as there are dots of colour.
     const dots = style === 'swatches' ? [0, 2, 4, 5].map((at) => choices[at]?.swatch) : [];
     return html`<button
@@ -571,7 +742,12 @@ export class ZelligeSheet extends LitElement {
       type="button"
       class="round back"
       aria-label=${this.text('wall_back')}
-      ${touch(() => ({ tap: () => (this.unfolded = undefined) }))}
+      ${touch(() => ({
+        tap: () => {
+          if (this.choosing) this.choosing = undefined;
+          else this.unfolded = undefined;
+        },
+      }))}
     >
       ${icon('ui-back')}
     </button>`;

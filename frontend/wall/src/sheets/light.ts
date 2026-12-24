@@ -25,6 +25,9 @@ const COLOURS: Array<[PlainKey, [number, number, number]]> = [
   ['wall_color_purple', [175, 82, 222]],
 ];
 
+// LightEntityFeature of Home Assistant.
+const EFFECT = 4;
+
 const LEVELS: Array<[PlainKey, number]> = [
   ['wall_full', 100],
   ['wall_dim', 30],
@@ -159,6 +162,27 @@ function levels({ entityId, state, text }: Context): Group {
   };
 }
 
+// The effects under the names the device gives them (FR-014).
+function effects(context: Context): Group | undefined {
+  const { hass, state } = context;
+  const names = (state.attributes.effect_list ?? []) as string[];
+  if (!(number(state.attributes.supported_features, 0) & EFFECT) || !names.length) {
+    return undefined;
+  }
+  return {
+    title: context.text('wall_effects'),
+    style: 'list',
+    grid: true,
+    icon: 'scene-party',
+    choices: names.map((effect) => ({
+      label: hass.formatEntityAttributeValue?.(state, 'effect', effect) ?? effect,
+      selected: state.state === 'on' && state.attributes.effect === effect,
+      idle: /^(off|none)$/i.test(effect),
+      command: turnOn(context, { effect }, { effect }, (lamp) => lamp.attributes.effect === effect),
+    })),
+  };
+}
+
 export const lightSheet: Sheet = (context) => {
   const modes = (context.state.attributes.supported_color_modes ?? []) as string[];
   const groups: Group[] = [];
@@ -168,5 +192,8 @@ export const lightSheet: Sheet = (context) => {
   const more = (group: Group) => groups.push({ ...group, folded: groups.length > 0 });
   if (modes.some((mode) => COLOUR_MODES.indexOf(mode) >= 0)) more(colours(context));
   if (dimmable(context.state) && groups.length < 2) more(levels(context));
-  return { groups, narrow: true };
+  const named = effects(context);
+  if (named) more(named);
+  // Alone, the effects are the screen itself.
+  return { groups, narrow: !(named && groups.length === 1) };
 };

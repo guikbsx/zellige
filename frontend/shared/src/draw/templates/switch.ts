@@ -3,7 +3,7 @@
 import type { Command } from '../commands';
 import { onOff, stateWord, type Template } from './types';
 
-function flip(entityId: string, domain: string, on: boolean): Command {
+export function flip(entityId: string, domain: string, on: boolean): Command {
   const value = on ? 'on' : 'off';
   return {
     entityId,

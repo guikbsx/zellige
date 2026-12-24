@@ -106,7 +106,7 @@ Le détail par domaine d'entité, avec le sens sûr et le sens risqué, est dans
 
 ## Ce que la 0.6.0 change
 
-Détail dans [specs/008-screens-for-every-device/spec.md](../../specs/008-screens-for-every-device/spec.md). La vague 0 (règles communes) est construite ; pour le reste, le code suit encore les points plus haut.
+Détail dans [specs/008-screens-for-every-device/spec.md](../../specs/008-screens-for-every-device/spec.md). Les vagues 0 (règles communes) et 1 (listes et pages d'appareil) sont construites ; pour le reste, le code suit encore les points plus haut.
 
 | Point | Statut |
 |---|---|
@@ -119,6 +119,7 @@ Détail dans [specs/008-screens-for-every-device/spec.md](../../specs/008-screen
 | Aucun point séparateur « · » dans les textes. | Décidé le 2026-12-24 |
 | Chauffage et climatisation n'ont plus de rond marche/arrêt, ni sur la grande cellule ni en plein écran ; « Éteint » est un mode. | Décidé le 2026-12-24 (remplace « radiateur compris ») |
 | L'icône d'un ventilateur en marche tourne, sauf sous « moins de mouvement ». | Décidé le 2026-12-24 |
+| Le plein écran d'un appareil qui a des réglages ou des mesures a des pages « Réglages » puis « Infos », balayées, avec des points. Les listes plus longues que la place défilent au doigt. | Décidé le 2026-12-24 |
 
 ## Créer un écran
 

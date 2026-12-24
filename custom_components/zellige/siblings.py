@@ -1,0 +1,84 @@
+"""The entities beside one, on its device: what its full screen shows on more pages.
+
+The wall never reads the registries itself: this says which entity is a setting of
+the device, which is a measure, and which is one more light of a strip.
+"""
+
+from typing import Final, Literal, TypedDict
+
+from homeassistant.auth.models import User
+from homeassistant.auth.permissions.const import POLICY_READ
+from homeassistant.const import EntityCategory
+from homeassistant.core import HomeAssistant, callback, split_entity_id
+from homeassistant.helpers import entity_registry as er
+
+type Group = Literal["settings", "info", "segment"]
+
+# What is only read, whatever its category.
+MEASURES: Final = frozenset({"binary_sensor", "sensor", "update"})
+# What adjusts a device even when its integration gives it no category.
+ADJUSTMENTS: Final = frozenset({"button", "number", "select", "switch"})
+
+
+class Sibling(TypedDict):
+    """An entity of the same device, its own name, and the page it goes on."""
+
+    entity_id: str
+    name: str
+    group: Group
+
+
+def _group(entry: er.RegistryEntry, asked: str) -> Group | None:
+    """Return where an entity goes beside one of the domain `asked`, or nowhere."""
+    domain = entry.domain
+    if domain == "update" or entry.entity_category is EntityCategory.DIAGNOSTIC:
+        return "info"
+    if entry.entity_category is EntityCategory.CONFIG:
+        return "settings"
+    if domain in MEASURES:
+        return "info"
+    if domain == "light":
+        return "segment" if asked == "light" else None
+    # The other switches of a switch are its other sockets, not its settings.
+    if domain in ADJUSTMENTS and not domain == asked == "switch":
+        return "settings"
+    return None
+
+
+@callback
+def async_of(hass: HomeAssistant, user: User, entity_id: str) -> list[Sibling] | None:
+    """Return what else the device of `entity_id` has, None without such an entity.
+
+    Disabled and hidden entities are left out, as are those the account may not read.
+    """
+
+    def readable(one: str) -> bool:
+        return user.is_admin or user.permissions.check_entity(one, POLICY_READ)
+
+    registry = er.async_get(hass)
+    entry = registry.async_get(entity_id)
+    if not readable(entity_id) or (
+        entry is None and hass.states.get(entity_id) is None
+    ):
+        return None
+    if entry is None or entry.device_id is None:
+        return []
+    asked = split_entity_id(entity_id)[0]
+    found: list[Sibling] = []
+    for other in sorted(
+        er.async_entries_for_device(registry, entry.device_id),
+        key=lambda one: one.entity_id,
+    ):
+        if other.id == entry.id or other.hidden or not readable(other.entity_id):
+            continue
+        if group := _group(other, asked):
+            state = hass.states.get(other.entity_id)
+            name = other.name or other.original_name
+            found.append(
+                {
+                    "entity_id": other.entity_id,
+                    "name": name or (state.name if state else other.entity_id),
+                    "group": group,
+                }
+            )
+    return found

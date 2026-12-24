@@ -25,6 +25,7 @@
     "./theme/palette": "./src/theme/palette.ts",
     "./websocket/accounts-summary": "./src/websocket/accounts-summary.ts",
     "./websocket/catalog-subscribe": "./src/websocket/catalog-subscribe.ts",
+    "./websocket/device-get": "./src/websocket/device-get.ts",
     "./websocket/display-subscribe": "./src/websocket/display-subscribe.ts",
     "./websocket/home-save": "./src/websocket/home-save.ts",
     "./websocket/home-subscribe": "./src/websocket/home-subscribe.ts",

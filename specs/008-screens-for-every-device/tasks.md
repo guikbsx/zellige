@@ -19,9 +19,9 @@ Les tests s'écrivent avant le code (constitution V). Une vague = une branche et
 
 **Essai** : une lumière à effets et un appareil à réglages montrent listes, « Réglages » et « Infos ».
 
-- [ ] T007 [US3] Tester puis écrire `custom_components/zellige/websocket/device_get.py` (contracts/wall.md), compte sans droits compris
-- [ ] T008 [US3] Tester puis écrire la liste défilante et les pages balayées avec leurs points (`frontend/wall/src/sheets/` ; FR-009, FR-015, FR-016)
-- [ ] T009 [US3] Textes dans `custom_components/zellige/translations/en.json` et `fr.json`, commande notée dans `AGENTS.md`, poids relevé
+- [x] T007 [US3] Tester puis écrire `custom_components/zellige/websocket/device_get.py` (contracts/wall.md), compte sans droits compris
+- [x] T008 [US3] Tester puis écrire la liste défilante et les pages balayées avec leurs points (`frontend/wall/src/sheets/` ; FR-009, FR-015, FR-016)
+- [x] T009 [US3] Textes dans `custom_components/zellige/translations/en.json` et `fr.json`, commande notée dans `AGENTS.md`, poids relevé
 
 ## Vague 2 - Lumières, prises, actions (US2)
 
