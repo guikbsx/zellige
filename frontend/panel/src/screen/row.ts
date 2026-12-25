@@ -5,11 +5,19 @@
 // itself: each gesture gives the whole row as it would be (`zellige-ed-row-set`).
 import { css, html, LitElement, nothing } from 'lit';
 
-import { MAX_ACTIONS, rowOf, shownCount, targetsOf } from '@zellige/shared/actions';
+import { MAX_ACTIONS, rowOf, targetsOf } from '@zellige/shared/actions';
 import { IconFollower } from '@zellige/shared/draw/icon-follower';
 import type { Hass, Localize } from '@zellige/shared/hass';
-import type { Format, Rooms, RowAction, Screen } from '@zellige/shared/layout';
-import { sayer } from '@zellige/shared/strings';
+import {
+  type Bar,
+  type Event as BarEvent,
+  type Family,
+  type Rooms,
+  type RowAction,
+  type Screen,
+} from '@zellige/shared/layout';
+import { nameOf } from '@zellige/shared/draw/shown';
+import { sayer, type PlainKey } from '@zellige/shared/strings';
 import type { Catalog } from '@zellige/shared/websocket/catalog-subscribe';
 
 import { iconStyles, iconSvg } from '../icon';
@@ -33,7 +41,7 @@ export const ROW_SET = 'zellige-ed-row-set';
 export const ROW_CLOSE = 'zellige-ed-row-close';
 
 /** The row moved: the action at `from` goes to `to`. */
-export function moved(row: RowAction[], from: number, to: number): RowAction[] {
+export function moved<Item>(row: Item[], from: number, to: number): Item[] {
   const next = [...row];
   next.splice(to, 0, ...next.splice(from, 1));
   return next;
@@ -47,7 +55,7 @@ export class ZelligeEdRow extends LitElement {
     rooms: { attribute: false },
     areas: { attribute: false },
     actions: { attribute: false },
-    format: { attribute: false },
+    bar: { attribute: false },
     compact: { attribute: false },
     dragging: { state: true },
     announcement: { state: true },
@@ -152,6 +160,28 @@ export class ZelligeEdRow extends LitElement {
         border-radius: 50%;
         background: var(--ed-surface);
       }
+      label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
+        font-size: 15px;
+      }
+      .valve {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      select {
+        min-height: 44px;
+        border: 1px solid var(--ed-line);
+        border-radius: 10px;
+        background: var(--ed-bg);
+        color: var(--ed-text);
+        font: inherit;
+      }
+      .families button:disabled {
+        opacity: 0.3;
+      }
       .add:disabled {
         opacity: 0.4;
         cursor: not-allowed;
@@ -173,7 +203,8 @@ export class ZelligeEdRow extends LitElement {
   /** The row as it is written: `null` or absent, the one of its own accord. */
   declare actions?: RowAction[] | null | undefined;
 
-  declare format?: Format;
+  /** The bar of the screen; « Maison » has none to set. */
+  declare bar?: Bar | undefined;
 
   /** In the sheet of a phone, which has its own heading and way out. */
   declare compact?: boolean;
@@ -244,7 +275,6 @@ export class ZelligeEdRow extends LitElement {
 
   protected override render() {
     const input = this.input;
-    const square = (this.format ?? 'square') === 'square';
     return html`<div class="head">
         <h2>${this.text('editor_row_title')}</h2>
         ${
@@ -260,22 +290,19 @@ export class ZelligeEdRow extends LitElement {
               </button>`
         }
       </div>
-      <p>${this.text(square ? 'editor_row_limit_square' : 'editor_row_limit_wide')}</p>
+      <p>${this.text('editor_row_limit_wide')}</p>
       ${this.renderChosen(input)} ${this.renderOffers(input)}
+      ${this.bar ? this.renderBar() : nothing}
       <div class="sr" role="status" aria-live="polite">${this.announcement}</div>`;
   }
 
   private renderChosen(input: RowInput) {
     const { row, areas } = input;
     if (row.length === 0) return html`<p class="none">${this.text('editor_row_none')}</p>`;
-    // An action with nothing to act on has no capsule: it takes none of the places shown.
-    let shown = 0;
-    const most = shownCount(this.format ?? 'square');
-    const notes = row.map((action) => {
-      if (!capsuleOf(input, action, this.text)) return this.text('editor_row_idle');
-      shown += 1;
-      return shown > most ? this.text('editor_row_not_shown') : '';
-    });
+    // An action with nothing to act on has no capsule.
+    const notes = row.map((action) =>
+      capsuleOf(input, action, this.text) ? '' : this.text('editor_row_idle'),
+    );
     return html`<ul class="chosen" aria-label=${this.text('editor_row_chosen')}>
       ${row.map((action, at) => {
         const name = actionName(input, action, this.text);
@@ -371,6 +398,81 @@ export class ZelligeEdRow extends LitElement {
 
   private set(actions: RowAction[]) {
     this.fire(ROW_SET, { actions });
+  }
+
+  // The order of the families, what comes in front and the supply an alert may close.
+  private renderBar() {
+    const bar = this.bar!;
+    const write = (change: Partial<Bar>) => this.fire(ROW_SET, { bar: { ...bar, ...change } });
+    const names: Record<Family, PlainKey> = {
+      people: 'editor_bar_people',
+      lights: 'editor_bar_lights',
+      scenes: 'editor_bar_scenes',
+    };
+    const events: Array<[BarEvent, PlainKey]> = [
+      ['doorbell', 'editor_bar_doorbell'],
+      ['timer', 'editor_bar_timer'],
+      ['opening', 'editor_bar_opening'],
+    ];
+    const valves = Object.keys(this.hass?.states ?? {}).filter((id) => id.startsWith('valve.'));
+    return html`<h3>${this.text('editor_bar_order')}</h3>
+      <ul class="families">
+        ${bar.order.map((family, at) => {
+          const name = this.text(names[family]);
+          return html`<li>
+            <span class="text">${name}</span>
+            <button
+              class="icon-btn"
+              type="button"
+              aria-label=${this.text('editor_bar_up', { name })}
+              ?disabled=${at === 0}
+              @click=${() => write({ order: moved(bar.order, at, at - 1) })}
+            >
+              ${iconSvg('ui-up')}
+            </button>
+          </li>`;
+        })}
+      </ul>
+      <h3>${this.text('editor_bar_events')}</h3>
+      <p>${this.text('editor_bar_urgent')}</p>
+      ${events.map(
+        ([event, label]) =>
+          html`<label>
+            <input
+              type="checkbox"
+              name=${event}
+              .checked=${!bar.events_off.includes(event)}
+              @change=${() =>
+                write({
+                  events_off: bar.events_off.includes(event)
+                    ? bar.events_off.filter((one) => one !== event)
+                    : [...bar.events_off, event],
+                })}
+            />
+            ${this.text(label)}
+          </label>`,
+      )}
+      ${
+        valves.length > 0 || bar.shutoff
+          ? html`<label class="valve">
+              ${this.text('editor_bar_shutoff')}
+              <select
+                @change=${(event: Event) =>
+                  write({ shutoff: (event.target as HTMLSelectElement).value || null })}
+              >
+                <option value="" ?selected=${!bar.shutoff}>
+                  ${this.text('editor_settings_header_none')}
+                </option>
+                ${valves.map(
+                  (id) =>
+                    html`<option value=${id} ?selected=${id === bar.shutoff}>
+                      ${nameOf(this.hass!, this.hass!.states![id]!)}
+                    </option>`,
+                )}
+              </select>
+            </label>`
+          : nothing
+      }`;
   }
 
   private shift(from: number, to: number) {

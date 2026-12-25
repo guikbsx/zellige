@@ -195,7 +195,6 @@ export class ZelligeEdHome extends LitElement {
             .rooms=${this.state?.rooms}
             .areas=${[]}
             .actions=${home.actions}
-            .format=${'adaptive'}
             .compact=${true}
           ></zellige-ed-row>
         </div>

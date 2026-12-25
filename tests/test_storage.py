@@ -65,12 +65,12 @@ def _posed(stored: dict[str, Any]) -> dict[str, Any]:
 
 
 def _migrated(stored: dict[str, Any]) -> dict[str, Any]:
-    """Return what migrating a file of 1.1 to 1.4 must write.
+    """Return what migrating a file of 1.1 to 1.5 must write.
 
     The "Home" page becomes a screen of its own, and is left empty (specs/006).
     """
     result = _posed(stored)
-    result["minor_version"] = 4
+    result["minor_version"] = 5
     data = result["data"]
     data["screens"].append(
         {
@@ -120,7 +120,7 @@ async def test_screens_are_written_and_survive_a_reload(
     assert (await client.receive_json())["success"]
 
     assert hass_storage[KEY]["version"] == 1
-    assert hass_storage[KEY]["minor_version"] == 4
+    assert hass_storage[KEY]["minor_version"] == 5
     assert hass_storage[KEY]["data"]["screens"][0]["id"] == "hall"
 
     assert await hass.config_entries.async_reload(config_entry.entry_id)
@@ -250,7 +250,7 @@ def _examples() -> dict[str, Any]:
     ],
 )
 @pytest.mark.usefixtures("static_dir")
-async def test_a_1_1_file_becomes_a_1_4_file_without_loss(
+async def test_a_1_1_file_becomes_a_1_5_file_without_loss(
     hass: HomeAssistant,
     config_entry: MockConfigEntry,
     hass_ws_client: WebSocketGenerator,
@@ -321,7 +321,7 @@ def test_migrating_what_is_not_a_document_leaves_it_to_the_checks(
 
 
 @pytest.mark.usefixtures("static_dir")
-async def test_a_1_4_file_is_loaded_without_migration(
+async def test_a_1_5_file_is_loaded_without_migration(
     hass: HomeAssistant,
     config_entry: MockConfigEntry,
     hass_ws_client: WebSocketGenerator,
@@ -346,7 +346,7 @@ async def test_a_1_4_file_is_loaded_without_migration(
 
 
 @pytest.mark.usefixtures("static_dir")
-async def test_a_1_2_file_becomes_a_1_4_file_with_the_same_content(
+async def test_a_1_2_file_becomes_a_1_5_file_with_the_same_content(
     hass: HomeAssistant,
     config_entry: MockConfigEntry,
     hass_ws_client: WebSocketGenerator,
@@ -360,6 +360,58 @@ async def test_a_1_2_file_becomes_a_1_4_file_with_the_same_content(
     assert hass_storage[KEY] == _migrated(_reference())
     layout = await _read(hass_ws_client, hass)
     assert {screen["format"] for screen in layout["screens"]} == {"square"}
+
+
+@pytest.mark.usefixtures("static_dir")
+async def test_a_1_4_file_gets_the_bar_of_its_own_accord(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Nothing is converted nor copied aside: the same content, in a file of 1.5."""
+    stored = {**_migrated(_reference()), "minor_version": 4}
+    hass_storage[KEY] = deepcopy(stored)
+
+    assert await _setup(hass, config_entry)
+
+    assert hass_storage[KEY] == {**stored, "minor_version": 5}
+    assert "zellige.layout_before_0_4" not in hass_storage
+    layout = await _read(hass_ws_client, hass)
+    assert layout["screens"][0]["bar"] == {
+        "order": ["people", "lights", "scenes"],
+        "events_off": [],
+        "shutoff": None,
+    }
+
+
+@pytest.mark.usefixtures("static_dir")
+async def test_a_bar_is_kept_in_the_file_once_it_is_set(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+    hass_storage: dict[str, Any],
+) -> None:
+    """A family that is not said goes to the end."""
+    stored = _stored([], minor=5)
+    stored["data"]["screens"][0]["bar"] = {
+        "order": ["scenes"],
+        "events_off": ["timer"],
+        "shutoff": "valve.water",
+    }
+    hass_storage[KEY] = deepcopy(stored)
+
+    assert await _setup(hass, config_entry)
+    client = await hass_ws_client(hass)
+    layout = await _read(hass_ws_client, hass)
+    screen = layout["screens"][0]
+    assert screen["bar"]["order"] == ["scenes", "people", "lights"]
+    await client.send_json_auto_id(
+        {"type": "zellige/screens/save", "base_rev": 1, "screen": screen}
+    )
+    assert (await client.receive_json())["success"]
+
+    assert hass_storage[KEY]["data"]["screens"][0]["bar"] == screen["bar"]
 
 
 @pytest.mark.usefixtures("static_dir")

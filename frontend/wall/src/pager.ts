@@ -64,6 +64,9 @@ export function swipe(element: HTMLElement, host: PagerHost): () => void {
   const on: Record<string, (event: PointerEvent & KeyboardEvent) => void> = {
     pointerdown: (event) => {
       if (finger || event.button > 0 || event.isPrimary === false || !host.enabled()) return;
+      // A bar with more than it shows scrolls under the finger: the page stays.
+      const row = (event.target as Element | null)?.closest?.('.row');
+      if (row && row.scrollWidth > row.clientWidth) return;
       finger = {
         id: event.pointerId,
         x: event.clientX,

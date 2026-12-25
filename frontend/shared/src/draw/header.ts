@@ -5,7 +5,7 @@ import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 
 import type { Hass, HassState, States } from '../hass';
 import { hasIcon, iconBody } from '../icons';
-import type { Rooms, Screen } from '../layout';
+import { roomsOf, type Rooms, type Screen } from '../layout';
 import type { Say } from '../strings';
 
 import { clockText } from './clock';
@@ -69,6 +69,7 @@ const NOT_A_MEASURE = new Set(['battery', 'signal_strength', 'timestamp', 'date'
 export type Look = 'plain' | 'warning';
 
 export interface Measure {
+  kind: string | undefined;
   icon: string;
   value: string;
   label: string;
@@ -123,6 +124,7 @@ function measureOf(
   const written = hass.formatEntityState?.(state) ?? state.state;
   const drawn = (kind && THIRD_ICON[kind]) || 'ui-info';
   return {
+    kind,
     icon: hasIcon(drawn) ? drawn : 'ui-info',
     value: degrees(written).value,
     label: `${nameOf(hass, state)} ${written}`,
@@ -130,14 +132,38 @@ function measureOf(
   };
 }
 
-/** The measures a room shows at the right of its name: temperature, humidity, one of your choice. */
-export function measuresOf(hass: Hass | undefined, header: Screen['header']): Measure[] {
+/**
+ * The measures a room shows at the right of its name: those chosen, and the humidity or the CO2
+ * of its rooms when out of the ordinary, though not chosen (specs/008, story 5). Three at most:
+ * a plain one gives its place to one that warns.
+ */
+export function measuresOf(
+  hass: Hass | undefined,
+  screen: Pick<Screen, 'header' | 'area_ids'>,
+  rooms: Rooms | undefined,
+): Measure[] {
   if (!hass) return [];
-  return [
+  const { header } = screen;
+  const shown = [
     measureOf(hass, header.temperature, 'temperature'),
     measureOf(hass, header.humidity, 'humidity'),
     measureOf(hass, header.third, 'third'),
   ].filter((measure): measure is Measure => measure !== undefined);
+  const areas = roomsOf(screen);
+  const air = (rooms?.air ?? []).filter(
+    ({ area_id }) => area_id !== null && areas.includes(area_id),
+  );
+  const added: Measure[] = [];
+  for (const { entity_id, kind } of air) {
+    if ([...shown, ...added].some((measure) => measure.kind === kind)) continue;
+    const measure = measureOf(hass, entity_id, 'third');
+    if (measure?.look === 'warning') added.push(measure);
+  }
+  while (shown.length > 0 && shown.length + added.length > 3) {
+    const plain = shown.map((measure) => measure.look).lastIndexOf('plain');
+    shown.splice(plain < 0 ? shown.length - 1 : plain, 1);
+  }
+  return [...shown, ...added].slice(0, 3);
 }
 
 /** « 2 ouvertes » where the state of the lights would be, when a door or a window of the room is open. */
@@ -162,8 +188,6 @@ export interface Extras {
   measures?: Measure[];
   /** Replaces the line of state: what stands open in the room. */
   badge?: string;
-  /** An alert that was seen and is still going: the way to see it again. */
-  alert?: unknown;
   /** A row of actions stands below: what stands open goes beside the name, not under it. */
   compact?: boolean;
   /** Who is at home, on a header wide enough to say it. */
@@ -225,7 +249,6 @@ export const header = (
       ${line ? html`<span class="state">${line}</span>` : nothing}
     </div>
     <div class="side">
-      ${extras.alert ?? nothing}
       ${extras.aside ? html`<span class="aside">${extras.aside}</span>` : nothing}
       ${aside ? badge : nothing}
       ${(extras.measures ?? []).map(

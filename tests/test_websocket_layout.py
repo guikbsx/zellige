@@ -100,7 +100,17 @@ SAVED: dict[str, Any] = {
     # The server says of each screen that it is square, with no colour of its own,
     # and with the row of actions of its own accord.
     "screens": [
-        {"format": "square", "color": None, "actions": None, **screen}
+        {
+            "format": "square",
+            "color": None,
+            "actions": None,
+            "bar": {
+                "order": ["people", "lights", "scenes"],
+                "events_off": [],
+                "shutoff": None,
+            },
+            **screen,
+        }
         for screen in LAYOUT["screens"]
     ],
     "home": {**LAYOUT["home"], "rev": 2, "actions": None, "hidden_areas": []},
@@ -196,6 +206,11 @@ async def test_defaults_are_filled_in(
                 "remind_lights": True,
                 "header": {"temperature": None, "humidity": None, "third": None},
                 "actions": None,
+                "bar": {
+                    "order": ["people", "lights", "scenes"],
+                    "events_off": [],
+                    "shutoff": None,
+                },
                 "pages": [{"tiles": []}],
             }
         ],

@@ -116,7 +116,6 @@ describe('the texts that carry values (FR-036)', () => {
     expect(say('wall_back_to', { name: 'Salon' })).toBe('Retour à Salon');
     expect(say('wall_items_many', { count: 3 })).toBe('3 articles');
     expect(say('wall_alert_more', { count: 2 })).toBe('et 2 autres');
-    expect(say('wall_alert_pill', { count: 4 })).toBe('4 alertes');
     expect(sayer(() => homeAssistantLocalize('en'))('wall_page_of', { page: 1, total: 2 })).toBe(
       'Page 1 of 2',
     );

@@ -246,7 +246,8 @@ describe('the measures of a room', () => {
         entity('sensor.watts', '40', { device_class: 'power', state_class: 'measurement' }),
       ),
     ).hass;
-    const of = (id: string) => measuresOf(hass, { temperature: id, humidity: null, third: null });
+    const of = (id: string) =>
+      measuresOf(hass, { header: { temperature: id, humidity: null, third: null } }, undefined);
 
     expect(of('sensor.battery')).toEqual([]);
     expect(of('sensor.wifi')).toEqual([]);
@@ -322,7 +323,7 @@ describe('the alert', () => {
     const wall = await panel();
 
     expect(alert(wall)).toBeNull();
-    expect(wall.root.querySelector('.pill.danger')).toBeNull();
+    expect(wall.root.querySelector('.capsule.urgent')).toBeNull();
   });
 
   it('fills the page as soon as a detector goes off, and says what and where', async () => {
@@ -430,7 +431,7 @@ describe('the alert', () => {
   });
 
   describe('« I have seen it »', () => {
-    it('closes it, and leaves a pill in the header while the detector goes off', async () => {
+    it('closes it, and leaves a capsule in the bar while the detector goes off', async () => {
       const wall = await panel();
       await wall.change(smoke('on'));
 
@@ -438,14 +439,11 @@ describe('the alert', () => {
       await wall.settle();
 
       expect(alert(wall)).toBeNull();
-      const pill = wall.front().querySelector('.pill.danger')!;
-      // Small: the name and the measures need the room. It is drawn as the detector is.
-      expect(pill.textContent!.trim()).toBe('');
-      expect(pill.querySelector('svg')).not.toBeNull();
-      expect(pill.getAttribute('aria-label')).toBe('Show the alert: Smoke detected');
+      const capsule = wall.front().querySelector('.capsule.urgent')!;
+      expect(capsule.textContent!.trim()).toBe('Smoke detected');
     });
 
-    it('takes the pill away when the detector stops', async () => {
+    it('takes the capsule away when the detector stops', async () => {
       const wall = await panel();
       await wall.change(smoke('on'));
       wall.root.querySelector<HTMLButtonElement>('.alert-seen')!.click();
@@ -453,7 +451,7 @@ describe('the alert', () => {
 
       await wall.change(smoke('off'));
 
-      expect(wall.root.querySelector('.pill.danger')).toBeNull();
+      expect(wall.root.querySelector('.capsule.urgent')).toBeNull();
       expect(alert(wall)).toBeNull();
     });
 
@@ -469,13 +467,15 @@ describe('the alert', () => {
       expect(alert(wall)).not.toBeNull();
     });
 
-    it('brings the alert back when the pill is touched', async () => {
+    it('brings the alert back when the capsule is touched', async () => {
       const wall = await panel();
       await wall.change(smoke('on'));
       wall.root.querySelector<HTMLButtonElement>('.alert-seen')!.click();
       await wall.settle();
 
-      wall.front().querySelector<HTMLButtonElement>('.pill.danger')!.click();
+      const capsule = wall.front().querySelector<HTMLButtonElement>('.capsule.urgent')!;
+      pointer(capsule, 'pointerdown');
+      pointer(capsule, 'pointerup');
       await wall.settle();
 
       expect(wall.read('.alert h2')).toBe('Smoke detected');
@@ -493,17 +493,6 @@ describe('the alert', () => {
       expect(wall.read('.alert h2')).toBe('Smoke detected');
       expect(wall.read('.alert-others')).toContain('Gas detected');
       expect(wall.read('.alert-others')).toContain('Garage');
-    });
-
-    it('says how many there are in the pill when several go off', async () => {
-      const wall = await panel();
-      await wall.change(smoke('on'), entity('binary_sensor.garage_gas', 'on'));
-      wall.root.querySelector<HTMLButtonElement>('.alert-seen')!.click();
-      await wall.settle();
-
-      const pill = wall.front().querySelector('.pill.danger')!;
-      expect(pill.textContent!.trim()).toBe('2');
-      expect(pill.getAttribute('aria-label')).toBe('Show the alert: 2 alerts');
     });
 
     it('is drawn tight when others are listed, and with its full mark when it is alone', async () => {

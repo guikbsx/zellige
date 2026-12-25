@@ -686,7 +686,7 @@ export class ZelligeEdScreenSettings extends LitElement {
         html`<div class="field">
           <label for=${slot}>${this.text(label)}</label>
           <select id=${slot} name=${slot} @change=${(event: Event) => this.onMeasure(slot, event)}>
-            ${this.options(this.sensors(screen, slot))}
+            ${this.options(this.sensors(screen, screen.header[slot]))}
           </select>
         </div>`,
     );
@@ -841,10 +841,11 @@ export class ZelligeEdScreenSettings extends LitElement {
   }
 
   /** The sensors that can fill a place of the header: those of the room first, then the others. */
-  private sensors(screen: Screen, slot: Slot): Array<[string, string]> {
+  private sensors(screen: Screen, chosen: string | null): Array<[string, string]> {
     const catalog: Catalog | undefined = this.state?.catalog;
     const fit = (catalog?.sensors ?? [])
-      .filter((sensor) => sensor.slot === slot)
+      // Any of the measures of the header goes in any of its three places.
+      .filter((sensor) => sensor.slot)
       .sort((a, b) => a.name.localeCompare(b.name));
     const own = (area: string | null) => area !== null && roomsOf(screen).includes(area);
     const area = (id: string | null) => catalog?.areas.find((one) => one.id === id)?.name;
@@ -861,7 +862,6 @@ export class ZelligeEdScreenSettings extends LitElement {
         ]),
     ];
     // A sensor the catalog does not know any more stays as it was chosen until another is.
-    const chosen = screen.header[slot];
     if (chosen && !options.some(([value]) => value === chosen)) {
       const friendly = this.hass?.states?.[chosen]?.attributes?.friendly_name;
       options.push([chosen, typeof friendly === 'string' ? friendly : chosen]);

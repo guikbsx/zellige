@@ -20,6 +20,7 @@ export const TEXT_VALUES = {
   wall_towards: ['state', 'value'],
   wall_it_is: ['value'],
   wall_since: ['time'],
+  wall_since_place: ['where', 'time'],
   wall_installing_at: ['percent'],
   wall_version_to: ['from', 'to'],
   wall_measured: ['value'],
@@ -192,9 +193,9 @@ export const TEXT_VALUES = {
   editor_phone_suggestions_count: ['count'],
   wall_connection_last: ['time'],
   wall_page_of: ['page', 'total'],
+  editor_bar_up: ['name'],
   wall_back_to: ['name'],
   wall_alert_more: ['count'],
-  wall_alert_pill: ['count'],
   wall_lamps_on_one: ['on', 'total'],
   wall_lamps_on_many: ['on', 'total'],
   wall_segment: ['number'],
@@ -215,8 +216,6 @@ export const TEXT_VALUES = {
   wall_items_many: ['count'],
   wall_now_until: ['value'],
   wall_next_event: ['value'],
-  wall_here_one: ['name'],
-  wall_here_many: ['names', 'last'],
 } as const;
 export type TextValues = {
   [Key in keyof typeof TEXT_VALUES]: Record<(typeof TEXT_VALUES)[Key][number], string | number>;

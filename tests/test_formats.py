@@ -316,7 +316,7 @@ async def test_the_formats_survive_a_return_to_0_1_0(
     admin: Session, hass_storage: dict[str, Any], stored: dict[str, Any]
 ) -> None:
     """0.1.0 sets the header back to 1.2 and keeps the content: nothing is lost."""
-    assert hass_storage[LAYOUT_KEY]["minor_version"] == 4
+    assert hass_storage[LAYOUT_KEY]["minor_version"] == 5
     assert _file(hass_storage) == stored["data"]
     assert [one["format"] for one in (await _layout(admin))["screens"]] == [
         "portrait",

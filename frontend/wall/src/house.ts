@@ -4,7 +4,7 @@ import { guarded, drawing } from '@zellige/shared/draw/templates/cover';
 import { temperature } from '@zellige/shared/draw/templates/climate';
 import { degrees } from '@zellige/shared/draw/templates/room';
 import { playing } from '@zellige/shared/draw/templates/media';
-import { nameOf, nameOnPage } from '@zellige/shared/draw/shown';
+import { nameOnPage } from '@zellige/shared/draw/shown';
 import { domainOf } from '@zellige/shared/domains';
 import type { Hass, HassState } from '@zellige/shared/hass';
 import { iconName } from '@zellige/shared/icons';
@@ -39,21 +39,6 @@ export function composedScreen(room: HomeRoom, format: Format, own: Screen): Scr
     header: { temperature: room.temperature, humidity: null, third: null },
     pages: pagesFor([room], format).pages,
   };
-}
-
-/** « Alix et Sam sont là », the line of the header where there is room for it (FR-021). */
-export function whoIsHome(hass: Hass | undefined, rooms: Rooms | undefined, text: Say): string {
-  if (!hass || !rooms) return '';
-  const names = rooms.persons
-    .map((id) => hass.states?.[id])
-    .filter((state) => state?.state === 'home')
-    .map((state) => nameOf(hass, state!));
-  if (names.length === 0) return text('wall_nobody_home');
-  if (names.length === 1) return text('wall_here_one', { name: names[0]! });
-  return text('wall_here_many', {
-    names: names.slice(0, -1).join(', '),
-    last: names[names.length - 1]!,
-  });
 }
 
 /** The temperature of a room as it is written, when its sensor says one. */

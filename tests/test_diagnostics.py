@@ -20,7 +20,7 @@ NOTHING = {
     "version": "0.0.0",
     "frontend": {"fingerprint": None, "wall_fingerprint": None},
     "storage": {
-        "version": "1.4",
+        "version": "1.5",
         "screens": None,
         "editor": {"version": "1.2", "panels": None},
     },
@@ -48,7 +48,7 @@ async def test_diagnostics(
             "wall_fingerprint": hashlib.sha256(WALL_SCRIPT).hexdigest()[:16],
         },
         "storage": {
-            "version": "1.4",
+            "version": "1.5",
             "screens": 0,
             "editor": {"version": "1.2", "panels": 0},
         },

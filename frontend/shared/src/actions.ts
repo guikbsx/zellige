@@ -3,7 +3,7 @@
 // custom_components/zellige/actions.py; a test keeps the two lists equal.
 import { domainOf } from './domains';
 import type { States } from './hass';
-import type { Format, RowAction, Rooms } from './layout';
+import type { RowAction, Rooms } from './layout';
 
 /** The domains an action of its own may run: never a lock, a cover, a valve, an alarm or a siren. */
 export const ACTION_DOMAINS: readonly string[] = [
@@ -20,17 +20,11 @@ export const RISKY_BUTTONS: readonly string[] = ['restart', 'update'];
 /** The actions a row holds at most. */
 export const MAX_ACTIONS = 8;
 
-/** What a square page shows at most; the other formats show what their width holds. */
-export const SQUARE_SHOWN = 3;
-
 /**
  * The covers « open » and « close » move: shutters and the like, never a garage, a gate, a door,
  * a window or a damper. A cover that declares no class is taken for a shutter, as on its tile.
  */
 export const SHUTTERS: readonly string[] = ['awning', 'blind', 'curtain', 'shade', 'shutter'];
-
-export const shownCount = (format: Format): number =>
-  format === 'square' ? SQUARE_SHOWN : MAX_ACTIONS;
 
 /** Whether a scene, script, automation or button may be in a row and run from it (FR-004). */
 export function allowedEntity(entityId: string, deviceClass?: unknown): boolean {

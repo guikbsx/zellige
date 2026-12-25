@@ -2,7 +2,8 @@
 
 One block for the whole installation: the rooms, the lights to turn off, the
 covers, players and locks, the openings, the safety sensors, the alarms, the
-vacuums that clean by room, who is home and the weather.
+vacuums that clean by room, who is home, the weather, what may bring an event
+to the bar and the sensors of the air.
 """
 
 from collections.abc import Callable, Iterable
@@ -11,6 +12,7 @@ from typing import Final, TypedDict
 
 from homeassistant.auth.models import User
 from homeassistant.auth.permissions.const import POLICY_READ
+from homeassistant.components.event import EventDeviceClass
 from homeassistant.components.vacuum import VacuumEntityFeature
 from homeassistant.const import EntityCategory
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, State, callback
@@ -25,6 +27,8 @@ from homeassistant.helpers.event import (
 
 OPENINGS: Final = frozenset({"door", "window", "garage_door", "opening"})
 SAFETY: Final = frozenset({"smoke", "gas", "carbon_monoxide", "moisture"})
+# The measures of the air the header adds when out of the ordinary.
+AIR: Final = frozenset({"humidity", "carbon_dioxide"})
 # The domains listed as they are, and the name of each list.
 LISTED: Final = {
     "cover": "covers",
@@ -35,7 +39,10 @@ LISTED: Final = {
 DOMAINS: Final = (
     "alarm_control_panel",
     "binary_sensor",
+    "event",
     "person",
+    "sensor",
+    "timer",
     "vacuum",
     "weather",
     *LISTED,
@@ -61,7 +68,7 @@ class Placed(TypedDict):
 
 
 class Sensor(Placed):
-    """A safety sensor and what it watches for."""
+    """A sensor and what it is for."""
 
     kind: str
 
@@ -87,6 +94,9 @@ class Rooms(TypedDict):
     cleaners: list[Cleaner]
     persons: list[str]
     weather: list[str]
+    # The timers and the doorbells; the openings and detectors are listed above.
+    events: list[Sensor]
+    air: list[Sensor]
 
 
 def area_id_of(hass: HomeAssistant, entry: er.RegistryEntry | None) -> str | None:
@@ -125,6 +135,22 @@ def _sort_vacuum(rooms: Rooms, state: State, entry: er.RegistryEntry | None) -> 
         )
 
 
+def _sort_shown(
+    rooms: Rooms, state: State, placed: Placed, entry: er.RegistryEntry | None
+) -> None:
+    """Keep a timer, a doorbell or a sensor of the air, unless hidden or a setting."""
+    if entry and (entry.hidden or entry.entity_category):
+        return
+    device_class = state.attributes.get("device_class")
+    if state.domain == "timer":
+        rooms["events"].append({**placed, "kind": "timer"})
+    elif state.domain == "event":
+        if device_class == EventDeviceClass.DOORBELL:
+            rooms["events"].append({**placed, "kind": "doorbell"})
+    elif device_class in AIR:
+        rooms["air"].append({**placed, "kind": device_class})
+
+
 @callback
 def async_snapshot(hass: HomeAssistant, user: User) -> Rooms:
     """Read the registries and the states this account may read."""
@@ -146,6 +172,8 @@ def async_snapshot(hass: HomeAssistant, user: User) -> Rooms:
         "cleaners": [],
         "persons": [],
         "weather": [],
+        "events": [],
+        "air": [],
     }
     for state in sorted(
         hass.states.async_all(DOMAINS), key=lambda state: state.entity_id
@@ -174,6 +202,8 @@ def async_snapshot(hass: HomeAssistant, user: User) -> Rooms:
                 rooms["persons"].append(state.entity_id)
             case "weather":
                 rooms["weather"].append(state.entity_id)
+            case "event" | "sensor" | "timer":
+                _sort_shown(rooms, state, placed, entry)
     return rooms
 
 

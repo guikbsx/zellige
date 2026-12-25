@@ -30,7 +30,13 @@ const LISTED = 3;
 
 const icon = (name: string) => html`<svg viewBox="0 0 24 24">${unsafeSVG(iconBody(name))}</svg>`;
 
-export function alertView(alerts: Alert[], text: Say, seen: () => void) {
+/** The supply an alert offers to close: nothing to run once it is closed. */
+export interface Shutoff {
+  label: string;
+  run?: (() => void) | undefined;
+}
+
+export function alertView(alerts: Alert[], text: Say, seen: () => void, shutoff?: Shutoff) {
   if (alerts.length === 0) return nothing;
   const [first, ...others] = alerts as [Alert, ...Alert[]];
   const listed = others.length > LISTED ? others.slice(0, LISTED - 1) : others;
@@ -64,32 +70,20 @@ export function alertView(alerts: Alert[], text: Say, seen: () => void) {
           </ul>`
         : nothing
     }
+    ${
+      shutoff
+        ? html`<button
+            type="button"
+            class="alert-seen alert-shut"
+            aria-disabled=${shutoff.run ? 'false' : 'true'}
+            @click=${() => shutoff.run?.()}
+          >
+            ${shutoff.label}
+          </button>`
+        : nothing
+    }
     <button type="button" class="alert-seen" @click=${seen}>${text('wall_alert_seen')}</button>
   </div>`;
-}
-
-/**
- * What stays in the header once the alert has been seen, as long as a detector is
- * going off: small, since the name and the measures need the room. Touched, it
- * brings the alert back.
- */
-export function alertPill(alerts: Alert[], text: Say, show: () => void) {
-  if (alerts.length === 0) return nothing;
-  const one = alerts.length === 1;
-  const word = one
-    ? text(ALERT_TEXT[alerts[0]!.kind])
-    : text('wall_alert_pill', { count: alerts.length });
-  return html`<button
-    type="button"
-    class="pill danger"
-    aria-label=${`${text('wall_alert_show')}: ${word}`}
-    @click=${(event: Event) => {
-      (event.currentTarget as HTMLElement).blur();
-      show();
-    }}
-  >
-    ${icon(one ? ALERT_ICON[alerts[0]!.kind] : 'warning')}${one ? nothing : alerts.length}
-  </button>`;
 }
 
 export const alertStyles = css`
@@ -244,6 +238,13 @@ export const alertStyles = css`
     align-self: center;
     width: 100%;
     max-width: 480px;
+  }
+  .alert-shut {
+    background: #111210;
+    color: #ffffff;
+  }
+  .alert-shut + .alert-seen {
+    margin-top: 10px;
   }
   .alert-seen:focus {
     outline: 3px solid #ffffff;

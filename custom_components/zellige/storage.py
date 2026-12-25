@@ -21,9 +21,12 @@ BACKUP_KEY: Final = f"{DOMAIN}.layout_before_0_4"
 # one lets 0.3.0 and before have the file: it rewrites the header and reads what it
 # knows (specs/006-home-screens/research.md, R1).
 STORAGE_VERSION: Final = 1
-STORAGE_MINOR_VERSION: Final = 4
+STORAGE_MINOR_VERSION: Final = 5
 # The first minor version that needs nothing posed: 1.3 changes no content of 1.2.
 _COMPLETE_MINOR_VERSION: Final = 2
+# The first without "Home" pages: what comes after it only adds fields that have a
+# default, so that nothing is converted (1.5, the bar of a screen).
+_CONVERTED_MINOR_VERSION: Final = 4
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -67,6 +70,11 @@ class LayoutStore(Store[Mapping[str, Any]]):
         The file is copied aside first: the conversion of 1.4 makes screens of the
         "Home" pages, and 0.3.0 has no way to make pages of them again.
         """
+        if (
+            old_major_version == STORAGE_VERSION
+            and old_minor_version >= _CONVERTED_MINOR_VERSION
+        ):
+            return old_data
         backup: Store[object] = Store(
             self.hass, old_major_version, BACKUP_KEY, minor_version=old_minor_version
         )
@@ -204,6 +212,8 @@ def _screen_to_keep(screen: Screen) -> Mapping[str, Any]:
         del kept["color"]
     if kept["actions"] is None:
         del kept["actions"]
+    if kept["bar"] == layout.default_bar():
+        del kept["bar"]
     return kept
 
 

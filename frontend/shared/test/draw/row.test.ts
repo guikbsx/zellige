@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Sender } from '../../src/draw/commands';
 import { geometryOf, gridStyle, rowArea, withRow } from '../../src/draw/geometry';
-import { capsuleCount, capsulesOf, type Row, rowPlace } from '../../src/draw/row';
+import { capsulesOf, type Row, rowPlace } from '../../src/draw/row';
 import { ZelligePage } from '../../src/draw/page';
 import type { WallPage } from '../../src/draw/pages';
 import type { RowAction, Rooms, Screen } from '../../src/layout';
@@ -57,11 +57,10 @@ const hassOf = (all = STATES) => {
   return { hass, callService };
 };
 
-const row = (actions: RowAction[] | null, areas = ['salon'], count = 8): Row => ({
+const row = (actions: RowAction[] | null, areas = ['salon']): Row => ({
   actions,
   areas,
   place: 'salon',
-  count,
 });
 
 const entity = (id: string): RowAction => ({ kind: 'entity', entity_id: id });
@@ -184,34 +183,17 @@ describe('the capsules of a row', () => {
     ]);
   });
 
-  it('are three on a square page, more where the width allows it', () => {
-    expect(capsuleCount(geometryOf('square'))).toBe(3);
-    expect(capsuleCount(geometryOf('landscape', { width: 1280, height: 800 }))).toBe(4);
-    // A phone shares its width between three, in smaller words.
-    const phone = geometryOf('adaptive', { width: 390, height: 844 });
-    expect(capsuleCount(phone)).toBe(3);
-    expect(rowPlace(phone, 3)).toEqual({ style: 'left:19px;width:352px', narrow: true });
+  it('are all there, however many: the bar scrolls (specs/008, FR-018)', () => {
     const many = [
       { kind: 'lights' },
       entity('scene.movie'),
       entity('script.night'),
       entity('automation.leave'),
     ] as RowAction[];
-    expect(capsulesOf(hassOf().hass, ROOMS, row(many, ['salon'], 3), text)).toHaveLength(3);
-  });
-
-  // A grid of two columns is narrower than three capsules: the row takes the page instead.
-  it.each([
-    [360, 'left:17px;width:326px'],
-    [320, 'left:17px;width:286px'],
-  ])('are three on a phone of %d px, each wide enough for a finger', (width, style) => {
-    const phone = geometryOf('adaptive', { width, height: 740 });
-
-    expect(phone.columns).toBe(2);
-    expect(capsuleCount(phone)).toBe(3);
-    expect(rowPlace(phone, 3)).toEqual({ style, narrow: true, tight: true });
-    // Three of them, and two spaces of 10 px.
-    expect((rowArea(phone).width - 20) / 3).toBeGreaterThanOrEqual(44);
+    expect(
+      capsulesOf(hassOf().hass, ROOMS, row(many, ['salon']), text).map((one) => one.key),
+    ).toHaveLength(4);
+    expect(rowPlace(geometryOf('square'))).toEqual({ style: undefined });
   });
 });
 
@@ -271,15 +253,6 @@ describe('the row on a page', () => {
     expect(page.querySelector('.row')!.getAttribute('aria-label')).toBe('Actions');
     expect(page.querySelector('.grid')!.getAttribute('style')).toBe('top:116px');
     expect(page.querySelector('.tile, zellige-tile')).not.toBeNull();
-  });
-
-  it('writes smaller where three capsules share a narrow window', async () => {
-    const box = geometryOf('adaptive', { width: 390, height: 844 });
-    const actions = [{ kind: 'lights' }, entity('scene.movie'), entity('script.night')];
-    const { page } = await mount({ ...SALON, actions: actions as RowAction[] }, { box });
-
-    expect(page.querySelector('.row')!.className).toBe('row narrow');
-    expect(page.querySelector('.row')!.getAttribute('style')).toBe('left:19px;width:352px');
   });
 
   it('takes no place when it is empty', async () => {

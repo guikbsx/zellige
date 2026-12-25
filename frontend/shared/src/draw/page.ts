@@ -15,7 +15,7 @@ import { IconFollower } from './icon-follower';
 import { listen } from './gestures';
 import { keyOf, type WallPage } from './pages';
 import { roomName, type Scope, scopeOfRooms } from './rooms';
-import { type Capsule, capsuleCount, drawRow, rowOfScreen, rowPlace } from './row';
+import { type Capsule, drawRow, rowOfScreen, rowPlace, showFront } from './row';
 import type { ZelligeTile } from './tile';
 import './tile';
 
@@ -80,14 +80,14 @@ export function scopeOf(page: WallPage): Scope {
 }
 
 /**
- * The row of actions of a page: the screens have one, in the geometry `box` they are drawn in.
- * The wall asks it too, to know where the tiles stand under it.
+ * The bar of a page: the screens have one, with what happens now in front. The wall asks it
+ * too, to know where the tiles stand under it.
  */
 export const capsulesOfPage = (
   hass: Hass | undefined,
   rooms: Rooms | undefined,
   page: WallPage,
-  box: Geometry,
+  events: Capsule[],
   localize: Localize | undefined,
 ): Capsule[] =>
   page.kind === 'screen'
@@ -95,7 +95,7 @@ export const capsulesOfPage = (
         hass,
         rooms,
         page.screen,
-        capsuleCount(box),
+        events,
         sayer(() => localize),
       )
     : [];
@@ -143,6 +143,7 @@ export class ZelligePage extends LitElement {
     readonly: { attribute: false },
     commands: { attribute: false },
     revision: { attribute: false },
+    events: { attribute: false },
     box: {
       attribute: false,
       // A holder works its geometry out anew at each drawing: only a change of place counts.
@@ -173,6 +174,9 @@ export class ZelligePage extends LitElement {
 
   /** Goes with `commands.revision`: what is pending is asked for again when it changes. */
   declare revision?: number;
+
+  /** The capsules of what happens now, which only the wall knows. */
+  declare events?: Capsule[] | undefined;
 
   /**
    * Where the grid stands (`geometryOf`); without it, the page of the format of its screen at
@@ -219,8 +223,7 @@ export class ZelligePage extends LitElement {
   private drawnCapsules(): Capsule[] {
     const { page } = this;
     if (!page) return [];
-    const box = this.box ?? geometryOf(formatOf(page.screen));
-    return capsulesOfPage(this.hass, this.rooms, page, box, this.localize);
+    return capsulesOfPage(this.hass, this.rooms, page, this.events ?? [], this.localize);
   }
 
   protected override willUpdate() {
@@ -238,6 +241,7 @@ export class ZelligePage extends LitElement {
     this.rowed = rowed;
     // Not `forEach(fitHeader)`, which would hand the rank of the header as « again ».
     this.querySelectorAll('header').forEach((header) => fitHeader(header, again));
+    showFront(this);
     this.listenToTitle();
   }
 
@@ -250,8 +254,10 @@ export class ZelligePage extends LitElement {
   // What a press runs is worked out again from the last states: nothing stale is sent, and
   // nothing that may no longer run.
   private press(key: string) {
-    const command = this.drawnCapsules().find((one) => one.key === key)?.command;
-    if (command && this.hass) this.commands?.send(this.hass, command);
+    const one = this.drawnCapsules().find((each) => each.key === key);
+    if (one?.go) {
+      this.dispatchEvent(new CustomEvent('zellige-capsule', { detail: key, bubbles: true }));
+    } else if (one?.command && this.hass) this.commands?.send(this.hass, one.command);
   }
 
   protected override render() {
@@ -268,7 +274,7 @@ export class ZelligePage extends LitElement {
           label: this.text('wall_actions'),
           status: sender ? (key) => sender.pending(key)?.status : undefined,
           press: sender ? (key) => this.press(key) : undefined,
-          ...rowPlace(box, this.capsules.length),
+          ...rowPlace(box),
         },
         this.text,
       )}

@@ -4,7 +4,8 @@ The shape is in specs/002-wall-display/data-model.md, what version 1.2 adds in
 specs/003-editor/data-model.md, what 1.3 adds, the format and the colour of a
 screen, in specs/004-screen-formats, and what 1.4 adds, the rooms and the row of
 actions of a screen, the generated "Home" screen and the tall shape, in
-specs/006-home-screens.
+specs/006-home-screens, and what 1.5 adds, the bar of a screen, in
+specs/008-screens-for-every-device.
 It is checked the same way when an editor saves it and when it is read back from
 `.storage` (A-20).
 """
@@ -60,6 +61,10 @@ MAX_HIDDEN_ROOMS: Final = 200
 # The shared "Home" page is written on its own, like each screen, which is named by
 # its id: this name is no id, which is never empty.
 HOME_OBJECT: Final = ""
+# The families of the bar above the tiles, in their order of their own accord.
+BAR_FAMILIES: Final = ("people", "lights", "scenes")
+# The events that may be turned off; an emergency is not among them.
+BAR_EVENTS: Final = ("doorbell", "timer", "opening")
 
 
 class Tile(TypedDict):
@@ -100,6 +105,15 @@ class Header(TypedDict):
     third: str | None
 
 
+class Bar(TypedDict):
+    """The bar of a screen: the order of its families and what comes in front."""
+
+    order: list[str]
+    events_off: list[str]
+    # The valve offered on a leak or gas alert, to close only.
+    shutoff: str | None
+
+
 class Screen(TypedDict):
     """What one panel shows."""
 
@@ -117,6 +131,7 @@ class Screen(TypedDict):
     header: Header
     # The row above the tiles: `None` for the one of its own accord.
     actions: list[Action] | None
+    bar: Bar
     pages: list[Page]
 
 
@@ -187,6 +202,26 @@ _HEADER = probatio.Schema(
 _PAGE = probatio.Schema({probatio.Required("tiles"): list})
 
 _ROOMS = probatio.All([_TEXT], probatio.Unique())
+
+
+def _every_family(order: list[str]) -> list[str]:
+    """Put the families that were not said at the end."""
+    return [*order, *(family for family in BAR_FAMILIES if family not in order)]
+
+
+_BAR = probatio.Schema(
+    {
+        probatio.Optional("order", default=list): probatio.All(
+            [probatio.In(BAR_FAMILIES)], probatio.Unique(), _every_family
+        ),
+        probatio.Optional("events_off", default=list): probatio.All(
+            [probatio.In(BAR_EVENTS)], probatio.Unique()
+        ),
+        probatio.Optional("shutoff", default=None): probatio.Any(
+            None, cv.entity_domain("valve")
+        ),
+    }
+)
 # Actions are checked one by one, as tiles are.
 _ROW = probatio.Any(None, probatio.All(list, probatio.Length(max=MAX_ACTIONS)))
 
@@ -207,6 +242,7 @@ _SCREEN = probatio.Schema(
         probatio.Optional("remind_lights", default=True): bool,
         probatio.Optional("header", default=dict): _HEADER,
         probatio.Optional("actions", default=None): _ROW,
+        probatio.Optional("bar", default=dict): _BAR,
         probatio.Required("pages"): probatio.All(
             [_PAGE], probatio.Length(min=1, max=5)
         ),
@@ -281,6 +317,11 @@ _ACTIONS = {
         }
     ),
 }
+
+
+def default_bar() -> Bar:
+    """Return the bar of a screen nobody set."""
+    return cast("Bar", _BAR({}))
 
 
 def empty() -> Layout:

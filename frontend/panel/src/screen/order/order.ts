@@ -7,8 +7,8 @@ import { css, html, LitElement, nothing, unsafeCSS } from 'lit';
 
 import { ADAPTIVE_PLACES, formatOf, placesOf } from '@zellige/shared/formats';
 import type { Hass, Localize } from '@zellige/shared/hass';
-import type { NewScreen, RowAction, Screen, Size, Tile } from '@zellige/shared/layout';
-import { roomsOf } from '@zellige/shared/layout';
+import type { NewScreen, Screen, Size, Tile } from '@zellige/shared/layout';
+import { roomsOf, DEFAULT_BAR } from '@zellige/shared/layout';
 import { openWall } from '@zellige/shared/parent';
 import { sayer } from '@zellige/shared/strings';
 
@@ -433,8 +433,8 @@ export class ZelligeEdOrder extends LitElement {
     'zellige-ed-row-close': () => {
       this.rowOpen = false;
     },
-    'zellige-ed-row-set': (detail: { actions: RowAction[] }) => {
-      this.change((screen) => ({ ...screen, actions: detail.actions }));
+    'zellige-ed-row-set': (detail: Partial<Screen>) => {
+      this.change((screen) => ({ ...screen, ...detail }));
     },
   };
 
@@ -1157,7 +1157,7 @@ export class ZelligeEdOrder extends LitElement {
       .rooms=${this.state?.rooms}
       .areas=${roomsOf(screen)}
       .actions=${screen.actions}
-      .format=${formatOf(screen)}
+      .bar=${screen.bar ?? DEFAULT_BAR}
       .compact=${compact}
     ></zellige-ed-row>`;
   }

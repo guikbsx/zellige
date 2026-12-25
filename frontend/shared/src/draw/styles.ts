@@ -126,23 +126,6 @@ export const pageStyles = css`
   header .side .round {
     align-self: center;
   }
-  .pill.danger {
-    min-width: 30px;
-    height: 30px;
-    box-sizing: border-box;
-    justify-content: center;
-    padding: 0 8px;
-    background: #c62828;
-    color: #ffffff;
-    cursor: pointer;
-  }
-  .pill.danger svg {
-    width: 17px;
-    height: 17px;
-  }
-  .pill.danger svg + * {
-    margin-left: 4px;
-  }
   .measure {
     display: flex;
     align-items: center;
@@ -268,25 +251,38 @@ export const pageStyles = css`
     grid-template-rows: repeat(3, 104px);
     grid-gap: 10px;
   }
-  /* The row of actions between the name and the tiles (specs/006): capsules of the same size,
-     the header closed up and the dots lower, so that the tiles keep theirs. */
+  /* The bar between the name and the tiles (specs/006, specs/008): capsules that scroll
+     sideways, the header closed up and the dots lower, so that the tiles keep theirs. */
   .row {
     position: absolute;
-    left: 17px;
+    left: 0;
+    right: 0;
     top: 61px;
     display: flex;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0 17px;
+    touch-action: pan-x;
+    scrollbar-width: none;
+  }
+  .row[style] {
+    right: auto;
+    padding: 0;
+  }
+  .row::-webkit-scrollbar {
+    display: none;
   }
   .capsule {
     display: flex;
-    flex: 0 1 142px;
+    flex: none;
     align-items: center;
     justify-content: center;
     box-sizing: border-box;
-    width: 142px;
-    min-width: 0;
+    max-width: 240px;
+    min-width: 58px;
     height: 46px;
     margin: 0 10px 0 0;
-    padding: 0 5px;
+    padding: 0 16px;
     border: 1px solid var(--line);
     border-radius: 23px;
     background: var(--tile);
@@ -328,21 +324,50 @@ export const pageStyles = css`
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  /* A narrow window: smaller words, as the sections of a phone. */
-  .row.narrow .capsule {
-    padding: 0 2px;
+  .capsule svg:only-child {
+    margin: 0;
+  }
+  .capsule small {
+    margin-left: 7px;
+    opacity: 0.75;
+    white-space: nowrap;
+  }
+  .who {
+    display: flex;
+  }
+  .who b {
+    box-sizing: border-box;
+    width: 30px;
+    height: 30px;
+    margin-left: -7px;
+    border: 2px solid var(--tile);
+    border-radius: 15px;
+    background: var(--accent);
+    color: var(--on-accent);
     font-size: 13px;
+    font-weight: 700;
+    line-height: 26px;
+    text-align: center;
   }
-  .row.narrow .capsule svg {
-    width: 15px;
-    height: 15px;
-    margin-right: 4px;
+  .who b:first-child {
+    margin-left: 0;
   }
-  /* A small phone: a long name takes the room a short one leaves; 44 px at least for a finger. */
-  .row.tight .capsule {
-    flex: 1 1 auto;
-    width: auto;
-    min-width: 44px;
+  .capsule.urgent {
+    border-color: #ee7462;
+    background: #ee7462;
+    color: #111210;
+  }
+  .capsule.ring {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .capsule.timer {
+    border-color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .capsule.open {
+    border-color: var(--warn);
   }
   .rowed header,
   .rowed header.room {

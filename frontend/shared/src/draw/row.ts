@@ -1,14 +1,14 @@
-// The row of actions of a screen or of « Maison » (specs/006-home-screens, FR-001 to FR-005):
-// what its capsules say and run. The page draws it, and so the preview of the editor.
+// The bar of a screen or of « Maison » (specs/006-home-screens, FR-001 to FR-005; specs/008,
+// FR-018): what its capsules say and run. The page draws it, and so the preview of the editor.
 import { html, nothing } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 
-import { MAX_ACTIONS, rowOf, shownCount, targetsOf } from '../actions';
+import { rowOf, targetsOf } from '../actions';
 import { domainOf } from '../domains';
 import type { Hass, HassState } from '../hass';
 import { iconBody, iconName } from '../icons';
-import { roomsOf, type RowAction, type Rooms, type Screen } from '../layout';
+import { FAMILIES, type Family, roomsOf, type RowAction, type Rooms, type Screen } from '../layout';
 import type { PlainKey, Say } from '../strings';
 
 import type { Command, Status } from './commands';
@@ -29,6 +29,14 @@ export interface Capsule {
   command: Command | undefined;
   /** Its device does not answer: the capsule is greyed. */
   unavailable: boolean;
+  /** Its press is for whoever holds the page: a list, a full screen. */
+  go?: boolean;
+  /** How an event looks, as a class. */
+  look?: string;
+  /** Said after the name, smaller. */
+  note?: string;
+  /** The initials of who is at home. */
+  people?: string[];
 }
 
 /** The icons of the actions Zellige composes; the editor lists them with the same. */
@@ -45,35 +53,13 @@ export interface Row {
   areas: readonly string[];
   /** Under what its commands wait: the id of the screen, `_home` for « Maison ». */
   place: string;
-  /** How many capsules are shown at most. */
-  count: number;
 }
 
-/** A capsule of the mockups, and the space between two. */
-export const CAPSULE = 142;
-const SPACE = 10;
-
-/**
- * How many capsules stand side by side on this width: as many of the mockups as hold, eight at
- * most; three at least, which then share the width.
- */
-export const capsulesThatFit = (width: number): number =>
-  Math.max(3, Math.min(MAX_ACTIONS, Math.floor((width + SPACE) / (CAPSULE + SPACE))));
-
-/** The width this many capsules of the mockups take. */
-const widthOf = (count: number) => count * (CAPSULE + SPACE) - SPACE;
-
-/** Three on a square page; elsewhere what the width of its grid holds (FR-001). */
-export const capsuleCount = (box: Geometry): number =>
-  box.format === 'square' ? shownCount(box.format) : capsulesThatFit(rowArea(box).width);
-
 /** Where the row of a page stands: the square page is drawn by its style, the others say. */
-export function rowPlace(box: Geometry, count: number) {
-  if (box.format === 'square') return { style: undefined, narrow: false };
+export function rowPlace(box: Geometry) {
+  if (box.format === 'square') return { style: undefined };
   const { left, width } = rowArea(box);
-  const place = { style: `left:${left}px;width:${width}px`, narrow: widthOf(count) > width };
-  // On a phone of two columns, equal capsules would cut the longest name.
-  return box.columns < 3 ? { ...place, tight: true } : place;
+  return { style: `left:${left}px;width:${width}px` };
 }
 
 const stateOf = (hass: Hass, id: string) => hass.states?.[id];
@@ -206,7 +192,7 @@ function entity(
 }
 
 /**
- * The capsules of a row, the first `count` that have something to act on. What `allowedEntity`
+ * The capsules of the actions of a row, those with something to act on. What `allowedEntity`
  * refuses is never among them, so never run (FR-004); nor is an action whose devices are gone.
  */
 export function capsulesOf(
@@ -216,12 +202,11 @@ export function capsulesOf(
   text: Say,
 ): Capsule[] {
   if (!hass) return [];
-  const { areas, place, count } = row;
+  const { areas, place } = row;
   const lit = targetsOf({ kind: 'lights' }, rooms, hass.states, areas);
   const room = areas.length === 1 ? roomName(rooms, areas[0]) : undefined;
   const capsules: Capsule[] = [];
   for (const action of rowOf(row.actions, lit.length > 0)) {
-    if (capsules.length >= count) break;
     const key = `zellige:row ${place} ${action.kind} ${action.entity_id ?? ''}`;
     const ids = targetsOf(action, rooms, hass.states, areas);
     if (ids.length === 0) continue;
@@ -238,18 +223,66 @@ export function capsulesOf(
   return capsules;
 }
 
-/** The row of a screen, on the page it is drawn on; the editor asks it too. */
+/** Who is at home, as their initials; nothing in a house that knows no one. */
+function people(hass: Hass, rooms: Rooms | undefined, text: Say): Capsule[] {
+  if (!rooms?.persons.length) return [];
+  const home = rooms.persons
+    .map((id) => hass.states?.[id])
+    .filter((state) => state?.state === 'home')
+    .map((state) => nameOf(hass, state!).charAt(0).toUpperCase());
+  return [
+    {
+      key: 'people',
+      name: text('wall_who_is_here'),
+      icon: 'person',
+      people: home,
+      go: true,
+      command: undefined,
+      unavailable: false,
+    },
+  ];
+}
+
+/**
+ * The bar of a page: what happens now in front, then the families in the order of the screen
+ * (specs/008, FR-018 and FR-019).
+ */
+export function barOf(
+  hass: Hass | undefined,
+  rooms: Rooms | undefined,
+  row: Row & { order?: readonly Family[] | undefined },
+  events: Capsule[],
+  text: Say,
+): Capsule[] {
+  if (!hass) return [];
+  const actions = capsulesOf(hass, rooms, row, text);
+  const scene = (one: Capsule) => one.key.split(' ')[2] === 'entity';
+  const families: Record<Family, Capsule[]> = {
+    people: people(hass, rooms, text),
+    lights: actions.filter((one) => !scene(one)),
+    scenes: actions.filter(scene),
+  };
+  return events.concat(...(row.order ?? FAMILIES).map((family) => families[family]));
+}
+
+/** The bar of a screen, on the page it is drawn on; the editor asks it too. */
 export const rowOfScreen = (
   hass: Hass | undefined,
   rooms: Rooms | undefined,
-  screen: Pick<Screen, 'id' | 'actions' | 'area_ids'>,
-  count: number,
+  screen: Pick<Screen, 'id' | 'actions' | 'area_ids' | 'bar'>,
+  events: Capsule[],
   text: Say,
 ): Capsule[] =>
-  capsulesOf(
+  barOf(
     hass,
     rooms,
-    { actions: screen.actions, areas: roomsOf(screen), place: screen.id, count },
+    {
+      actions: screen.actions,
+      areas: roomsOf(screen),
+      place: screen.id,
+      order: screen.bar?.order,
+    },
+    events,
     text,
   );
 
@@ -261,10 +294,6 @@ export interface Drawing {
   /** What the row says of itself, to a screen reader. */
   label: string;
   style?: string | undefined;
-  /** Capsules narrower than those of the mockups: their words are smaller. */
-  narrow?: boolean;
-  /** Narrower still: each capsule takes the room its name needs. */
-  tight?: boolean;
 }
 
 function capsule(one: Capsule, drawing: Drawing, text: Say) {
@@ -272,21 +301,31 @@ function capsule(one: Capsule, drawing: Drawing, text: Say) {
   const said = status ? text(STATUS_TEXT[status]) : one.name;
   const classes = [
     'capsule',
+    one.look ?? '',
     one.unavailable ? 'unavailable' : '',
     status === 'failed' || status === 'no_reply' ? 'alert' : '',
   ]
     .filter(Boolean)
     .join(' ');
-  const inside = html`<svg viewBox="0 0 24 24" aria-hidden="true">
-      ${unsafeSVG(iconBody(one.icon))}</svg
-    ><span>${said}</span>`;
+  const inside = one.people?.length
+    ? html`<span class="who" aria-hidden="true">
+        ${one.people.slice(0, 4).map((initial) => html`<b>${initial}</b>`)}
+      </span>`
+    : html`${
+        one.icon
+          ? html`<svg viewBox="0 0 24 24" aria-hidden="true">${unsafeSVG(iconBody(one.icon))}</svg>`
+          : nothing
+      }${one.people ? nothing : html`<span>${said}</span>`}${
+        one.note ? html`<small>${one.note}</small>` : nothing
+      }`;
+  const label = one.people ? `${one.name}, ${one.people.join(', ')}` : one.name;
   const { press } = drawing;
   if (!press) return html`<span class=${classes}>${inside}</span>`;
   return html`<button
     type="button"
     class=${classes}
-    aria-label=${status ? `${one.name}, ${said}` : one.name}
-    aria-disabled=${one.command ? nothing : 'true'}
+    aria-label=${status ? `${label}, ${said}` : one.note ? `${label} ${one.note}` : label}
+    aria-disabled=${one.command || one.go ? nothing : 'true'}
     ${touch(() => ({ tap: () => press(one.key) }))}
   >
     ${inside}
@@ -298,12 +337,11 @@ export const drawRow = (capsules: Capsule[], drawing: Drawing, text: Say) =>
   capsules.length === 0
     ? nothing
     : html`<div
-        class=${['row', drawing.narrow ? 'narrow' : '', drawing.tight ? 'tight' : '']
-          .filter(Boolean)
-          .join(' ')}
+        class="row"
         role="group"
         aria-label=${drawing.label}
         style=${drawing.style ?? nothing}
+        data-front=${capsules[0]!.key}
       >
         ${repeat(
           capsules,
@@ -311,3 +349,12 @@ export const drawRow = (capsules: Capsule[], drawing: Drawing, text: Say) =>
           (one) => capsule(one, drawing, text),
         )}
       </div>`;
+
+/** Brings a row back to its start when something new has come in front of it. */
+export function showFront(root: ParentNode) {
+  root.querySelectorAll<HTMLElement>('.row').forEach((row) => {
+    if (row.dataset.seen === row.dataset.front) return;
+    row.dataset.seen = row.dataset.front;
+    row.scrollLeft = 0;
+  });
+}

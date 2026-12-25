@@ -185,11 +185,8 @@ describe('the measures of a room', () => {
       ),
     };
 
-    const found = measuresOf(hass, {
-      temperature: 'sensor.t',
-      humidity: 'sensor.h',
-      third: 'sensor.c',
-    });
+    const header = { temperature: 'sensor.t', humidity: 'sensor.h', third: 'sensor.c' };
+    const found = measuresOf(hass, { header }, undefined);
 
     expect(found.map((one) => [one.icon, one.look])).toEqual([
       ['temperature', 'plain'],
