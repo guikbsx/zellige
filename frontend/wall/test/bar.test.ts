@@ -118,6 +118,8 @@ describe('a leak', () => {
     const { root, settle, callService } = await mount('on');
     const say = sayer(() => homeAssistantLocalize('en'));
 
+    // The keys stay on « I have seen it ».
+    expect((root as ShadowRoot).activeElement?.classList.contains('alert-shut')).toBe(false);
     const shut = root.querySelector<HTMLButtonElement>('.alert-shut')!;
     expect(shut.textContent!.trim()).toBe(say('wall_close_water'));
     shut.click();

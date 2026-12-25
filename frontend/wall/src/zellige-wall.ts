@@ -801,7 +801,7 @@ export class ZelligeWall extends LitElement {
 
   private focusAlert() {
     if (!this.alerting) return;
-    const button = this.renderRoot.querySelector<HTMLElement>('.alert-seen');
+    const button = this.renderRoot.querySelector<HTMLElement>('.alert-seen:not(.alert-shut)');
     if (button && this.shadowRoot?.activeElement !== button) button.focus();
   }
 
