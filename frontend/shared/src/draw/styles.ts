@@ -1,6 +1,7 @@
 // The measures are those of the mockups, on a page of 480 × 480. Chrome 67 has
 // no `gap` outside grids, `inset`, `min()` or `aspect-ratio` (research.md, R12).
 import { css } from 'lit';
+import { dialStyles } from './dial';
 
 /**
  * What a page draws: its header, its grid and its dots. The page is drawn in the tree of
@@ -911,6 +912,52 @@ export const tileStyles = css`
     display: block;
   }
 
+  /* What the device measures, across its gauge. */
+  .level {
+    position: absolute;
+    left: 0;
+    right: 0;
+    border-top: 2px dashed var(--ink);
+    pointer-events: none;
+  }
+  .tile.off .figure {
+    color: var(--sub);
+  }
+  /* A heating: the dial and its name below, « less » and « more » inside the arc. */
+  .dialled .face .name {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 13px;
+    text-align: center;
+  }
+  .dialled .buttons {
+    top: 142px;
+    right: auto;
+    bottom: auto;
+    left: 50%;
+    margin-left: -48px;
+  }
+  .dialled .move + .move {
+    margin-left: 8px;
+  }
+  .ends {
+    position: absolute;
+    top: 70px;
+    left: 40px;
+    right: 40px;
+    display: flex;
+    height: 46px;
+  }
+  .ends button {
+    position: static;
+    flex: 1;
+  }
+  .dialled.tall .head .word {
+    display: block;
+    white-space: normal;
+  }
+
   /* In a view that scrolls, a finger that moves scrolls it (specs/006, FR-023). */
   :host([scrolls]) button {
     touch-action: pan-y;
@@ -934,4 +981,5 @@ export const tileStyles = css`
       transition: none;
     }
   }
+  ${dialStyles}
 `;

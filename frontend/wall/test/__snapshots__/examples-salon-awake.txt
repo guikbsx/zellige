@@ -88,7 +88,7 @@
                   <button aria-label="Plafonnier: Turn off" class="hit" type="button">
             <zellige-tile style="grid-column:3 / span 2;grid-row:1 / span 1">
               #shadow
-                <div class="tile medium moves moves-2   lit       ">
+                <div class="tile medium            written" style="--accent:#FF9F4A;--accent-stripe:#E08C41;--on-accent:#111210;--on-accent-sub:#412E1C">
                   <div aria-hidden="true" class="face">
                     <span class="top">
                       <span class="circle on">
@@ -101,19 +101,9 @@
                       <span class="name">
                         Radiateur
                       <span class="word">
-                        word heat
-                  <button aria-label="Radiateur, word heat, 20 unit" class="main" type="button">
+                        word heat to 20 unit
+                  <button aria-label="Radiateur, word heat to 20 unit" class="main" type="button">
                   <button aria-label="Radiateur: Turn off" class="hit" type="button">
-                  <span class="buttons">
-                    <button aria-label="Radiateur: Lower" class="move" type="button">
-                      <span class="ring">
-                        <svg viewBox="0 0 24 24">
-                          <path d="8:e8c065b8">
-                    <button aria-label="Radiateur: Raise" class="move" type="button">
-                      <span class="ring">
-                        <svg viewBox="0 0 24 24">
-                          <path d="8:e8c065b8">
-                          <path d="8:77a75bbe">
             <zellige-tile style="grid-column:3 / span 1;grid-row:2 / span 1">
               #shadow
                 <div class="tile small    lit        written">
@@ -406,7 +396,7 @@
                   <button aria-label="Télévision: Turn off" class="hit" type="button">
             <zellige-tile style="grid-column:3 / span 2;grid-row:1 / span 1">
               #shadow
-                <div class="tile medium    lit     quiet  ">
+                <div class="tile medium moves moves-2   lit        written keys">
                   <div aria-hidden="true" class="face">
                     <span class="top">
                       <span class="circle on spin">
@@ -417,20 +407,26 @@
                             <path d="51:375ff09">
                           <g transform="rotate(240 12 12)">
                             <path d="51:375ff09">
-                      <span class="figure">
-                        50
-                        <small>
-                          %
                     <span class="label">
                       <span class="name">
                         Ventilateur
                       <span class="word">
-                        word on
-                  <button aria-label="Ventilateur, word on, 50 %" aria-pressed="true" class="main" type="button">
+                        50 %
+                  <button aria-label="Ventilateur, 50 %, 50 %" aria-pressed="true" class="main" type="button">
                   <button aria-label="Ventilateur: Turn off" class="hit" type="button">
+                  <span class="buttons">
+                    <button aria-label="Ventilateur: Lower" class="move" type="button">
+                      <span class="ring">
+                        <svg viewBox="0 0 24 24">
+                          <path d="8:e8c065b8">
+                    <button aria-label="Ventilateur: Raise" class="move" type="button">
+                      <span class="ring">
+                        <svg viewBox="0 0 24 24">
+                          <path d="8:e8c065b8">
+                          <path d="8:77a75bbe">
             <zellige-tile style="grid-column:3 / span 2;grid-row:2 / span 1">
               #shadow
-                <div class="tile medium    lit     quiet  ">
+                <div class="tile medium moves moves-2   lit        written keys">
                   <div aria-hidden="true" class="face">
                     <span class="top">
                       <span class="circle on">
@@ -439,17 +435,23 @@
                           <path d="25:1932069c">
                           <path d="25:220e16b8">
                           <path d="8:f68d7e85">
-                      <span class="figure">
-                        50
-                        <small>
-                          %
                     <span class="label">
                       <span class="name">
                         Humidificateur
                       <span class="word">
-                        word on
-                  <button aria-label="Humidificateur, word on, 50 %" aria-pressed="true" class="main" type="button">
+                        Target 50 %
+                  <button aria-label="Humidificateur, Target 50 %, 50 %" aria-pressed="true" class="main" type="button">
                   <button aria-label="Humidificateur: Turn off" class="hit" type="button">
+                  <span class="buttons">
+                    <button aria-label="Humidificateur: Lower" class="move" type="button">
+                      <span class="ring">
+                        <svg viewBox="0 0 24 24">
+                          <path d="8:e8c065b8">
+                    <button aria-label="Humidificateur: Raise" class="move" type="button">
+                      <span class="ring">
+                        <svg viewBox="0 0 24 24">
+                          <path d="8:e8c065b8">
+                          <path d="8:77a75bbe">
             <zellige-tile style="grid-column:1 / span 1;grid-row:3 / span 1">
               #shadow
                 <div class="tile small     off nav     ">
@@ -495,7 +497,7 @@
                   <button aria-label="Sirène: Turn on" class="hit" type="button">
             <zellige-tile style="grid-column:3 / span 2;grid-row:3 / span 1">
               #shadow
-                <div class="tile medium    lit       ">
+                <div class="tile medium moves moves-2           written keys" style="--accent:#FF9F4A;--accent-stripe:#E08C41;--on-accent:#111210;--on-accent-sub:#412E1C">
                   <div aria-hidden="true" class="face">
                     <span class="top">
                       <span class="circle on">
@@ -504,15 +506,26 @@
                           <path d="10:2aef0a0c">
                           <path d="11:cbc1383e">
                           <path d="59:ca1a6ffc">
+                    <span class="foot">
+                      <span class="label">
+                        <span class="name">
+                          Chauffe-eau
+                        <span class="word">
+                          word eco
                       <span class="figure">
                         50 unit
-                    <span class="label">
-                      <span class="name">
-                        Chauffe-eau
-                      <span class="word">
-                        word eco
                   <button aria-label="Chauffe-eau, word eco, 50 unit" class="main" type="button">
                   <button aria-label="Chauffe-eau: Turn off" class="hit" type="button">
+                  <span class="buttons">
+                    <button aria-label="Chauffe-eau: Lower" class="move" type="button">
+                      <span class="ring">
+                        <svg viewBox="0 0 24 24">
+                          <path d="8:e8c065b8">
+                    <button aria-label="Chauffe-eau: Raise" class="move" type="button">
+                      <span class="ring">
+                        <svg viewBox="0 0 24 24">
+                          <path d="8:e8c065b8">
+                          <path d="8:77a75bbe">
         <zellige-page aria-hidden="true" class="page rowed" style="left:1440px;top:0px;visibility:hidden">
           <header class="room" data-written="
     

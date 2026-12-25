@@ -36,10 +36,10 @@ Les tests s'écrivent avant le code (constitution V). Une vague = une branche et
 
 **Essai** : chauffage, clim, chauffe-eau, ventilateur, humidité : toutes les variantes, cadrans avec leurs marges.
 
-- [ ] T014 [US2] Tester puis écrire le cadran de la grande case, marges de 12 px, simple et à deux consignes
-- [ ] T015 [US2] Tester puis redessiner les cases et pleins écrans chauffage, clim, chauffe-eau (`sheets/climate.ts`)
-- [ ] T016 [US2] Tester puis redessiner ventilateur, purificateur et humidité (`sheets/fan.ts`)
-- [ ] T017 [US2] Textes dans `custom_components/zellige/translations/en.json` et `fr.json`, essai, poids relevé
+- [x] T014 [US2] Tester puis écrire le cadran de la grande case, marges de 12 px, simple et à deux consignes
+- [x] T015 [US2] Tester puis redessiner les cases et pleins écrans chauffage, clim, chauffe-eau (`sheets/climate.ts`)
+- [x] T016 [US2] Tester puis redessiner ventilateur, purificateur et humidité (`sheets/fan.ts`)
+- [x] T017 [US2] Textes dans `custom_components/zellige/translations/en.json` et `fr.json`, essai, poids relevé
 
 ## Vague 4 - Ouvertures et sécurité (US2)
 

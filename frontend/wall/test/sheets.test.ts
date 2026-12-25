@@ -168,13 +168,13 @@ const HEATER = {
 };
 
 describe('the full screen of the heating', () => {
-  it('offers the declared presets, under the name of the mode', () => {
+  it('offers the declared presets, all in the open', () => {
     const shown = controls('climate.living', 'heat', HEATER);
 
-    // The modes, « off » among them, then the presets behind their button.
-    expect(titles(shown)).toEqual(['Mode', 'Preset']);
-    expect(labels(shown, 1)).toEqual(['preset comfort', 'preset eco', 'preset away']);
-    expect(selected(shown, 1)).toEqual(['preset eco']);
+    expect(titles(shown)).toEqual(['Preset']);
+    expect(shown.top).toBe('dial');
+    expect(labels(shown)).toEqual(['preset comfort', 'preset eco', 'preset away']);
+    expect(selected(shown)).toEqual(['preset eco']);
     expect(choice(shown, 'preset away').command).toMatchObject({
       domain: 'climate',
       service: 'set_preset_mode',
@@ -182,45 +182,65 @@ describe('the full screen of the heating', () => {
     });
   });
 
-  it('offers the modes with « off » last, warm for heat and cold for cool', () => {
-    const shown = controls('climate.living', 'cool', {
+  it('puts the modes in a bar with « off » last, warm for heat and cold for cool', () => {
+    const { bar } = controls('climate.living', 'cool', {
       ...HEATER,
       hvac_modes: ['off', 'heat', 'cool'],
     });
 
-    expect(titles(shown)).toEqual(['Mode', 'Preset']);
-    expect(shown.groups.map((group) => !!group.folded)).toEqual([false, true]);
-    expect(shown.groups[0]!.choices.map((one) => one.label)).toEqual([
-      'word heat',
-      'word cool',
-      'word off',
-    ]);
-    expect(shown.groups[0]!.choices.map((one) => one.tone)).toEqual(['hot', 'cold', undefined]);
-    expect(selected(shown)).toContain('word cool');
-    expect(choice(shown, 'word heat').command).toMatchObject({
+    expect(bar!.map((one) => one.label)).toEqual(['word heat', 'word cool', 'word off']);
+    expect(bar!.map((one) => one.tone)).toEqual(['hot', 'cold', 'off']);
+    expect(bar!.map((one) => one.icon)).toEqual(['flame', 'snowflake', 'power']);
+    expect(bar!.filter((one) => one.selected).map((one) => one.label)).toEqual(['word cool']);
+    expect(bar![0]!.command).toMatchObject({
       service: 'set_hvac_mode',
       data: { hvac_mode: 'heat' },
     });
   });
 
-  it('shows no preset that the device does not declare as a feature', () => {
+  it('offers the fan speeds and the swings the device declares', () => {
+    const attributes = {
+      ...HEATER,
+      supported_features: 1 | 8 | 32 | 512,
+      fan_modes: ['low', 'high'],
+      swing_modes: ['off', 'both'],
+      swing_horizontal_modes: ['off', 'on'],
+    };
+    const shown = controls('climate.living', 'cool', attributes);
+
+    expect(titles(shown)).toEqual(['Fan speed', 'Swing', 'Horizontal swing']);
+    expect(shown.groups.map((group) => group.choices[1]!.command.service)).toEqual([
+      'set_fan_mode',
+      'set_swing_mode',
+      'set_swing_horizontal_mode',
+    ]);
     expect(
-      titles(controls('climate.living', 'heat', { ...HEATER, supported_features: 1 })),
-    ).toEqual(['Mode']);
+      controls('climate.living', 'cool', { ...attributes, supported_features: 1 }).groups,
+    ).toEqual([]);
   });
 
-  it('says what the room measures', () => {
-    expect(controls('climate.living', 'heat', HEATER).reading).toEqual({
+  it('moves the wanted humidity within what the device takes', () => {
+    const { stepper } = controls('climate.living', 'cool', {
+      ...HEATER,
+      supported_features: 1 | 4,
+      humidity: 50,
+      max_humidity: 50,
+    });
+
+    expect(stepper).toMatchObject({ value: '50', unit: '%', more: undefined });
+    expect(stepper!.less).toMatchObject({ service: 'set_humidity', data: { humidity: 49 } });
+  });
+
+  it('says what the room measures when there is no setpoint to draw', () => {
+    const shown = controls('climate.living', 'heat', { ...HEATER, supported_features: 16 });
+
+    expect(shown.top).toBe('list');
+    expect(shown.big).toBe(true);
+    expect(shown.reading).toEqual({
       title: 'In the room',
       value: '19.5°',
-      note: 'Humidity 48 %',
+      note: 'Measured 48 %',
     });
-  });
-
-  it('says nothing of a room it does not measure', () => {
-    const attributes = { ...HEATER, current_temperature: undefined };
-
-    expect(controls('climate.living', 'heat', attributes).reading).toBeUndefined();
   });
 });
 

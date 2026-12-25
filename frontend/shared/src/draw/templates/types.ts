@@ -37,6 +37,42 @@ export interface Gauge {
   set: (value: number) => Command | undefined;
   /** A closed garage or valve: only the large tile opens it, pushed to the top (FR-011). */
   pushOnly?: boolean;
+  /** What the device measures, on the same scale: a dashed line. */
+  mark?: number | undefined;
+  /** A device with a few steps only: that many, each cut by a line. */
+  cuts?: number;
+}
+
+export type Tone = 'hot' | 'cold';
+
+/** One setpoint of a dial: where it stands, how it reads, and its steps. */
+export interface DialEnd {
+  /** From 0 to 1. */
+  at: number;
+  text: string;
+  tone?: Tone | undefined;
+  less?: Command | undefined;
+  more?: Command | undefined;
+}
+
+/** The setpoint of a heating or a cooling as an arc: one end, or the low and the high. */
+export interface Dial {
+  word: string;
+  note?: string;
+  /** Where the temperature of the room stands, from 0 to 1. */
+  room?: number | undefined;
+  ends: DialEnd[];
+  off: boolean;
+}
+
+/** A value said large beside its « less » and « more ». */
+export interface Stepper {
+  title: string;
+  value: string;
+  unit?: string;
+  note?: string;
+  less?: Command | undefined;
+  more?: Command | undefined;
 }
 
 /** A round button of a wide tile (specs/006-home-screens, FR-032). */
@@ -106,6 +142,16 @@ export interface View {
   unlit?: boolean;
   /** The colour of the lamp, which fills its tile and its gauge. */
   tint?: [number, number, number];
+  /** The tint is for the gauge alone: a flat tile keeps the colour of the screen. */
+  tintGauge?: boolean;
+  /** A large tile draws this dial in the place of its gauge. */
+  dial?: Dial;
+  /** Written in the place of the word on a wide tile. */
+  wide?: string | undefined;
+  /** Written in the place of the word under the name of a tile two cells tall. */
+  head?: string | undefined;
+  /** The figure stands on small and medium tiles too, on or off. */
+  shows?: boolean;
 }
 
 export type Template = (context: Context) => View;
@@ -118,7 +164,7 @@ export interface Choice {
   selected: boolean;
   command: Command;
   /** Filled warm or cold rather than in the colour, for what is about temperatures. */
-  tone?: 'hot' | 'cold';
+  tone?: Tone | 'off';
   /** A choice drawn as a dot of this colour. */
   swatch?: string;
   /** A round button with this drawing, its label read aloud. */
@@ -248,6 +294,16 @@ export interface Controls {
   keypad?: Keypad;
   /** What stands beside the gauge fits in a column: the gauge takes the rest. */
   narrow?: boolean;
+  /**
+   * Heat and air (specs/008, FR-010): one column that scrolls, under what is named here,
+   * with every group in the open.
+   */
+  top?: 'dial' | 'gauge' | 'tank' | 'fan' | 'list';
+  /** The modes, in a bar that stays at the bottom. */
+  bar?: Choice[];
+  stepper?: Stepper;
+  /** Nothing but names to choose from: large tiles, two by two. */
+  big?: boolean;
 }
 
 /** Only what the device declares (FR-013). */

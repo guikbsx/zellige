@@ -3,7 +3,8 @@
 import type { HassState } from '../../hass';
 
 import type { Command } from '../commands';
-import { number, onOff, stateWord, type Template, type View } from './types';
+import { COLD } from './climate';
+import { type Button, number, onOff, stateWord, type Template, type View } from './types';
 
 const WITHOUT_BRIGHTNESS = ['onoff', 'unknown'];
 
@@ -132,12 +133,31 @@ export function speed(entityId: string, percentage: number, step: number): Comma
   };
 }
 
+/** « Less » and « more » of a wide tile; nothing where they would change nothing. */
+function steps(
+  text: Parameters<Template>[0]['text'],
+  now: number,
+  [min, max, by]: [number, number, number],
+  to: (value: number) => Command,
+): Button[] {
+  const step = (label: string, icon: string, next: number) => ({
+    label,
+    icon,
+    command: next === now ? undefined : to(next),
+  });
+  return [
+    step(text('wall_lower'), 'ui-minus', Math.max(min, now - by)),
+    step(text('wall_raise'), 'ui-plus', Math.min(max, now + by)),
+  ];
+}
+
 export const fan: Template = ({ hass, entityId, state, text }) => {
   const on = state.state === 'on';
   const command = toggle('fan', entityId, !on);
   const view: View = {
     word: stateWord(hass, state),
     quiet: onOff(state),
+    written: true,
     active: on,
     tap: command,
     circle: command,
@@ -147,7 +167,10 @@ export const fan: Template = ({ hass, entityId, state, text }) => {
   if (!(number(state.attributes.supported_features, 0) & SET_SPEED)) return view;
   const shown = on ? Math.round(number(state.attributes.percentage, 0)) : 0;
   const step = Math.max(1, number(state.attributes.percentage_step, 1));
-  if (on) view.figure = { value: String(shown), unit: '%' };
+  if (on) {
+    view.figure = { value: String(shown), unit: '%' };
+    view.wide = `${shown} %`;
+  }
   view.gauge = {
     label: text('wall_speed'),
     value: shown / 100,
@@ -156,6 +179,12 @@ export const fan: Template = ({ hass, entityId, state, text }) => {
     figure: (value) => ({ value: String(Math.round(value * 100)), unit: '%' }),
     set: (value) => speed(entityId, Math.round(value * 100), step),
   };
+  // A fan of a few speeds shows them.
+  if (step >= 20) view.gauge.cuts = Math.round(100 / step);
+  view.keys = true;
+  view.buttons = steps(text, shown, [0, 100, Math.max(STEP, step)], (value) =>
+    speed(entityId, Math.round(value), step),
+  );
   return view;
 };
 
@@ -176,26 +205,41 @@ export const humidifier: Template = ({ hass, entityId, state, text }) => {
   const view: View = {
     word: stateWord(hass, state),
     quiet: onOff(state),
+    written: true,
     active: on,
     tap: command,
     circle: command,
     sheet: true,
+    tint: COLD,
+    tintGauge: true,
   };
   // Every humidifier takes a target: off, it may say none (specs/006-home-screens, FR-033).
-  const wanted = state.attributes.humidity;
+  const { humidity: wanted, current_humidity: measured } = state.attributes;
   const known = typeof wanted === 'number';
   const min = number(state.attributes.min_humidity, 0);
   const max = number(state.attributes.max_humidity, 100);
   const step = number(state.attributes.target_humidity_step, 1);
   const at = (part: number) =>
     Math.min(max, Math.max(min, Math.round((min + part * (max - min)) / step) * step));
-  if (on && known) view.figure = { value: String(Math.round(wanted)), unit: '%' };
+  const of = (value: number) => Math.min(1, Math.max(0, (value - min) / (max - min)));
   view.gauge = {
     label: text('wall_target_humidity'),
-    value: known ? Math.min(1, Math.max(0, (wanted - min) / (max - min))) : 0,
+    value: known ? of(wanted) : 0,
     step: Math.max(0.05, step / (max - min)),
     figure: (value) => ({ value: known ? String(at(value)) : '—', unit: '%' }),
     set: (value) => (known ? target(entityId, at(value)) : undefined),
   };
+  if (typeof measured === 'number') {
+    view.gauge.mark = of(measured);
+    view.head = text('wall_measured', { value: `${Math.round(measured)} %` });
+  }
+  if (!known) return view;
+  if (on) {
+    view.figure = { value: String(Math.round(wanted)), unit: '%' };
+    view.shows = true;
+    view.wide = text('wall_wanted', { value: `${Math.round(wanted)} %` });
+    view.keys = true;
+    view.buttons = steps(text, wanted, [min, max, step], (value) => target(entityId, value));
+  }
   return view;
 };

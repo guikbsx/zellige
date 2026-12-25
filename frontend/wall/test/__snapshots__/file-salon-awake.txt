@@ -81,7 +81,7 @@
                   <button aria-label="Plafonnier: Turn off" class="hit" type="button">
             <zellige-tile style="grid-column:3 / span 2;grid-row:1 / span 1">
               #shadow
-                <div class="tile medium moves moves-2   lit       ">
+                <div class="tile medium            written" style="--accent:#FF9F4A;--accent-stripe:#E08C41;--on-accent:#111210;--on-accent-sub:#412E1C">
                   <div aria-hidden="true" class="face">
                     <span class="top">
                       <span class="circle on">
@@ -98,19 +98,9 @@
                       <span class="name">
                         Radiateur
                       <span class="word">
-                        word heat
-                  <button aria-label="Radiateur, word heat, 20 unit" class="main" type="button">
+                        word heat to 20 unit
+                  <button aria-label="Radiateur, word heat to 20 unit" class="main" type="button">
                   <button aria-label="Radiateur: Turn off" class="hit" type="button">
-                  <span class="buttons">
-                    <button aria-label="Radiateur: Lower" class="move" type="button">
-                      <span class="ring">
-                        <svg viewBox="0 0 24 24">
-                          <path d="8:e8c065b8">
-                    <button aria-label="Radiateur: Raise" class="move" type="button">
-                      <span class="ring">
-                        <svg viewBox="0 0 24 24">
-                          <path d="8:e8c065b8">
-                          <path d="8:77a75bbe">
             <zellige-tile style="grid-column:3 / span 1;grid-row:2 / span 1">
               #shadow
                 <div class="tile small    lit        written">

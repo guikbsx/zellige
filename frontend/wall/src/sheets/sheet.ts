@@ -11,6 +11,7 @@ import { sayer } from '@zellige/shared/strings';
 import { getDevice, type Sibling } from '@zellige/shared/websocket/device-get';
 
 import type { Command, Commands, Pending } from '../commands';
+import { dialFace } from '@zellige/shared/draw/dial';
 import { Spring } from '@zellige/shared/draw/motion';
 import { roomName, type Scope } from '@zellige/shared/draw/rooms';
 import { type Shown, shownDevice } from '@zellige/shared/draw/shown';
@@ -26,6 +27,7 @@ import type {
   Push,
   Reading,
   Rows,
+  Stepper,
 } from '@zellige/shared/draw/templates/types';
 import { swipe } from '../pager';
 import { touch } from '../touch';
@@ -79,7 +81,11 @@ const REST = 44;
 
 const within = (value: number) => Math.min(1, Math.max(0, value));
 
-const climb = (from: number, by: number) => within(from + (by * HEIGHT) / (HEIGHT - REST));
+const climb = (from: number, by: number, height = HEIGHT) =>
+  within(from + (by * height) / (height - REST));
+
+/** The gauge that stands beside its figure, in the column of the heat and the air. */
+const SHORT = 290;
 
 const icon = (name: string) => html`<svg viewBox="0 0 24 24">${unsafeSVG(iconBody(name))}</svg>`;
 
@@ -404,7 +410,14 @@ export class ZelligeSheet extends LitElement {
       controls.help !== undefined ||
       controls.rows !== undefined;
     const ways =
-      gauge || side || controls.push || controls.keypad || controls.picture || lamp || plug;
+      gauge ||
+      side ||
+      controls.push ||
+      controls.keypad ||
+      controls.picture ||
+      controls.top ||
+      lamp ||
+      plug;
     const power = typeof view.circle === 'object' && !view.noSwitch;
     // A folded group that was asked for is a level of its own: it gives the screen its title.
     const level = controls.groups.find((group) => group.folded && group.title === this.unfolded);
@@ -413,7 +426,7 @@ export class ZelligeSheet extends LitElement {
     // With nothing but a switch, the switch takes the page.
     const bare = !ways && power;
     // Grown out of a filled tile, the shape starts in its colour.
-    const filled = view.active && !view.go && !(this.tile.size === 'large' && gauge);
+    const filled = view.active && !view.go && !view.unlit && !(this.tile.size === 'large' && gauge);
     const others = devicePages(this.hass!, this.siblings);
     const segments = lamp
       ? this.siblings
@@ -513,37 +526,49 @@ export class ZelligeSheet extends LitElement {
                 ${
                   plug && !shown.unavailable
                     ? plugPage(host, { id: entityId, name, icon: shown.icon }, this.siblings)
-                    : lamp
-                      ? html`${
-                          gauge && tab !== 'lamps'
-                            ? this.renderGauge(
-                                shown,
-                                gauge,
-                                lamp.tabs.length ? 'lamp narrow' : 'lamp solo',
-                                tint,
-                              )
-                            : nothing
-                        }${
-                          lamp.tabs.length
-                            ? lampPanel(lampHost, lamp, tab, entityId, (next) => (this.tab = next))
-                            : nothing
-                        }`
-                      : controls.keypad
-                        ? this.renderKeypad(controls)
-                        : controls.push
-                          ? // The gauge to push stands against the right edge, whatever is beside it.
-                            html`${side ? this.renderSide(controls) : this.renderMark(shown)}${this.renderPush(controls.push)}`
-                          : html`${
-                              gauge
-                                ? this.renderGauge(
-                                    shown,
-                                    gauge,
-                                    grid ? 'slim' : !side || controls.narrow === true ? 'wide' : '',
-                                  )
-                                : controls.picture
-                                  ? this.renderPicture(controls.picture)
-                                  : nothing
-                            }${side ? this.renderSide(controls) : nothing}`
+                    : controls.top
+                      ? this.renderStack(shown, controls)
+                      : lamp
+                        ? html`${
+                            gauge && tab !== 'lamps'
+                              ? this.renderGauge(
+                                  shown,
+                                  gauge,
+                                  lamp.tabs.length ? 'lamp narrow' : 'lamp solo',
+                                  tint,
+                                )
+                              : nothing
+                          }${
+                            lamp.tabs.length
+                              ? lampPanel(
+                                  lampHost,
+                                  lamp,
+                                  tab,
+                                  entityId,
+                                  (next) => (this.tab = next),
+                                )
+                              : nothing
+                          }`
+                        : controls.keypad
+                          ? this.renderKeypad(controls)
+                          : controls.push
+                            ? // The gauge to push stands against the right edge, whatever is beside it.
+                              html`${side ? this.renderSide(controls) : this.renderMark(shown)}${this.renderPush(controls.push)}`
+                            : html`${
+                                gauge
+                                  ? this.renderGauge(
+                                      shown,
+                                      gauge,
+                                      grid
+                                        ? 'slim'
+                                        : !side || controls.narrow === true
+                                          ? 'wide'
+                                          : '',
+                                    )
+                                  : controls.picture
+                                    ? this.renderPicture(controls.picture)
+                                    : nothing
+                              }${side ? this.renderSide(controls) : nothing}`
                 }
                 ${bare ? this.renderPower(shown, 'card power') : nothing}
               </div>
@@ -643,10 +668,10 @@ export class ZelligeSheet extends LitElement {
     >`;
   }
 
-  private renderGauge({ view }: Shown, gauge: Gauge, look: string, style = '') {
+  private renderGauge({ view }: Shown, gauge: Gauge, look: string, style = '', tall = HEIGHT) {
     const value = this.gaugeValue(gauge);
     const lit = value > 0 && (view.active || this.drag !== undefined);
-    const height = Math.round(REST + (HEIGHT - REST) * value);
+    const height = Math.round(REST + (tall - REST) * value);
     const figure =
       this.drag === undefined
         ? (view.figure ?? gauge.figure(gauge.value))
@@ -669,6 +694,22 @@ export class ZelligeSheet extends LitElement {
         <span class=${lit ? 'fill lit' : 'fill'} style="height:${height}px">
           <span class="hatch"></span>${face()}
         </span>
+        ${
+          gauge.mark === undefined
+            ? nothing
+            : html`<span
+                class="level"
+                style="bottom:${REST + (tall - REST) * gauge.mark}px"
+              ></span>`
+        }
+        ${Array.from(
+          { length: (gauge.cuts ?? 1) - 1 },
+          (_, at) =>
+            html`<span
+              class="cut"
+              style="bottom:${REST + ((tall - REST) * (at + 1)) / gauge.cuts!}px"
+            ></span>`,
+        )}
         <span class="handle" style="bottom:${height - 18}px"></span>
       </div>
       <div
@@ -681,7 +722,7 @@ export class ZelligeSheet extends LitElement {
         aria-valuenow=${Math.round(gauge.value * 100)}
         aria-valuetext=${`${figure.value} ${figure.unit}`.trim()}
         @keydown=${this.arrows}
-        ${touch(() => this.dragging())}
+        ${touch(() => this.dragging(tall))}
       ></div>
       <button
         type="button"
@@ -696,6 +737,151 @@ export class ZelligeSheet extends LitElement {
         ${touch(() => ({ tap: () => this.step(-1) }))}
       ></button>
     </div>`;
+  }
+
+  // Heat and air: what is set at the top, every choice under it, the modes at the bottom.
+  private renderStack(shown: Shown, { top, bar, stepper, reading, groups, big }: Controls) {
+    const { view } = shown;
+    const { gauge } = view;
+    const tint = view.tint && view.active ? tinted(view.tint) : '';
+    const beside = html`${stepper ? this.renderStepper(stepper) : nothing}${
+      reading ? this.renderReading(reading) : nothing
+    }`;
+    const pair =
+      gauge && (top === 'gauge' || top === 'tank')
+        ? html`<div class="pair">
+            ${this.renderGauge(shown, gauge, `bare mute ${top}`, tint, SHORT)}
+            <div class="beside">${this.renderTarget(shown, gauge)}${beside}</div>
+          </div>`
+        : gauge && top === 'fan'
+          ? html`<div class="pair">
+              <div class="beside">
+                <span class=${view.spins ? 'rotor spin' : 'rotor'} aria-hidden="true"
+                  >${icon(shown.icon)}</span
+                >
+              </div>
+              ${this.renderGauge(shown, gauge, 'bare slim', '', SHORT)}
+            </div>`
+          : html`${top === 'dial' && view.dial ? this.renderDial(shown, tint) : nothing}${beside}`;
+    return html`<div class="stack">
+      <div class="column">
+        ${pair}
+        ${groups.map(
+          (group) =>
+            html`<div role="group" aria-label=${group.title}>
+              ${group.style === 'moves' ? nothing : html`<span class="over">${group.title}</span>`}
+              <div class=${big ? 'pills big' : 'pills'}>
+                ${group.choices.map((choice) => this.renderPill(choice))}
+              </div>
+            </div>`,
+        )}
+      </div>
+      ${
+        bar
+          ? html`<div class=${bar.length > 4 ? 'bar wrap' : 'bar'} role="group">
+              ${bar.map(
+                (choice) =>
+                  html`<button
+                    type="button"
+                    class=${choice.selected ? `mode on ${choice.tone ?? ''}` : 'mode'}
+                    aria-pressed=${String(choice.selected)}
+                    ${this.choose(choice)}
+                  >
+                    ${icon(choice.icon!)}<span>${choice.label}</span>
+                  </button>`,
+              )}
+            </div>`
+          : nothing
+      }
+    </div>`;
+  }
+
+  /** A round button of a value: it sends what it was drawn with. */
+  private renderStep(label: string, symbol: string, run: () => void, look = '') {
+    return html`<button
+      type="button"
+      class=${`round ${look}`}
+      aria-label=${label}
+      ${touch(() => ({ tap: run }))}
+    >
+      ${icon(symbol)}
+    </button>`;
+  }
+
+  private renderPair(less: () => void, more: () => void, look = '') {
+    return html`<span class="steps-row"
+      >${this.renderStep(this.text('wall_lower'), 'ui-minus', less, look)}${this.renderStep(
+        this.text('wall_raise'),
+        'ui-plus',
+        more,
+        look,
+      )}</span
+    >`;
+  }
+
+  private renderStepper({ title, value, unit, note, less, more }: Stepper) {
+    return html`<div class="stepper" role="group" aria-label=${title}>
+      <span class="over">${title}</span>
+      <span class="big">${value}${unit ? html`<small> ${unit}</small>` : nothing}</span>
+      ${this.renderPair(
+        () => this.send(less),
+        () => this.send(more),
+      )}
+      ${note ? html`<span class="note">${note}</span>` : nothing}
+    </div>`;
+  }
+
+  /** What a gauge is set to, said beside it. */
+  private renderTarget({ view }: Shown, gauge: Gauge) {
+    const { value, unit } =
+      this.drag === undefined
+        ? (view.figure ?? gauge.figure(gauge.value))
+        : gauge.figure(this.drag);
+    return html`<div class="stepper" role="group" aria-label=${gauge.label}>
+      <span class="over">${gauge.label}</span>
+      <span class="big">${value}${unit ? html`<small> ${unit}</small>` : nothing}</span>
+      ${this.renderPair(
+        () => this.step(-1),
+        () => this.step(1),
+      )}
+    </div>`;
+  }
+
+  private renderDial({ view }: Shown, tint: string) {
+    const dial = view.dial!;
+    const { gauge } = view;
+    const drag =
+      this.drag === undefined || !gauge
+        ? undefined
+        : { at: this.drag, text: gauge.figure(this.drag).value };
+    return html`<div class="dial-box" style=${tint || nothing}>
+        <div aria-hidden="true">${dialFace(dial, drag ? { drag } : {})}</div>
+        ${
+          gauge
+            ? html`<div
+                class="slide"
+                role="slider"
+                tabindex="0"
+                aria-label=${gauge.label}
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow=${Math.round(gauge.value * 100)}
+                aria-valuetext=${dial.ends[0]!.text}
+                @keydown=${this.arrows}
+                ${touch(() => this.dragging())}
+              ></div>`
+            : nothing
+        }
+      </div>
+      <div class=${dial.ends.length > 1 ? 'dial-steps two' : 'dial-steps'}>
+        ${dial.ends.map((end) =>
+          this.renderPair(
+            () => this.send(end.less),
+            () => this.send(end.more),
+            dial.ends.length > 1 ? end.tone : '',
+          ),
+        )}
+      </div>`;
   }
 
   private renderPicture({ url, label }: Picture) {
@@ -778,7 +964,7 @@ export class ZelligeSheet extends LitElement {
       aria-pressed=${String(choice.selected)}
       ${this.choose(choice)}
     >
-      ${choice.label}
+      ${choice.icon ? icon(choice.icon) : nothing}<span>${choice.label}</span>
     </button>`;
   }
 
@@ -924,16 +1110,16 @@ export class ZelligeSheet extends LitElement {
     this.step(up ? 1 : -1);
   };
 
-  private dragging() {
+  private dragging(height = HEIGHT) {
     const gauge = this.shown().view.gauge;
     if (!gauge) return {};
     // It moves from where it stands, not to where the finger is.
     const from = gauge.value;
     return {
       drag: {
-        move: (by: number) => (this.drag = climb(from, by)),
+        move: (by: number) => (this.drag = climb(from, by, height)),
         end: (by: number) => {
-          const value = climb(from, by);
+          const value = climb(from, by, height);
           // A gauge that has not moved asks nothing of the device.
           if (value !== from) this.send(this.shown().view.gauge?.set(value));
           this.drag = undefined;

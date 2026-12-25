@@ -71,17 +71,17 @@ describe('the buttons of a wide tile', () => {
     }
     // Open, close and stop.
     expect(says('cover.a', 'closed', { supported_features: 11 })).toBe(true);
-    // A thermostat or a player that is off shows them once on.
-    expect(says('climate.a', 'off', { supported_features: 1, temperature: null })).toBe(true);
+    expect(says('fan.a', 'on', { supported_features: 1, percentage: 50 })).toBe(true);
+    // A device that is off shows them once on.
+    expect(says('water_heater.a', 'off', { supported_features: 1 })).toBe(true);
+    expect(says('humidifier.a', 'off', {})).toBe(true);
     expect(says('media_player.a', 'off', { supported_features: 1 })).toBe(true);
   });
 
-  it('are not for a light that only switches, a fan, a valve or a water heater', () => {
+  it('are not for a light that only switches, a heating or a valve', () => {
     expect(says('light.a', 'on', { supported_color_modes: ['onoff'] })).toBe(false);
-    expect(says('fan.a', 'on', { supported_features: 1, percentage: 50 })).toBe(false);
+    expect(says('climate.a', 'heat', { supported_features: 1, temperature: 20 })).toBe(false);
     expect(says('valve.a', 'open', { supported_features: 3 })).toBe(false);
-    expect(says('water_heater.a', 'eco', { supported_features: 1, temperature: 50 })).toBe(false);
-    expect(says('humidifier.a', 'on', { humidity: 40 })).toBe(false);
   });
 
   it('are not for a player or a thermostat with nothing to press', () => {

@@ -1,39 +1,25 @@
 // The full screens of the fan and the humidifier: only the modes and the
 // movements the device declares (FR-013). The gauge is that of the tile.
-import type { Command } from '../commands';
 import {
   number,
   type Choice,
+  type Controls,
   type Group,
   type Reading,
   type Sheet,
 } from '@zellige/shared/draw/templates/types';
 
+import { names, set } from './climate';
+
 // FanEntityFeature and HumidifierEntityFeature of Home Assistant.
+const SET_SPEED = 1;
 const OSCILLATE = 2;
 const DIRECTION = 4;
 const PRESET_MODE = 8;
 const MODES = 1;
 
-function set(
-  entityId: string,
-  domain: string,
-  service: string,
-  data: Record<string, unknown>,
-  attribute: string,
-  value: unknown,
-): Command {
-  return {
-    entityId,
-    domain,
-    service,
-    data,
-    expected: { attributes: { [attribute]: value } },
-    done: (state) => state.attributes[attribute] === value,
-  };
-}
-
-export const fanSheet: Sheet = ({ hass, entityId, state, text }) => {
+export const fanSheet: Sheet = (context) => {
+  const { entityId, state, text } = context;
   const supported = number(state.attributes.supported_features, 0);
   const groups: Group[] = [];
   const moves: Choice[] = [];
@@ -64,49 +50,25 @@ export const fanSheet: Sheet = ({ hass, entityId, state, text }) => {
     });
   }
   if (moves.length) groups.push({ title: text('wall_movement'), style: 'moves', choices: moves });
-  const presets = (state.attributes.preset_modes ?? []) as string[];
-  if (supported & PRESET_MODE && presets.length) {
-    groups.push({
-      title: text('wall_mode'),
-      style: 'list',
-      icon: 'sliders',
-      folded: groups.length > 0,
-      choices: presets.map((preset) => ({
-        // Written as Home Assistant writes it, in the language of the account (B-31).
-        label:
-          hass.formatEntityAttributeValue?.(state, 'preset_mode', preset) ??
-          preset.replace(/_/g, ' '),
-        selected: state.attributes.preset_mode === preset,
-        command: set(
-          entityId,
-          'fan',
-          'set_preset_mode',
-          { preset_mode: preset },
-          'preset_mode',
-          preset,
-        ),
-      })),
-    });
-  }
-  return { groups };
+  const presets =
+    supported & PRESET_MODE && names(context, 'wall_mode', 'preset_modes', 'preset_mode');
+  if (presets) groups.push(presets);
+  const top = supported & SET_SPEED ? 'fan' : 'list';
+  return { groups, top, big: top === 'list' && !moves.length };
 };
 
-export const humiditySheet: Sheet = ({ hass, entityId, state, text }) => {
-  const groups: Group[] = [];
-  const modes = (state.attributes.available_modes ?? []) as string[];
-  if (number(state.attributes.supported_features, 0) & MODES && modes.length) {
-    groups.push({
-      title: text('wall_mode'),
-      style: 'list',
-      choices: modes.map((mode) => ({
-        label: hass.formatEntityAttributeValue?.(state, 'mode', mode) ?? mode,
-        selected: state.attributes.mode === mode,
-        command: set(entityId, 'humidifier', 'set_mode', { mode }, 'mode', mode),
-      })),
-    });
+export const humiditySheet: Sheet = (context) => {
+  const { hass, state, text } = context;
+  const modes =
+    number(state.attributes.supported_features, 0) & MODES &&
+    names(context, 'wall_mode', 'available_modes', 'mode');
+  const controls: Controls = { groups: modes ? [modes] : [], top: 'gauge' };
+  const { action, current_humidity: measured } = state.attributes;
+  // What it does now, where it says it.
+  if (state.state === 'on' && typeof action === 'string') {
+    controls.subtitle = hass.formatEntityAttributeValue?.(state, 'action') ?? action;
   }
-  const measured = state.attributes.current_humidity;
-  if (typeof measured !== 'number') return { groups };
+  if (typeof measured !== 'number') return controls;
   const written = hass.formatEntityAttributeValue?.(state, 'current_humidity') ?? `${measured} %`;
   const digits = /^(.*\d)\s*%$/.exec(written)?.[1];
   const reading: Reading = {
@@ -114,5 +76,6 @@ export const humiditySheet: Sheet = ({ hass, entityId, state, text }) => {
     value: digits ?? written,
     ...(digits === undefined ? {} : { unit: '%' }),
   };
-  return { groups, reading };
+  controls.reading = reading;
+  return controls;
 };

@@ -47,25 +47,36 @@
           <div class="grid" style="top:116px">
             <zellige-tile style="grid-column:1 / span 2;grid-row:1 / span 2">
               #shadow
-                <div class="tile large           ">
+                <div class="tile large moves moves-2           dialled" style="--accent:#FF9F4A;--accent-stripe:#E08C41;--on-accent:#111210;--on-accent-sub:#412E1C">
                   <div aria-hidden="true" class="face">
-                    <span class="layer">
-                      <span class="head">
-                        <span class="label">
-                          <span class="name">
-                            Radiateur
-                          <span class="word">
-                            word heat
-                      <span class="figure">
-                        20 unit
-                    <span class="fill lit" style="height:86px">
-                      <span class="hatch">
-                      <span class="layer">
-                        <span class="figure">
+                    <span class="dial">
+                      <svg viewBox="0 0 216 216">
+                        <defs>
+                          <pattern height="9" id="h" patternTransform="rotate(35)" patternUnits="userSpaceOnUse" width="9">
+                            <rect class="a" height="9" width="9">
+                            <rect class="b" height="9" width="2" x="7">
+                        <path class="track" d="35:8be03204">
+                        <path class="arc" d="35:8be03204" stroke-dasharray="177.2194855837528 999" stroke-dashoffset="0" stroke="url(#h)">
+                        <circle class="knob " cx="94.43199591231637" cy="25.144447500022892" r="11">
+                      <span class="dial-word">
+                        word heat
+                      <span class="dial-figures">
+                        <span class="">
                           20 unit
-                    <span class="handle" style="bottom:71px">
-                  <button aria-label="Radiateur, word heat, 20 unit" class="main" type="button">
+                    <span class="name">
+                      Radiateur
+                  <button aria-label="Radiateur, word heat to 20 unit" class="main" type="button">
                   <button aria-label="Radiateur: Turn off" class="hit none" type="button">
+                  <span class="buttons">
+                    <button aria-label="Radiateur: Lower" class="move" type="button">
+                      <span class="ring">
+                        <svg viewBox="0 0 24 24">
+                          <path d="8:e8c065b8">
+                    <button aria-label="Radiateur: Raise" class="move" type="button">
+                      <span class="ring">
+                        <svg viewBox="0 0 24 24">
+                          <path d="8:e8c065b8">
+                          <path d="8:77a75bbe">
             <zellige-tile style="grid-column:3 / span 2;grid-row:1 / span 2">
               #shadow
                 <div class="tile large         quiet  ">

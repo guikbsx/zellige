@@ -34,6 +34,13 @@ const HUMIDIFIER = entity('humidifier.office', 'on', {
   current_humidity: 52,
 });
 const LOCK = entity('lock.door', 'locked', { friendly_name: 'Door' });
+// Start, and a power folded behind its button.
+const VACUUM = entity('vacuum.robot', 'docked', {
+  friendly_name: 'Robot',
+  supported_features: 32 | 8192,
+  fan_speed: 'none',
+  fan_speed_list: ['quiet'],
+});
 
 const TILES: Tile[] = [
   tile('climate.living', { size: 'large' }),
@@ -41,10 +48,11 @@ const TILES: Tile[] = [
   tile('fan.ceiling', { col: 3 }),
   tile('humidifier.office', { col: 2, row: 1 }),
   tile('lock.door', { col: 3, row: 1 }),
+  tile('vacuum.robot', { row: 2 }),
 ];
 
 const mount = () =>
-  mountWall([HEATING, BOILER, FAN, HUMIDIFIER, LOCK], TILES, {
+  mountWall([HEATING, BOILER, FAN, HUMIDIFIER, LOCK, VACUUM], TILES, {
     formatEntityState: (state, value) => `word ${value ?? state.state}`,
   });
 
@@ -83,11 +91,11 @@ describe('a full screen', () => {
     await wall.hold(0);
 
     expect(inside(wall).querySelector('[aria-label^="Heating:"]')).toBeNull();
-    const modes = [...inside(wall).querySelectorAll('.pill')].map((pill) =>
-      pill.textContent!.trim(),
+    const modes = [...inside(wall).querySelectorAll('.mode')].map((mode) =>
+      mode.textContent!.trim(),
     );
     expect(modes).toEqual(['word heat', 'word cool', 'word off']);
-    expect(inside(wall).querySelector('.pill.on')!.classList.contains('hot')).toBe(true);
+    expect(inside(wall).querySelector('.mode.on')!.classList.contains('hot')).toBe(true);
     await wall.press('word off');
     expect(wall.callService).toHaveBeenCalledWith(
       'climate',
@@ -111,22 +119,23 @@ describe('a full screen', () => {
 
     await wall.hold(3);
 
-    const big = inside(wall).querySelector('.big')!;
-    expect(big.querySelector('small')!.textContent).toBe(' %');
-    expect(big.textContent!.trim()).toBe('52 %');
+    const [target, measured] = [...inside(wall).querySelectorAll('.big')];
+    expect(target!.querySelector('small')!.textContent).toBe(' %');
+    expect(target!.textContent!.trim()).toBe('45 %');
+    expect(measured!.textContent!.trim()).toBe('52 %');
   });
 
   it('gives way to a back arrow one level down', async () => {
     const wall = await mount();
-    await wall.hold(2);
+    await wall.hold(5);
 
-    await wall.press('Mode');
+    await wall.press('Power');
 
     expect(wall.button('Close')).toBeUndefined();
-    expect(wall.read('h1')).toBe('Mode');
-    expect(wall.read('header .state')).toBe('Breeze');
+    expect(wall.read('h1')).toBe('Power');
+    expect(wall.read('header .state')).toBe('Robot');
     await wall.press('Back');
-    expect(wall.read('h1')).toBe('Breeze');
+    expect(wall.read('h1')).toBe('Robot');
     expect(wall.button('Close')).toBeDefined();
   });
 
