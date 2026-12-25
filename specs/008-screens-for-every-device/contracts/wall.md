@@ -29,7 +29,12 @@ La réponse porte aussi `players` : pour un lecteur qui sait se grouper, les aut
 
 ## `zellige/rooms/subscribe` (complété)
 
-Ajoute `events` (toute la maison, urgences d'abord) et `people`. Les clés actuelles ne changent pas.
+Les clés actuelles ne changent pas. S'ajoutent :
+
+- `events` : les minuteurs et les sonnettes de toute la maison, `[{entity_id, area_id, kind}]` avec `kind` `timer` ou `doorbell` ;
+- `air` : les capteurs d'humidité et de CO2, `[{entity_id, area_id}]`, pour l'en-tête (valeur anormale affichée sans avoir été choisie).
+
+Les urgences et les ouvertures sont déjà dans `safety`, `alarms` et `openings`, les personnes dans `persons` : le mur lit leurs états et en déduit ce qui passe devant la barre, les urgences d'abord. Une sonnette y reste deux minutes, une ouverture y arrive après dix minutes.
 
 ## `zellige/layout/subscribe` et `zellige/screens/save` (complétés)
 

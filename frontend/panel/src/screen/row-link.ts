@@ -2,9 +2,9 @@
 // hint of the mockup, which is a button too, for the keys, a phone and an adaptive screen.
 import { css } from 'lit';
 
-import { rowOfScreen } from '@zellige/shared/draw/row';
+import { capsulesOf } from '@zellige/shared/draw/row';
 import type { Hass } from '@zellige/shared/hass';
-import type { Rooms, Screen } from '@zellige/shared/layout';
+import { roomsOf, type Rooms, type Screen } from '@zellige/shared/layout';
 import type { PlainKey } from '@zellige/shared/strings';
 
 /**
@@ -18,7 +18,8 @@ export function rowLinkText(
   touched = true,
 ): PlainKey {
   // Only whether the wall draws a capsule matters, not what it says.
-  if (rowOfScreen(hass, rooms, screen, 1, () => '').length === 0) return 'editor_row_add_first';
+  const row = { actions: screen.actions, areas: roomsOf(screen), place: '' };
+  if (capsulesOf(hass, rooms, row, () => '').length === 0) return 'editor_row_add_first';
   return touched ? 'editor_row_open' : 'editor_row_choose';
 }
 

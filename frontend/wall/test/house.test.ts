@@ -323,7 +323,7 @@ describe('the cards of the square panel', () => {
       }),
     });
 
-    expect(wall.all('.capsule')).toEqual(['All lights off', 'Bonne nuit']);
+    expect(wall.all('.capsule')).toEqual(['AS', 'All lights off', 'Bonne nuit']);
     await wall.press('All lights off');
     expect(wall.callService).toHaveBeenCalledWith(
       'light',
@@ -437,7 +437,7 @@ describe('the sections of a window that scrolls', () => {
 
     expect(wall.all('.room-name')).toEqual(['Salon', 'Cuisine', 'Chambre']);
     expect(wall.all('.room-warning')).toEqual(['', 'Window open', '']);
-    expect(wall.read('.aside')).toBe('Alix and Sam are home');
+    expect(wall.front().querySelector('.aside')).toBeNull();
     const tiles = Array.from(wall.front().querySelectorAll('zellige-tile'));
     expect(tiles.every((one) => one.hasAttribute('scrolls'))).toBe(true);
     expect(tiles.map((one) => one.getAttribute('style'))).toContain('grid-column:span 2');

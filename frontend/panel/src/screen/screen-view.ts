@@ -8,8 +8,8 @@ import { css, html, LitElement, nothing, unsafeCSS } from 'lit';
 
 import { formatOf } from '@zellige/shared/formats';
 import type { Hass, Localize } from '@zellige/shared/hass';
-import type { NewScreen, RowAction, Screen, Size, Tile } from '@zellige/shared/layout';
-import { roomsOf } from '@zellige/shared/layout';
+import type { NewScreen, Screen, Size, Tile } from '@zellige/shared/layout';
+import { roomsOf, DEFAULT_BAR } from '@zellige/shared/layout';
 import { openWall } from '@zellige/shared/parent';
 import { sayer } from '@zellige/shared/strings';
 
@@ -691,7 +691,7 @@ export class ZelligeEdScreen extends LitElement {
       .rooms=${this.state?.rooms}
       .areas=${roomsOf(screen)}
       .actions=${screen.actions}
-      .format=${formatOf(screen)}
+      .bar=${screen.bar ?? DEFAULT_BAR}
       .compact=${compact}
     ></zellige-ed-row>`;
   }
@@ -939,8 +939,9 @@ export class ZelligeEdScreen extends LitElement {
     this.rowOpen = false;
   };
 
-  private readonly onRowSet = (event: CustomEvent<{ actions: RowAction[] }>) => {
-    this.change((screen) => ({ ...screen, actions: event.detail.actions }));
+  // The row of actions, or the bar it is part of.
+  private readonly onRowSet = (event: CustomEvent<Partial<Screen>>) => {
+    this.change((screen) => ({ ...screen, ...event.detail }));
   };
 
   private stepMove(direction: Direction) {

@@ -83,11 +83,11 @@ Les tests s'écrivent avant le code (constitution V). Une vague = une branche et
 
 **Essai** : minuteur, sonnette, fuite ; ordre changé dans l'éditeur ; trois infos choisies.
 
-- [ ] T035 [US4] Tester puis écrire la version 1.5 du document : `Screen.bar.order`, `Screen.bar.events_off`, `Screen.bar.shutoff` de data-model.md, avec migration depuis des données 1.4 (`custom_components/zellige/layout.py`, `storage.py`)
-- [ ] T036 [US4] Tester puis compléter `zellige/rooms/subscribe` : évènements et personnes (FR-019, FR-020)
-- [ ] T037 [US4] Tester puis écrire la barre défilante, ses capsules, la liste « +N » et la feuille des personnes (`draw/row.ts` ; FR-018, FR-022)
-- [ ] T038 [US5] Tester puis écrire dans l'éditeur l'ordre, les évènements, la vanne et le choix des infos d'en-tête (FR-021)
-- [ ] T039 [US4] Textes dans `custom_components/zellige/translations/en.json` et `fr.json`, essai, poids relevé
+- [x] T035 [US4] Tester puis écrire la version 1.5 du document : `Screen.bar.order`, `Screen.bar.events_off`, `Screen.bar.shutoff` de data-model.md, avec migration depuis des données 1.4 (`custom_components/zellige/layout.py`, `storage.py`)
+- [x] T036 [US4] Tester puis compléter `zellige/rooms/subscribe` : évènements et personnes (FR-019, FR-020)
+- [x] T037 [US4] Tester puis écrire la barre défilante, ses capsules, la liste « +N » et la feuille des personnes (`draw/row.ts` ; FR-018, FR-022)
+- [x] T038 [US5] Tester puis écrire dans l'éditeur l'ordre, les évènements, la vanne et le choix des infos d'en-tête (FR-021)
+- [x] T039 [US4] Textes dans `custom_components/zellige/translations/en.json` et `fr.json`, essai, poids relevé
 
 ## Vague 9 - Énergie (US6)
 

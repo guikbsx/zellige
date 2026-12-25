@@ -135,7 +135,7 @@ async def test_the_file_is_brought_to_1_4_and_the_old_one_kept(
     stored = hass_storage[KEY]
     published = _published()
 
-    assert (stored["version"], stored["minor_version"]) == (1, 4)
+    assert (stored["version"], stored["minor_version"]) == (1, 5)
     assert hass_storage[BACKUP]["data"] == published["data"]
     assert hass_storage[BACKUP]["minor_version"] == 3
     # One room or none is written as 0.3.0 wrote it, and no key it does not know is:

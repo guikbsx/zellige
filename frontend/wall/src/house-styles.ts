@@ -272,13 +272,11 @@ export const houseStyles = css`
   .sections .row {
     position: static;
     margin-top: 16px;
+    padding: 0;
+    touch-action: pan-x pan-y;
   }
-  /* One line: they share it, up to the width of the mockup of a tablet. */
   .sections .capsule {
-    flex: 1 1 0%;
-    width: auto;
-    max-width: 172px;
-    touch-action: pan-y;
+    touch-action: pan-x pan-y;
   }
 
   .sections .round {

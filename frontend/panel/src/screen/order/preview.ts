@@ -294,7 +294,7 @@ export class ZelligeEdOrderPreview extends LitElement {
       phrase: '',
       time: clockText(this.hass, new Date()),
       extras: {
-        measures: measuresOf(this.hass, screen.header),
+        measures: measuresOf(this.hass, screen, this.rooms),
         badge: openBadge(this.hass?.states, this.rooms, roomsOf(screen), this.text),
       },
     };

@@ -49,6 +49,25 @@ export interface RowAction {
   icon?: string;
 }
 
+/** The families of the bar, in their order of their own accord. */
+export type Family = 'people' | 'lights' | 'scenes';
+
+/** The events that may be turned off; an emergency never is. */
+export type Event = 'doorbell' | 'timer' | 'opening';
+
+/** The bar of a screen: the order of its families and what comes in front. */
+export interface Bar {
+  order: Family[];
+  events_off: Event[];
+  /** The valve a leak or gas alert offers to close. */
+  shutoff: string | null;
+}
+
+export const FAMILIES: readonly Family[] = ['people', 'lights', 'scenes'];
+
+/** The bar of a screen nobody set. */
+export const DEFAULT_BAR: Bar = { order: [...FAMILIES], events_off: [], shutoff: null };
+
 export interface Screen {
   id: string;
   /** The version of the screen, moved by the server only: it rises with each write. */
@@ -67,6 +86,8 @@ export interface Screen {
   header: { temperature: string | null; humidity: string | null; third: string | null };
   /** The row above the tiles; `null` or absent: the one of its own accord (`rowOf`). */
   actions?: RowAction[] | null;
+  /** Absent: every family in its order, every event. */
+  bar?: Bar;
   pages: Page[];
 }
 
@@ -117,6 +138,10 @@ export interface Rooms {
   cleaners: Array<{ entity_id: string; area_ids: string[] }>;
   persons: string[];
   weather: string[];
+  /** The timers and doorbells that may bring an event to the bar, sent from 0.6.0. */
+  events?: Array<{ entity_id: string; area_id: string | null; kind: string }>;
+  /** The sensors of humidity and CO2, which the header adds when out of the ordinary. */
+  air?: Array<{ entity_id: string; area_id: string | null; kind: string }>;
 }
 
 /** The rooms of a screen: none for one of the whole house. */

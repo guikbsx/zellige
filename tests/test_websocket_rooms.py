@@ -116,6 +116,8 @@ async def test_everything_the_wall_shows(
         ],
         "alarms": [{"entity_id": "alarm_control_panel.home", "area_id": hall}],
         "cleaners": [],
+        "events": [],
+        "air": [],
         "persons": ["person.alix"],
         "weather": ["weather.home"],
     }
@@ -239,6 +241,8 @@ async def test_a_restricted_account_learns_only_what_it_may_read(
         "safety": [],
         "alarms": [],
         "cleaners": [],
+        "events": [],
+        "air": [],
         "persons": [],
         "weather": [],
     }
@@ -278,4 +282,32 @@ async def test_vacuums_that_clean_by_room(
 
     assert rooms["cleaners"] == [
         {"entity_id": "vacuum.mapped", "area_ids": sorted([hall, "other"])}
+    ]
+
+
+@pytest.mark.usefixtures("static_dir")
+async def test_what_may_bring_an_event_and_the_air(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+) -> None:
+    """Timers, doorbells and the sensors of humidity and CO2, none of them hidden."""
+    hall = ar.async_get(hass).async_create("Hall").id
+    _add(hass, "timer.pasta", "idle", area_id=hall)
+    _add(hass, "timer.secret", "idle", hidden=True)
+    _add(hass, "event.front_door", "unknown", "doorbell")
+    _add(hass, "event.remote", "unknown", "button")
+    _add(hass, "sensor.hall_co2", "400", "carbon_dioxide", area_id=hall)
+    _add(hass, "sensor.hall_damp", "50", "humidity", hidden=True)
+    _add(hass, "sensor.hall_power", "50", "power")
+    await _setup(hass, config_entry)
+
+    rooms = await _follow(await hass_ws_client(hass))
+
+    assert rooms["events"] == [
+        {"entity_id": "event.front_door", "area_id": None, "kind": "doorbell"},
+        {"entity_id": "timer.pasta", "area_id": hall, "kind": "timer"},
+    ]
+    assert rooms["air"] == [
+        {"entity_id": "sensor.hall_co2", "area_id": hall, "kind": "carbon_dioxide"}
     ]

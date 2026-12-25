@@ -185,7 +185,7 @@ def keep_revisions(current: Layout, document: Layout) -> Layout:
 def keep_unsaid(current: Layout, document: dict[str, Any]) -> dict[str, Any]:
     """Give a whole document what it does not say: an older client knows none of it.
 
-    A screen keeps its format, colour, rooms and row, and the "Home" screen its row
+    A screen keeps its format, colour, rooms, row and bar, and the "Home" screen its row
     and its hidden rooms.
     """
     result = dict(document)
@@ -208,7 +208,9 @@ def keep_unsaid(current: Layout, document: dict[str, Any]) -> dict[str, Any]:
 
 def _unsaid(screen: Screen) -> dict[str, Any]:
     """Return what a screen keeps when a write does not say it."""
-    return {key: screen[key] for key in ("format", "color", "area_ids", "actions")}
+    return {
+        key: screen[key] for key in ("format", "color", "area_ids", "actions", "bar")
+    }
 
 
 def make_id(name: str, taken: set[str]) -> str:

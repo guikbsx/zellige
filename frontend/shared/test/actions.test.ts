@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { allowedEntity, rowOf, shownCount, targetsOf } from '../src/actions';
+import { allowedEntity, rowOf, targetsOf } from '../src/actions';
 import type { States } from '../src/hass';
 import type { Rooms } from '../src/layout';
 
@@ -47,11 +47,6 @@ describe('the row of actions', () => {
     // An emptied row stays empty; the same list is given back each time.
     expect(rowOf([], true)).toEqual([]);
     expect(rowOf(null, true)).toBe(rowOf(undefined, true));
-  });
-
-  it('shows three capsules on a square, all of them elsewhere', () => {
-    expect(shownCount('square')).toBe(3);
-    expect(shownCount('portrait')).toBe(8);
   });
 
   it('never runs a risky action', () => {

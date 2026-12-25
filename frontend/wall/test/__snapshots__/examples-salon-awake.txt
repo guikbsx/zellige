@@ -12,7 +12,6 @@
     
       
       
-      
       21.4 unit48 unit620 unit
       
       10:04
@@ -46,7 +45,11 @@
                 <svg viewBox="0 0 24 24">
                   <path d="13:f1b6a07b">
                   <path d="14:e2d12ed0">
-          <div aria-label="Actions" class="row" role="group">
+          <div aria-label="Actions" class="row" data-front="people" data-seen="people" role="group">
+            <button aria-label="Who is here, A" class="capsule" type="button">
+              <span aria-hidden="true" class="who">
+                <b>
+                  A
             <button aria-label="All lights off" class="capsule" type="button">
               <svg aria-hidden="true" viewBox="0 0 24 24">
                 <path d="6:87c7d21b">
@@ -193,7 +196,6 @@
     
       
       
-      
       21.4 unit48 unit620 unit
       
       10:04
@@ -227,7 +229,11 @@
                 <svg viewBox="0 0 24 24">
                   <path d="13:f1b6a07b">
                   <path d="14:e2d12ed0">
-          <div aria-label="Actions" class="row" role="group">
+          <div aria-label="Actions" class="row" data-front="people" data-seen="people" role="group">
+            <button aria-label="Who is here, A" class="capsule" type="button">
+              <span aria-hidden="true" class="who">
+                <b>
+                  A
             <button aria-label="All lights off" class="capsule" type="button">
               <svg aria-hidden="true" viewBox="0 0 24 24">
                 <path d="6:87c7d21b">
@@ -316,7 +322,6 @@
     
       
       
-      
       21.4 unit48 unit620 unit
       
       10:04
@@ -350,7 +355,11 @@
                 <svg viewBox="0 0 24 24">
                   <path d="13:f1b6a07b">
                   <path d="14:e2d12ed0">
-          <div aria-label="Actions" class="row" role="group">
+          <div aria-label="Actions" class="row" data-front="people" data-seen="people" role="group">
+            <button aria-label="Who is here, A" class="capsule" type="button">
+              <span aria-hidden="true" class="who">
+                <b>
+                  A
             <button aria-label="All lights off" class="capsule" type="button">
               <svg aria-hidden="true" viewBox="0 0 24 24">
                 <path d="6:87c7d21b">
@@ -540,7 +549,6 @@
     
       
       
-      
       21.4 unit48 unit620 unit
       
       10:04
@@ -574,7 +582,11 @@
                 <svg viewBox="0 0 24 24">
                   <path d="13:f1b6a07b">
                   <path d="14:e2d12ed0">
-          <div aria-label="Actions" class="row" role="group">
+          <div aria-label="Actions" class="row" data-front="people" data-seen="people" role="group">
+            <button aria-label="Who is here, A" class="capsule" type="button">
+              <span aria-hidden="true" class="who">
+                <b>
+                  A
             <button aria-label="All lights off" class="capsule" type="button">
               <svg aria-hidden="true" viewBox="0 0 24 24">
                 <path d="6:87c7d21b">
@@ -706,7 +718,6 @@
     
       
       
-      
       21.4 unit48 unit620 unit
       
       10:04
@@ -740,7 +751,11 @@
                 <svg viewBox="0 0 24 24">
                   <path d="13:f1b6a07b">
                   <path d="14:e2d12ed0">
-          <div aria-label="Actions" class="row" role="group">
+          <div aria-label="Actions" class="row" data-front="people" data-seen="people" role="group">
+            <button aria-label="Who is here, A" class="capsule" type="button">
+              <span aria-hidden="true" class="who">
+                <b>
+                  A
             <button aria-label="All lights off" class="capsule" type="button">
               <svg aria-hidden="true" viewBox="0 0 24 24">
                 <path d="6:87c7d21b">

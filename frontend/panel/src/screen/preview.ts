@@ -302,7 +302,7 @@ export class ZelligeEdStage extends LitElement {
     const box = geometryOf(formatOf(screen));
     const rowed =
       !!screen &&
-      capsulesOfPage(hass, rooms, { key: '', kind: 'screen', screen, tiles: [] }, box, localize)
+      capsulesOfPage(hass, rooms, { key: '', kind: 'screen', screen, tiles: [] }, [], localize)
         .length > 0;
     this.page = rowed ? withRow(box) : box;
   }

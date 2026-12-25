@@ -119,11 +119,12 @@ NEW: dict[str, Any] = {
     "pages": [{"tiles": []}],
 }
 LIGHT = {"col": 0, "row": 0, "size": "small", "kind": "entity"}
+BAR = {"order": ["people", "lights", "scenes"], "events_off": [], "shutoff": None}
 
 
 def _told(screen: dict[str, Any]) -> dict[str, Any]:
     """Return a screen of the file as the server tells it: rooms, row, format."""
-    told = {"format": "square", "color": None, "actions": None, **screen}
+    told = {"format": "square", "color": None, "actions": None, "bar": BAR, **screen}
     if "area_id" in told:
         area = told.pop("area_id")
         told["area_ids"] = [] if area is None else [area]
@@ -285,7 +286,7 @@ async def test_creating_a_screen(
     assert event["layout"]["home"] == TOLD["home"]
     assert event["layout"]["settings"] == SETTINGS
     assert _stored(hass_storage)["screens"][2] == created
-    assert hass_storage[KEY]["minor_version"] == 4
+    assert hass_storage[KEY]["minor_version"] == 5
     assert await wall.quiet()
 
 

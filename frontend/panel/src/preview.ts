@@ -116,7 +116,7 @@ export class ZelligeEdPreview extends LitElement {
       phrase: '',
       time,
       extras: {
-        measures: measuresOf(this.hass, screen.header),
+        measures: measuresOf(this.hass, screen, this.rooms),
         badge: openBadge(this.hass?.states, this.rooms, areas, this.text),
         // The wall's way to « Maison », on the screen of a room (FR-026); here it leads nowhere.
         ...(areas.length > 0 ? { home: { label: this.text('wall_home'), go: () => {} } } : {}),

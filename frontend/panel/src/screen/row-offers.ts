@@ -58,8 +58,7 @@ export const capsuleOf = (
   { hass, rooms, areas }: RowInput,
   action: RowAction,
   say: Say,
-): Capsule | undefined =>
-  capsulesOf(hass, rooms, { actions: [action], areas, place: '', count: 1 }, say)[0];
+): Capsule | undefined => capsulesOf(hass, rooms, { actions: [action], areas, place: '' }, say)[0];
 
 /** The actions Zellige composes, said here by what they do. */
 const FIXED: Record<Exclude<RowAction['kind'], 'entity'>, PlainKey> = {

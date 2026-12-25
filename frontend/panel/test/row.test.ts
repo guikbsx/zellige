@@ -179,7 +179,7 @@ describe('the row of actions in the editor', () => {
 
     expect(inside(stage(panel), '.row-hit').getAttribute('aria-pressed')).toBe('true');
     expect(words(row(panel)!.querySelector('h2')!)).toBe('Actions at the top of the screen');
-    expect(words(row(panel)!)).toContain('Three at most on a square screen.');
+    expect(words(row(panel)!)).toContain('Eight actions at most; the bar scrolls.');
     // Never set: the row of its own accord, « Turn everything off ».
     expect(chosen(panel)).toEqual([['Turn everything off or on', 'Lights of the room']]);
     expect(composedNames(panel)).toEqual(['Open the shutters', 'Close the shutters']);
@@ -295,9 +295,10 @@ describe('the row of actions in the editor', () => {
     const capsules = parts(panel)
       .stage.shadowRoot!.querySelector('zellige-ed-preview')!
       .shadowRoot!.querySelectorAll('.capsule');
-    expect(Array.from(capsules, (one) => words(one))).toEqual(['Movie', 'All lights off']);
+    expect(Array.from(capsules, (one) => words(one))).toEqual(['All lights off', 'Movie']);
     const icons = Array.from(capsules, (one) => one.querySelector('svg')!.innerHTML.trim());
-    expect(drawn('.chosen li > svg').map((markup) => markup.trim())).toEqual(icons);
+    // The bar groups them by family: the lights stand before the scenes, whatever their order.
+    expect(drawn('.chosen li > svg').map((markup) => markup.trim())).toEqual([...icons].reverse());
   });
 
   it('keeps the name a renamed action has', async () => {
@@ -311,7 +312,7 @@ describe('the row of actions in the editor', () => {
     expect(chosen(panel)[0]).toEqual(['Bedtime', 'Lights of the room']);
   });
 
-  it('says which actions a square screen does not show, and which have nothing to act on', async () => {
+  it('says which actions have nothing to act on', async () => {
     const actions: RowAction[] = [
       { kind: 'lights' },
       { kind: 'entity', entity_id: 'scene.gone' },
@@ -326,14 +327,7 @@ describe('the row of actions in the editor', () => {
       line.querySelector('.note') ? words(line.querySelector('.note')!) : '',
     );
 
-    // The one gone takes no place among the three shown.
-    expect(notes).toEqual([
-      '',
-      'Nothing for it to act on: not shown',
-      '',
-      '',
-      'Not shown on a square screen',
-    ]);
+    expect(notes).toEqual(['', 'Nothing for it to act on: not shown', '', '', '']);
   });
 
   it('shows eight of what may be chosen, then the next ones', async () => {
@@ -424,7 +418,7 @@ describe('the row of actions in the editor', () => {
     );
     await click(panel, order().querySelector('.row-link'));
     const editor = () => inside<HTMLElement>(order(), 'zellige-ed-row').shadowRoot!;
-    expect(words(editor())).toContain('Eight at most, as many as the width shows.');
+    expect(words(editor())).toContain('Eight actions at most; the bar scrolls.');
     const list = editor().querySelector('zellige-ed-search')!.shadowRoot!;
     await click(panel, list.querySelector('button[aria-label="Add Movie"]'));
 

@@ -135,7 +135,7 @@ describe('the groups of the page (FR-023)', () => {
       words(value),
     );
 
-    expect(values).toEqual(['Salon', 'Temperature', '1 min', 'Screen Salon']);
+    expect(values).toEqual(['Salon', 'First measure', '1 min', 'Screen Salon']);
   });
 
   it('explain nothing in paragraphs', async () => {
@@ -247,40 +247,39 @@ describe('« Remind me of the lights left on »', () => {
 });
 
 describe('the header', () => {
-  it('offers the sensors of the room first, then the others, and each can stay empty', async () => {
+  it('offers the sensors of the room first, then the others, in each of the three places', async () => {
     const panel = await openSettings(new FakeSettings());
     const root = page(panel);
 
-    expect(options(select(root, 'select[name="temperature"]'))).toEqual([
-      ['', 'None'],
-      ['sensor.salon_temperature', 'Salon temperature'],
-      ['sensor.bureau_temperature', 'Bureau temperature (Bureau)'],
-      ['sensor.cuisine_temperature', 'Cuisine temperature (Cuisine)'],
+    const offered = options(select(root, 'select[name="temperature"]'));
+    expect(offered[0]).toEqual(['', 'None']);
+    expect(offered.slice(1, 5).map(([id]) => id)).toEqual([
+      'sensor.salon_co2',
+      'sensor.salon_humidity',
+      'sensor.salon_power',
+      'sensor.salon_temperature',
     ]);
-    expect(options(select(root, 'select[name="humidity"]'))).toEqual([
-      ['', 'None'],
-      ['sensor.salon_humidity', 'Salon humidity'],
-      ['sensor.cave_humidity', 'Cave humidity (Cave)'],
-    ]);
-    expect(options(select(root, 'select[name="third"]'))).toEqual([
-      ['', 'None'],
-      ['sensor.salon_co2', 'Salon CO2'],
-      ['sensor.salon_power', 'Salon power'],
-      ['sensor.cave_light_level', 'Cave light level (Cave)'],
-    ]);
+    expect(offered.slice(5).every(([, name]) => name!.includes('('))).toBe(true);
+    // Any measure goes in any place.
+    expect(options(select(root, 'select[name="humidity"]'))).toEqual(offered);
+    expect(options(select(root, 'select[name="third"]'))).toEqual(offered);
   });
 
-  it('only offers what the catalog says may fill each place: never a battery or a signal', async () => {
+  it('only offers what the catalog says may be in the header: never a battery or a signal', async () => {
     const panel = await openSettings(new FakeSettings());
     const offered = Array.from(page(panel).querySelectorAll('select option'), (one) =>
       words(one).toLowerCase(),
     );
 
     expect(offered.some((word) => /battery|signal|problem|energy/.test(word))).toBe(false);
-    // A temperature is offered for the temperature only.
-    expect(options(select(page(panel), 'select[name="humidity"]')).map(([id]) => id)).not.toContain(
-      'sensor.salon_temperature',
-    );
+  });
+
+  it('puts every sensor in one list when the screen has no room', async () => {
+    const panel = await openSettings(new FakeSettings(), 'garage');
+    const offered = options(select(page(panel), 'select[name="humidity"]'));
+
+    expect(offered).toContainEqual(['sensor.cave_humidity', 'Cave humidity (Cave)']);
+    expect(offered).toContainEqual(['sensor.salon_temperature', 'Salon temperature (Salon)']);
   });
 
   it('writes the sensor chosen, and null for none', async () => {
@@ -317,17 +316,6 @@ describe('the header', () => {
     expect(field.value).toBe('sensor.salon_temperature');
     expect(options(field).map(([id]) => id)).toEqual(['', 'sensor.salon_temperature']);
     expect(saves(server)).toHaveLength(0);
-  });
-
-  it('puts every sensor in one list when the screen has no room', async () => {
-    const panel = await openSettings(new FakeSettings(), 'garage');
-
-    expect(page(panel).querySelectorAll('optgroup')).toHaveLength(0);
-    expect(options(select(page(panel), 'select[name="humidity"]')).map(([id]) => id)).toEqual([
-      '',
-      'sensor.cave_humidity',
-      'sensor.salon_humidity',
-    ]);
   });
 });
 
