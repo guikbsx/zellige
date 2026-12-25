@@ -52,7 +52,7 @@ Colonnes : ce que fait ou montre chaque taille, puis le sous-écran. « — » v
 | `cover` volet | 1 | Appui : ouvrir, fermer | Pareil, avec l'ouverture | Jauge de position | L'image de ce qui s'ouvre, qui se glisse au doigt, et les mouvements ; avec des lames, deux jauges fines, hauteur et lames |
 | `cover` garage, portail, porte | 1 | Appui : fermer ; ouvrir passe par le sous-écran | Pareil, avec l'état | Jauge de position ; fermé, la cellule porte un chevron, l'appui ouvre le sous-écran et le doigt poussé jusqu'en haut ouvre | Jauge à pousser pour ouvrir, à côté de l'image ; ouvert, la position redevient libre |
 | `climate` chauffage | 1 | Appui : ouvre le réglage | Mode et consigne | Jauge de consigne | Chauffage plein écran |
-| `media_player` média | 1 | Appui : ouvre la télécommande | État de lecture | Jauge de volume | Média plein écran |
+| `media_player` média | 1 | Appui : ouvre la télécommande | Ce qui joue, avec précédent, lecture, suivant, ou moins, plus, silence | Jauge de volume ; enceinte avec pistes : précédent, lecture, suivant ; télé : silence | Selon l'appareil : enceinte (lecture, groupe, bibliothèque), télé ou ampli (sources, ambiances) |
 | `scene` scène | à la main si sans pièce | Appui : lancer | Nom et « Scène » ou « Active » | — | Aucun |
 | `script` action | à la main si sans pièce | Appui : lancer | Nom | — | Aucun |
 
@@ -123,16 +123,16 @@ Un `input_datetime` qui porte une date n'est pas pris : il n'y a pas de sélecte
 
 | Domaine | Niveau | Petit | Moyen | Grand | Sous-écran |
 |---|---|---|---|---|---|
-| `vacuum` aspirateur | 1 | Appui : lance le nettoyage ; s'il nettoie, le renvoie à la base | Pareil, avec l'état écrit (« À la base », « Nettoie ») | — | Démarrer, pause, arrêt, retour à la base, « nettoyer cette pièce », puissance |
-| `lawn_mower` tondeuse | 1 | Appui : lance la tonte ; si elle tond, la renvoie à la base | Pareil, avec l'état écrit | — | Tondre, pause, retour à la base |
+| `vacuum` aspirateur | 1 | Appui : lance le nettoyage ; s'il nettoie, le renvoie à la base | Pareil, avec l'état écrit (« À la base », « Nettoie ») | — | Démarrer, pause, arrêt, un coin, le trouver, retour à la base, pièces à nettoyer, puissance |
+| `lawn_mower` tondeuse | 1 | Appui : lance la tonte ; si elle tond, la renvoie à la base | Pareil, avec l'état écrit | — | Tondre, pause, retour à la base, arrêt |
 
-« Nettoyer cette pièce » n'apparaît que si l'aspirateur sait nettoyer par pièce et que la pièce de l'écran lui est associée. Tous les aspirateurs ne déclarent pas pause et arrêt : la règle 6 s'applique.
+« Nettoyer des pièces » n'apparaît que si l'aspirateur sait nettoyer par pièce et que des pièces lui sont associées ; celle de l'écran est cochée d'avance. Tous les aspirateurs ne déclarent pas pause et arrêt : la règle 6 s'applique.
 
 ### Image
 
 | Domaine | Niveau | Petit | Moyen | Grand | Sous-écran |
 |---|---|---|---|---|---|
-| `camera` caméra | à la main | Icône et état ; appui : ouvre l'image | Icône et état écrit (« En direct », « Inactive ») | — | L'image plein cadre : image fixe rafraîchie, direct si le panneau suit |
+| `camera` caméra | à la main | Icône et état ; appui : ouvre l'image | Icône et état écrit (« En direct », « Inactive ») | — | L'image plein cadre : image fixe rafraîchie, « Voir sur la télé », allumer et éteindre si la caméra le permet |
 | `image` image | à la main | Icône ; appui : ouvre l'image | Icône et nom | — | L'image plein cadre |
 
 Pas de vignette dans la grille. En mode sombre, l'image reste celle que fournit l'appareil : seuls le bouton Fermer et la légende changent.

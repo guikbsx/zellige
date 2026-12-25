@@ -121,7 +121,7 @@
                   <button aria-label="Decorative lights: Turn off" class="hit" type="button">
             <zellige-tile style="grid-column:1 / span 2;grid-row:3 / span 1">
               #shadow
-                <div class="tile medium moves moves-3   lit       ">
+                <div class="tile medium moves moves-3   lit        beside">
                   <div aria-hidden="true" class="face">
                     <span class="top">
                       <span class="circle on">
@@ -129,11 +129,11 @@
                           <rect height="18" rx="2.5" width="12" x="6" y="3">
                           <circle cx="12" cy="14" r="3">
                           <path d="11:d01a04e2">
-                    <span class="label">
-                      <span class="name">
-                        Living room
-                      <span class="word">
-                        word playing
+                      <span class="label">
+                        <span class="name">
+                          Living room
+                        <span class="word">
+                          word playing
                   <button aria-label="Living room, word playing" class="main" type="button">
                   <button aria-label="Living room: Turn off" class="hit" type="button">
                   <span class="buttons">

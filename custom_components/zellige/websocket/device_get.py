@@ -33,4 +33,5 @@ def get(
     if entities is None:
         connection.send_error(msg["id"], "not_found", "This entity does not exist")
         return
-    connection.send_result(msg["id"], {"entities": entities})
+    players = siblings.async_players(hass, connection.user, msg["entity_id"])
+    connection.send_result(msg["id"], {"entities": entities, "players": players})

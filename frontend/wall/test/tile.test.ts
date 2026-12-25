@@ -499,9 +499,11 @@ describe('the gauge of a large tile (specs/005, FR-005, FR-006)', () => {
     // Grey when unlit, in the colour when lit, of a fixed height anchored at the foot: the
     // fill uncovers them without moving them.
     expect(css).toMatch(
-      /\.hatch \{[^}]*bottom: 0;\s*height: var\(--inner, 216px\);\s*background: repeating-linear-gradient\(-55deg, var\(--hatch-a\)/,
+      /\.hatch \{[^}]*bottom: 0;\s*height: var\(--inner, 216px\);\s*background: repeating-linear-gradient\(\s*-55deg,\s*var\(--hatch-a\)/,
     );
-    expect(css).toMatch(/\.fill\.lit \.hatch \{[^}]*var\(--accent-stripe\) 7px 9px/);
+    expect(css).toMatch(
+      /\.fill\.lit \.hatch \{[^}]*var\(--accent-stripe\) 7px,\s*var\(--accent-stripe\) 9px/,
+    );
   });
 
   it('writes the name once: the fill never comes over it', async () => {

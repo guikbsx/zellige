@@ -4,16 +4,27 @@
 import { domainOf } from '../../domains';
 import type { HassState } from '../../hass';
 
-import { stateWord, type Template } from './types';
+import { stateWord, type Template, type View } from './types';
 
-export const image: Template = ({ hass, state, text }) => ({
-  word: stateWord(hass, state),
-  active: state.state === 'streaming' || state.state === 'recording',
-  tap: 'sheet',
-  circle: 'sheet',
-  action: { label: text('wall_show'), icon: 'image' },
-  sheet: true,
-});
+export const image: Template = ({ hass, state, text }) => {
+  const recording = state.state === 'recording';
+  const view: View = {
+    word: stateWord(hass, state),
+    active: recording || state.state === 'streaming',
+    tap: 'sheet',
+    circle: 'sheet',
+    action: { label: text('wall_show'), icon: 'image' },
+    sheet: true,
+  };
+  // What records fills the tile with the warning colour; what only streams lights its circle.
+  if (recording) {
+    view.danger = true;
+    view.dot = true;
+  } else {
+    view.unlit = true;
+  }
+  return view;
+};
 
 /** How often a camera is asked for a new still, in milliseconds. */
 export const REFRESH = 5000;

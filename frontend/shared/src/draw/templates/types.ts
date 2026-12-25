@@ -108,6 +108,10 @@ export interface View {
   gauge?: Gauge;
   /** On a wide tile, beside its name. */
   buttons?: Button[];
+  /** Over the fill of a large tile, in the place of its figure. */
+  low?: Button[];
+  /** A small red mark at the top right of a tile: it records. */
+  dot?: boolean;
   /** What a tap does; 'sheet' opens the full screen, 'visit' the screen of a room. */
   tap?: Command | 'sheet' | 'visit';
   circle?: Command | 'sheet' | 'visit';

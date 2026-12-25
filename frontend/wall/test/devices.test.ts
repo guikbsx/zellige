@@ -337,7 +337,8 @@ describe('a vacuum', () => {
     await wall.settle();
 
     await wall.hold(0);
-    await wall.press('Clean this room');
+    await wall.press('Clean rooms');
+    await wall.press('Clean 1 room');
 
     expect(wall.callService).toHaveBeenCalledWith(
       'vacuum',

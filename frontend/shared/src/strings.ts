@@ -198,6 +198,12 @@ export const TEXT_VALUES = {
   wall_sockets_one: ['count'],
   wall_sockets_many: ['count'],
   wall_open_room: ['name'],
+  wall_plays_with: ['name'],
+  wall_alone: ['name'],
+  wall_clean_one: ['count'],
+  wall_clean_many: ['count'],
+  wall_room_number: ['number'],
+  wall_battery: ['value'],
   wall_here_one: ['name'],
   wall_here_many: ['names', 'last'],
 } as const;

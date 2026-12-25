@@ -399,13 +399,13 @@ describe('a full screen that says little (specs/005, FR-011 and FR-012)', () => 
 
   it('keeps the stripes of the gauges, the one to push included', () => {
     expect(ZelligeSheet.styles.cssText).toMatch(
-      /\.hatch \{[^}]*height: 384px;\s*background: repeating-linear-gradient\(-55deg, var\(--hatch-a\)/,
+      /\.hatch \{[^}]*height: 384px;\s*background: repeating-linear-gradient\(\s*-55deg,\s*var\(--hatch-a\)/,
     );
     expect(ZelligeSheet.styles.cssText).toMatch(
-      /\.fill\.lit \.hatch \{[^}]*var\(--accent-stripe\) 7px 9px/,
+      /\.fill\.lit \.hatch \{[^}]*var\(--accent-stripe\) 7px,\s*var\(--accent-stripe\) 9px/,
     );
     expect(pushStyles.cssText).toMatch(
-      /\.fill \{[^}]*repeating-linear-gradient\([^)]*var\(--accent\)[^}]*var\(--accent-stripe\) 7px 9px/,
+      /\.fill \{[^}]*repeating-linear-gradient\([^)]*var\(--accent\)[^}]*var\(--accent-stripe\) 7px,\s*var\(--accent-stripe\) 9px/,
     );
   });
 
