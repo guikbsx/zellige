@@ -116,7 +116,7 @@
                           <path d="8:77a75bbe">
             <zellige-tile style="grid-column:3 / span 1;grid-row:2 / span 1">
               #shadow
-                <div class="tile small    lit     quiet  ">
+                <div class="tile small    lit        written">
                   <div aria-hidden="true" class="face">
                     <span class="top">
                       <span class="circle on">
@@ -128,12 +128,12 @@
                       <span class="name">
                         Liseuse
                       <span class="word">
-                        word on
+                        50 %
                   <button aria-label="Liseuse, word on, 50 %" aria-pressed="true" class="main" type="button">
                   <button aria-label="Liseuse: Turn off" class="hit" type="button">
             <zellige-tile style="grid-column:4 / span 1;grid-row:2 / span 1">
               #shadow
-                <div class="tile small    lit     quiet  ">
+                <div class="tile small    lit        written">
                   <div aria-hidden="true" class="face">
                     <span class="top">
                       <span class="circle on">
@@ -151,7 +151,7 @@
                   <button aria-label="Guirlande: Turn off" class="hit" type="button">
             <zellige-tile style="grid-column:2 / span 2;grid-row:3 / span 1">
               #shadow
-                <div class="tile medium moves moves-2   lit     quiet  ">
+                <div class="tile medium moves moves-2   lit        written keys">
                   <div aria-hidden="true" class="face">
                     <span class="top">
                       <span class="circle on">
@@ -159,15 +159,11 @@
                           <path d="7:bed05dba">
                           <path d="8:cd350d5a">
                           <path d="54:1ced8354">
-                      <span class="figure">
-                        50
-                        <small>
-                          %
                     <span class="label">
                       <span class="name">
                         Lampadaire
                       <span class="word">
-                        word on
+                        50 %
                   <button aria-label="Lampadaire, word on, 50 %" aria-pressed="true" class="main" type="button">
                   <button aria-label="Lampadaire: Turn off" class="hit" type="button">
                   <span class="buttons">
@@ -182,7 +178,7 @@
                           <path d="8:77a75bbe">
             <zellige-tile style="grid-column:4 / span 1;grid-row:3 / span 1">
               #shadow
-                <div class="tile small    lit     quiet  ">
+                <div class="tile small    lit        written">
                   <div aria-hidden="true" class="face">
                     <span class="top">
                       <span class="circle on">
@@ -194,7 +190,7 @@
                       <span class="name">
                         Entrée
                       <span class="word">
-                        word on
+                        50 %
                   <button aria-label="Entrée, word on, 50 %" aria-pressed="true" class="main" type="button">
                   <button aria-label="Entrée: Turn off" class="hit" type="button">
         <zellige-page aria-hidden="true" class="page rowed" style="left:480px;top:0px;visibility:hidden">

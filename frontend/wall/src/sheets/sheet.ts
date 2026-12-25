@@ -15,11 +15,13 @@ import { Spring } from '@zellige/shared/draw/motion';
 import { roomName, type Scope } from '@zellige/shared/draw/rooms';
 import { type Shown, shownDevice } from '@zellige/shared/draw/shown';
 import { percent } from '@zellige/shared/draw/templates/light';
+import { tinted } from '@zellige/shared/draw/tile';
 import type {
   Choice,
   Controls,
   Gauge,
   Group,
+  LampTab,
   Picture,
   Push,
   Reading,
@@ -29,6 +31,8 @@ import { swipe } from '../pager';
 import { touch } from '../touch';
 import { sheetFor } from '.';
 import type { ZelligeKeypad } from './keypad';
+import { type Held, type LampHost, lampPanel, segmentsPage } from './lamp';
+import { plugPage, socketsOf, socketsOn } from './plug';
 import {
   choicesPage,
   devicePages,
@@ -104,6 +108,9 @@ export class ZelligeSheet extends LitElement {
     drag: { state: true },
     unfolded: { state: true },
     choosing: { state: true },
+    tab: { state: true },
+    segment: { state: true },
+    held: { state: true },
   };
 
   static override styles = sheetStyles;
@@ -133,6 +140,15 @@ export class ZelligeSheet extends LitElement {
 
   /** The setting whose choices are shown over its page. */
   declare private choosing: string | undefined;
+
+  /** The tab of a light that was asked for; the one of its state otherwise. */
+  declare private tab: LampTab | undefined;
+
+  /** The segment of a strip in front. */
+  declare private segment: number | undefined;
+
+  /** The column of one lamp that a finger is on. */
+  declare private held: Held | undefined;
 
   /** Goes up with the commands: those of the settings are not of the tile's entity. */
   declare revision?: number;
@@ -225,12 +241,16 @@ export class ZelligeSheet extends LitElement {
     if (!changed.has('hass') || changed.size > 1) return true;
     const before = changed.get('hass') as Hass | undefined;
     const id = this.tile?.entity_id;
+    // The lamps of a group are read too.
+    const members = (this.hass?.states?.[id ?? '']?.attributes.entity_id ?? []) as string[];
     return (
       !before ||
       (!!id && before.states?.[id] !== this.hass?.states?.[id]) ||
       this.siblings.some(
         ({ entity_id }) => before.states?.[entity_id] !== this.hass?.states?.[entity_id],
       ) ||
+      (Array.isArray(members) &&
+        members.some((one) => before.states?.[one] !== this.hass?.states?.[one])) ||
       before.formatEntityState !== this.hass?.formatEntityState ||
       before.language !== this.hass?.language
     );
@@ -375,12 +395,16 @@ export class ZelligeSheet extends LitElement {
     this.refreshEvery = controls.picture?.refresh ?? 0;
     this.ticking = view.ticking === true;
     const { gauge } = view;
+    const { lamp, plug } = controls;
+    // The tab asked for, as long as the lamp still offers it.
+    const tab = lamp?.tabs.some(({ key }) => key === this.tab) ? this.tab : lamp?.first;
     const side =
       controls.groups.length > 0 ||
       controls.reading !== undefined ||
       controls.help !== undefined ||
       controls.rows !== undefined;
-    const ways = gauge || side || controls.push || controls.keypad || controls.picture;
+    const ways =
+      gauge || side || controls.push || controls.keypad || controls.picture || lamp || plug;
     const power = typeof view.circle === 'object' && !view.noSwitch;
     // A folded group that was asked for is a level of its own: it gives the screen its title.
     const level = controls.groups.find((group) => group.folded && group.title === this.unfolded);
@@ -391,9 +415,19 @@ export class ZelligeSheet extends LitElement {
     // Grown out of a filled tile, the shape starts in its colour.
     const filled = view.active && !view.go && !(this.tile.size === 'large' && gauge);
     const others = devicePages(this.hass!, this.siblings);
-    this.pages = 1 + others.length;
+    const segments = lamp
+      ? this.siblings
+          .filter(({ entity_id, group }) => group === 'segment' && this.hass!.states?.[entity_id])
+          .map(({ entity_id }) => entity_id)
+          .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+      : [];
+    // The segments of a strip stand before its settings and its measures.
+    const before = segments.length ? 2 : 1;
+    this.pages = before + others.length;
     if (this.page >= this.pages) this.slide.jump((this.page = this.pages - 1));
-    const turned: Page | undefined = others[this.page - 1];
+    const turned: Page | undefined = others[this.page - before];
+    const onSegments = segments.length > 0 && this.page === 1;
+    const segment = Math.min(this.segment ?? 0, segments.length - 1);
     // The choices of a setting, over its page.
     const chosen: Entry | undefined = turned?.entries.find((entry) => entry.id === this.choosing);
     const host: Host = {
@@ -403,12 +437,40 @@ export class ZelligeSheet extends LitElement {
       send: (command) => this.send(command),
       pick: (id) => (this.choosing = id),
     };
+    const lampHost: LampHost = {
+      ...host,
+      held: this.held,
+      hold: (held) => (this.held = held),
+      room: this.scope?.kind === 'room' ? roomName(this.rooms, this.scope.area) : undefined,
+    };
+    const entityId = this.tile.entity_id;
+    const sockets = plug ? socketsOf(host, this.siblings) : [];
+    // While a command waits or has failed, the word says so.
+    const own = () => {
+      if (this.commands?.pending(entityId)?.status) return shown.word;
+      if (lamp) return lamp.subtitle(tab);
+      if (sockets.length) {
+        const count = socketsOn(host, entityId, this.siblings);
+        return count === 0
+          ? this.text('wall_sockets_none')
+          : this.text(count === 1 ? 'wall_sockets_one' : 'wall_sockets_many', { count });
+      }
+      if (plug && !shown.unavailable) {
+        const outlet = this.hass!.states?.[entityId]?.attributes.device_class === 'outlet';
+        return this.text(outlet ? 'wall_plug' : 'wall_switch');
+      }
+      return shown.unavailable ? shown.word : (controls.subtitle ?? shown.word);
+    };
     const subtitle =
       level || chosen
         ? name
         : turned
           ? this.text(turned.key === 'settings' ? 'wall_page_settings' : 'wall_page_info')
-          : shown.word;
+          : onSegments
+            ? this.text('wall_segment', { number: segment + 1 })
+            : own();
+    // The colour of the lamp fills the gauge, and the shape that grows out of its tile.
+    const tint = view.tint && view.active ? tinted(view.tint) : '';
     const { around } = this;
     // The shape takes the whole page, so that it can start in a tile that stands around the
     // full screen; its content stays in the square of the full screen.
@@ -426,7 +488,7 @@ export class ZelligeSheet extends LitElement {
         class=${filled ? 'sheet filled' : 'sheet'}
         role="dialog"
         aria-label=${name}
-        style=${stage}
+        style=${[stage === nothing ? '' : stage, filled ? tint : ''].filter(Boolean).join(';') || nothing}
       >
         <div class="backdrop" style=${square}></div>
         <div class="content" style=${square}>
@@ -437,7 +499,7 @@ export class ZelligeSheet extends LitElement {
               ${subtitle ? html`<span class="state">${subtitle}</span>` : nothing}
             </div>
             ${
-              power && !bare && !view.action && !level && !turned
+              power && !bare && !plug && !view.action && !level && !turned
                 ? this.renderPower(shown, 'round')
                 : nothing
             }
@@ -449,28 +511,52 @@ export class ZelligeSheet extends LitElement {
             >
               <div class="sheet-page" style=${sheetPage(0)}>
                 ${
-                  controls.keypad
-                    ? this.renderKeypad(controls)
-                    : controls.push
-                      ? // The gauge to push stands against the right edge, whatever is beside it.
-                        html`${side ? this.renderSide(controls) : this.renderMark(shown)}${this.renderPush(controls.push)}`
-                      : html`${
-                          gauge
+                  plug && !shown.unavailable
+                    ? plugPage(host, { id: entityId, name, icon: shown.icon }, this.siblings)
+                    : lamp
+                      ? html`${
+                          gauge && tab !== 'lamps'
                             ? this.renderGauge(
                                 shown,
                                 gauge,
-                                grid ? 'slim' : !side || controls.narrow === true ? 'wide' : '',
+                                lamp.tabs.length ? 'lamp narrow' : 'lamp solo',
+                                tint,
                               )
-                            : controls.picture
-                              ? this.renderPicture(controls.picture)
-                              : nothing
-                        }${side ? this.renderSide(controls) : nothing}`
+                            : nothing
+                        }${
+                          lamp.tabs.length
+                            ? lampPanel(lampHost, lamp, tab, entityId, (next) => (this.tab = next))
+                            : nothing
+                        }`
+                      : controls.keypad
+                        ? this.renderKeypad(controls)
+                        : controls.push
+                          ? // The gauge to push stands against the right edge, whatever is beside it.
+                            html`${side ? this.renderSide(controls) : this.renderMark(shown)}${this.renderPush(controls.push)}`
+                          : html`${
+                              gauge
+                                ? this.renderGauge(
+                                    shown,
+                                    gauge,
+                                    grid ? 'slim' : !side || controls.narrow === true ? 'wide' : '',
+                                  )
+                                : controls.picture
+                                  ? this.renderPicture(controls.picture)
+                                  : nothing
+                            }${side ? this.renderSide(controls) : nothing}`
                 }
                 ${bare ? this.renderPower(shown, 'card power') : nothing}
               </div>
+              ${
+                segments.length
+                  ? html`<div class="sheet-page" style=${sheetPage(1)}>
+                      ${segmentsPage(lampHost, segments, segment, (index) => (this.segment = index))}
+                    </div>`
+                  : nothing
+              }
               ${others.map(
                 (other, index) =>
-                  html`<div class="sheet-page" style=${sheetPage(index + 1)}>
+                  html`<div class="sheet-page" style=${sheetPage(index + before)}>
                     ${
                       chosen && other === turned
                         ? choicesPage(host, chosen)
@@ -557,7 +643,7 @@ export class ZelligeSheet extends LitElement {
     >`;
   }
 
-  private renderGauge({ view }: Shown, gauge: Gauge, look: 'wide' | 'slim' | '') {
+  private renderGauge({ view }: Shown, gauge: Gauge, look: string, style = '') {
     const value = this.gaugeValue(gauge);
     const lit = value > 0 && (view.active || this.drag !== undefined);
     const height = Math.round(REST + (HEIGHT - REST) * value);
@@ -575,7 +661,9 @@ export class ZelligeSheet extends LitElement {
           >${figure.value}${figure.unit ? html`<small> ${figure.unit}</small>` : ''}</span
         >
       </span>`;
-    return html`<div class=${look ? `gauge ${look}` : 'gauge'}>
+    // A word, « Off », in the place of a figure.
+    const written = figure.unit === '' && look.startsWith('lamp');
+    return html`<div class=${`gauge ${look}${written ? ' word' : ''}`} style=${style || nothing}>
       <div class="face" aria-hidden="true">
         ${face()}
         <span class=${lit ? 'fill lit' : 'fill'} style="height:${height}px">

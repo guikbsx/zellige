@@ -46,7 +46,8 @@ describe('light', () => {
     const light = view('light.desk', 'off', { supported_color_modes: ['brightness'] });
 
     expect(light.active).toBe(false);
-    expect(light.figure).toBeUndefined();
+    // The word stands where the figure was.
+    expect(light.figure).toEqual({ value: 'word off', unit: '' });
     expect(light.tap).toMatchObject({ service: 'turn_on' });
     expect(light.gauge?.value).toBe(0);
   });
@@ -97,7 +98,10 @@ describe('switch', () => {
 
     expect(plug.tap).toMatchObject({ domain: 'switch', service: 'turn_on' });
     expect(plug.circle).toEqual(plug.tap);
-    expect(plug.sheet).toBe(false);
+    // A long press opens the measures and the settings of a plug.
+    expect(plug.sheet).toBe(true);
+    expect(plug.toggle).toBe(true);
+    expect(view('input_boolean.guest', 'off').sheet).toBe(false);
     expect(view('switch.fan', 'on').tap).toMatchObject({ service: 'turn_off' });
   });
 });
@@ -277,9 +281,9 @@ describe('valve', () => {
 describe('scene, action and button', () => {
   it.each([
     ['scene.movie', 'scene', 'turn_on', 'Scene'],
-    ['script.tidy', 'script', 'turn_on', 'Action'],
-    ['button.bin', 'button', 'press', 'Button'],
-    ['input_button.bell', 'input_button', 'press', 'Button'],
+    ['script.tidy', 'script', 'turn_on', ''],
+    ['button.bin', 'button', 'press', ''],
+    ['input_button.bell', 'input_button', 'press', ''],
   ])('%s runs at a tap and keeps no state', (entityId, domain, service, word) => {
     const action = view(entityId, 'unknown');
 
@@ -290,8 +294,56 @@ describe('scene, action and button', () => {
     expect(action.sheet).toBe(false);
   });
 
-  it('a script that runs says so', () => {
-    expect(view('script.tidy', 'on').word).toBe('Running');
+  it('a script that waits offers to run, and one that runs says so and offers to stop', () => {
+    expect(view('script.tidy', 'off').cue).toBe('Run');
+
+    const running = view('script.tidy', 'on');
+
+    expect(running).toMatchObject({ word: 'Running', active: true, busy: true, cue: 'Stop' });
+    expect(running.tap).toMatchObject({ domain: 'script', service: 'turn_off' });
+    expect(running.circle).toEqual(running.tap);
+  });
+
+  it.each(['button.box_restart', 'button.redemarrer_le_ruban', 'button.reboot'])(
+    'a button that restarts by its name, with no class, asks for a push: %s',
+    (entityId) => {
+      expect(view(entityId, 'unknown')).toMatchObject({ tap: 'sheet', chevron: true });
+    },
+  );
+
+  it('a restart button says what it does', () => {
+    expect(view('button.box', 'unknown', { device_class: 'restart' }).word).toBe('Restart');
+    expect(view('button.box', 'unknown', { device_class: 'update' }).word).toBe('Update');
+  });
+
+  it('gives a lamp that shines a colour that colour, and writes its intensity', () => {
+    const shining = view('light.strip', 'on', {
+      supported_color_modes: ['hs'],
+      color_mode: 'hs',
+      rgb_color: [10, 20, 250],
+      brightness: 153,
+    });
+
+    expect(shining.tint).toEqual([10, 20, 250]);
+    expect(shining.note).toBe('60 %');
+    expect(view('light.desk', 'on', dimmable).tint).toBeUndefined();
+  });
+
+  it('has a key for each way of a switch whose state is only supposed', () => {
+    const towel = view('switch.towel', 'off', { assumed_state: true });
+
+    expect(towel.word).toBe('Assumed off');
+    expect(towel.toggle).toBeUndefined();
+    expect(towel.buttons?.map((key) => [key.text, key.label])).toEqual([
+      ['I', 'Turn on'],
+      ['O', 'Turn off'],
+    ]);
+    expect(towel.buttons?.[0]?.command).toMatchObject({ service: 'turn_on' });
+    expect(towel.buttons?.[1]?.command).toMatchObject({ service: 'turn_off' });
+  });
+
+  it('shows an automation as enabled, never as a filled tile', () => {
+    expect(view('automation.lights', 'on')).toMatchObject({ toggle: true, unlit: true });
   });
 
   it.each(['restart', 'update'])(

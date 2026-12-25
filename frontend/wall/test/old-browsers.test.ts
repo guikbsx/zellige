@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { keypadStyles, pushStyles, sheetStyles } from '../src/sheets/styles';
 import { tileStyles } from '@zellige/shared/draw/styles';
+import { ZelligeKelvin, ZelligeWheel } from '../src/sheets/colour';
 import { wallStyles } from '../src/styles';
 
 const UNKNOWN = [
@@ -22,6 +23,8 @@ describe.each([
   ['the full screens', sheetStyles],
   ['the gauge to push', pushStyles],
   ['the keypad', keypadStyles],
+  ['the colour wheel', ZelligeWheel.styles],
+  ['the white temperature', ZelligeKelvin.styles],
 ])('the styles of %s', (_name, styles) => {
   it('use nothing Chrome 67 lacks', () => {
     const written = styles.cssText.replace(/\/\*[\s\S]*?\*\//g, '');

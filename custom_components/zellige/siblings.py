@@ -12,7 +12,7 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback, split_entity_id
 from homeassistant.helpers import entity_registry as er
 
-type Group = Literal["settings", "info", "segment"]
+type Group = Literal["settings", "info", "segment", "socket"]
 
 # What is only read, whatever its category.
 MEASURES: Final = frozenset({"binary_sensor", "sensor", "update"})
@@ -39,10 +39,10 @@ def _group(entry: er.RegistryEntry, asked: str) -> Group | None:
         return "info"
     if domain == "light":
         return "segment" if asked == "light" else None
+    if domain not in ADJUSTMENTS:
+        return None
     # The other switches of a switch are its other sockets, not its settings.
-    if domain in ADJUSTMENTS and not domain == asked == "switch":
-        return "settings"
-    return None
+    return "socket" if domain == asked == "switch" else "settings"
 
 
 @callback

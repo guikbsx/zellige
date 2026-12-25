@@ -569,6 +569,71 @@ export const tileStyles = css`
     color: var(--sub);
   }
 
+  /* A state is written whether on or off: the name of what is off stays in ink. */
+  .tile.written.off .name {
+    color: inherit;
+  }
+  .tile.written.plain.small .word {
+    display: block;
+  }
+  .tile.quiet.written .word {
+    display: none;
+  }
+  .foot {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+  .cue {
+    flex: none;
+    margin-left: 8px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  /* A switch that only tells: the whole tile is what is touched. */
+  .flip {
+    position: relative;
+    flex: none;
+    width: 76px;
+    height: 40px;
+    border-radius: 20px;
+    background: var(--line);
+  }
+  .flip::after {
+    content: '';
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--sub);
+    transition: transform 0.45s cubic-bezier(0.34, 1.7, 0.45, 1);
+  }
+  .flip.on {
+    background: var(--accent);
+  }
+  .flip.on::after {
+    background: var(--on-accent);
+    transform: translateX(36px);
+  }
+  .tile.lit .flip.on {
+    background: var(--on-accent);
+  }
+  .tile.lit .flip.on::after {
+    background: var(--accent);
+  }
+  .ring-busy {
+    box-sizing: border-box;
+    width: 36px;
+    height: 36px;
+    margin: 2px 4px 0 0;
+    border: 4px solid var(--on-accent-sub);
+    border-top-color: var(--on-accent);
+    border-radius: 50%;
+    animation: spin 1.4s linear infinite;
+  }
+
   /* The figure of a large tile is drawn twice: once on the tile, once on the fill,
      in the colours that read there. */
   /* --inner: a large tile stretched by the gutter of its page (geometry.ts). */
@@ -816,6 +881,35 @@ export const tileStyles = css`
     display: block;
     white-space: normal;
   }
+  /* Keys at the top right, and the state written under the name (specs/008). */
+  .keys .buttons {
+    top: 9px;
+    right: 8px;
+    bottom: auto;
+  }
+  .keys button.move,
+  .keys .move {
+    width: 50px;
+    border-radius: 14px;
+  }
+  .keys .ring {
+    width: 46px;
+    height: 42px;
+    border-radius: 14px;
+    font-size: 18px;
+    font-weight: 700;
+  }
+  .tile.lit.keys .ring {
+    border-color: rgba(0, 0, 0, 0.18);
+    background: rgba(0, 0, 0, 0.1);
+    color: inherit;
+  }
+  .medium.moves.keys .label {
+    max-width: 100%;
+  }
+  .medium.moves.keys.written:not(.quiet) .word {
+    display: block;
+  }
 
   /* In a view that scrolls, a finger that moves scrolls it (specs/006, FR-023). */
   :host([scrolls]) button {
@@ -823,6 +917,10 @@ export const tileStyles = css`
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .ring-busy {
+      animation: none;
+    }
+    .flip::after,
     .tile,
     .circle,
     .fill,

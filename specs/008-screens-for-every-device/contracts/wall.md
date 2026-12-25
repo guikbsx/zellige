@@ -10,13 +10,13 @@ Ouvert à tout compte (lecture). Demande `entity_id`. Répond la liste des entit
 { "entities": [ { "entity_id": "number.ruban_speed", "name": "Vitesse", "group": "settings" } ] }
 ```
 
-`group` : `settings` (configuration), `info` (diagnostic et mesures), `segment` (lumière secondaire). La première règle qui s'applique :
+`group` : `settings` (configuration), `info` (diagnostic et mesures), `segment` (lumière secondaire), `socket` (autre prise d'une multiprise). La première règle qui s'applique :
 
 1. une mise à jour, ou la catégorie diagnostic : `info` ;
 2. la catégorie configuration : `settings` ;
 3. un capteur ou un détecteur : `info` ;
 4. une lumière à côté d'une lumière : `segment` ; à côté d'autre chose, elle n'est pas listée ;
-5. un nombre, un choix, un bouton ou un interrupteur sans catégorie : `settings`, sauf un interrupteur à côté d'un interrupteur, qui est une autre prise ;
+5. un interrupteur sans catégorie à côté d'un interrupteur : `socket` ; un nombre, un choix, un bouton ou un autre interrupteur sans catégorie : `settings` ;
 6. le reste n'est pas listé.
 
 La liste ne contient pas l'entité demandée, ni celles que le compte ne peut pas lire. Le mur ne dessine pas dans les réglages un bouton qui redémarre ou installe : ce sens demande la jauge à pousser. Entité inconnue ou que le compte ne peut pas lire : erreur `not_found`. Intégration déchargée : `not_loaded`.

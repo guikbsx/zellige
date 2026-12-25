@@ -16,7 +16,7 @@ const CEILING = entity('light.ceiling', 'on', {
   color_temp_kelvin: 2700,
   brightness: 153,
 });
-const FAN = entity('switch.fan', 'off', { friendly_name: 'Fan' });
+const FAN = entity('input_boolean.fan', 'off', { friendly_name: 'Fan' });
 const HEATING = entity('climate.living', 'heat', {
   friendly_name: 'Heating',
   hvac_modes: ['off', 'heat'],
@@ -26,7 +26,7 @@ const HEATING = entity('climate.living', 'heat', {
 
 const TILES: Tile[] = [
   tile('light.ceiling', { size: 'large' }),
-  tile('switch.fan', { col: 2, size: 'medium' }),
+  tile('input_boolean.fan', { col: 2, size: 'medium' }),
   tile('climate.living', { col: 2, row: 1 }),
 ];
 
@@ -57,7 +57,8 @@ describe('the full screen', () => {
     await wall.hold(0);
 
     expect(wall.read('h1')).toBe('Ceiling');
-    expect(line(wall)).toBe('word on');
+    // A lamp on a white writes its temperature.
+    expect(line(wall)).toBe('2700 K');
     expect(wall.button('Close')).toBeDefined();
     expect(wall.callService).not.toHaveBeenCalled();
   });
@@ -101,9 +102,9 @@ describe('the full screen', () => {
 
     expect(wall.sheet()).toBeNull();
     expect(wall.callService).toHaveBeenCalledWith(
-      'switch',
+      'input_boolean',
       'turn_on',
-      { entity_id: 'switch.fan' },
+      { entity_id: 'input_boolean.fan' },
       undefined,
       false,
     );
@@ -329,9 +330,9 @@ describe('a full screen that says little (specs/005, FR-011 and FR-012)', () => 
     brightness: 181,
   });
   const inside = (wall: Awaited<ReturnType<typeof mount>>) => wall.sheet()!.shadowRoot!;
-  const labels = (wall: Awaited<ReturnType<typeof mount>>) =>
-    Array.from(inside(wall).querySelectorAll('.side button')).map(
-      (one) => one.getAttribute('aria-label') ?? one.textContent!.replace(/\s+/g, ' ').trim(),
+  const labels = (wall: Awaited<ReturnType<typeof mount>>, selector: string) =>
+    Array.from(inside(wall).querySelectorAll(selector)).map((one) =>
+      one.textContent!.replace(/\s+/g, ' ').trim(),
     );
 
   async function opened(state = COLOUR) {
@@ -340,10 +341,10 @@ describe('a full screen that says little (specs/005, FR-011 and FR-012)', () => 
     return wall;
   }
 
-  it('draws a large striped gauge with its figure, and no word or card around it', async () => {
+  it('draws a striped gauge with its figure, and no word or card around it', async () => {
     const wall = await opened();
 
-    expect(inside(wall).querySelector('.gauge')!.classList).toContain('wide');
+    expect(inside(wall).querySelector('.gauge')!.className).toBe('gauge lamp narrow');
     expect(inside(wall).querySelector('.fill > .hatch')).not.toBeNull();
     expect(inside(wall).querySelector('.legend')).toBeNull();
     expect(inside(wall).querySelector('.over')).toBeNull();
@@ -351,79 +352,31 @@ describe('a full screen that says little (specs/005, FR-011 and FR-012)', () => 
     expect(wall.slide().getAttribute('aria-label')).toBe('Brightness');
   });
 
-  it('puts the whites in a column, and the colours behind one button', async () => {
+  it('puts the whites and the colours under their tabs', async () => {
     const wall = await opened();
 
-    expect(labels(wall)).toEqual(['Warm', 'Neutral', 'Cool', 'Colours']);
+    expect(labels(wall, '.tabs button')).toEqual(['Colour', 'White']);
+    expect(labels(wall, '.named button')).toEqual(['Cool', 'Neutral', 'Warm', 'Very warm']);
+    expect(inside(wall).querySelector('zellige-kelvin')).not.toBeNull();
 
-    await wall.press('Colours');
+    await wall.press('Colour');
 
-    expect(labels(wall)).toEqual(['Red', 'Orange', 'Green', 'Cyan', 'Blue', 'Purple']);
-    expect(wall.read('h1')).toBe('Colours');
-    await wall.press('Blue');
-    const { calls } = wall.callService.mock;
-    expect(calls[calls.length - 1]).toContainEqual({
-      entity_id: 'light.ceiling',
-      rgb_color: [59, 91, 255],
-    });
-
-    await wall.press('Back');
-    expect(labels(wall)).toEqual(['Warm', 'Neutral', 'Cool', 'Colours']);
+    expect(inside(wall).querySelector('zellige-wheel')).not.toBeNull();
+    expect(wall.button('Colour').getAttribute('aria-pressed')).toBe('true');
+    expect(line(wall)).toBe('Colour');
+    expect(wall.callService).not.toHaveBeenCalled();
   });
 
-  it('says that the colours button leads somewhere, and marks a colour in use', async () => {
-    const wall = await opened();
-    expect(wall.button('Colours').getAttribute('aria-expanded')).toBe('false');
-    expect(wall.button('Colours').classList).not.toContain('current');
+  const line = (wall: Awaited<ReturnType<typeof mount>>) => wall.read('header .state');
 
-    await wall.change({
-      ...COLOUR,
-      attributes: { ...COLOUR.attributes, color_mode: 'hs', hs_color: [228, 80] },
-    });
-
-    expect(wall.button('Colours').classList).toContain('current');
-  });
-
-  it('hands the keyboard on to the button that takes the place of the one it used', async () => {
-    const wall = await opened();
-    const focused = () => {
-      const found = inside(wall).activeElement;
-      return found?.getAttribute('aria-label') ?? found?.textContent!.trim();
-    };
-    const activate = async (name: string) => {
-      wall.button(name).focus();
-      wall.button(name).click();
-      await wall.settle();
-    };
-
-    await activate('Colours');
-    expect(focused()).toBe('Back');
-    await activate('Back');
-    expect(focused()).toBe('Colours');
-
-    // A finger leaves no ring behind.
-    await wall.press('Colours');
-    expect(inside(wall).activeElement).toBeNull();
-  });
-
-  it('keeps the levels of a light with whites only behind one button', async () => {
-    const wall = await opened({
-      ...COLOUR,
-      attributes: { ...COLOUR.attributes, supported_color_modes: ['color_temp'] },
-    });
-
-    expect(labels(wall)).toEqual(['Warm', 'Neutral', 'Cool', 'Levels']);
-    await wall.press('Levels');
-    expect(labels(wall)).toEqual(['Full', 'Dim', 'Night light']);
-  });
-
-  it('shows the levels of a light that only dims straight away', async () => {
+  it('has no tab and a wide gauge for a light that only dims', async () => {
     const wall = await opened({
       ...COLOUR,
       attributes: { ...COLOUR.attributes, supported_color_modes: ['brightness'] },
     });
 
-    expect(labels(wall)).toEqual(['Full', 'Dim', 'Night light']);
+    expect(inside(wall).querySelector('.gauge')!.className).toBe('gauge lamp solo');
+    expect(labels(wall, '.lamp-side button')).toEqual([]);
   });
 
   it('keeps the handle under the finger, up the whole card', async () => {

@@ -64,88 +64,86 @@ describe('the fan', () => {
 });
 
 describe('the full screen of a light', () => {
+  const lampOf = (value: string, attributes: Record<string, unknown>, level?: number) =>
+    controls('light.desk', value, attributes, level).lamp!;
+  const tabs = (value: string, attributes: Record<string, unknown>) =>
+    lampOf(value, attributes).tabs.map((tab) => tab.key);
+  const temperature = {
+    ...lamp('color_temp'),
+    color_mode: 'color_temp',
+    color_temp_kelvin: 2700,
+    min_color_temp_kelvin: 2000,
+    max_color_temp_kelvin: 6500,
+    brightness: 255,
+  };
+
   it('has nothing but its switch when the light only switches', () => {
-    expect(controls('light.hall', 'on', lamp('onoff')).groups).toEqual([]);
+    expect(controls('light.hall', 'on', lamp('onoff'))).toEqual({ groups: [] });
   });
 
-  it('offers levels to a light that dims', () => {
-    const shown = controls('light.desk', 'on', { ...lamp('brightness'), brightness: 77 });
-
-    expect(titles(shown)).toEqual(['Levels']);
-    expect(labels(shown)).toEqual(['Full', 'Dim', 'Night light']);
-    expect(selected(shown)).toEqual(['Dim']);
-    expect(choice(shown, 'Night light').command).toMatchObject({
-      domain: 'light',
-      service: 'turn_on',
-      data: { brightness_pct: 5 },
-    });
+  it('has its gauge and no tab when the light only dims', () => {
+    expect(tabs('on', lamp('brightness'))).toEqual([]);
   });
 
-  it('adds white to a light that declares it', () => {
-    const shown = controls('light.desk', 'on', {
-      ...lamp('color_temp'),
-      color_mode: 'color_temp',
-      color_temp_kelvin: 2700,
-      min_color_temp_kelvin: 2000,
-      max_color_temp_kelvin: 6500,
-      brightness: 255,
-    });
+  it('names four whites to a light that declares them, and follows its temperature', () => {
+    const shown = lampOf('on', temperature);
 
-    expect(titles(shown)).toEqual(['White', 'Levels']);
-    // The levels repeat what the gauge does: they wait behind a button.
-    expect(shown.groups.map((group) => !!group.folded)).toEqual([false, true]);
-    expect(labels(shown)).toEqual(['Warm', 'Neutral', 'Cool']);
-    expect(selected(shown)).toEqual(['Warm']);
-    expect(choice(shown, 'Cool').command).toMatchObject({
-      service: 'turn_on',
-      data: { color_temp_kelvin: 6000 },
-    });
+    expect(shown.tabs.map((tab) => tab.key)).toEqual(['white']);
+    expect(shown.whites!.map((one) => one.label)).toEqual(['Cool', 'Neutral', 'Warm', 'Very warm']);
+    expect(shown.whites!.filter((one) => one.selected).map((one) => one.label)).toEqual(['Warm']);
+    expect(shown.whites![0]!.command.data).toEqual({ color_temp_kelvin: 6000 });
+    expect(shown.temperature).toMatchObject({ min: 2000, max: 6500, value: 2700 });
+    expect(shown.subtitle('white')).toBe('2700 K');
   });
 
-  it('keeps white within what the light can do', () => {
-    const shown = controls('light.desk', 'off', {
-      ...lamp('color_temp'),
+  it('keeps white within what the light can do, and no two names for the same one', () => {
+    const shown = lampOf('off', {
+      ...temperature,
       min_color_temp_kelvin: 3000,
       max_color_temp_kelvin: 5000,
     });
 
-    expect(choice(shown, 'Warm').command.data).toEqual({ color_temp_kelvin: 3000 });
-    expect(choice(shown, 'Cool').command.data).toEqual({ color_temp_kelvin: 5000 });
-    expect(selected(shown)).toEqual([]);
+    expect(shown.whites!.map((one) => one.command.data)).toEqual([
+      { color_temp_kelvin: 5000 },
+      { color_temp_kelvin: 4000 },
+      { color_temp_kelvin: 3000 },
+    ]);
+    expect(shown.whites!.some((one) => one.selected)).toBe(false);
   });
 
-  it('shows colour in place of the levels on a light that has white and colour', () => {
-    const shown = controls('light.strip', 'on', {
+  it('puts the colours, the whites and the effects under their tabs', () => {
+    const rich = {
       ...lamp('color_temp', 'hs'),
       color_mode: 'hs',
       hs_color: [228, 80],
-      brightness: 255,
-    });
+      supported_features: 4,
+      effect_list: ['off', 'fire'],
+    };
 
-    expect(titles(shown)).toEqual(['White', 'Colours']);
-    expect(shown.groups.map((group) => !!group.folded)).toEqual([false, true]);
-    expect(labels(shown, 1)).toEqual(['Red', 'Orange', 'Green', 'Cyan', 'Blue', 'Purple']);
-    expect(selected(shown, 0)).toEqual([]);
-    expect(selected(shown, 1)).toEqual(['Blue']);
-    expect(shown.groups[1]!.choices.every((one) => one.swatch)).toBe(true);
+    expect(tabs('on', rich)).toEqual(['colour', 'white', 'effects']);
+    expect(lampOf('on', rich).first).toBe('colour');
+    expect(lampOf('on', { ...rich, effect: 'fire' }).first).toBe('effects');
+    expect(lampOf('on', { ...rich, color_mode: 'color_temp' }).first).toBe('white');
+    expect(lampOf('on', rich).wheel).toMatchObject({ hue: 228, saturation: 80 });
+    expect(lampOf('on', rich).pure).toBeUndefined();
   });
 
-  it('offers colour and levels to a light without white', () => {
-    const shown = controls('light.strip', 'off', lamp('rgb'));
+  it.each([
+    ['rgbw', { rgbw_color: [0, 0, 0, 255] }],
+    ['rgbww', { rgbww_color: [0, 0, 0, 255, 255] }],
+    ['white', { white: true }],
+  ])('offers a pure white to a colour light without temperature: %s', (mode, data) => {
+    const shown = lampOf('on', lamp('hs', mode));
 
-    expect(titles(shown)).toEqual(['Colours', 'Levels']);
-    expect(shown.groups.map((group) => !!group.folded)).toEqual([false, true]);
-    expect(choice(shown, 'Red').command).toMatchObject({
-      service: 'turn_on',
-      data: { rgb_color: [255, 59, 48] },
-    });
+    expect(shown.pure!.command).toMatchObject({ service: 'turn_on', data });
   });
 
   it('counts a colour as reached once the light shows a hue close to it', () => {
-    const red = choice(controls('light.strip', 'off', lamp('hs')), 'Red').command;
+    const red = lampOf('off', lamp('hs')).wheel!.pick(0, 80);
     const reported = (attributes: Record<string, unknown>) =>
       red.done({ entity_id: 'light.strip', state: 'on', attributes });
 
+    expect(red.data).toEqual({ hs_color: [0, 80] });
     expect(reported({ color_mode: 'hs', hs_color: [12, 90] })).toBe(true);
     expect(reported({ color_mode: 'hs', hs_color: [350, 90] })).toBe(true);
     expect(reported({ color_mode: 'hs', hs_color: [200, 90] })).toBe(false);
@@ -153,9 +151,9 @@ describe('the full screen of a light', () => {
   });
 
   it('keeps the last intensity when it turns a light on', () => {
-    const shown = controls('light.strip', 'off', lamp('color_temp'), 40);
+    const shown = lampOf('off', temperature, 40);
 
-    expect(choice(shown, 'Warm').command.expected.attributes).toMatchObject({ brightness: 102 });
+    expect(shown.whites![0]!.command.expected.attributes).toMatchObject({ brightness: 102 });
   });
 });
 

@@ -82,6 +82,7 @@ export function shownDevice(device: Device): Shown {
   if (status) {
     view.plain = false;
     view.quiet = false;
+    delete view.note;
   }
   return {
     name: name!,
