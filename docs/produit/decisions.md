@@ -106,7 +106,7 @@ Le détail par domaine d'entité, avec le sens sûr et le sens risqué, est dans
 
 ## Ce que la 0.6.0 change
 
-Détail dans [specs/008-screens-for-every-device/spec.md](../../specs/008-screens-for-every-device/spec.md). Les vagues 0 (règles communes) et 1 (listes et pages d'appareil) sont construites ; pour le reste, le code suit encore les points plus haut.
+Détail dans [specs/008-screens-for-every-device/spec.md](../../specs/008-screens-for-every-device/spec.md). Les vagues 0 à 10 sont construites et la vague 11 les a vérifiées dans un Home Assistant d'essai ; la version n'est pas publiée et l'essai sur un vrai panneau reste à faire.
 
 | Point | Statut |
 |---|---|

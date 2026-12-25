@@ -36,8 +36,11 @@ export function roomOf(figure: HTMLElement): number {
   if (!face) return 0;
   const style = getComputedStyle(face);
   const inner = face.clientWidth - px(style.paddingLeft) - px(style.paddingRight);
-  // The figure shares the first line with the circle; the name has a line of its own.
-  const circle = face.querySelector<HTMLElement>('.circle');
+  // The figure shares the first line with the circle; the name has a line of its own. A tall
+  // tile stacks them, and there the circle takes no width from the figure.
+  const stacked =
+    figure.parentElement === face && getComputedStyle(face).flexDirection === 'column';
+  const circle = stacked ? null : face.querySelector<HTMLElement>('.circle');
   return inner - (circle?.offsetWidth ?? 0) - px(own.marginLeft) - px(own.marginRight);
 }
 

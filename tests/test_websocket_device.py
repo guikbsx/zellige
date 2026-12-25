@@ -86,6 +86,30 @@ async def test_the_entities_of_the_device_in_their_groups(
 
 
 @pytest.mark.usefixtures("static_dir")
+async def test_a_name_that_repeats_the_device_is_shortened(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+) -> None:
+    """Older integrations name an entity after its device: said once is enough."""
+    device = add_device(hass, "Vacuum")
+    add_entity(hass, "vacuum.one", name="Vacuum", device=device)
+    add_entity(hass, "sensor.filter", name="Vacuum filter left", device=device)
+    add_entity(hass, "sensor.hours", name="Vacuum", device=device)
+    add_entity(hass, "sensor.hoover", name="Vacuumed area", device=device)
+    await _setup(hass, config_entry)
+    client = await hass_ws_client(hass)
+
+    response = await _get(client, "vacuum.one")
+
+    assert {one["name"] for one in response["result"]["entities"]} == {
+        "Filter left",
+        "Vacuum",
+        "Vacuumed area",
+    }
+
+
+@pytest.mark.usefixtures("static_dir")
 async def test_the_other_sockets_of_a_switch_stand_apart(
     hass: HomeAssistant,
     config_entry: MockConfigEntry,

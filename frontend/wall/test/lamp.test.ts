@@ -89,6 +89,9 @@ describe('a group of lamps', () => {
     const { all, tap, sent } = await open([group(many.map((one) => one.entity_id)), ...many]);
 
     expect(all('.lamp-row')).toHaveLength(5);
+    // Not the grid of the names to choose from, which would stack the two lines 52 px apart.
+    expect(all('.lamp-row .names')).toHaveLength(0);
+    expect(all('.lamp-row .lamp-name .label')).toHaveLength(5);
     await tap(all('.lamp-row .notch')[1]!);
 
     expect(sent()).toEqual([['light', 'turn_on', { entity_id: 'light.a', brightness_pct: 60 }]]);

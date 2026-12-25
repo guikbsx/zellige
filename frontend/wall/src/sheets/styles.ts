@@ -1130,7 +1130,7 @@ export const sheetStyles = css`
     border-radius: 22px;
     background: var(--tile);
   }
-  .lamp-row .names {
+  .lamp-row .lamp-name {
     flex: 1;
     min-width: 0;
     margin: 0 12px;

@@ -387,6 +387,35 @@ async def test_a_1_4_file_gets_the_bar_of_its_own_accord(
 
 
 @pytest.mark.usefixtures("static_dir")
+async def test_the_energy_view_is_written_only_once_chosen(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+    hass_storage: dict[str, Any],
+) -> None:
+    """0.5.0 refuses a setting it does not know: the view of origin stays out."""
+    hass_storage[KEY] = _stored([], minor=5)
+
+    assert await _setup(hass, config_entry)
+    client = await hass_ws_client(hass)
+
+    for view, rev, written in (("a", 1, False), ("b", 2, True), ("a", 3, False)):
+        await client.send_json_auto_id(
+            {
+                "type": "zellige/settings/save",
+                "base_rev": rev,
+                "settings": {
+                    "color": "#FFE14D",
+                    "icons": "zellige",
+                    "energy_view": view,
+                },
+            }
+        )
+        assert (await client.receive_json())["success"]
+        assert ("energy_view" in hass_storage[KEY]["data"]["settings"]) is written
+
+
+@pytest.mark.usefixtures("static_dir")
 async def test_a_bar_is_kept_in_the_file_once_it_is_set(
     hass: HomeAssistant,
     config_entry: MockConfigEntry,
@@ -595,7 +624,9 @@ async def test_the_screens_survive_a_reload_and_leave_with_zellige(
 
     assert await _read(hass_ws_client, hass) == written
     assert written["screens"][1]["remind_lights"] is False
-    assert hass_storage[KEY]["data"]["settings"] == written["settings"]
+    # The view of origin is read back, and not written.
+    kept = hass_storage[KEY]["data"]["settings"]
+    assert {**kept, "energy_view": "a"} == written["settings"]
 
     assert await hass.config_entries.async_remove(config_entry.entry_id)
     await hass.async_block_till_done()

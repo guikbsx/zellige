@@ -159,8 +159,12 @@ export function happening(
 /** The capsules that stand in front of the bar. */
 export function frontCapsules(list: Happening[]): Capsule[] {
   const shown = list.length > SHOWN ? list.slice(0, SHOWN - 1) : list;
-  const capsules = shown.map((one) => one.capsule);
-  if (shown.length < list.length) {
+  const more = shown.length < list.length;
+  // With others behind, the two in front share the width: « +N » is never off the screen.
+  const capsules = shown.map(({ capsule }) =>
+    more ? { ...capsule, look: `${capsule.look} short` } : capsule,
+  );
+  if (more) {
     capsules.push({
       key: 'more',
       name: `+${list.length - shown.length}`,

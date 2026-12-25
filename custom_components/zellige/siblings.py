@@ -11,6 +11,7 @@ from homeassistant.auth.permissions.const import POLICY_READ
 from homeassistant.components.media_player import MediaPlayerEntityFeature
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback, split_entity_id
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
 type Group = Literal["settings", "info", "segment", "socket"]
@@ -91,6 +92,18 @@ def async_players(hass: HomeAssistant, user: User, entity_id: str) -> list[Playe
     return sorted(found, key=lambda one: one["name"].casefold())
 
 
+def _own_name(name: str, device: dr.DeviceEntry | None) -> str:
+    """Return `name` without the name of the device, which the screen already says."""
+    if device is None:
+        return name
+    for said in (device.name_by_user, device.name):
+        if said and name.casefold().startswith(f"{said} ".casefold()):
+            rest = name[len(said) + 1 :].strip()
+            if rest:
+                return rest[0].upper() + rest[1:]
+    return name
+
+
 @callback
 def async_of(hass: HomeAssistant, user: User, entity_id: str) -> list[Sibling] | None:
     """Return what else the device of `entity_id` has, None without such an entity.
@@ -110,6 +123,7 @@ def async_of(hass: HomeAssistant, user: User, entity_id: str) -> list[Sibling] |
     if entry is None or entry.device_id is None:
         return []
     asked = split_entity_id(entity_id)[0]
+    device = dr.async_get(hass).async_get(entry.device_id)
     found: list[Sibling] = []
     for other in sorted(
         er.async_entries_for_device(registry, entry.device_id),
@@ -122,7 +136,9 @@ def async_of(hass: HomeAssistant, user: User, entity_id: str) -> list[Sibling] |
             name = other.name or other.original_name
             one: Sibling = {
                 "entity_id": other.entity_id,
-                "name": name or (state.name if state else other.entity_id),
+                "name": _own_name(
+                    name or (state.name if state else other.entity_id), device
+                ),
                 "group": group,
             }
             # The switch of a plug, not one of its settings: it cuts the device.
