@@ -8,7 +8,7 @@ import { DOMAINS } from '@zellige/shared/domains';
 import type { Hass, HassState } from '@zellige/shared/hass';
 import { sayer } from '@zellige/shared/strings';
 
-import { sheetFor } from '../src/sheets';
+import { sheetFor, panelFor } from '../src/sheets';
 import { templateFor } from '@zellige/shared/draw/templates';
 import type { Context, Controls, View } from '@zellige/shared/draw/templates/types';
 
@@ -134,6 +134,8 @@ describe('every domain of the table', () => {
   it.each(domains)('%s has a full screen that answers', (domain) => {
     const shown = view(SAMPLES[domain]!);
     const full = controls(SAMPLES[domain]!);
+    // Those that draw their own full screen are tried on it (media.test.ts).
+    if (panelFor(domain)) return;
 
     expect(Array.isArray(full.groups)).toBe(true);
     // A tile that opens a full screen has something there, or a gauge, or a switch.
@@ -234,49 +236,6 @@ describe('the media players', () => {
     expect(update.push).toMatchObject({ label: 'Update', command: { service: 'press' } });
     expect(update.help![0]).toMatch(/update/);
     expect(plain.push).toBeUndefined();
-  });
-
-  it('offer only the buttons they declare on the full screen', () => {
-    const none = controls(player('playing', { supported_features: 0 }));
-    const some = controls(
-      player('playing', {
-        supported_features: 1 | 16 | 32 | 2048,
-        source_list: ['TV', 'Radio'],
-        source: 'Radio',
-        media_title: 'Song',
-        media_artist: 'Band',
-      }),
-    );
-
-    expect(none.groups).toEqual([]);
-    expect(some.groups[0]!.choices.map((choice) => choice.label)).toEqual([
-      'Previous',
-      'Pause',
-      'Next',
-    ]);
-    expect(some.groups[1]!.choices.map((choice) => [choice.label, choice.selected])).toEqual([
-      ['TV', false],
-      ['Radio', true],
-    ]);
-    expect(some.groups[1]!.choices[0]!.command).toMatchObject({
-      service: 'select_source',
-      data: { source: 'TV' },
-    });
-    expect(some.reading).toEqual({
-      title: 'Now playing',
-      value: 'Song',
-      note: 'Band',
-      quiet: true,
-    });
-    // The sources wait behind a button.
-    expect(some.groups[1]!.folded).toBe(true);
-  });
-
-  it('show nothing of what they play while they are off', () => {
-    const full = controls(player('off', { supported_features: 0xffff, media_title: 'Song' }));
-
-    expect(full.groups).toEqual([]);
-    expect(full.reading).toBeUndefined();
   });
 });
 
@@ -591,50 +550,7 @@ describe('the vacuums and the lawn mowers', () => {
   });
 
   it('warn of an error', () => {
-    expect(view(vacuum('error')).alert).toBe(true);
-  });
-
-  it('offer the buttons of the vacuum and no more', () => {
-    const labels = (features: number) =>
-      controls(vacuum('docked', features)).groups[0]?.choices.map((choice) => choice.label);
-
-    expect(labels(8192 | 4 | 8 | 16)).toEqual(['Start', 'Pause', 'Stop', 'Back to base']);
-    expect(labels(8192)).toEqual(['Start']);
-    expect(labels(0)).toBeUndefined();
-  });
-
-  it('clean this room only when the vacuum is set up for the room of the page', () => {
-    const entity = vacuum('docked', 16384);
-    const room = (extra: Partial<Context>) =>
-      controls(entity, extra).groups.flatMap((group) => group.choices);
-
-    expect(room({ area: 'hall', cleans: ['hall', 'kitchen'] })[0]).toMatchObject({
-      label: 'Clean this room',
-      command: { service: 'clean_area', data: { cleaning_area_id: ['hall'] } },
-    });
-    expect(room({ area: 'hall', cleans: ['kitchen'] })).toEqual([]);
-    expect(room({ cleans: ['hall'] })).toEqual([]);
-    expect(room({ area: 'hall' })).toEqual([]);
-    expect(controls(vacuum('docked', 0), { area: 'hall', cleans: ['hall'] }).groups).toEqual([]);
-  });
-
-  it('offer its powers', () => {
-    const full = controls(
-      state('vacuum.robot', 'docked', {
-        supported_features: 32,
-        fan_speed: 'quiet',
-        fan_speed_list: ['quiet', 'max'],
-      }),
-    );
-
-    expect(full.groups[0]!.choices.map((choice) => [choice.label, choice.selected])).toEqual([
-      ['quiet', true],
-      ['max', false],
-    ]);
-    expect(full.groups[0]!.choices[1]!.command).toMatchObject({
-      service: 'set_fan_speed',
-      data: { fan_speed: 'max' },
-    });
+    expect(view(vacuum('error')).danger).toBe(true);
   });
 
   it('mow at a tap, and go home when mowing', () => {
@@ -645,11 +561,6 @@ describe('the vacuums and the lawn mowers', () => {
       service: 'start_mowing',
     });
     expect(view(mower('mowing')).tap).toMatchObject({ service: 'dock' });
-    expect(controls(mower('docked')).groups[0]!.choices.map((choice) => choice.label)).toEqual([
-      'Start',
-      'Pause',
-      'Back to base',
-    ]);
   });
 });
 
@@ -660,25 +571,6 @@ describe('the pictures', () => {
     expect(shown.figure).toBeUndefined();
     expect(shown.tap).toBe('sheet');
     expect(shown.circle).toBe('sheet');
-  });
-
-  it('ask a camera for a new still every five seconds, and not an image', () => {
-    const camera = controls(SAMPLES.camera!).picture!;
-    const image = controls(SAMPLES.image!).picture!;
-
-    expect(camera.url).toMatch(/^\/api\/camera_proxy\/camera\.porch\?token=a&zellige=\d+$/);
-    expect(camera.refresh).toBe(5000);
-    expect(image.url).toBe(
-      '/api/image_proxy/image.map?token=a&zellige=2027-01-01T00%3A00%3A00%2B00%3A00',
-    );
-    expect(image.refresh).toBe(0);
-  });
-
-  it('say so when there is no picture', () => {
-    const full = controls(state('camera.porch', 'idle'));
-
-    expect(full.picture).toBeUndefined();
-    expect(full.help).toEqual(['No picture']);
   });
 });
 

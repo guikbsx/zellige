@@ -21,6 +21,12 @@ Ouvert à tout compte (lecture). Demande `entity_id`. Répond la liste des entit
 
 La liste ne contient pas l'entité demandée, ni celles que le compte ne peut pas lire. Le mur ne dessine pas dans les réglages un bouton qui redémarre ou installe : ce sens demande la jauge à pousser. Entité inconnue ou que le compte ne peut pas lire : erreur `not_found`. Intégration déchargée : `not_loaded`.
 
+La réponse porte aussi `players` : pour un lecteur qui sait se grouper, les autres lecteurs visibles de la même intégration qui le savent aussi, `[{ "entity_id", "name" }]`, triés par nom ; vide sinon.
+
+```json
+{ "entities": [], "players": [ { "entity_id": "media_player.cuisine", "name": "Cuisine" } ] }
+```
+
 ## `zellige/rooms/subscribe` (complété)
 
 Ajoute `events` (toute la maison, urgences d'abord) et `people`. Les clés actuelles ne changent pas.

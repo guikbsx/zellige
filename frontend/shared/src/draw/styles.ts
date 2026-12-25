@@ -625,6 +625,15 @@ export const tileStyles = css`
   .tile.lit .flip.on::after {
     background: var(--accent);
   }
+  .rec {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 14px;
+    height: 14px;
+    border-radius: 7px;
+    background: currentColor;
+  }
   .ring-busy {
     box-sizing: border-box;
     width: 36px;
@@ -710,7 +719,13 @@ export const tileStyles = css`
     right: 0;
     bottom: 0;
     height: var(--inner, 216px);
-    background: repeating-linear-gradient(-55deg, var(--hatch-a) 0 7px, var(--hatch-b) 7px 9px);
+    background: repeating-linear-gradient(
+      -55deg,
+      var(--hatch-a) 0,
+      var(--hatch-a) 7px,
+      var(--hatch-b) 7px,
+      var(--hatch-b) 9px
+    );
   }
   .fill.lit {
     color: var(--on-accent);
@@ -718,8 +733,10 @@ export const tileStyles = css`
   .fill.lit .hatch {
     background: repeating-linear-gradient(
       -55deg,
-      var(--accent) 0 7px,
-      var(--accent-stripe) 7px 9px
+      var(--accent) 0,
+      var(--accent) 7px,
+      var(--accent-stripe) 7px,
+      var(--accent-stripe) 9px
     );
   }
   .handle {
@@ -751,6 +768,12 @@ export const tileStyles = css`
   }
   .medium.beside .name,
   .medium.beside.moves .name {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .medium.beside.moves .word {
     display: block;
     overflow: hidden;
     white-space: nowrap;
@@ -1071,6 +1094,17 @@ export const tileStyles = css`
   .medium.moves.telling .word {
     display: block;
     white-space: normal;
+  }
+  /* The buttons over the fill of a large tile. */
+  .low .buttons {
+    right: auto;
+    bottom: 10px;
+    left: 10px;
+  }
+  .low:not(.off) .ring {
+    border-color: var(--on-accent);
+    background: var(--on-accent);
+    color: var(--accent);
   }
   /* Keys at the top right, and the state written under the name (specs/008). */
   .keys .buttons {

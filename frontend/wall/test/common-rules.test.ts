@@ -34,12 +34,12 @@ const HUMIDIFIER = entity('humidifier.office', 'on', {
   current_humidity: 52,
 });
 const LOCK = entity('lock.door', 'locked', { friendly_name: 'Door' });
-// Start, and a power folded behind its button.
-const VACUUM = entity('vacuum.robot', 'docked', {
-  friendly_name: 'Robot',
-  supported_features: 32 | 8192,
-  fan_speed: 'none',
-  fan_speed_list: ['quiet'],
+// Its source waits one level down.
+const SPEAKER = entity('media_player.kitchen', 'idle', {
+  friendly_name: 'Speaker',
+  supported_features: 2048,
+  source: 'Radio',
+  source_list: ['Radio', 'Aux'],
 });
 
 const TILES: Tile[] = [
@@ -48,11 +48,11 @@ const TILES: Tile[] = [
   tile('fan.ceiling', { col: 3 }),
   tile('humidifier.office', { col: 2, row: 1 }),
   tile('lock.door', { col: 3, row: 1 }),
-  tile('vacuum.robot', { row: 2 }),
+  tile('media_player.kitchen', { row: 2 }),
 ];
 
 const mount = () =>
-  mountWall([HEATING, BOILER, FAN, HUMIDIFIER, LOCK, VACUUM], TILES, {
+  mountWall([HEATING, BOILER, FAN, HUMIDIFIER, LOCK, SPEAKER], TILES, {
     formatEntityState: (state, value) => `word ${value ?? state.state}`,
   });
 
@@ -129,13 +129,13 @@ describe('a full screen', () => {
     const wall = await mount();
     await wall.hold(5);
 
-    await wall.press('Power');
+    await wall.press('Radio');
 
     expect(wall.button('Close')).toBeUndefined();
-    expect(wall.read('h1')).toBe('Power');
-    expect(wall.read('header .state')).toBe('Robot');
+    expect(wall.read('h1')).toBe('Source');
+    expect(wall.read('header .state')).toBe('Speaker');
     await wall.press('Back');
-    expect(wall.read('h1')).toBe('Robot');
+    expect(wall.read('h1')).toBe('Speaker');
     expect(wall.button('Close')).toBeDefined();
   });
 

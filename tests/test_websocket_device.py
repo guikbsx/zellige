@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from homeassistant.components.media_player import MediaPlayerEntityFeature
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
@@ -142,8 +143,14 @@ async def test_alone_or_unknown(
     await _setup(hass, config_entry)
     client = await hass_ws_client(hass)
 
-    assert (await _get(client, "light.alone"))["result"] == {"entities": []}
-    assert (await _get(client, "switch.registered"))["result"] == {"entities": []}
+    assert (await _get(client, "light.alone"))["result"] == {
+        "entities": [],
+        "players": [],
+    }
+    assert (await _get(client, "switch.registered"))["result"] == {
+        "entities": [],
+        "players": [],
+    }
     assert (await _get(client, "light.nowhere"))["error"]["code"] == "not_found"
 
 
@@ -186,3 +193,41 @@ async def test_not_loaded(
     assert await hass.config_entries.async_unload(config_entry.entry_id)
 
     assert (await _get(client, "light.lamp"))["error"]["code"] == "not_loaded"
+
+
+@pytest.mark.usefixtures("static_dir")
+async def test_the_players_a_speaker_can_play_with(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+) -> None:
+    """Only those of the same integration that group, without the hidden ones."""
+    registry = er.async_get(hass)
+    grouping = MediaPlayerEntityFeature.GROUPING
+    for name, platform, features in (
+        ("salon", "sono", grouping),
+        ("cuisine", "sono", grouping),
+        ("bureau", "sono", 0),
+        ("cave", "sono", grouping),
+        ("autre", "other", grouping),
+    ):
+        entry = registry.async_get_or_create(
+            "media_player", platform, name, suggested_object_id=name
+        )
+        hass.states.async_set(
+            entry.entity_id,
+            "idle",
+            {"supported_features": features, "friendly_name": name.title()},
+        )
+    registry.async_update_entity(
+        "media_player.cave", hidden_by=er.RegistryEntryHider.USER
+    )
+    await _setup(hass, config_entry)
+    client = await hass_ws_client(hass)
+
+    response = await _get(client, "media_player.salon")
+
+    assert response["result"]["players"] == [
+        {"entity_id": "media_player.cuisine", "name": "Cuisine"}
+    ]
+    assert (await _get(client, "media_player.bureau"))["result"]["players"] == []

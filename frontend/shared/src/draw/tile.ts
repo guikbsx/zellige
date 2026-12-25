@@ -284,6 +284,7 @@ export class ZelligeTile extends LitElement {
       .concat(
         written ? ' written' : '',
         moves.length > 0 && view.keys ? ' keys' : '',
+        moves.length > 0 && shape === 'large' && !dialled ? ' low' : '',
         dialled ? ' dialled' : '',
         view.beside && this.tile.size === 'medium' ? ' beside' : '',
         view.ask && this.tile.size === 'medium' ? ' asks' : '',
@@ -329,6 +330,7 @@ export class ZelligeTile extends LitElement {
     const { size } = this.tile!;
     if (this.scrolls || shown.unavailable) return [];
     if (size === 'large' && view.dial) return this.steps(view);
+    if (size === 'large') return view.low ?? [];
     return size === 'medium' ? (view.buttons ?? []) : [];
   }
 
@@ -386,7 +388,8 @@ export class ZelligeTile extends LitElement {
   // Read again when pressed: the next step of a setpoint follows the last one asked for.
   private press(at: number) {
     const { view } = this.shown();
-    this.act((this.shape() ? this.steps(view) : view.buttons)?.[at]?.command);
+    const large = view.dial ? this.steps(view) : view.low;
+    this.act((this.shape() ? large : view.buttons)?.[at]?.command);
   }
 
   private renderFlat(shown: Shown, line: string) {
@@ -414,6 +417,7 @@ export class ZelligeTile extends LitElement {
         ${this.renderCircle(shown)} ${figure}
         ${medium && view.toggle ? html`<span class=${view.active ? 'flip on' : 'flip'}></span>` : ''}
         ${medium && view.busy ? html`<span class="ring-busy"></span>` : ''}
+        ${view.dot ? html`<span class="rec"></span>` : ''}
       </span>
       ${foot ? html`<span class="foot">${label}${foot}</span>` : label}
       ${view.chevron ? this.renderChevron() : ''}
@@ -481,7 +485,9 @@ export class ZelligeTile extends LitElement {
     const inner = this.inner ?? HEIGHT;
     const height = gauge ? Math.round(REST + course(inner, shape) * value) : 0;
     const figure = dragged ?? view.figure ?? gauge?.figure(gauge.value);
-    const written = figure ? this.renderFigure(figure) : '';
+    // Buttons over the fill take the place of the figure, which is seen while dragged.
+    const covered = shape === 'large' && !this.scrolls && !!view.low?.length && !dragged;
+    const written = figure && !covered ? this.renderFigure(figure) : '';
     const layer = lit || (dial && view.active) ? 'layer' : 'layer off';
     const chevron = view.chevron ? this.renderChevron() : '';
     const circle = view.noSwitch && shape === 'large' ? '' : this.renderCircle(shown);

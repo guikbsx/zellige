@@ -362,7 +362,7 @@
           <div class="grid" style="top:116px">
             <zellige-tile style="grid-column:1 / span 2;grid-row:1 / span 2">
               #shadow
-                <div class="tile large           ">
+                <div class="tile large moves moves-3           low">
                   <div aria-hidden="true" class="face">
                     <span class="layer">
                       <span class="head">
@@ -376,20 +376,28 @@
                             Télévision
                           <span class="word">
                             word playing
-                      <span class="figure">
-                        30
-                        <small>
-                          %
                     <span class="fill lit" style="height:66px">
                       <span class="hatch">
                       <span class="layer">
-                        <span class="figure">
-                          30
-                          <small>
-                            %
                     <span class="handle" style="bottom:51px">
                   <button aria-label="Télévision, word playing" class="main" type="button">
                   <button aria-label="Télévision: Turn off" class="hit" type="button">
+                  <span class="buttons">
+                    <button aria-label="Télévision: Previous" class="move" type="button">
+                      <span class="ring">
+                        <svg viewBox="0 0 24 24">
+                          <path d="18:988608ee">
+                          <path d="7:64fa1609">
+                    <button aria-label="Télévision: Pause" class="move" type="button">
+                      <span class="ring">
+                        <svg viewBox="0 0 24 24">
+                          <path d="7:95d29866">
+                          <path d="8:ff807a59">
+                    <button aria-label="Télévision: Next" class="move" type="button">
+                      <span class="ring">
+                        <svg viewBox="0 0 24 24">
+                          <path d="16:e2133056">
+                          <path d="8:e057886c">
             <zellige-tile style="grid-column:3 / span 2;grid-row:1 / span 1">
               #shadow
                 <div class="tile medium moves moves-2   lit        written keys">
@@ -746,7 +754,7 @@
           <div class="grid" style="top:116px">
             <zellige-tile style="grid-column:1 / span 2;grid-row:1 / span 1">
               #shadow
-                <div class="tile medium     off      ">
+                <div class="tile medium moves moves-1    off       beside">
                   <div aria-hidden="true" class="face">
                     <span class="top">
                       <span class="circle">
@@ -754,13 +762,18 @@
                           <circle cx="12" cy="12" r="8.5">
                           <circle cx="12" cy="9.5" r="2.2">
                           <path d="11:b7fbe10c">
-                    <span class="label">
-                      <span class="name">
-                        Aspirateur
-                      <span class="word">
-                        word docked
+                      <span class="label">
+                        <span class="name">
+                          Aspirateur
+                        <span class="word">
+                          word docked
                   <button aria-label="Aspirateur, word docked" aria-pressed="false" class="main" type="button">
                   <button aria-label="Aspirateur: Turn on" class="hit" type="button">
+                  <span class="buttons">
+                    <button aria-label="Aspirateur: Start" class="move" type="button">
+                      <span class="ring">
+                        <svg viewBox="0 0 24 24">
+                          <path d="17:b4e1395f">
             <zellige-tile style="grid-column:3 / span 1;grid-row:1 / span 1">
               #shadow
                 <div class="tile small     off      ">

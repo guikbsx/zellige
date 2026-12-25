@@ -318,7 +318,13 @@ export const sheetStyles = css`
     right: 0;
     bottom: 0;
     height: 384px;
-    background: repeating-linear-gradient(-55deg, var(--hatch-a) 0 7px, var(--hatch-b) 7px 9px);
+    background: repeating-linear-gradient(
+      -55deg,
+      var(--hatch-a) 0,
+      var(--hatch-a) 7px,
+      var(--hatch-b) 7px,
+      var(--hatch-b) 9px
+    );
   }
   .fill.lit {
     color: var(--on-accent);
@@ -326,8 +332,10 @@ export const sheetStyles = css`
   .fill.lit .hatch {
     background: repeating-linear-gradient(
       -55deg,
-      var(--accent) 0 7px,
-      var(--accent-stripe) 7px 9px
+      var(--accent) 0,
+      var(--accent) 7px,
+      var(--accent-stripe) 7px,
+      var(--accent-stripe) 9px
     );
   }
   .fill.lit .steps .round {
@@ -1110,8 +1118,10 @@ export const sheetStyles = css`
   .bar .fill.lit {
     background: repeating-linear-gradient(
       -55deg,
-      var(--accent) 0 7px,
-      var(--accent-stripe) 7px 9px
+      var(--accent) 0,
+      var(--accent) 7px,
+      var(--accent-stripe) 7px,
+      var(--accent-stripe) 9px
     );
   }
   .bar .handle {
@@ -1885,6 +1895,355 @@ export const sheetStyles = css`
     --field-ink: #f4f4ee;
   }
   ${sceneStyles}
+  /* Players, cameras and robots (specs/008, FR-010). */
+  .player {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+  }
+  .main-col {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+  .side-col {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    width: 96px;
+    margin-left: 14px;
+  }
+  .side-col .gauge {
+    width: 96px;
+    height: 298px;
+    margin: 0 0 12px;
+  }
+  .side-col .gauge.slim .layer .figure {
+    top: 18px;
+    font-size: 30px;
+  }
+  .side-col .gauge.slim .layer .figure small {
+    font-size: 16px;
+  }
+  .key {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-width: 56px;
+    height: 56px;
+    margin: 0;
+    border: 1px solid var(--line);
+    border-radius: 28px;
+    background: var(--tile);
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    touch-action: pan-y;
+  }
+  .key.round {
+    width: 56px;
+    background: none;
+  }
+  .key.on {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .key.pill {
+    padding: 0 16px;
+  }
+  .key span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .key svg + span {
+    margin-left: 8px;
+  }
+  .key.fat {
+    flex: 1;
+    width: 100%;
+    height: auto;
+    min-height: 88px;
+    margin-bottom: 10px;
+    border-radius: 28px;
+  }
+  .key.fat svg {
+    width: 32px;
+    height: 32px;
+  }
+  header .key {
+    height: 44px;
+    min-width: 44px;
+    margin: 1px 8px 0 0;
+  }
+  header .key.round {
+    width: 44px;
+  }
+  header .key:last-child {
+    margin-right: 0;
+  }
+  .keys {
+    display: flex;
+    flex: none;
+    justify-content: center;
+    margin-top: 10px;
+  }
+  .keys .key {
+    margin: 0 5px;
+  }
+  .keys.below .key {
+    flex: 1;
+    min-width: 0;
+  }
+  .playing {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+    overflow: hidden;
+    text-align: center;
+  }
+  .playing.with-art {
+    flex-direction: row;
+    text-align: left;
+  }
+  .playing img {
+    flex: none;
+    width: 130px;
+    height: 130px;
+    margin-right: 14px;
+    object-fit: cover;
+    border-radius: 22px;
+  }
+  .playing .what {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .playing .title,
+  .playing .artist {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .playing .title {
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 30px;
+  }
+  .playing .artist {
+    margin-top: 2px;
+    font-size: 14px;
+    color: var(--sub);
+  }
+  .progress {
+    flex: none;
+    margin-top: 8px;
+  }
+  .track-bar {
+    display: block;
+    height: 6px;
+    overflow: hidden;
+    border-radius: 3px;
+    background: var(--line);
+  }
+  .track-bar span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+  }
+  .times {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--sub);
+  }
+  .volume {
+    display: flex;
+    flex: none;
+    height: 100px;
+    margin-top: 6px;
+  }
+  .volume .key.fat {
+    margin: 0 5px;
+  }
+  .player > .main-col > .over,
+  .robot > .over {
+    margin-top: 6px;
+    text-align: center;
+  }
+  .player.screen > .main-col > .over {
+    margin: 0 0 6px;
+    text-align: left;
+  }
+  /* Names to choose from, in columns that scroll. */
+  .names {
+    display: grid;
+    flex: 1;
+    grid-auto-rows: 52px;
+    grid-gap: 8px;
+    align-content: start;
+    min-height: 0;
+    margin-bottom: 8px;
+    overflow-y: auto;
+  }
+  .names.two {
+    grid-template-columns: 1fr 1fr;
+  }
+  .names.three {
+    grid-template-columns: 1fr 1fr 1fr;
+    flex: 0 1 104px;
+    grid-auto-rows: 48px;
+  }
+  .names.four {
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    grid-auto-rows: 44px;
+    flex: 0 1 96px;
+  }
+  .names.tall {
+    grid-auto-rows: 64px;
+  }
+  .names .pill {
+    max-height: none;
+    margin: 0;
+    overflow: hidden;
+    background: var(--tile);
+  }
+  .names .pill.on {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .names .pill small {
+    display: block;
+    font-size: 12px;
+  }
+  /* A list that scrolls over a button that stays. */
+  .rows-of {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+  .rows-of > .scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .rows-of > .key {
+    margin-top: 10px;
+  }
+  .rows-of .scroll .key {
+    width: 100%;
+    margin-bottom: 8px;
+  }
+  .rows-of .item {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 60px;
+    margin-bottom: 8px;
+    padding: 8px 20px;
+    border-radius: 22px;
+    background: var(--tile);
+    font-size: 17px;
+    font-weight: 600;
+    text-align: left;
+    touch-action: pan-y;
+  }
+  .rows-of .item small {
+    display: block;
+    font-size: 12.5px;
+  }
+  .rows-of .item.on {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .robot {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+    min-height: 0;
+  }
+  .robot .mark {
+    display: flex;
+    flex: 0 1 110px;
+    align-items: center;
+    justify-content: center;
+    width: 110px;
+    min-height: 0;
+    border: 1px solid var(--line);
+    border-radius: 55px;
+  }
+  .robot .mark svg {
+    width: 48px;
+    height: 48px;
+  }
+  .robot .word {
+    flex: none;
+    margin: 8px 0;
+    font-size: 28px;
+    font-weight: 700;
+  }
+  .orders {
+    display: flex;
+    flex: none;
+    align-self: stretch;
+    margin-bottom: 8px;
+  }
+  .orders .key {
+    flex: 1;
+    min-width: 0;
+    margin: 0 4px;
+    height: 60px;
+    border-radius: 30px;
+  }
+  .orders.small .key {
+    height: 48px;
+    border-radius: 24px;
+  }
+  .robot .names {
+    align-self: stretch;
+  }
+  .watched {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    min-height: 0;
+  }
+  .watched .picture {
+    border-radius: 0;
+    margin: 0 -18px;
+    border-width: 0;
+  }
+  .watched > .key,
+  .watched .keys .key {
+    margin-top: 10px;
+  }
+  .watched .keys {
+    margin-top: 0;
+  }
+  .watched .keys .key {
+    flex: 1;
+    min-width: 0;
+  }
+  .watched .hint {
+    text-align: center;
+  }
 `;
 
 /* The gauge to push, drawn once, in its own element: the same narrow shape everywhere. */
@@ -1956,8 +2315,10 @@ export const pushStyles = css`
     overflow: hidden;
     background: repeating-linear-gradient(
       -55deg,
-      var(--accent) 0 7px,
-      var(--accent-stripe) 7px 9px
+      var(--accent) 0,
+      var(--accent) 7px,
+      var(--accent-stripe) 7px,
+      var(--accent-stripe) 9px
     );
     color: var(--on-accent);
   }
@@ -2159,5 +2520,37 @@ export const barStyles = css`
   .slide:focus {
     outline: 2px solid var(--ink);
     outline-offset: -3px;
+  }
+`;
+
+/* The folders of a player, in the scroll of the level (specs/008, FR-015). */
+export const libraryStyles = css`
+  :host {
+    display: block;
+    overflow-y: auto;
+  }
+  .item {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 56px;
+    margin: 0 0 8px;
+    padding: 8px 20px;
+    border: 0;
+    border-radius: 22px;
+    background: var(--tile);
+    color: inherit;
+    font: inherit;
+    font-size: 17px;
+    font-weight: 600;
+    text-align: left;
+    touch-action: pan-y;
+  }
+  .up {
+    color: var(--sub);
+  }
+  p {
+    text-align: center;
+    color: var(--sub);
   }
 `;

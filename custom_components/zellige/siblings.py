@@ -8,6 +8,7 @@ from typing import Final, Literal, TypedDict
 
 from homeassistant.auth.models import User
 from homeassistant.auth.permissions.const import POLICY_READ
+from homeassistant.components.media_player import MediaPlayerEntityFeature
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback, split_entity_id
 from homeassistant.helpers import entity_registry as er
@@ -43,6 +44,50 @@ def _group(entry: er.RegistryEntry, asked: str) -> Group | None:
         return None
     # The other switches of a switch are its other sockets, not its settings.
     return "socket" if domain == asked == "switch" else "settings"
+
+
+class Player(TypedDict):
+    """A player that can play together with the one asked."""
+
+    entity_id: str
+    name: str
+
+
+@callback
+def async_players(hass: HomeAssistant, user: User, entity_id: str) -> list[Player]:
+    """Return the players of the same integration that can be grouped with this one.
+
+    As Home Assistant's own dialog does; hidden and unreadable ones are left out.
+    """
+
+    def groups(one: str) -> bool:
+        state = hass.states.get(one)
+        return state is not None and bool(
+            state.attributes.get("supported_features", 0)
+            & MediaPlayerEntityFeature.GROUPING
+        )
+
+    registry = er.async_get(hass)
+    entry = registry.async_get(entity_id)
+    if entry is None or entry.domain != "media_player" or not groups(entity_id):
+        return []
+    found: list[Player] = []
+    for other in registry.entities.values():
+        if (
+            other.domain != "media_player"
+            or other.platform != entry.platform
+            or other.id == entry.id
+            or other.hidden
+            or not groups(other.entity_id)
+            or not (
+                user.is_admin
+                or user.permissions.check_entity(other.entity_id, POLICY_READ)
+            )
+        ):
+            continue
+        if state := hass.states.get(other.entity_id):
+            found.append({"entity_id": other.entity_id, "name": state.name})
+    return sorted(found, key=lambda one: one["name"].casefold())
 
 
 @callback

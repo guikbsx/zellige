@@ -54,10 +54,10 @@ Les tests s'écrivent avant le code (constitution V). Une vague = une branche et
 
 **Essai** : enceintes (groupe, bibliothèque), télés, amplis, caméras, aspirateurs (pièces), tondeuses.
 
-- [ ] T022 [US2] Vérifier dans la documentation l'association pièces et aspirateur (research R2), puis l'ajouter à `zellige/device/get` avec son test
-- [ ] T023 [US2] Tester puis redessiner enceinte, télé et ampli (`sheets/media.ts`, `remote.ts`)
-- [ ] T024 [US2] Tester puis redessiner caméra (sans image dans la case), aspirateur, tondeuse (`sheets/image.ts`, `robot.ts`)
-- [ ] T025 [US2] Textes dans `custom_components/zellige/translations/en.json` et `fr.json`, essai, poids relevé
+- [x] T022 [US2] Vérifier dans la documentation l'association pièces et aspirateur (research R2) : elle arrive déjà par `zellige/rooms/subscribe` (`cleaners`), rien à ajouter à `zellige/device/get` pour elle ; la commande rend en plus les lecteurs avec qui grouper (`players`), avec son test
+- [x] T023 [US2] Tester puis redessiner enceinte, télé et ampli (`sheets/media.ts`, `remote.ts`)
+- [x] T024 [US2] Tester puis redessiner caméra (sans image dans la case), aspirateur, tondeuse (`sheets/image.ts`, `robot.ts`)
+- [x] T025 [US2] Textes dans `custom_components/zellige/translations/en.json` et `fr.json`, essai, poids relevé
 
 ## Vague 6 - Temps, listes, météo (US2)
 

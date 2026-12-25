@@ -8,7 +8,7 @@ import { iconBody } from '@zellige/shared/icons';
 import { IconFollower } from '@zellige/shared/draw/icon-follower';
 import type { Rooms, Tile } from '@zellige/shared/layout';
 import { sayer } from '@zellige/shared/strings';
-import { getDevice, type Sibling } from '@zellige/shared/websocket/device-get';
+import { getDevice, type Player, type Sibling } from '@zellige/shared/websocket/device-get';
 
 import type { Command, Commands, Pending } from '../commands';
 import { dialFace } from '@zellige/shared/draw/dial';
@@ -34,7 +34,8 @@ import type {
 } from '@zellige/shared/draw/templates/types';
 import { swipe } from '../pager';
 import { touch } from '../touch';
-import { sheetFor } from '.';
+import { panelFor, sheetFor } from '.';
+import type { PanelHost } from './panel';
 import type { ZelligeKeypad } from './keypad';
 import { type Held, type LampHost, lampPanel, segmentsPage } from './lamp';
 import { plugPage, socketsOf, socketsOn } from './plug';
@@ -91,6 +92,9 @@ const climb = (from: number, by: number, height = HEIGHT) =>
 /** The gauge that stands beside its figure, in the column of the heat and the air. */
 const SHORT = 290;
 
+/** The gauge of the volume of a player, above its mute. */
+const UPRIGHT = 296;
+
 const percentFigure = (part: number) => ({ value: String(Math.round(part * 100)), unit: '%' });
 
 const icon = (name: string) => html`<svg viewBox="0 0 24 24">${unsafeSVG(iconBody(name))}</svg>`;
@@ -120,6 +124,7 @@ export class ZelligeSheet extends LitElement {
     drag: { state: true },
     unfolded: { state: true },
     choosing: { state: true },
+    picked: { state: true },
     tab: { state: true },
     segment: { state: true },
     held: { state: true },
@@ -155,6 +160,12 @@ export class ZelligeSheet extends LitElement {
 
   /** The setting whose choices are shown over its page. */
   declare private choosing: string | undefined;
+
+  /** The rooms picked for a vacuum, in order. */
+  declare private picked: string[] | undefined;
+
+  /** The players a speaker can play with. */
+  private players: Player[] = [];
 
   /** The tab of a light that was asked for; the one of its state otherwise. */
   declare private tab: LampTab | undefined;
@@ -264,7 +275,8 @@ export class ZelligeSheet extends LitElement {
     const before = changed.get('hass') as Hass | undefined;
     const id = this.tile?.entity_id;
     // The lamps of a group are read too.
-    const members = (this.hass?.states?.[id ?? '']?.attributes.entity_id ?? []) as string[];
+    const attributes = this.hass?.states?.[id ?? '']?.attributes;
+    const members = (attributes?.entity_id ?? attributes?.group_members ?? []) as string[];
     return (
       !before ||
       (!!id && before.states?.[id] !== this.hass?.states?.[id]) ||
@@ -303,9 +315,10 @@ export class ZelligeSheet extends LitElement {
     }
     this.siblingsOf = id;
     getDevice(this.hass, id).then(
-      (siblings) => {
+      ({ entities, players }) => {
         if (!this.isConnected || this.siblingsOf !== id) return;
-        this.siblings = siblings;
+        this.siblings = entities;
+        this.players = players;
         this.requestUpdate();
       },
       () => {
@@ -411,12 +424,12 @@ export class ZelligeSheet extends LitElement {
     if (!this.tile?.entity_id) return nothing;
     const shown = this.shown();
     const { name, view, context } = shown;
-    const controls: Controls = context
-      ? sheetFor(context.entityId.split('.')[0]!)(context)
-      : { groups: [] };
-    this.refreshEvery = controls.picture?.refresh ?? 0;
-    this.ticking = view.ticking === true;
+    const domain = context?.entityId.split('.')[0];
     const { gauge } = view;
+    const panel = domain ? panelFor(domain)?.(this.panelHost(shown)) : undefined;
+    const controls: Controls = context && !panel ? sheetFor(domain!)(context) : { groups: [] };
+    this.refreshEvery = panel?.refresh ?? controls.picture?.refresh ?? 0;
+    this.ticking = view.ticking === true || panel?.ticking === true;
     const { lamp, plug } = controls;
     // The tab asked for, as long as the lamp still offers it.
     const tab = lamp?.tabs.some(({ key }) => key === this.tab) ? this.tab : lamp?.first;
@@ -426,6 +439,7 @@ export class ZelligeSheet extends LitElement {
       controls.help !== undefined ||
       controls.rows !== undefined;
     const ways =
+      panel ||
       gauge ||
       side ||
       controls.stage ||
@@ -436,7 +450,9 @@ export class ZelligeSheet extends LitElement {
       controls.top ||
       lamp ||
       plug;
-    const power = typeof view.circle === 'object' && !view.noSwitch && !controls.noPower;
+    const power = panel
+      ? panel.power
+      : typeof view.circle === 'object' && !view.noSwitch && !controls.noPower;
     // A folded group that was asked for is a level of its own: it gives the screen its title.
     const level = controls.groups.find((group) => group.folded && group.title === this.unfolded);
     // Names to choose from need the width: the gauge stands narrow beside them.
@@ -459,6 +475,7 @@ export class ZelligeSheet extends LitElement {
     const turned: Page | undefined = others[this.page - before];
     const onSegments = segments.length > 0 && this.page === 1;
     const segment = Math.min(this.segment ?? 0, segments.length - 1);
+    const deeper = panel?.level;
     // The choices of a setting, over its page.
     const chosen: Entry | undefined = turned?.entries.find((entry) => entry.id === this.choosing);
     const host: Host = {
@@ -490,10 +507,11 @@ export class ZelligeSheet extends LitElement {
         const outlet = this.hass!.states?.[entityId]?.attributes.device_class === 'outlet';
         return this.text(outlet ? 'wall_plug' : 'wall_switch');
       }
-      return shown.unavailable ? shown.word : (controls.subtitle ?? shown.word);
+      if (shown.unavailable) return shown.word;
+      return panel?.subtitle ?? controls.subtitle ?? shown.word;
     };
     const subtitle =
-      level || chosen || (controls.triggered && !turned)
+      level || deeper || chosen || (controls.triggered && !turned)
         ? name
         : turned
           ? this.text(turned.key === 'settings' ? 'wall_page_settings' : 'wall_page_info')
@@ -524,15 +542,16 @@ export class ZelligeSheet extends LitElement {
         <div class="backdrop" style=${square}></div>
         <div class="content" style=${square}>
           <header>
-            ${level || chosen ? this.renderBack() : this.renderClose()}
+            ${level || deeper || chosen ? this.renderBack() : this.renderClose()}
             <div class="titles">
               <h1>
-                ${level ? level.title : chosen ? chosen.name : controls.triggered ? shown.word : name}
+                ${level?.title ?? deeper?.title ?? chosen?.name ?? (controls.triggered ? shown.word : name)}
               </h1>
               ${subtitle ? html`<span class="state">${subtitle}</span>` : nothing}
             </div>
+            ${panel && !deeper && !turned ? (panel.actions ?? nothing) : nothing}
             ${
-              power && !bare && !plug && !view.action && !level && !turned
+              power && !bare && !plug && (panel || !view.action) && !level && !deeper && !turned
                 ? this.renderPower(shown, 'round')
                 : nothing
             }
@@ -544,55 +563,57 @@ export class ZelligeSheet extends LitElement {
             >
               <div class="sheet-page" style=${sheetPage(0)}>
                 ${
-                  plug && !shown.unavailable
-                    ? plugPage(host, { id: entityId, name, icon: shown.icon }, this.siblings)
-                    : controls.top
-                      ? this.renderStack(shown, controls)
-                      : lamp
-                        ? html`${
-                            gauge && tab !== 'lamps'
-                              ? this.renderGauge(
-                                  shown,
-                                  gauge,
-                                  lamp.tabs.length ? 'lamp narrow' : 'lamp solo',
-                                  tint,
-                                )
-                              : nothing
-                          }${
-                            lamp.tabs.length
-                              ? lampPanel(
-                                  lampHost,
-                                  lamp,
-                                  tab,
-                                  entityId,
-                                  (next) => (this.tab = next),
-                                )
-                              : nothing
-                          }`
-                        : controls.keypad
-                          ? this.renderKeypad(controls)
-                          : controls.modes
-                            ? this.renderModes(controls)
-                            : controls.stage
-                              ? this.renderStage(shown, controls)
-                              : controls.push
-                                ? // The gauge to push stands against the right edge, whatever is beside it.
-                                  html`${side ? this.renderSide(controls) : this.renderMark(shown)}${this.renderPush(controls.push)}`
-                                : html`${
-                                    gauge
-                                      ? this.renderGauge(
-                                          shown,
-                                          gauge,
-                                          grid
-                                            ? 'slim'
-                                            : !side || controls.narrow === true
-                                              ? 'wide'
-                                              : '',
-                                        )
-                                      : controls.picture
-                                        ? this.renderPicture(controls.picture)
-                                        : nothing
-                                  }${side ? this.renderSide(controls) : nothing}`
+                  panel
+                    ? (deeper?.body ?? panel.body)
+                    : plug && !shown.unavailable
+                      ? plugPage(host, { id: entityId, name, icon: shown.icon }, this.siblings)
+                      : controls.top
+                        ? this.renderStack(shown, controls)
+                        : lamp
+                          ? html`${
+                              gauge && tab !== 'lamps'
+                                ? this.renderGauge(
+                                    shown,
+                                    gauge,
+                                    lamp.tabs.length ? 'lamp narrow' : 'lamp solo',
+                                    tint,
+                                  )
+                                : nothing
+                            }${
+                              lamp.tabs.length
+                                ? lampPanel(
+                                    lampHost,
+                                    lamp,
+                                    tab,
+                                    entityId,
+                                    (next) => (this.tab = next),
+                                  )
+                                : nothing
+                            }`
+                          : controls.keypad
+                            ? this.renderKeypad(controls)
+                            : controls.modes
+                              ? this.renderModes(controls)
+                              : controls.stage
+                                ? this.renderStage(shown, controls)
+                                : controls.push
+                                  ? // The gauge to push stands against the right edge, whatever is beside it.
+                                    html`${side ? this.renderSide(controls) : this.renderMark(shown)}${this.renderPush(controls.push)}`
+                                  : html`${
+                                      gauge
+                                        ? this.renderGauge(
+                                            shown,
+                                            gauge,
+                                            grid
+                                              ? 'slim'
+                                              : !side || controls.narrow === true
+                                                ? 'wide'
+                                                : '',
+                                          )
+                                        : controls.picture
+                                          ? this.renderPicture(controls.picture)
+                                          : nothing
+                                    }${side ? this.renderSide(controls) : nothing}`
                 }
                 ${bare ? this.renderPower(shown, 'card power') : nothing}
               </div>
@@ -618,7 +639,7 @@ export class ZelligeSheet extends LitElement {
             </div>
           </div>
           ${
-            this.pages > 1 && !level && !chosen
+            this.pages > 1 && !level && !deeper && !chosen
               ? html`<div class="page-dots" aria-hidden="true">
                   ${Array.from(
                     { length: this.pages },
@@ -629,6 +650,30 @@ export class ZelligeSheet extends LitElement {
           }
         </div>
       </div>`;
+  }
+
+  /** What a family that draws its own full screen is given. */
+  private panelHost(shown: Shown): PanelHost {
+    const { entityId, state } = shown.context!;
+    const { gauge } = shown.view;
+    return {
+      hass: this.hass!,
+      entityId,
+      state,
+      text: this.text,
+      send: (command) => this.send(command),
+      level: this.unfolded,
+      open: (level) => (this.unfolded = level),
+      siblings: this.siblings,
+      players: this.players,
+      picked: this.picked ?? [],
+      pick: (picked) => (this.picked = picked),
+      rooms: this.rooms?.areas ?? [],
+      area: shown.context!.area,
+      cleans: shown.context!.cleans,
+      gauge: () => (gauge ? this.renderGauge(shown, gauge, 'slim upright', '', UPRIGHT) : nothing),
+      pill: (choice) => this.renderPill(choice),
+    };
   }
 
   private renderPower({ name, view }: Shown, look: string) {

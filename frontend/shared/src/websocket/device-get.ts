@@ -12,11 +12,22 @@ export interface Sibling {
   group: 'settings' | 'info' | 'segment' | 'socket';
 }
 
+export interface Player {
+  entity_id: string;
+  name: string;
+}
+
+export interface Device {
+  entities: Sibling[];
+  /** The players that can play together with this one; none for anything else. */
+  players: Player[];
+}
+
 /** The other entities of the device of this one. Rejects when the command fails. */
-export async function getDevice(hass: Hass, entityId: string): Promise<Sibling[]> {
-  const result = await hass.callWS?.<{ entities: Sibling[] }>({
+export async function getDevice(hass: Hass, entityId: string): Promise<Device> {
+  const result = await hass.callWS?.<Partial<Device>>({
     type: 'zellige/device/get',
     entity_id: entityId,
   });
-  return result?.entities ?? [];
+  return { entities: result?.entities ?? [], players: result?.players ?? [] };
 }
