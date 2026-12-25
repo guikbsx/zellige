@@ -6,7 +6,7 @@ import { ADAPTIVE_PLACES, placesOf, unplaced } from '@zellige/shared/formats';
 import type { Hass } from '@zellige/shared/hass';
 import type { Screen, Size, Tile } from '@zellige/shared/layout';
 
-import { tileFor, whereIs } from '../../pickers/refs';
+import { isRef, refOf, tileFor, whereIs } from '../../pickers/refs';
 import {
   allowedSizes,
   fitSize,
@@ -147,8 +147,8 @@ export function restoreTile(
   index: number,
   removed: Tile,
 ): Screen | undefined {
-  const ids = screen.pages.flatMap((one) => one.tiles.map((tile) => tile.entity_id));
-  if (removed.entity_id && ids.includes(removed.entity_id)) return screen;
+  const ref = refOf(removed);
+  if (ref && screen.pages.some((one) => one.tiles.some((tile) => isRef(tile, ref)))) return screen;
   const tile = unplaced(removed);
   if (screen.pages[page] && roomFor(listOf(screen, page), tile.size)) {
     return insert(screen, { page, index }, tile);

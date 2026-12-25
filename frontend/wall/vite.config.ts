@@ -9,7 +9,7 @@ const outDir = decodeURIComponent(
 
 export default defineConfig({
   // The wall shows its own texts, and the words of the tiles it shares with the editor.
-  plugins: [fontLicence(), surfaceTexts(['wall_'])],
+  plugins: [fontLicence(), surfaceTexts(['wall_', 'energy_'])],
   // Where the integration serves this folder (STATIC_URL and WALL_ENTRY in const.py): the
   // font files are found there. `import.meta` would do without it, but the built script
   // is checked as ES2019, which has none.

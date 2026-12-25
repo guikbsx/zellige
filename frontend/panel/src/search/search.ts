@@ -7,13 +7,17 @@ import { css, html, LitElement, nothing, type TemplateResult } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 
 import { IconFollower } from '@zellige/shared/draw/icon-follower';
+import { energyOf } from '@zellige/shared/energy/data';
+import { offered } from '@zellige/shared/energy/tile';
+import { WHAT_NAME } from '@zellige/shared/energy/words';
 import type { Hass, Localize } from '@zellige/shared/hass';
-import type { Screen } from '@zellige/shared/layout';
+import type { EnergyWhat, Screen } from '@zellige/shared/layout';
 import { roomsOf } from '@zellige/shared/layout';
 import { sayer } from '@zellige/shared/strings';
 import type { Catalog, CatalogEntity } from '@zellige/shared/websocket/catalog-subscribe';
 
 import { iconStyles, iconSvg } from '../icon';
+import { ENERGY_REF, whereIs } from '../pickers/refs';
 import { srStyles } from '../look';
 import { CHUNK, moreText } from '../screen/devices';
 import { domainWord } from '../screen/words';
@@ -35,7 +39,7 @@ import {
   withScreenRooms,
 } from './filters';
 import './panel';
-import { renderLine, type RowContext, rowStyles } from './rows';
+import { renderEnergyLine, renderLine, type RowContext, rowStyles } from './rows';
 import { Translated } from './translated';
 import { chipName, domainPlural, type Naming } from './words';
 
@@ -606,6 +610,58 @@ export class ZelligeEdSearch extends LitElement {
     </div>`;
   }
 
+  /**
+   * The tiles of the Energy dashboard of Home Assistant. It is asked for only by who unfolds
+   * them or looks for them by name.
+   */
+  private renderEnergy(filters: Filters, context: RowContext) {
+    const { hass, screen } = this;
+    if (!hass || !screen || filters.type || filters.domains.length || filters.classes.length) {
+      return nothing;
+    }
+    const query = filters.query.trim().toLocaleLowerCase();
+    const title = this.text('editor_search_energy');
+    const named = (what: EnergyWhat) => this.text(WHAT_NAME[what]);
+    const matches = (what: EnergyWhat) =>
+      `${title} ${named(what)}`.toLocaleLowerCase().includes(query);
+    if (query && !(Object.keys(WHAT_NAME) as EnergyWhat[]).some(matches)) return nothing;
+    const open = query !== '' || this.unfolded.indexOf(ENERGY_REF) >= 0;
+    const energy = open ? energyOf(hass, () => this.requestUpdate()) : undefined;
+    const pages = screen.pages.map((one) => one.tiles);
+    const whats = energy ? offered(energy).filter(matches) : [];
+    return html`<section aria-label=${title}>
+      <button
+        class="more energy"
+        type="button"
+        aria-expanded=${open ? 'true' : 'false'}
+        @click=${() => {
+          this.unfolded = open
+            ? this.unfolded.filter((one) => one !== ENERGY_REF)
+            : [...this.unfolded, ENERGY_REF];
+        }}
+      >
+        ${title}
+      </button>
+      ${
+        !open || energy === undefined
+          ? nothing
+          : energy
+            ? html`<ul>
+                ${whats.map((what) =>
+                  renderEnergyLine(
+                    context,
+                    what,
+                    named(what),
+                    whereIs(pages, `${ENERGY_REF}${what}`),
+                    this.page ?? 0,
+                  ),
+                )}
+              </ul>`
+            : html`<p class="none">${this.text('editor_search_energy_none')}</p>`
+      }
+    </section>`;
+  }
+
   private renderList(found: Found, filters: Filters, naming: Naming): TemplateResult {
     const { catalog, lines } = naming;
     const roomName = (id: string) =>
@@ -702,10 +758,15 @@ export class ZelligeEdSearch extends LitElement {
             ? html`<p class="none empty">${this.text('editor_search_nothing')}</p>`
             : nothing
     }
+    ${
+      // Looked for by name, the energy comes first; else it waits after the rooms.
+      this.choice || !filters.query.trim() ? nothing : this.renderEnergy(filters, context)
+    }
     ${found.groups.map((group) =>
       section(roomName(group.room) ?? group.room, group.room, group.lines, false),
     )}
     ${section(this.text('editor_search_elsewhere'), '*', found.elsewhere, true)}
+    ${this.choice || filters.query.trim() ? nothing : this.renderEnergy(filters, context)}
     ${
       total > this.limit
         ? html`<button

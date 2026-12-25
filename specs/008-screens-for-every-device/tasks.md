@@ -93,11 +93,11 @@ Les tests s'écrivent avant le code (constitution V). Une vague = une branche et
 
 **Essai** : les dix-huit situations dans les trois vues, puis les pages.
 
-- [ ] T040 [US6] Vérifier la forme des réponses Énergie et statistiques dans la documentation ; tester les calculs de flux sur les dix-huit situations (FR-025)
-- [ ] T041 [US6] Tester puis écrire la sorte de case `Tile.what` (`custom_components/zellige/layout.py`, `frontend/panel/src/`) et `Settings.energy_view` de data-model.md (FR-023, FR-024)
-- [ ] T042 [US6] Tester puis écrire les vues A, B et C, flèches de A vers le milieu de leur arc
-- [ ] T043 [US6] Tester puis écrire les pages journée, coût, gaz et eau, batterie, appareils, détail (FR-026)
-- [ ] T044 [US6] Textes dans `custom_components/zellige/translations/en.json` et `fr.json`, essai, poids relevé
+- [x] T040 [US6] Vérifier la forme des réponses Énergie et statistiques dans la documentation ; tester les calculs de flux sur les dix-huit situations (FR-025)
+- [x] T041 [US6] Tester puis écrire la sorte de case `Tile.what` (`custom_components/zellige/layout.py`, `frontend/panel/src/`) et `Settings.energy_view` de data-model.md (FR-023, FR-024)
+- [x] T042 [US6] Tester puis écrire les vues A, B et C, flèches de A vers le milieu de leur arc
+- [x] T043 [US6] Tester puis écrire les pages journée, coût, gaz et eau, batterie, appareils, détail (FR-026)
+- [x] T044 [US6] Textes dans `custom_components/zellige/translations/en.json` et `fr.json`, essai, poids relevé
 
 ## Vague 10 - Finitions de l'éditeur (US1)
 

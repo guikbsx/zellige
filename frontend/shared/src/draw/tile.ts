@@ -1,6 +1,6 @@
 // One tile, in its four shapes. It redraws when its own entity changes (B-12,
 // B-13).
-import { html, LitElement, nothing, type PropertyValues } from 'lit';
+import { css, html, LitElement, nothing, type PropertyValues } from 'lit';
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 
 import type { Hass, Localize } from '../hass';
@@ -10,6 +10,8 @@ import type { Rooms, Screen, Tile } from '../layout';
 import { sayer } from '../strings';
 
 import { NOTHING_ON_ITS_WAY, type Pending, type Sender } from './commands';
+import { energyOf, liveIds } from '../energy/data';
+import { energyStyles, energyTile } from '../energy/tile';
 import { dialFace } from './dial';
 import { type Scene, sceneOf } from './scene';
 import { fitFigures, onFontLoaded } from './fit';
@@ -20,7 +22,7 @@ import { type Shown, shownDevice } from './shown';
 import { tileStyles } from './styles';
 import { percent } from './templates/light';
 import { room } from './templates/room';
-import type { Button, Figure, View } from './templates/types';
+import { type Button, type Figure, NOTHING, type View } from './templates/types';
 import { touch } from './touch';
 
 // The inner height of a tile two cells tall, what stays filled at zero to hold the handle
@@ -73,7 +75,9 @@ export class ZelligeTile extends LitElement {
     picked: { state: true },
   };
 
-  static override styles = tileStyles;
+  static override styles = css`
+    ${tileStyles}${energyStyles}
+  `;
 
   declare hass?: Hass;
 
@@ -133,9 +137,16 @@ export class ZelligeTile extends LitElement {
 
   protected override shouldUpdate(changed: PropertyValues) {
     if (!changed.has('hass') || changed.size > 1) return true;
+    const before = changed.get('hass') as Hass | undefined;
+    if (this.tile?.kind === 'energy') {
+      const energy = this.hass && energyOf(this.hass, () => this.requestUpdate());
+      const moved = (id: string) => before?.states?.[id] !== this.hass?.states?.[id];
+      return (
+        !before || before.language !== this.hass?.language || !energy || liveIds(energy).some(moved)
+      );
+    }
     // A room reads lights that are not its own.
     if (this.tile?.kind !== 'entity') return true;
-    const before = changed.get('hass') as Hass | undefined;
     const id = this.tile?.entity_id;
     return (
       !before ||
@@ -177,9 +188,11 @@ export class ZelligeTile extends LitElement {
     }
     // Taken out of the page and drawn once more: no interval to start for nobody.
     if (!this.isConnected) return;
-    const ticking = !!this.tile && this.shown().view.ticking === true;
+    // The statistics of the day are asked again now and then, though nothing changes.
+    const slow = this.tile?.kind === 'energy';
+    const ticking = slow || (!!this.tile && this.shown().view.ticking === true);
     if (ticking && !this.counter) {
-      this.counter = setInterval(() => this.requestUpdate(), 1000);
+      this.counter = setInterval(() => this.requestUpdate(), slow ? 5 * 60_000 : 1000);
     } else if (!ticking && this.counter) {
       clearInterval(this.counter);
       this.counter = undefined;
@@ -223,6 +236,7 @@ export class ZelligeTile extends LitElement {
 
   protected override render() {
     if (!this.tile) return nothing;
+    if (this.tile.kind === 'energy') return this.hass ? this.renderEnergy() : nothing;
     const shown = this.shown();
     const { name, word, view } = shown;
     const shape = this.shape();
@@ -573,6 +587,10 @@ export class ZelligeTile extends LitElement {
   private shown(): Shown {
     const tile = this.tile!;
     const text = this.text;
+    if (tile.kind === 'energy') {
+      const view: View = { ...NOTHING, tap: 'sheet', sheet: true };
+      return { name: '', word: '', icon: '', unavailable: false, view };
+    }
     if (tile.kind === 'screen') {
       return room({ hass: this.hass!, tile, rooms: this.rooms, target: this.target, text });
     }
@@ -584,6 +602,28 @@ export class ZelligeTile extends LitElement {
       localize: this.localize,
       room: this.room,
     });
+  }
+
+  private energy() {
+    return energyTile(this.hass!, this.tile!, this.text, () => this.requestUpdate());
+  }
+
+  private renderEnergy() {
+    const { face, label, classes } = this.energy();
+    const tile = this.tile!;
+    const stretched = tile.size === 'tall' && this.inner !== undefined && this.inner !== HEIGHT;
+    return html`<div
+      class=${`tile ${tile.size} ${classes}${this.pressed ? ' pressed' : ''}`}
+      style=${stretched ? `--inner:${this.inner}px` : nothing}
+    >
+      ${face}
+      ${
+        this.readonly
+          ? nothing
+          : html`<button type="button" class="main" aria-label=${label}></button>
+              <button type="button" class="hit none" aria-hidden="true" tabindex="-1"></button>`
+      }
+    </div>`;
   }
 
   private act(command: View['tap']) {

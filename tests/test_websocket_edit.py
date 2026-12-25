@@ -102,7 +102,7 @@ CHAMBRE: dict[str, Any] = {
     ],
 }
 HOME: dict[str, Any] = {"rev": 5, "weather": "weather.home", "tiles": []}
-SETTINGS = {"rev": 2, "color": "#FFE14D", "icons": "zellige"}
+SETTINGS = {"rev": 2, "color": "#FFE14D", "icons": "zellige", "energy_view": "a"}
 DOCUMENT: dict[str, Any] = {
     "screens": [SALON, CHAMBRE],
     "home": HOME,
@@ -214,7 +214,10 @@ WRITES = [
     ),
     pytest.param(
         "settings/save",
-        {"base_rev": 2, "settings": {"color": "#FFE14D", "icons": "zellige"}},
+        {
+            "base_rev": 2,
+            "settings": {"color": "#FFE14D", "icons": "zellige", "energy_view": "a"},
+        },
         id="settings/save",
     ),
     pytest.param("accounts/summary", {}, id="accounts/summary"),
@@ -901,7 +904,7 @@ async def test_saving_the_settings(
 ) -> None:
     """Their own revision rises, and nothing else is touched."""
     await wall.follow()
-    settings = {"color": "#4DB6FF", "icons": "home_assistant"}
+    settings = {"color": "#4DB6FF", "icons": "home_assistant", "energy_view": "c"}
 
     reply = await admin.call(
         "settings/save", base_rev=2, settings={**settings, "rev": 99}
@@ -922,7 +925,7 @@ async def test_saving_the_settings_with_a_stale_revision(
     reply = await admin.call(
         "settings/save",
         base_rev=1,
-        settings={"color": "#4DB6FF", "icons": "zellige"},
+        settings={"color": "#4DB6FF", "icons": "zellige", "energy_view": "a"},
     )
 
     assert reply["error"]["code"] == "conflict"
@@ -935,6 +938,9 @@ async def test_saving_the_settings_with_a_stale_revision(
         pytest.param({"color": "yellow", "icons": "zellige"}, "color", id="by name"),
         pytest.param({"color": "#FFF", "icons": "zellige"}, "color", id="short"),
         pytest.param({"color": "#FFE14D", "icons": "material"}, "icons", id="style"),
+        pytest.param(
+            {"color": "#FFE14D", "energy_view": "d"}, "energy_view", id="view"
+        ),
         pytest.param(
             {"color": "#FFE14D", "icons": "zellige", "size": 3}, "size", id="key"
         ),

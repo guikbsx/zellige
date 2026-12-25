@@ -18,7 +18,7 @@ import {
   type AskPlan,
   type DirectPlan,
 } from '../place';
-import { isRef, tileFor, whereIs } from '../pickers/refs';
+import { ENERGY_REF, isRef, tileFor, whereIs } from '../pickers/refs';
 import { editorStyles } from '../styles';
 import { appendPage, appendTile, patchTile } from './edits';
 import { lostWord, sizeWord } from './words';
@@ -28,6 +28,13 @@ export type Plan = AddPlan | { kind: 'placed'; page: number };
 
 /** The sizes that serve a device, and the one its domain proposes. */
 function shapeOf(entityId: string, hass?: Hass): { allowed: Size[]; proposed: Size } {
+  if (entityId.startsWith(ENERGY_REF)) {
+    const allowed = usefulSizes(hass, entityId);
+    const proposed =
+      (['large', 'tall'] as const).find((size) => allowed.indexOf(size) >= 0) ??
+      (entityId === `${ENERGY_REF}gas` || entityId === `${ENERGY_REF}water` ? 'small' : 'medium');
+    return { allowed, proposed };
+  }
   const domain = DOMAINS[domainOf(entityId)];
   return domain
     ? { allowed: usefulSizes(hass, entityId), proposed: domain.proposed }
@@ -98,6 +105,8 @@ export interface PageFullInput {
   page: number;
   /** What each tile of the open page is called. */
   tileNames: string[];
+  /** Those of energy, which lose no gauge and no state by getting smaller. */
+  energy?: boolean[];
   /** How many places a page of the screen holds: the twelve of a square one when not said. */
   places?: number;
 }
@@ -296,7 +305,11 @@ export class ZelligeEdPageFull extends LitElement {
             tile,
             from: this.sized(option.from),
             to: this.sized(option.to),
-            lost: this.text(lostWord(option.from, option.to)),
+            lost: this.text(
+              input.energy?.[option.tile]
+                ? 'editor_place_lost_detail'
+                : lostWord(option.from, option.to),
+            ),
             name,
           }),
         ];

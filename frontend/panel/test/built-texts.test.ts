@@ -1,6 +1,7 @@
 // The texts that the editor finds by building their key (tasks.md, T103): one for each icon,
 // each domain and each size of each shape of tile. They are paired here with the files and the
 // table that name them, in both languages, so that none is missing and none is left over.
+import { ENERGY_SIZES } from '@zellige/shared/layout';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -27,7 +28,10 @@ const sorted = (keys: string[]) => [...keys].sort();
 const domains = [...Object.keys(DOMAINS), 'screen'];
 
 // What each shape of tile does in each size: the domains' own, and the tile of a room.
-const shapes = new Map<string, Set<string>>([['screen', new Set(['small', 'medium'])]]);
+const shapes = new Map<string, Set<string>>([
+  ['screen', new Set(['small', 'medium'])],
+  ['energy', new Set(Object.values(ENERGY_SIZES).flat())],
+]);
 for (const { template, sizes } of Object.values(DOMAINS)) {
   const known = shapes.get(template) ?? new Set<string>();
   sizes.forEach((size) => known.add(size));
@@ -46,7 +50,7 @@ describe.each(['en', 'fr'])('the built texts, in %s', (language) => {
 
   it('name each domain the editor offers, and the tile of a room', () => {
     expect(keysOf(language, 'editor_domain_')).toEqual(
-      sorted(domains.map((domain) => `editor_domain_${domain}`)),
+      sorted([...domains, 'energy'].map((domain) => `editor_domain_${domain}`)),
     );
   });
 

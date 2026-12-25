@@ -1290,6 +1290,7 @@ export class ZelligeWall extends LitElement {
       .hass=${this.hass}
       .tile=${tile}
       .rooms=${this.rooms}
+      .view=${this.layout?.settings.energy_view ?? 'a'}
       .scope=${scope}
       .from=${this.open!.from}
       .commands=${this.commands}

@@ -1190,6 +1190,7 @@ export class ZelligeEdScreen extends LitElement {
         pages: screen.pages.map((_, at) => this.pageLabel(screen, at)),
         page: this.page,
         tileNames: tilesOf(screen, this.page).map((one) => labelOf(one, names)),
+        energy: tilesOf(screen, this.page).map((one) => one.kind === 'energy'),
         places: gridOf(screen).columns * gridOf(screen).rows,
       },
     };

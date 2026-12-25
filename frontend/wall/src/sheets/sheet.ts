@@ -4,10 +4,11 @@ import { css, html, LitElement, nothing, type PropertyValues } from 'lit';
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 
 import { domainOf } from '@zellige/shared/domains';
+import { energyOf } from '@zellige/shared/energy/data';
 import type { Hass, HassState, Localize } from '@zellige/shared/hass';
 import { iconBody } from '@zellige/shared/icons';
 import { IconFollower } from '@zellige/shared/draw/icon-follower';
-import type { Rooms, Tile } from '@zellige/shared/layout';
+import type { EnergyView, Rooms, Tile } from '@zellige/shared/layout';
 import { sayer } from '@zellige/shared/strings';
 import { getDevice, type Player, type Sibling } from '@zellige/shared/websocket/device-get';
 
@@ -18,6 +19,7 @@ import { Spring } from '@zellige/shared/draw/motion';
 import { roomName, type Scope } from '@zellige/shared/draw/rooms';
 import { type Shown, shownDevice } from '@zellige/shared/draw/shown';
 import { percent } from '@zellige/shared/draw/templates/light';
+import { flip } from '@zellige/shared/draw/templates/switch';
 import { tinted } from '@zellige/shared/draw/tile';
 import type {
   Bar,
@@ -52,6 +54,10 @@ import { loaderFor } from './remote';
 import { helperStyles } from './helper-styles';
 import { sheetStyles } from './styles';
 import './bar';
+import { arcsOf, Turning } from '../energy/geometry';
+import type { EnergyState } from '../energy/pages';
+import { energyScreen } from '../energy/screen';
+import { energyScreenStyles } from '../energy/styles';
 import './keypad';
 import './push';
 
@@ -120,6 +126,8 @@ export class ZelligeSheet extends LitElement {
         next?.height !== before?.height,
     },
     rooms: { attribute: false },
+    view: { attribute: false },
+    energy: { state: true },
     scope: { attribute: false },
     revision: { attribute: false },
     drag: { state: true },
@@ -135,7 +143,7 @@ export class ZelligeSheet extends LitElement {
   };
 
   static override styles = css`
-    ${sheetStyles}${helperStyles}
+    ${sheetStyles}${helperStyles}${energyScreenStyles}
   `;
 
   declare hass?: Hass;
@@ -153,6 +161,17 @@ export class ZelligeSheet extends LitElement {
   declare around?: Around | undefined;
 
   declare rooms?: Rooms | undefined;
+
+  /** How the energy is shown now, chosen for the installation. */
+  declare view?: EnergyView | undefined;
+
+  /** Where the finger is in the pages of the energy. */
+  declare private energy: EnergyState | undefined;
+
+  private readonly turning = new Turning(() => this.requestUpdate());
+
+  /** The energy opens on the page that its tile asks for, once. */
+  private landed = false;
 
   declare scope?: Scope | undefined;
 
@@ -241,7 +260,9 @@ export class ZelligeSheet extends LitElement {
   // One level down, Escape goes back up first.
   private readonly escape = (event: KeyboardEvent) => {
     if (event.key !== 'Escape') return;
-    if (this.choosing) this.choosing = undefined;
+    if (this.energy?.device) this.energy = { devices: true };
+    else if (this.energy?.devices) this.energy = {};
+    else if (this.choosing) this.choosing = undefined;
     else if (this.unfolded) this.unfolded = undefined;
     else this.close();
   };
@@ -258,6 +279,7 @@ export class ZelligeSheet extends LitElement {
     this.gauge?.stop();
     this.morph.stop();
     this.slide.stop();
+    this.turning.stop();
     this.unswipe?.();
     this.unswipe = undefined;
     super.disconnectedCallback();
@@ -276,6 +298,8 @@ export class ZelligeSheet extends LitElement {
   protected override shouldUpdate(changed: PropertyValues) {
     if (!changed.has('hass') || changed.size > 1) return true;
     const before = changed.get('hass') as Hass | undefined;
+    // Many sensors are read, and which is not told by the tile.
+    if (this.tile?.kind === 'energy') return true;
     const id = this.tile?.entity_id;
     // The lamps of a group are read too.
     const attributes = this.hass?.states?.[id ?? '']?.attributes;
@@ -311,8 +335,7 @@ export class ZelligeSheet extends LitElement {
   // asked again when the entity next changes; until then there is one page.
   private failed: HassState | undefined;
 
-  private loadDevice(state: HassState | undefined) {
-    const id = this.tile?.entity_id;
+  private loadDevice(state: HassState | undefined, id = this.tile?.entity_id) {
     if (!id || !state || !this.hass?.callWS || this.siblingsOf === id || this.failed === state) {
       return;
     }
@@ -423,7 +446,121 @@ export class ZelligeSheet extends LitElement {
     this.paint();
   }
 
+  private renderEnergy() {
+    const state = this.energy ?? {};
+    const screen = energyScreen({
+      hass: this.hass!,
+      text: this.text,
+      what: this.tile!.what!,
+      view: this.view ?? 'a',
+      state,
+      set: (patch) => (this.energy = { ...state, ...patch }),
+      changed: () => this.requestUpdate(),
+      arcsTo: (flows) => this.turning.to(arcsOf(flows)),
+      siblings: (entityId) => {
+        this.loadDevice(this.hass!.states?.[entityId], entityId);
+        return this.siblingsOf === entityId ? this.siblings : [];
+      },
+      toggle: (entityId) =>
+        this.send(flip(entityId, 'switch', this.hass!.states?.[entityId]?.state !== 'on')),
+    });
+    // The figures of the day are asked again now and then, though nothing changes.
+    this.ticking = true;
+    this.pages = screen.pages.length;
+    if (!this.landed && energyOf(this.hass!, () => this.requestUpdate())) {
+      this.landed = true;
+      this.page = screen.first;
+      this.slide.jump(this.page);
+    }
+    if (this.page >= this.pages) this.slide.jump((this.page = this.pages - 1));
+    const front = screen.pages[this.page]!;
+    return this.shell(
+      {
+        label: front.title,
+        lead: screen.back ? this.renderBack(screen.back) : this.renderClose(),
+        title: front.title,
+        subtitle: front.subtitle,
+        actions: screen.action ?? nothing,
+        classes: ' nrg-sheet',
+        dots: this.pages > 1,
+      },
+      screen.pages.map((one) => one.body),
+    );
+  }
+
+  /** A page out of sight takes no touch and no focus. */
+  private sheetPage(index: number) {
+    return this.pages > 1 && Math.abs(index - this.slide.value) >= 0.999
+      ? 'visibility:hidden'
+      : nothing;
+  }
+
+  private shell(
+    head: {
+      label: string;
+      lead: unknown;
+      title: string;
+      subtitle: string;
+      actions: unknown;
+      classes: string;
+      fill?: string;
+      dots: boolean;
+    },
+    bodies: unknown[],
+  ) {
+    const { around } = this;
+    // The shape takes the whole page, so that it can start in a tile that stands around the
+    // full screen; its content stays in the square of the full screen.
+    const stage = around
+      ? `left:${-around.x}px;top:${-around.y}px;right:auto;bottom:auto;width:${around.width}px;height:${around.height}px`
+      : nothing;
+    const square = around
+      ? `left:${around.x}px;top:${around.y}px;right:auto;bottom:auto;width:${PAGE}px;height:${PAGE}px`
+      : nothing;
+    return html`${around ? html`<div class="veil" style=${stage}></div>` : nothing}
+      <div
+        class=${`sheet${head.classes}`}
+        role="dialog"
+        aria-label=${head.label}
+        style=${[stage === nothing ? '' : stage, head.fill ?? ''].filter(Boolean).join(';') || nothing}
+      >
+        <div class="backdrop" style=${square}></div>
+        <div class="content" style=${square}>
+          <header>
+            ${head.lead}
+            <div class="titles">
+              <h1>${head.title}</h1>
+              ${head.subtitle ? html`<span class="state">${head.subtitle}</span>` : nothing}
+            </div>
+            ${head.actions}
+          </header>
+          <div class=${this.pages > 1 ? 'body paged' : 'body'}>
+            <div
+              class="track"
+              style=${this.pages > 1 ? `transform:translateX(${-100 * this.slide.value}%)` : nothing}
+            >
+              ${bodies.map(
+                (body, index) =>
+                  html`<div class="sheet-page" style=${this.sheetPage(index)}>${body}</div>`,
+              )}
+            </div>
+          </div>
+          ${
+            head.dots
+              ? html`<div class="page-dots" aria-hidden="true">
+                  ${Array.from(
+                    { length: this.pages },
+                    (_, index) => html`<span class=${index === this.page ? 'on' : ''}></span>`,
+                  )}
+                </div>`
+              : nothing
+          }
+        </div>
+      </div>`;
+  }
+
   protected override render() {
+    if (this.tile?.kind === 'energy') return this.hass ? this.renderEnergy() : nothing;
     if (!this.tile?.entity_id) return nothing;
     const shown = this.shown();
     const { name, view, context } = shown;
@@ -520,141 +657,86 @@ export class ZelligeSheet extends LitElement {
             : own();
     // The colour of the lamp fills the gauge, and the shape that grows out of its tile.
     const tint = view.tint && view.active ? tinted(view.tint) : '';
-    const { around } = this;
-    // The shape takes the whole page, so that it can start in a tile that stands around the
-    // full screen; its content stays in the square of the full screen.
-    const stage = around
-      ? `left:${-around.x}px;top:${-around.y}px;right:auto;bottom:auto;width:${around.width}px;height:${around.height}px`
-      : nothing;
-    const square = around
-      ? `left:${around.x}px;top:${around.y}px;right:auto;bottom:auto;width:${PAGE}px;height:${PAGE}px`
-      : nothing;
-    // A page out of sight takes no touch and no focus.
-    const sheetPage = (index: number) =>
-      this.pages > 1 && Math.abs(index - this.slide.value) >= 0.999 ? 'visibility:hidden' : nothing;
-    return html`${around ? html`<div class="veil" style=${stage}></div>` : nothing}
-      <div
-        class=${`sheet${filled ? ' filled' : ''}${controls.triggered ? ' triggered' : ''}`}
-        role="dialog"
-        aria-label=${name}
-        style=${[stage === nothing ? '' : stage, filled ? tint : ''].filter(Boolean).join(';') || nothing}
-      >
-        <div class="backdrop" style=${square}></div>
-        <div class="content" style=${square}>
-          <header>
-            ${level || deeper || chosen ? this.renderBack() : this.renderClose()}
-            <div class="titles">
-              <h1>
-                ${
-                  level?.title ??
-                  deeper?.title ??
-                  chosen?.name ??
-                  (controls.triggered ? shown.word : (!turned && panel?.title) || name)
-                }
-              </h1>
-              ${subtitle ? html`<span class="state">${subtitle}</span>` : nothing}
-            </div>
-            ${panel && !deeper && !turned ? (panel.actions ?? nothing) : nothing}
-            ${
-              power && !bare && !plug && (panel || !view.action) && !level && !deeper && !turned
-                ? this.renderPower(shown, 'round')
-                : nothing
-            }
-          </header>
-          <div class=${this.pages > 1 ? 'body paged' : 'body'}>
-            <div
-              class="track"
-              style=${this.pages > 1 ? `transform:translateX(${-100 * this.slide.value}%)` : nothing}
-            >
-              <div class="sheet-page" style=${sheetPage(0)}>
-                ${
-                  panel
-                    ? (deeper?.body ?? panel.body)
-                    : plug && !shown.unavailable
-                      ? plugPage(host, { id: entityId, name, icon: shown.icon }, this.siblings)
-                      : controls.top
-                        ? this.renderStack(shown, controls)
-                        : lamp
-                          ? html`${
-                              gauge && tab !== 'lamps'
+    return this.shell(
+      {
+        label: name,
+        lead: level || deeper || chosen ? this.renderBack() : this.renderClose(),
+        title:
+          level?.title ??
+          deeper?.title ??
+          chosen?.name ??
+          ((controls.triggered ? shown.word : (!turned && panel?.title) || name) as string),
+        subtitle: subtitle ?? '',
+        actions: html`${panel && !deeper && !turned ? (panel.actions ?? nothing) : nothing}
+        ${
+          power && !bare && !plug && (panel || !view.action) && !level && !deeper && !turned
+            ? this.renderPower(shown, 'round')
+            : nothing
+        }`,
+        classes: `${filled ? ' filled' : ''}${controls.triggered ? ' triggered' : ''}`,
+        fill: filled ? tint : '',
+        dots: this.pages > 1 && !level && !deeper && !chosen,
+      },
+      [
+        html`${
+          panel
+            ? (deeper?.body ?? panel.body)
+            : plug && !shown.unavailable
+              ? plugPage(host, { id: entityId, name, icon: shown.icon }, this.siblings)
+              : controls.top
+                ? this.renderStack(shown, controls)
+                : lamp
+                  ? html`${
+                      gauge && tab !== 'lamps'
+                        ? this.renderGauge(
+                            shown,
+                            gauge,
+                            lamp.tabs.length ? 'lamp narrow' : 'lamp solo',
+                            tint,
+                          )
+                        : nothing
+                    }${
+                      lamp.tabs.length
+                        ? lampPanel(lampHost, lamp, tab, entityId, (next) => (this.tab = next))
+                        : nothing
+                    }`
+                  : controls.keypad
+                    ? this.renderKeypad(controls)
+                    : controls.modes
+                      ? this.renderModes(controls)
+                      : controls.stage
+                        ? this.renderStage(shown, controls)
+                        : controls.push
+                          ? // The gauge to push stands against the right edge, whatever is beside it.
+                            html`${side ? this.renderSide(controls) : this.renderMark(shown)}${this.renderPush(controls.push)}`
+                          : html`${
+                              gauge
                                 ? this.renderGauge(
                                     shown,
                                     gauge,
-                                    lamp.tabs.length ? 'lamp narrow' : 'lamp solo',
-                                    tint,
+                                    grid ? 'slim' : !side || controls.narrow === true ? 'wide' : '',
                                   )
-                                : nothing
-                            }${
-                              lamp.tabs.length
-                                ? lampPanel(
-                                    lampHost,
-                                    lamp,
-                                    tab,
-                                    entityId,
-                                    (next) => (this.tab = next),
-                                  )
-                                : nothing
-                            }`
-                          : controls.keypad
-                            ? this.renderKeypad(controls)
-                            : controls.modes
-                              ? this.renderModes(controls)
-                              : controls.stage
-                                ? this.renderStage(shown, controls)
-                                : controls.push
-                                  ? // The gauge to push stands against the right edge, whatever is beside it.
-                                    html`${side ? this.renderSide(controls) : this.renderMark(shown)}${this.renderPush(controls.push)}`
-                                  : html`${
-                                      gauge
-                                        ? this.renderGauge(
-                                            shown,
-                                            gauge,
-                                            grid
-                                              ? 'slim'
-                                              : !side || controls.narrow === true
-                                                ? 'wide'
-                                                : '',
-                                          )
-                                        : controls.picture
-                                          ? this.renderPicture(controls.picture)
-                                          : nothing
-                                    }${side ? this.renderSide(controls) : nothing}`
-                }
-                ${bare ? this.renderPower(shown, 'card power') : nothing}
-              </div>
-              ${
-                segments.length
-                  ? html`<div class="sheet-page" style=${sheetPage(1)}>
-                      ${segmentsPage(lampHost, segments, segment, (index) => (this.segment = index))}
-                    </div>`
-                  : nothing
-              }
-              ${others.map(
-                (other, index) =>
-                  html`<div class="sheet-page" style=${sheetPage(index + before)}>
-                    ${
-                      chosen && other === turned
-                        ? choicesPage(host, chosen)
-                        : other.key === 'settings'
-                          ? settingsPage(host, other)
-                          : infoPage(host, other)
-                    }
-                  </div>`,
-              )}
-            </div>
-          </div>
-          ${
-            this.pages > 1 && !level && !deeper && !chosen
-              ? html`<div class="page-dots" aria-hidden="true">
-                  ${Array.from(
-                    { length: this.pages },
-                    (_, index) => html`<span class=${index === this.page ? 'on' : ''}></span>`,
-                  )}
-                </div>`
-              : nothing
-          }
-        </div>
-      </div>`;
+                                : controls.picture
+                                  ? this.renderPicture(controls.picture)
+                                  : nothing
+                            }${side ? this.renderSide(controls) : nothing}`
+        }
+        ${bare ? this.renderPower(shown, 'card power') : nothing}`,
+        ...(segments.length
+          ? [segmentsPage(lampHost, segments, segment, (index) => (this.segment = index))]
+          : []),
+        ...others.map(
+          (other) =>
+            html`${
+              chosen && other === turned
+                ? choicesPage(host, chosen)
+                : other.key === 'settings'
+                  ? settingsPage(host, other)
+                  : infoPage(host, other)
+            }`,
+        ),
+      ],
+    );
   }
 
   /** What a family that draws its own full screen is given. */
@@ -1242,14 +1324,15 @@ export class ZelligeSheet extends LitElement {
     </button>`;
   }
 
-  private renderBack() {
+  private renderBack(back?: () => void) {
     return html`<button
       type="button"
       class="round back"
       aria-label=${this.text('wall_back')}
       ${touch(() => ({
         tap: () => {
-          if (this.choosing) this.choosing = undefined;
+          if (back) back();
+          else if (this.choosing) this.choosing = undefined;
           else this.unfolded = undefined;
         },
       }))}

@@ -378,6 +378,7 @@ async def test_a_1_4_file_gets_the_bar_of_its_own_accord(
     assert hass_storage[KEY] == {**stored, "minor_version": 5}
     assert "zellige.layout_before_0_4" not in hass_storage
     layout = await _read(hass_ws_client, hass)
+    assert layout["settings"]["energy_view"] == "a"
     assert layout["screens"][0]["bar"] == {
         "order": ["people", "lights", "scenes"],
         "events_off": [],
@@ -498,7 +499,7 @@ async def test_unreadable_tiles_are_counted_and_kept_until_their_object_is_writt
     reply = await session.call(
         "settings/save",
         base_rev=1,
-        settings={"color": "#112233", "icons": "zellige"},
+        settings={"color": "#112233", "icons": "zellige", "energy_view": "a"},
     )
     assert reply["result"] == {"rev": 2}
     event = await session.event()

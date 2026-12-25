@@ -52,6 +52,9 @@ export interface Hass {
   ) => Promise<unknown>;
   callWS?: <T>(message: Record<string, unknown>) => Promise<T>;
   themes?: { darkMode?: boolean };
+  /** The registry as the interface holds it; only the platform is read, by the energy. */
+  entities?: Record<string, { platform?: string }>;
+  config?: { currency?: string };
 }
 
 // What Home Assistant passes to a panel as `panel`; `config` is what Zellige

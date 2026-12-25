@@ -44,6 +44,11 @@ def document(*screens: dict[str, Any]) -> dict[str, Any]:
         "data": {
             "screens": list(screens),
             "home": {"rev": 1, "weather": None, "tiles": []},
-            "settings": {"rev": 1, "color": "#FFE14D", "icons": "zellige"},
+            "settings": {
+                "rev": 1,
+                "color": "#FFE14D",
+                "icons": "zellige",
+                "energy_view": "a",
+            },
         },
     }
