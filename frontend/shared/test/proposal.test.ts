@@ -49,8 +49,8 @@ describe('the proposal of a room', () => {
 describe('what the table says of each domain', () => {
   const rows = Object.entries(DOMAINS);
 
-  it('has 33 domains', () => {
-    expect(rows).toHaveLength(33);
+  it('has 37 domains', () => {
+    expect(rows).toHaveLength(37);
   });
 
   it.each(rows)('proposes a size that %s allows', (_domain, row) => {

@@ -262,7 +262,7 @@ def _integration_name(hass: HomeAssistant, domain: str) -> str:
 def async_snapshot(hass: HomeAssistant, domains: Domains) -> Catalog:
     """Read the registries and the states, in a fixed order."""
     items = _items(hass, [*domains, SENSOR])
-    tiles = [item for item in items if item.domain != SENSOR]
+    tiles = [item for item in items if item.domain in domains]
     mains = _mains(tiles, domains)
     entities: list[Entity] = []
     for item in tiles:

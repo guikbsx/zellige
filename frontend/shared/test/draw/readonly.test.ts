@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // FR-024 (the preview of the editor): a tile drawn read-only never commands a device, whatever
-// is done to it, for each of the 33 domains and each size it is given.
+// is done to it, for each of the domains and each size it is given.
 import '../setup';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -75,9 +75,9 @@ const cases = domains.flatMap((domain) =>
 );
 
 describe('a tile that is only drawn', () => {
-  it('is tried with one device of each of the 33 domains', () => {
+  it('is tried with one device of each of the 37 domains', () => {
     expect(Object.keys(SAMPLES).sort()).toEqual([...domains].sort());
-    expect(domains).toHaveLength(33);
+    expect(domains).toHaveLength(37);
   });
 
   it.each(cases)('%s, %s: commands nothing and opens nothing', async (domain, size) => {

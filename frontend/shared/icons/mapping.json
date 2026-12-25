@@ -265,6 +265,8 @@
         "wind_speed": "wind"
       }
     },
+    "counter": { "icon": "number" },
+    "update": { "icon": "update" },
     "binary_sensor": {
       "icon": "status",
       "classes": {

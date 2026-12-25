@@ -46,6 +46,10 @@ export function pointer(element: Element, type: string, x = 50, y = 50) {
 export const SAMPLES: Record<string, HassState> = {
   alarm_control_panel: state('alarm_control_panel.home', 'disarmed', { supported_features: 15 }),
   automation: state('automation.lights', 'on'),
+  binary_sensor: state('binary_sensor.door', 'off', { device_class: 'door' }),
+  counter: state('counter.visits', '2', { step: 1 }),
+  sensor: state('sensor.outside', '21', { unit_of_measurement: '°C' }),
+  update: state('update.box', 'on', { installed_version: '1', latest_version: '2' }),
   button: state('button.doorbell', '2027-01-01T00:00:00+00:00'),
   calendar: state('calendar.family', 'off', {
     message: 'Dentist',

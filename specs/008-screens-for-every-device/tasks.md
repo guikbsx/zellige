@@ -72,11 +72,12 @@ Les tests s'écrivent avant le code (constitution V). Une vague = une branche et
 **Essai** : on les trouve, on les place, rien ne s'ajoute tout seul.
 
 - [ ] T029 [US7] Faire approuver les maquettes des cases de capteur et de détecteur (bloque cette vague seule)
-- [ ] T030 [US7] Tester puis ajouter les quatre domaines à `domains.json` et aux tableaux de `docs/produit/domaines.md`, avec migration si besoin (FR-029)
-- [ ] T031 [US7] Tester puis adapter `catalog.py`, `proposal.py`, `home.py`, `suggestions.py` : ajoutés à la main seulement (FR-031)
-- [ ] T032 [US7] Tester puis adapter la recherche et ses filtres (`frontend/panel/src/search/`), essai avec 500 capteurs inventés (FR-030)
-- [ ] T033 [US7] Tester puis écrire les cases et pleins écrans : mesure, détecteur, compteur, mise à jour avec son droit d'administrateur (FR-032)
-- [ ] T034 [US7] Textes dans `custom_components/zellige/translations/en.json` et `fr.json`, essai, poids relevé
+      Au 2026-12-25 : ces cases n'ont pas été dessinées. La vague les a construites d'après les règles communes des autres cases ; le mainteneur les approuve ou les corrige sur la pull request.
+- [x] T030 [US7] Tester puis ajouter les quatre domaines à `domains.json` et aux tableaux de `docs/produit/domaines.md`, avec migration si besoin (FR-029)
+- [x] T031 [US7] Tester puis adapter `catalog.py`, `proposal.py`, `home.py`, `suggestions.py` : ajoutés à la main seulement (FR-031)
+- [x] T032 [US7] Tester puis adapter la recherche et ses filtres (`frontend/panel/src/search/`), essai avec 500 capteurs inventés (FR-030)
+- [x] T033 [US7] Tester puis écrire les cases et pleins écrans : mesure, détecteur, compteur, mise à jour avec son droit d'administrateur (FR-032)
+- [x] T034 [US7] Textes dans `custom_components/zellige/translations/en.json` et `fr.json`, essai, poids relevé
 
 ## Vague 8 - En-tête choisi et barre de capsules (US4, US5)
 

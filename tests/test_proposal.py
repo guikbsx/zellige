@@ -607,3 +607,25 @@ async def test_past_five_rooms_the_last_ones_share_the_free_places(
         ["light.room_4"],
     ]
     assert result["unplaced"] == []
+
+
+async def test_a_room_full_of_readings_places_none_of_them(
+    hass: HomeAssistant, table: Domains
+) -> None:
+    """FR-031: twenty sensors, a detector, a counter and an update stay out."""
+    room = add_area(hass, "Bureau")
+    add_entity(hass, "light.desk", area_id=room)
+    for number in range(20):
+        add_entity(
+            hass, f"sensor.probe_{number}", area_id=room, device_class="temperature"
+        )
+    add_entity(hass, "binary_sensor.door", area_id=room, device_class="door")
+    add_entity(hass, "counter.visits", area_id=room)
+    add_entity(hass, "update.lamp", area_id=room)
+
+    result = await _propose(hass, table, room)
+
+    assert [tile for page in _tiles(result) for tile in page] == [
+        ("light.desk", "medium", 0, 0)
+    ]
+    assert result["unplaced"] == []

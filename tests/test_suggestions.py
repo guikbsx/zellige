@@ -578,3 +578,18 @@ async def test_no_suggestion_changes_a_screen(
     assert len(found["suggestions"]) == 3
     assert hass.data[SCREENS].layout == layout
     assert hass_storage[LAYOUT_KEY] == before
+
+
+async def test_a_reading_that_arrives_is_not_suggested(
+    hass: HomeAssistant, install: Install
+) -> None:
+    """FR-031: sensors, detectors, counters and updates are never suggested."""
+    room = add_area(hass, "Salon")
+    add_entity(hass, "light.ceiling", area_id=room)
+    suggestions = await install(_screen("salon", room, [_tile("light.ceiling")]))
+    add_entity(hass, "sensor.temperature", area_id=room, device_class="temperature")
+    add_entity(hass, "binary_sensor.window", area_id=room, device_class="window")
+    add_entity(hass, "counter.coffees", area_id=room)
+    add_entity(hass, "update.firmware", area_id=room)
+
+    assert (await suggestions.async_current())["suggestions"] == []

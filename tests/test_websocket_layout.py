@@ -417,7 +417,7 @@ def _overlap(layout: dict[str, Any]) -> None:
             _set("medium", size="large"), "size", id="size the domain does not have"
         ),
         pytest.param(
-            _set("large", entity_id="sensor.power"),
+            _set("large", entity_id="text.label"),
             "entity_id",
             id="domain without a tile",
         ),

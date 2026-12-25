@@ -233,3 +233,28 @@ async def test_the_home_screen_of_an_unloaded_zellige(
     reply = await session.call("home/subscribe")
 
     assert reply["error"]["code"] == "not_loaded"
+
+
+@pytest.mark.usefixtures("static_dir")
+async def test_the_home_screen_shows_no_reading_counter_or_update(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+    hass_read_only_access_token: str,
+    house: dict[str, str],
+) -> None:
+    """FR-031: the generated "Home" screen keeps to the devices."""
+    living = house["Salon"]
+    add_entity(hass, "binary_sensor.window", area_id=living, device_class="window")
+    add_entity(hass, "counter.coffees", area_id=living)
+    add_entity(hass, "update.firmware", area_id=living)
+    await setup_entry(hass, config_entry)
+    wall = Session(await hass_ws_client(hass, hass_read_only_access_token))
+
+    shown = {
+        entity_id.split(".")[0]
+        for room in (await _follow(wall))["rooms"]
+        for entity_id, _size in _devices(room)
+    }
+
+    assert not shown & {"sensor", "binary_sensor", "counter", "update"}

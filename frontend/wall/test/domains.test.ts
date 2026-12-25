@@ -1,4 +1,4 @@
-// SC-004: each of the 33 domains has a template that answers every size it is
+// SC-004: each of the domains has a template that answers every size it is
 // given, and the other templates (switches, media, fans, lists of modes,
 // numbers, times, robots, pictures, lists) do what docs/produit/domaines.md says.
 import './setup';
@@ -48,6 +48,10 @@ const controls = (entity: HassState, extra?: Partial<Context>): Controls =>
 const SAMPLES: Record<string, HassState> = {
   alarm_control_panel: state('alarm_control_panel.home', 'disarmed', { supported_features: 15 }),
   automation: state('automation.lights', 'on'),
+  binary_sensor: state('binary_sensor.door', 'off', { device_class: 'door' }),
+  counter: state('counter.visits', '2', { step: 1 }),
+  sensor: state('sensor.outside', '21', { unit_of_measurement: '°C' }),
+  update: state('update.box', 'on', { installed_version: '1', latest_version: '2' }),
   button: state('button.doorbell', '2027-01-01T00:00:00+00:00'),
   calendar: state('calendar.family', 'off', {
     message: 'Dentist',
@@ -106,7 +110,7 @@ const domains = Object.keys(DOMAINS);
 describe('every domain of the table', () => {
   it('has a device to try, and no more', () => {
     expect(Object.keys(SAMPLES).sort()).toEqual([...domains].sort());
-    expect(domains).toHaveLength(33);
+    expect(domains).toHaveLength(37);
   });
 
   it.each(domains)('%s has a template of its own', (domain) => {

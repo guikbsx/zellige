@@ -49,6 +49,117 @@ export const helperStyles = css`
     margin-left: 10px;
   }
 
+  .huge.words {
+    font-size: 48px;
+    letter-spacing: -1px;
+    line-height: 1.15;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .number-set > .keys.below {
+    margin-top: 10px;
+  }
+  .update .facts {
+    display: flex;
+    flex: none;
+    margin-bottom: 10px;
+  }
+  .update .fact {
+    flex: 1;
+    margin: 0;
+    min-width: 0;
+    text-align: center;
+    color: var(--sub);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .update .fact + .fact {
+    margin-left: 10px;
+  }
+  .fact b,
+  .version {
+    display: block;
+    margin: 4px 0 0;
+    color: var(--ink);
+    font-size: 30px;
+    overflow-wrap: anywhere;
+  }
+  .update .grow {
+    flex: 1;
+    min-height: 0;
+  }
+  .news h2 {
+    margin: 0 0 6px;
+    font-size: 14px;
+    color: var(--sub);
+  }
+  .news .scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .news p {
+    margin: 0;
+    font-size: 20px;
+    line-height: 1.35;
+  }
+  .progressing {
+    justify-content: center;
+    text-align: center;
+  }
+  .progressing > .huge {
+    flex: none;
+  }
+  .install-progress {
+    flex: none;
+    height: 40px;
+    margin-top: 18px;
+    overflow: hidden;
+    border-radius: 14px;
+    background: var(--tile);
+  }
+  .install-progress span {
+    display: block;
+    height: 100%;
+    background: repeating-linear-gradient(
+        -45deg,
+        rgba(0, 0, 0, 0.08) 0,
+        rgba(0, 0, 0, 0.08) 6px,
+        transparent 6px,
+        transparent 12px
+      )
+      var(--accent);
+  }
+  .number-set.confirm {
+    flex-direction: row;
+  }
+  .about {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    text-align: center;
+  }
+  .confirm .medal {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: var(--tile);
+  }
+  .confirm .medal svg {
+    width: 40px;
+    height: 40px;
+  }
+  .confirm zellige-push {
+    flex: none;
+    width: 104px;
+  }
+
   .ring-dial {
     position: relative;
     flex: none;
