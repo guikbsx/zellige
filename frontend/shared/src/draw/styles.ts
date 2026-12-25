@@ -159,9 +159,13 @@ export const pageStyles = css`
     font-size: 26px;
     letter-spacing: -0.8px;
   }
-  header[data-fit='flat'] .side > * + *,
-  header[data-fit='tight'] .side > * + * {
+  header[data-fit]:not([data-fit='small']) .side > * + * {
     margin-left: 6px;
+  }
+  header[data-fit='bare'] .side > .badge,
+  header[data-fit='least'] .side > .badge,
+  header[data-fit='least'] .measure:not(.warning) ~ .measure:not(.warning) {
+    display: none;
   }
   /* The page of a room: a large name, what it measures and the time, on one line of 40. */
   header.room {
@@ -220,14 +224,11 @@ export const pageStyles = css`
     font-size: 26px;
     letter-spacing: -0.5px;
   }
-  header.room[data-fit='flat'] .side > * + *,
-  header.room[data-fit='tight'] .side > * + * {
+  header.room[data-fit]:not([data-fit='small']) .side > * + * {
     margin-left: 8px;
   }
-  header.room[data-fit='flat'] .measure,
-  header.room[data-fit='tight'] .measure,
-  header.room[data-fit='flat'] .side > .clock,
-  header.room[data-fit='tight'] .side > .clock {
+  header.room[data-fit]:not([data-fit='small']) .measure,
+  header.room[data-fit]:not([data-fit='small']) .side > .clock {
     font-size: 15px;
   }
   .pill svg {
@@ -957,6 +958,11 @@ export const tileStyles = css`
     bottom: 14px;
     color: #f4f4ee;
     text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+  }
+  /* Closed, what covers the picture carries its own ink, not that of what is off. */
+  .scenic .window:not(.framed) ~ .head:not(.bare) .name,
+  .scenic .window:not(.framed) ~ .count .figure {
+    color: inherit;
   }
   .count.framed {
     left: 12px;

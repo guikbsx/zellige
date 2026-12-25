@@ -13,10 +13,31 @@ import { formatOf } from '@zellige/shared/formats';
 import type { Hass, Localize } from '@zellige/shared/hass';
 import type { Layout, Rooms, Screen } from '@zellige/shared/layout';
 import { roomsOf } from '@zellige/shared/layout';
-import { sayer } from '@zellige/shared/strings';
+import { sayer, type Say } from '@zellige/shared/strings';
 import { colorOf, isDark, themeTokens } from '@zellige/shared/theme';
 
 import { styleOf } from './tokens';
+
+/** The header of a preview, the one the wall writes for that screen. */
+export function headOf(
+  hass: Hass | undefined,
+  rooms: Rooms | undefined,
+  screen: Screen,
+  text: Say,
+): PageHead {
+  const areas = roomsOf(screen);
+  return {
+    name: screen.name,
+    phrase: '',
+    time: clockText(hass, new Date()),
+    extras: {
+      measures: measuresOf(hass, screen, rooms),
+      badge: openBadge(hass?.states, rooms, areas, text),
+      // The wall's way to « Maison », on the screen of a room (FR-026); here it leads nowhere.
+      ...(areas.length > 0 ? { home: { label: text('wall_home'), go: () => {} } } : {}),
+    },
+  };
+}
 
 /** The width before the first measure, and where nothing can be measured: a thumbnail. */
 const FIRST_WIDTH = 201.6;
@@ -109,19 +130,7 @@ export class ZelligeEdPreview extends LitElement {
       isDark(screen.mode, this.hass?.states),
       colorOf(screen, layout.settings),
     );
-    const time = clockText(this.hass, new Date());
-    const areas = roomsOf(screen);
-    const head: PageHead = {
-      name: screen.name,
-      phrase: '',
-      time,
-      extras: {
-        measures: measuresOf(this.hass, screen, this.rooms),
-        badge: openBadge(this.hass?.states, this.rooms, areas, this.text),
-        // The wall's way to « Maison », on the screen of a room (FR-026); here it leads nowhere.
-        ...(areas.length > 0 ? { home: { label: this.text('wall_home'), go: () => {} } } : {}),
-      },
-    };
+    const head = headOf(this.hass, this.rooms, screen, this.text);
     // Where the page stands among the others, as the dots at the foot of the wall say it.
     const sizes = screen.pages.map((_, i) => this.windowsAt(screen, i, box).length);
     const count = sizes.reduce((sum, one) => sum + one, 0);

@@ -103,8 +103,8 @@ Les tests s'écrivent avant le code (constitution V). Une vague = une branche et
 
 **Essai** : l'éditeur montre les nouvelles cases comme le mur, à tous les formats.
 
-- [ ] T045 [US1] Vérifier les aperçus de l'éditeur en carré, portrait, paysage, adaptatif, et le mode tableau de bord ; corriger avec leurs tests
-- [ ] T046 [US1] Parcourir tous les textes de `custom_components/zellige/translations/en.json` et `fr.json`
+- [x] T045 [US1] Vérifier les aperçus de l'éditeur en carré, portrait, paysage, adaptatif, et le mode tableau de bord ; corriger avec leurs tests
+- [x] T046 [US1] Parcourir tous les textes de `custom_components/zellige/translations/en.json` et `fr.json`
 
 ## Vague 11 - Vérification et publication (toutes)
 

@@ -138,6 +138,18 @@ describe('an adaptive screen', () => {
     expect(server.writes).toEqual([]);
   });
 
+  it('shows in each preview the header of the wall, with the way to « Maison »', async () => {
+    const panel = await openScreen();
+    const heads = previews(panel).map((one) =>
+      inside<HTMLElement>(one.shadowRoot!, 'zellige-page').querySelector('header .home'),
+    );
+
+    expect(heads.filter(Boolean)).toHaveLength(3);
+    await openScreen(adaptive(undefined, { area_ids: [] }));
+    const bare = previews(document.querySelectorAll('zellige-panel')[1] as ZelligePanel);
+    expect(bare[0]!.shadowRoot!.querySelector('header .home')).toBeNull();
+  });
+
   it('keeps the screen of a grid on its grid', async () => {
     const panel = await openScreen(screenOf('salon', 'Salon'));
 

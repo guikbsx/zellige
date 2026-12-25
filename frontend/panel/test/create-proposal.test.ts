@@ -479,7 +479,7 @@ describe('in French', () => {
 
     expect(words(root(view).querySelector('.unplaced'))).toBe(
       "2 appareils n'ont pas tenu sur cinq pages, le maximum d'un écran. " +
-        'Ils attendront dans « Pas encore placés » : Corner lamp, garage.',
+        'Ils attendront dans « Pas encore placées » : Corner lamp, garage.',
     );
   });
 });

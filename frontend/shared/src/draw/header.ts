@@ -196,8 +196,8 @@ export interface Extras {
 
 /**
  * The name gives way first: smaller, then what stands beside it closes up
- * (specification, story 7). What then still goes past the edge, clock first, takes the
- * name off the way back: its arrow stays. Measured on the page, since only the browser
+ * (specification, story 7), then what stands open leaves it. What then still goes past
+ * the edge takes the measures that are no warning, but the first. Measured on the page, since only the browser
  * knows how wide a name is; redone only when what is written changes, or when `again` asks
  * for it: the page has taken another width, or the header was not laid out when it was
  * measured.
@@ -212,12 +212,12 @@ export function fitHeader(header: HTMLElement, again = false) {
   // The side does not shrink: what it cannot hold leaves by the right.
   const spills = () => header.scrollWidth > header.clientWidth;
   header.removeAttribute('data-fit');
-  for (const step of ['small', 'flat']) {
+  for (const step of ['small', 'flat', 'bare']) {
     if (!cut() && !spills()) return;
     header.setAttribute('data-fit', step);
   }
-  if (header.querySelector('.back') && (cut() || spills()))
-    header.setAttribute('data-fit', 'tight');
+  // Not for a long name alone: that one is cut.
+  if (spills()) header.setAttribute('data-fit', 'least');
 }
 
 /** A round button of a header. A finger that moves off it presses nothing. */

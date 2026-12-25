@@ -5,19 +5,19 @@
 import { css, html, LitElement, nothing, type PropertyValues } from 'lit';
 
 import { onFontLoaded } from '@zellige/shared/draw/fit';
-import { clockText, fitHeader, measuresOf, openBadge } from '@zellige/shared/draw/header';
+import { fitHeader } from '@zellige/shared/draw/header';
 import { geometryOf, pageStyle, type Geometry, type Room } from '@zellige/shared/draw/geometry';
 import '@zellige/shared/draw/page';
-import type { PageDots, PageHead } from '@zellige/shared/draw/page';
+import type { PageDots } from '@zellige/shared/draw/page';
 import { windowsOf, type WallPage } from '@zellige/shared/draw/pages';
 import { pageStyles } from '@zellige/shared/draw/styles';
 import type { Hass, Localize } from '@zellige/shared/hass';
 import type { Layout, Rooms, Screen } from '@zellige/shared/layout';
-import { roomsOf } from '@zellige/shared/layout';
 import { sayer, type PlainKey } from '@zellige/shared/strings';
 import { colorOf, isDark, themeTokens } from '@zellige/shared/theme';
 
 import { iconStyles, iconSvg } from '../../icon';
+import { headOf } from '../../preview';
 import { editorStyles } from '../../styles';
 import { styleOf } from '../../tokens';
 
@@ -254,7 +254,7 @@ export class ZelligeEdOrderPreview extends LitElement {
             .rooms=${this.rooms}
             .screens=${layout.screens}
             .page=${page}
-            .head=${this.headOf(page)}
+            .head=${headOf(this.hass, this.rooms, page.screen, this.text)}
             .dots=${dots}
             .readonly=${true}
           ></zellige-page>
@@ -286,18 +286,6 @@ export class ZelligeEdOrderPreview extends LitElement {
     >
       ${iconSvg('ui-back')}
     </button>`;
-  }
-
-  private headOf({ screen }: WallPage): PageHead {
-    return {
-      name: screen.name,
-      phrase: '',
-      time: clockText(this.hass, new Date()),
-      extras: {
-        measures: measuresOf(this.hass, screen, this.rooms),
-        badge: openBadge(this.hass?.states, this.rooms, roomsOf(screen), this.text),
-      },
-    };
   }
 
   private turn(by: number) {
