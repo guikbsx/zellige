@@ -16,6 +16,7 @@ import type { Catalog } from '@zellige/shared/websocket/catalog-subscribe';
 import { iconStyles, iconSvg } from '../icon';
 import { iconButtonStyles, srStyles } from '../look';
 import '../pickers/size';
+import { WHAT_NAME } from '@zellige/shared/energy/words';
 import { shapesOf, sizeOptions } from '../place';
 import { editorStyles } from '../styles';
 import { defaultIcon, homeAssistantName, isLit, labelOf } from './devices';
@@ -174,7 +175,12 @@ export class ZelligeEdTile extends LitElement {
         say: (key) => this.text(key),
       }),
     );
-    const home = tile.kind === 'entity' ? homeAssistantName(this.hass, tile, this.catalog) : '';
+    const home =
+      tile.kind === 'energy'
+        ? this.text(WHAT_NAME[tile.what!])
+        : tile.kind === 'entity'
+          ? homeAssistantName(this.hass, tile, this.catalog)
+          : '';
     const icon = tile.icon ?? defaultIcon(this.hass, tile);
     const iconText = iconWord(icon);
     return html`<div class="head">
@@ -195,7 +201,7 @@ export class ZelligeEdTile extends LitElement {
         }
       </div>
       ${
-        tile.kind === 'entity'
+        tile.kind !== 'screen'
           ? html`<label class="field">
               <span>${this.text('editor_tile_name')}</span>
               <input

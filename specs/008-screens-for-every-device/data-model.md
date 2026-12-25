@@ -14,7 +14,13 @@ Document `zellige.layout`, version 1.4 vers **1.5** (version majeure inchangée)
 
 ## Tile
 
-Nouvelle sorte `energy`, sans entité : `what` parmi `house`, `solar`, `battery`, `grid`, `today`, `gas`, `water` ; tailles petite et large. La liste se fige avec la vague 9.
+Nouvelle sorte `energy`, sans entité : `what` et ses tailles (figés avec la vague 9).
+
+| `what` | Tailles |
+|---|---|
+| `house` | `small`, `medium`, `large` |
+| `solar`, `grid`, `today`, `gas`, `water` | `small`, `medium` |
+| `battery` | `small`, `medium`, `tall` |
 
 ## Settings
 

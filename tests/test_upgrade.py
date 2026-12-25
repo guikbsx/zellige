@@ -124,7 +124,10 @@ async def test_the_home_screen_keeps_the_weather(after: dict[str, Any]) -> None:
         "actions": None,
         "hidden_areas": [],
     }
-    assert after["settings"] == _published()["data"]["settings"]
+    assert after["settings"] == {
+        **_published()["data"]["settings"],
+        "energy_view": "a",
+    }
 
 
 async def test_the_file_is_brought_to_1_4_and_the_old_one_kept(

@@ -12,6 +12,17 @@ export type TextKey = keyof typeof english;
  * text without them does not compile. A test keeps this list equal to the files.
  */
 export const TEXT_VALUES = {
+  wall_energy_day: ['value'],
+  wall_energy_with: ['value'],
+  energy_foot_charging: ['level'],
+  energy_foot_giving: ['level'],
+  energy_foot_rest: ['level'],
+  energy_expected: ['value'],
+  energy_hour: ['hour'],
+  energy_at: ['hour', 'value'],
+  energy_fossil: ['value', 'total'],
+  energy_rate: ['value'],
+  energy_cost_today: ['value'],
   wall_push_to: ['verb'],
   editor_search_readings: ['count'],
   wall_push_hint: ['verb'],

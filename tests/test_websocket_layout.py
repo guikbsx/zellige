@@ -26,7 +26,7 @@ EMPTY = {
         "actions": None,
         "hidden_areas": [],
     },
-    "settings": {"rev": 1, "color": "#FFE14D", "icons": "zellige"},
+    "settings": {"rev": 1, "color": "#FFE14D", "icons": "zellige", "energy_view": "a"},
 }
 NOTHING_UNREADABLE = {"screens": {}, "home": 0}
 REFERENCE = Path(__file__).parent / "data" / "layout_1_1.json"
@@ -89,7 +89,12 @@ LAYOUT: dict[str, Any] = {
         }
     ],
     "home": {"rev": 1, "weather": "weather.home", "tiles": []},
-    "settings": {"rev": 1, "color": "#4DB6FF", "icons": "home_assistant"},
+    "settings": {
+        "rev": 1,
+        "color": "#4DB6FF",
+        "icons": "home_assistant",
+        "energy_view": "c",
+    },
 }
 
 
@@ -171,6 +176,25 @@ async def test_saved_screens_reach_the_walls(
     assert (await _save(admin, LAYOUT))["success"]
 
     assert (await wall.receive_json())["event"]["layout"] == SAVED
+
+
+@pytest.mark.usefixtures("static_dir")
+async def test_a_tile_of_energy_needs_no_entity(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    hass_ws_client: WebSocketGenerator,
+) -> None:
+    """What it shows comes from the Energy dashboard, whatever it holds."""
+    await _setup(hass, config_entry)
+    client = await hass_ws_client(hass)
+    layout = deepcopy(LAYOUT)
+    _energy("house", "large")(layout)
+
+    assert (await _save(client, layout))["success"]
+
+    saved = (await _follow(client))["layout"]
+    assert _tiles(saved)[0]["what"] == "house"
+    assert "entity_id" not in _tiles(saved)[0]
 
 
 @pytest.mark.usefixtures("static_dir")
@@ -351,6 +375,17 @@ def _room(layout: dict[str, Any]) -> dict[str, Any]:
 type Change = Callable[[dict[str, Any]], None]
 
 
+def _energy(what: str, size: str) -> Change:
+    """Return a change that makes the large tile one of energy."""
+
+    def change(layout: dict[str, Any]) -> None:
+        tile = _tiles(layout)[0]
+        del tile["entity_id"]
+        tile.update(kind="energy", what=what, size=size)
+
+    return change
+
+
 def _set(target: str, **values: object) -> Change:
     """Return a change of one part of a valid document."""
 
@@ -420,6 +455,8 @@ def _overlap(layout: dict[str, Any]) -> None:
         pytest.param(_set("large", row=3), "row", id="row outside"),
         pytest.param(_set("large", size="huge"), "size", id="unknown size"),
         pytest.param(_set("large", kind="card"), "kind", id="unknown kind"),
+        pytest.param(_energy("tide", "small"), "what", id="unknown energy"),
+        pytest.param(_energy("solar", "large"), "size", id="energy too large"),
         pytest.param(_drop("large", "entity_id"), "entity_id", id="no entity"),
         pytest.param(_set("large", entity_id="bad"), "entity_id", id="bad entity"),
         pytest.param(_set("large", colour="red"), "colour", id="unknown key"),

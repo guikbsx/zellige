@@ -59,5 +59,5 @@ export function keyOf(page: WallPage, tile: Tile & { rank?: number }) {
     tile.rank === undefined
       ? `${page.key} ${tile.col} ${tile.row}`
       : `${page.source ?? page.key} #${tile.rank}`;
-  return `${where} ${tile.size} ${tile.entity_id ?? tile.screen_id ?? tile.kind}`;
+  return `${where} ${tile.size} ${tile.entity_id ?? tile.screen_id ?? tile.what}`;
 }

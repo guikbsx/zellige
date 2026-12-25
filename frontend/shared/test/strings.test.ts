@@ -38,7 +38,10 @@ const quoted = new Set(
 
 // Texts the editor finds by building the key from a name: an icon, a domain, a shape of tile and
 // a size. `panel/test/built-texts.test.ts` pairs them with the files and the table that name them.
-const BUILT = /^editor_(icon|domain|size|search_(domain|place|state|kind))_/;
+// The sentences of view C of the energy are built from the sources that feed the house
+// (wall/src/energy/phrase.ts, tested by wall/test/energy-views.test.ts).
+const BUILT =
+  /^(editor_(icon|domain|size|energy_[abc](_note)?$|search_(domain|place|state|kind))_?|energy_(says|lost)_)/;
 
 // Names the server reads for the screens it makes of the « Home » pages of 0.3.0
 // (custom_components/zellige/upgrade.py, tested by tests/test_upgrade.py).
@@ -58,8 +61,9 @@ describe('the texts of the interface (FR-036, SC-009)', () => {
     const unused = Object.keys(english).filter(
       (key) => !quoted.has(key) && !BUILT.test(key) && !SERVER.test(key),
     );
-    // Texts of the panel are all written with a prefix: wall_, editor_ for the editor, card_.
-    const asked = Array.from(quoted).filter((word) => /^(wall|editor|card)_/.test(word));
+    // Texts of the panel are all written with a prefix: wall_, editor_ for the editor, card_,
+    // and energy_ for the full screen of the energy, which the editor does not carry.
+    const asked = Array.from(quoted).filter((word) => /^(wall|editor|card|energy)_/.test(word));
     const missing = asked.filter((word) => !(word in english));
 
     expect(unused).toEqual([]);

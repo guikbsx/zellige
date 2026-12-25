@@ -80,6 +80,9 @@ async def test_the_entities_of_the_device_in_their_groups(
         "switch.strip_reverse": ("Reverse", "settings"),
         "update.strip_firmware": ("Firmware", "info"),
     }
+    # A switch without a category is the device's own to cut.
+    mains = [one for one in response["result"]["entities"] if one.get("main")]
+    assert [one["entity_id"] for one in mains] == ["switch.strip_reverse"]
 
 
 @pytest.mark.usefixtures("static_dir")

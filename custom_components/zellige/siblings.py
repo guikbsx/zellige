@@ -4,7 +4,7 @@ The wall never reads the registries itself: this says which entity is a setting 
 the device, which is a measure, and which is one more light of a strip.
 """
 
-from typing import Final, Literal, TypedDict
+from typing import Final, Literal, NotRequired, TypedDict
 
 from homeassistant.auth.models import User
 from homeassistant.auth.permissions.const import POLICY_READ
@@ -27,6 +27,7 @@ class Sibling(TypedDict):
     entity_id: str
     name: str
     group: Group
+    main: NotRequired[bool]
 
 
 def _group(entry: er.RegistryEntry, asked: str) -> Group | None:
@@ -119,11 +120,13 @@ def async_of(hass: HomeAssistant, user: User, entity_id: str) -> list[Sibling] |
         if group := _group(other, asked):
             state = hass.states.get(other.entity_id)
             name = other.name or other.original_name
-            found.append(
-                {
-                    "entity_id": other.entity_id,
-                    "name": name or (state.name if state else other.entity_id),
-                    "group": group,
-                }
-            )
+            one: Sibling = {
+                "entity_id": other.entity_id,
+                "name": name or (state.name if state else other.entity_id),
+                "group": group,
+            }
+            # The switch of a plug, not one of its settings: it cuts the device.
+            if other.domain == "switch" and other.entity_category is None:
+                one["main"] = True
+            found.append(one)
     return found

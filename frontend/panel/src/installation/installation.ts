@@ -155,6 +155,13 @@ export class ZelligeEdInstallation extends LitElement {
         width: 22px;
         height: 22px;
       }
+      .energy .options {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .energy .examples {
+        color: var(--ed-muted);
+        font-size: 12px;
+      }
       button.line {
         width: 100%;
         border: 0;
@@ -180,7 +187,8 @@ export class ZelligeEdInstallation extends LitElement {
       }
       @media (max-width: 640px) {
         .previews,
-        .options {
+        .options,
+        .energy .options {
           grid-template-columns: 1fr;
         }
       }
@@ -227,6 +235,7 @@ export class ZelligeEdInstallation extends LitElement {
       <div class="column">
         <fieldset ?disabled=${!open}>
           ${this.renderColor(settings, color)}${this.renderIcons(settings)}
+          ${this.renderEnergy(settings)}
         </fieldset>
         <section class="group">
           <div class="rows">
@@ -271,6 +280,31 @@ export class ZelligeEdInstallation extends LitElement {
         ${this.text(mode === 'dark' ? 'editor_install_dark' : 'editor_install_light')}
       </figcaption>
     </figure>`;
+  }
+
+  private renderEnergy(settings: Settings) {
+    const chosen = settings.energy_view ?? 'a';
+    return html`<section class="group energy">
+      <h2>${this.text('editor_energy_title')}</h2>
+      <div class="rows">
+        <div class="options" role="radiogroup" aria-label=${this.text('editor_energy_title')}>
+          ${(['a', 'b', 'c'] as const).map(
+            (view) =>
+              html`<label class="choice">
+                <input
+                  type="radio"
+                  name="energy"
+                  .value=${view}
+                  .checked=${chosen === view}
+                  @change=${() => this.write((copy) => ({ ...copy, energy_view: view }))}
+                />
+                <span class="title">${this.text(`editor_energy_${view}`)}</span>
+                <span class="examples">${this.text(`editor_energy_${view}_note`)}</span>
+              </label>`,
+          )}
+        </div>
+      </div>
+    </section>`;
   }
 
   private renderIcons(settings: Settings) {

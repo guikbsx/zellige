@@ -4,7 +4,7 @@ import { DOMAINS, domainOf } from './domains';
 import { templateFor } from './draw/templates';
 import { isOff } from './draw/templates/media';
 import type { Hass, HassState } from './hass';
-import type { Size } from './layout';
+import { ENERGY_SIZES, type EnergyWhat, type Size } from './layout';
 
 const GAUGES: readonly Size[] = ['tall', 'large'];
 
@@ -18,6 +18,7 @@ const drawn = (hass: Hass, domain: string, state: HassState) =>
   templateFor(domain)({ hass, entityId: state.entity_id, state, level: undefined, text: silent });
 
 export function usefulSizes(hass: Hass | undefined, entityId: string): Size[] {
+  if (entityId.startsWith('energy:')) return [...ENERGY_SIZES[entityId.slice(7) as EnergyWhat]];
   const domain = domainOf(entityId);
   const sizes = DOMAINS[domain]?.sizes ?? [];
   const state = hass?.states?.[entityId];

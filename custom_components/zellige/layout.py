@@ -61,6 +61,18 @@ MAX_HIDDEN_ROOMS: Final = 200
 # The shared "Home" page is written on its own, like each screen, which is named by
 # its id: this name is no id, which is never empty.
 HOME_OBJECT: Final = ""
+# What a tile of energy shows, and the sizes it comes in (the same in `layout.ts`).
+ENERGY_SIZES: Final = {
+    "house": ("small", "medium", "large"),
+    "solar": ("small", "medium"),
+    "battery": ("small", "medium", "tall"),
+    "grid": ("small", "medium"),
+    "today": ("small", "medium"),
+    "gas": ("small", "medium"),
+    "water": ("small", "medium"),
+}
+# The views of the energy now, chosen for the installation.
+ENERGY_VIEWS: Final = ("a", "b", "c")
 # The families of the bar above the tiles, in their order of their own accord.
 BAR_FAMILIES: Final = ("people", "lights", "scenes")
 # The events that may be turned off; an emergency is not among them.
@@ -77,6 +89,7 @@ class Tile(TypedDict):
     kind: str
     entity_id: NotRequired[str]
     screen_id: NotRequired[str]
+    what: NotRequired[str]
     name: NotRequired[str]
     icon: NotRequired[str]
 
@@ -152,6 +165,7 @@ class Settings(TypedDict):
     rev: int
     color: str
     icons: str
+    energy_view: str
 
 
 class Layout(TypedDict):
@@ -267,6 +281,7 @@ _DOCUMENT = probatio.Schema(
             probatio.Optional("rev", default=1): REVISION,
             probatio.Optional("color", default=DEFAULT_COLOR): _COLOR,
             probatio.Optional("icons", default="zellige"): probatio.In(ICON_STYLES),
+            probatio.Optional("energy_view", default="a"): probatio.In(ENERGY_VIEWS),
         },
     }
 )
@@ -297,6 +312,14 @@ _TILES = {
             **_PLACE,
             probatio.Required("kind"): "screen",
             probatio.Required("screen_id"): _SCREEN_ID,
+        }
+    ),
+    # What the Energy dashboard holds is not checked: it may change at any time.
+    "energy": probatio.Schema(
+        {
+            **_PLACE,
+            probatio.Required("kind"): "energy",
+            probatio.Required("what"): probatio.In(tuple(ENERGY_SIZES)),
         }
     ),
 }
@@ -579,6 +602,8 @@ def _check_content(tile: Tile, screen_ids: set[str], domains: Domains) -> None:
             msg = f"there is no tile for the domain {domain}"
             raise probatio.Invalid(msg, path=["entity_id"])
         sizes = domains[domain]["sizes"]
+    elif tile["kind"] == "energy":
+        sizes = list(ENERGY_SIZES[tile["what"]])
     else:
         if tile["screen_id"] not in screen_ids:
             msg = "no screen has this id"

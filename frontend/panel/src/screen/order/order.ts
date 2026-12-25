@@ -795,6 +795,7 @@ export class ZelligeEdOrder extends LitElement {
         pages: screen.pages.map((_, at) => this.pageLabel(at)),
         page: this.page,
         tileNames: listOf(screen, this.page).map((one) => this.nameOf(one)),
+        energy: listOf(screen, this.page).map((one) => one.kind === 'energy'),
       },
     };
   }

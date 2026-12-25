@@ -164,7 +164,7 @@ describe('opening the settings of the installation', () => {
     expect(root(page).querySelector('h1')!.textContent).toBe('Installation settings');
     // The groups say what each choice is for: no paragraph explains them.
     expect(Array.from(root(page).querySelectorAll('.group > h2'), (title) => words(title))).toEqual(
-      ['Default colour', 'Icon style'],
+      ['Default colour', 'Icon style', 'Energy view'],
     );
     expect(root(page).querySelectorAll('p')).toHaveLength(0);
     expect(root(page).querySelector('.btn.primary')).toBeNull();
@@ -554,14 +554,32 @@ describe('back to the original', () => {
   });
 });
 
+describe('the view of the energy (FR-024)', () => {
+  it('is view A until another is touched, and is written with the other settings', async () => {
+    const { page, panel, server } = await open(withColor('#4C8DFF'));
+    const views = () =>
+      Array.from(root(page).querySelectorAll<HTMLInputElement>('.energy .choice input'));
+
+    expect(views().map((one) => [one.value, one.checked])).toEqual([
+      ['a', true],
+      ['b', false],
+      ['c', false],
+    ]);
+    await choose(panel, views()[2]!);
+
+    expect(lastSave(server)).toEqual({ color: '#4C8DFF', icons: 'zellige', energy_view: 'c' });
+    expect(views()[2]!.checked).toBe(true);
+  });
+});
+
 describe('the style of the icons', () => {
   const styles = (page: ZelligeEdInstallation) =>
-    Array.from(root(page).querySelectorAll<HTMLInputElement>('.choice input'));
+    Array.from(root(page).querySelectorAll<HTMLInputElement>('.icons .choice input'));
 
   it('offers two, « Zellige » chosen from the start, each with icons to look at', async () => {
     const { page } = await open();
 
-    const choices = Array.from(root(page).querySelectorAll('.choice'));
+    const choices = Array.from(root(page).querySelectorAll('.icons .choice'));
 
     expect(choices.map((one) => one.querySelector('.title')!.textContent)).toEqual([
       'Zellige',
@@ -704,7 +722,7 @@ describe('what the editor asks of a device', () => {
     await type(panel, free(page).code, '#ABCDEF');
     await choose(
       panel,
-      Array.from(root(page).querySelectorAll<HTMLInputElement>('.choice input'))[1]!,
+      Array.from(root(page).querySelectorAll<HTMLInputElement>('.icons .choice input'))[1]!,
     );
     press(root(page), 'Back to the original');
     await settle(panel);

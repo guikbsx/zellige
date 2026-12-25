@@ -13,6 +13,7 @@ import { getProposal, type Proposal } from '@zellige/shared/websocket/proposal-g
 
 import { FINAL, failureKey } from '../create/create';
 import '../create/proposal';
+import { WHAT_NAME } from '@zellige/shared/energy/words';
 import { tileName } from '../screen/devices';
 import type { Saver, Target } from '../saving';
 import type { EditorState } from '../store/store';
@@ -24,7 +25,7 @@ export const END = 'zellige-ed-regenerate-end';
 /** The names of the tiles that go, before « and 3 more ». */
 const NAMED = 5;
 
-const keyOf = (tile: Tile) => `${tile.kind}:${tile.entity_id ?? tile.screen_id}`;
+const keyOf = (tile: Tile) => `${tile.kind}:${tile.entity_id ?? tile.screen_id ?? tile.what}`;
 
 /**
  * What the pages of the proposal take from the ones the person has: the tiles that are not in
@@ -224,6 +225,7 @@ export class ZelligeEdRegenerate extends LitElement {
 
   private nameOf(tile: Tile): string {
     if (tile.name) return tile.name;
+    if (tile.kind === 'energy') return this.text(WHAT_NAME[tile.what!]);
     if (tile.kind === 'screen') {
       return this.state?.layout?.screens.find((one) => one.id === tile.screen_id)?.name ?? '';
     }

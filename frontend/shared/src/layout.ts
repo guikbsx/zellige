@@ -16,14 +16,31 @@ export type GridFormat = Exclude<Format, 'adaptive'>;
 
 export type Mode = 'light' | 'dark' | 'auto';
 
+/** What a tile of energy shows, and the sizes it comes in (the same in `layout.py`). */
+export const ENERGY_SIZES = {
+  house: ['small', 'medium', 'large'],
+  solar: ['small', 'medium'],
+  battery: ['small', 'medium', 'tall'],
+  grid: ['small', 'medium'],
+  today: ['small', 'medium'],
+  gas: ['small', 'medium'],
+  water: ['small', 'medium'],
+} as const;
+
+export type EnergyWhat = keyof typeof ENERGY_SIZES;
+
+export type EnergyView = 'a' | 'b' | 'c';
+
 export interface Tile {
   /** Its place on a grid; absent on an adaptive page, where the order of the list says it. */
   col?: number;
   row?: number;
   size: Size;
-  kind: 'entity' | 'screen';
+  kind: 'entity' | 'screen' | 'energy';
   entity_id?: string;
   screen_id?: string;
+  /** For a tile of the energy of the house. */
+  what?: EnergyWhat;
   name?: string;
   icon?: string;
 }
@@ -98,6 +115,8 @@ export interface Settings {
   rev?: number;
   color: string;
   icons: 'zellige' | 'home_assistant';
+  /** Which of the three views shows the energy now; `a` when not said. */
+  energy_view?: EnergyView;
 }
 
 /** What is chosen for the generated « Maison ». */

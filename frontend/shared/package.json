@@ -9,6 +9,7 @@
     "./domains": "./src/domains.ts",
     "./draw/*": "./src/draw/*.ts",
     "./draw/templates": "./src/draw/templates/index.ts",
+    "./energy/*": "./src/energy/*.ts",
     "./formats": "./src/formats.ts",
     "./hass": "./src/hass.ts",
     "./home": "./src/home.ts",

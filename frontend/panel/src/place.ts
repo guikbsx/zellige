@@ -165,6 +165,7 @@ export function moveToPage(grid: Grid, from: Tile[], index: number, to: Tile[]):
  */
 export function allowedSizes(tile: Tile, hass?: Hass): Size[] {
   if (tile.kind === 'screen') return ['small', 'medium'];
+  if (tile.kind === 'energy') return usefulSizes(hass, `energy:${tile.what}`);
   if (!tile.entity_id || !DOMAINS[domainOf(tile.entity_id)]) return [tile.size];
   return usefulSizes(hass, tile.entity_id);
 }

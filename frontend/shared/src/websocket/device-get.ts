@@ -10,6 +10,8 @@ export interface Sibling {
    * socket of a power strip.
    */
   group: 'settings' | 'info' | 'segment' | 'socket';
+  /** The switch of a plug itself, among its settings. */
+  main?: boolean;
 }
 
 export interface Player {

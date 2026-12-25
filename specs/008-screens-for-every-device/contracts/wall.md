@@ -21,6 +21,8 @@ Ouvert à tout compte (lecture). Demande `entity_id`. Répond la liste des entit
 
 La liste ne contient pas l'entité demandée, ni celles que le compte ne peut pas lire. Le mur ne dessine pas dans les réglages un bouton qui redémarre ou installe : ce sens demande la jauge à pousser. Entité inconnue ou que le compte ne peut pas lire : erreur `not_found`. Intégration déchargée : `not_loaded`.
 
+Un `switch` sans catégorie porte aussi `main: true` : la bascule d'un appareil suivi par l'énergie s'y reconnaît, au milieu de ses réglages.
+
 La réponse porte aussi `players` : pour un lecteur qui sait se grouper, les autres lecteurs visibles de la même intégration qui le savent aussi, `[{ "entity_id", "name" }]`, triés par nom ; vide sinon.
 
 ```json
@@ -38,7 +40,11 @@ Les urgences et les ouvertures sont déjà dans `safety`, `alarms` et `openings`
 
 ## `zellige/layout/subscribe` et `zellige/screens/save` (complétés)
 
-`bar` par écran, `energy_view` dans les réglages (écrit par `zellige/settings/save`, administrateurs).
+`bar` par écran, `energy_view` dans les réglages (écrit par `zellige/settings/save`, administrateurs). Une case `energy` porte `what`, sans entité.
+
+## Commandes de Home Assistant lues par le mur
+
+`energy/get_prefs`, `energy/info`, `energy/solar_forecast`, `energy/fossil_energy_consumption` et `recorder/statistics_during_period`, ouvertes à tout compte. La documentation des développeurs ne les décrit pas : elles restent dans `frontend/shared/src/energy/data.ts`, et un refus ou une forme inattendue veut dire « pas d'énergie ».
 
 ## Services appelés par le mur
 

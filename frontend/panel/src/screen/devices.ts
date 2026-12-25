@@ -2,6 +2,7 @@
 // count of devices that wait to be placed. The list of the devices to add is the search
 // (search/search.ts).
 import { NOTHING_ON_ITS_WAY } from '@zellige/shared/draw/commands';
+import { WHAT_ICON, WHAT_NAME } from '@zellige/shared/energy/words';
 import { nameOf, shownDevice } from '@zellige/shared/draw/shown';
 import { DOMAINS, domainOf } from '@zellige/shared/domains';
 import type { Hass } from '@zellige/shared/hass';
@@ -33,6 +34,7 @@ export function tileName(hass: Hass | undefined, tile: Tile, catalog?: Catalog):
  */
 export function defaultIcon(hass: Hass | undefined, tile: Tile): string {
   if (tile.kind === 'screen') return 'home';
+  if (tile.kind === 'energy') return WHAT_ICON[tile.what!];
   const id = tile.entity_id ?? '';
   if (!hass?.states?.[id]) return iconName(domainOf(id), undefined);
   const bare: Tile = { ...tile };
@@ -74,9 +76,10 @@ export interface Names {
 }
 
 /** The name a tile has in the editor: the one written on it, or the one its device has. */
-export function labelOf(tile: Tile, { hass, catalog, screens }: Names): string {
+export function labelOf(tile: Tile, { hass, catalog, screens, say }: Names): string {
   if (tile.kind === 'entity') return tileName(hass, tile, catalog);
   if (tile.name) return tile.name;
+  if (tile.kind === 'energy') return say(WHAT_NAME[tile.what!]);
   return screens.find((other) => other.id === tile.screen_id)?.name ?? '';
 }
 

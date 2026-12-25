@@ -2,7 +2,10 @@
 // what a touch does: add it, or show the tile it already has.
 import { css, html, nothing, unsafeCSS, type TemplateResult } from 'lit';
 
+import { WHAT_ICON } from '@zellige/shared/energy/words';
 import type { Hass } from '@zellige/shared/hass';
+import type { EnergyWhat } from '@zellige/shared/layout';
+import { ENERGY_REF } from '../pickers/refs';
 import type { Say } from '@zellige/shared/strings';
 import { domainWord } from '../screen/words';
 
@@ -109,6 +112,38 @@ export function renderLine(context: RowContext, line: Line, elsewhere: boolean):
             </button>`
           : nothing
     }
+  </li>`;
+}
+
+/** A tile of energy that may be added: the same line, without a device behind it. */
+export function renderEnergyLine(
+  { text, selected, full, add, show, pageName }: RowContext,
+  what: EnergyWhat,
+  name: string,
+  at: { page: number; index: number } | undefined,
+  page: number,
+): TemplateResult {
+  const here = at?.page === page;
+  const on = at !== undefined && selected?.page === at.page && selected.index === at.index;
+  return html`<li class="${at ? (here ? 'here' : 'elsewhere') : 'free'}${on ? ' on' : ''}">
+    <div class="row">
+      <span class="ico">${iconSvg(WHAT_ICON[what])}</span>
+      <span class="text"
+        ><span class="title"><span class="name">${name}</span></span
+        ><span class="sub"
+          >${at ? (here ? text('editor_search_here') : text('editor_search_on_page', { page: pageName(at.page) })) : ''}</span
+        ></span
+      >
+    </div>
+    <button
+      class=${at ? 'plus show' : 'plus'}
+      type="button"
+      aria-label=${at ? text('editor_search_show', { name }) : text('editor_screen_add', { name })}
+      ?disabled=${!at && full}
+      @click=${() => (at ? show(at) : add(`${ENERGY_REF}${what}`))}
+    >
+      ${iconSvg(at ? 'ui-chevron' : 'ui-plus')}
+    </button>
   </li>`;
 }
 
