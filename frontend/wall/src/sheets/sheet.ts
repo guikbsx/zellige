@@ -12,12 +12,14 @@ import { getDevice, type Sibling } from '@zellige/shared/websocket/device-get';
 
 import type { Command, Commands, Pending } from '../commands';
 import { dialFace } from '@zellige/shared/draw/dial';
+import { sceneOf } from '@zellige/shared/draw/scene';
 import { Spring } from '@zellige/shared/draw/motion';
 import { roomName, type Scope } from '@zellige/shared/draw/rooms';
 import { type Shown, shownDevice } from '@zellige/shared/draw/shown';
 import { percent } from '@zellige/shared/draw/templates/light';
 import { tinted } from '@zellige/shared/draw/tile';
 import type {
+  Bar,
   Choice,
   Controls,
   Gauge,
@@ -27,6 +29,7 @@ import type {
   Push,
   Reading,
   Rows,
+  Stage,
   Stepper,
 } from '@zellige/shared/draw/templates/types';
 import { swipe } from '../pager';
@@ -46,6 +49,7 @@ import {
 } from './pages';
 import { loaderFor } from './remote';
 import { sheetStyles } from './styles';
+import './bar';
 import './keypad';
 import './push';
 
@@ -87,6 +91,8 @@ const climb = (from: number, by: number, height = HEIGHT) =>
 /** The gauge that stands beside its figure, in the column of the heat and the air. */
 const SHORT = 290;
 
+const percentFigure = (part: number) => ({ value: String(Math.round(part * 100)), unit: '%' });
+
 const icon = (name: string) => html`<svg viewBox="0 0 24 24">${unsafeSVG(iconBody(name))}</svg>`;
 
 export class ZelligeSheet extends LitElement {
@@ -117,6 +123,9 @@ export class ZelligeSheet extends LitElement {
     tab: { state: true },
     segment: { state: true },
     held: { state: true },
+    tone: { state: true },
+    duration: { state: true },
+    volume: { state: true },
   };
 
   static override styles = sheetStyles;
@@ -155,6 +164,13 @@ export class ZelligeSheet extends LitElement {
 
   /** The column of one lamp that a finger is on. */
   declare private held: Held | undefined;
+
+  /** What a siren is to sound, chosen before the push; nothing keeps its own. */
+  declare private tone: string | number | undefined;
+
+  declare private duration: number | undefined;
+
+  declare private volume: number | undefined;
 
   /** Goes up with the commands: those of the settings are not of the tile's entity. */
   declare revision?: number;
@@ -412,13 +428,15 @@ export class ZelligeSheet extends LitElement {
     const ways =
       gauge ||
       side ||
+      controls.stage ||
+      controls.modes ||
       controls.push ||
       controls.keypad ||
       controls.picture ||
       controls.top ||
       lamp ||
       plug;
-    const power = typeof view.circle === 'object' && !view.noSwitch;
+    const power = typeof view.circle === 'object' && !view.noSwitch && !controls.noPower;
     // A folded group that was asked for is a level of its own: it gives the screen its title.
     const level = controls.groups.find((group) => group.folded && group.title === this.unfolded);
     // Names to choose from need the width: the gauge stands narrow beside them.
@@ -475,7 +493,7 @@ export class ZelligeSheet extends LitElement {
       return shown.unavailable ? shown.word : (controls.subtitle ?? shown.word);
     };
     const subtitle =
-      level || chosen
+      level || chosen || (controls.triggered && !turned)
         ? name
         : turned
           ? this.text(turned.key === 'settings' ? 'wall_page_settings' : 'wall_page_info')
@@ -498,7 +516,7 @@ export class ZelligeSheet extends LitElement {
       this.pages > 1 && Math.abs(index - this.slide.value) >= 0.999 ? 'visibility:hidden' : nothing;
     return html`${around ? html`<div class="veil" style=${stage}></div>` : nothing}
       <div
-        class=${filled ? 'sheet filled' : 'sheet'}
+        class=${`sheet${filled ? ' filled' : ''}${controls.triggered ? ' triggered' : ''}`}
         role="dialog"
         aria-label=${name}
         style=${[stage === nothing ? '' : stage, filled ? tint : ''].filter(Boolean).join(';') || nothing}
@@ -508,7 +526,9 @@ export class ZelligeSheet extends LitElement {
           <header>
             ${level || chosen ? this.renderBack() : this.renderClose()}
             <div class="titles">
-              <h1>${level ? level.title : chosen ? chosen.name : name}</h1>
+              <h1>
+                ${level ? level.title : chosen ? chosen.name : controls.triggered ? shown.word : name}
+              </h1>
               ${subtitle ? html`<span class="state">${subtitle}</span>` : nothing}
             </div>
             ${
@@ -551,24 +571,28 @@ export class ZelligeSheet extends LitElement {
                           }`
                         : controls.keypad
                           ? this.renderKeypad(controls)
-                          : controls.push
-                            ? // The gauge to push stands against the right edge, whatever is beside it.
-                              html`${side ? this.renderSide(controls) : this.renderMark(shown)}${this.renderPush(controls.push)}`
-                            : html`${
-                                gauge
-                                  ? this.renderGauge(
-                                      shown,
-                                      gauge,
-                                      grid
-                                        ? 'slim'
-                                        : !side || controls.narrow === true
-                                          ? 'wide'
-                                          : '',
-                                    )
-                                  : controls.picture
-                                    ? this.renderPicture(controls.picture)
-                                    : nothing
-                              }${side ? this.renderSide(controls) : nothing}`
+                          : controls.modes
+                            ? this.renderModes(controls)
+                            : controls.stage
+                              ? this.renderStage(shown, controls)
+                              : controls.push
+                                ? // The gauge to push stands against the right edge, whatever is beside it.
+                                  html`${side ? this.renderSide(controls) : this.renderMark(shown)}${this.renderPush(controls.push)}`
+                                : html`${
+                                    gauge
+                                      ? this.renderGauge(
+                                          shown,
+                                          gauge,
+                                          grid
+                                            ? 'slim'
+                                            : !side || controls.narrow === true
+                                              ? 'wide'
+                                              : '',
+                                        )
+                                      : controls.picture
+                                        ? this.renderPicture(controls.picture)
+                                        : nothing
+                                  }${side ? this.renderSide(controls) : nothing}`
                 }
                 ${bare ? this.renderPower(shown, 'card power') : nothing}
               </div>
@@ -622,12 +646,170 @@ export class ZelligeSheet extends LitElement {
     </button>`;
   }
 
-  private renderPush({ label, command }: Push) {
+  private renderPush({ label, command }: Push, run?: () => void) {
     return html`<zellige-push
       label=${this.text('wall_push_to', { verb: label.toLocaleLowerCase(this.hass?.language) })}
       release=${this.text('wall_release')}
-      @zellige-pushed=${() => this.send(command)}
+      @zellige-pushed=${() => (run ? run() : this.send(command))}
     ></zellige-push>`;
+  }
+
+  // The modes of an alarm, large, and the gauge to push when it can be set off.
+  private renderModes({ modes, push }: Controls) {
+    const big = modes!.length <= 2 && !push;
+    return html`<div class=${big ? 'modes big' : 'modes'} role="group">
+        ${modes!.map((choice) => this.renderPill(choice))}
+      </div>
+      ${push ? this.renderPush(push) : nothing}`;
+  }
+
+  // What opens, locks and sounds: the picture or a card, what moves it, and the gauges.
+  private renderStage(shown: Shown, { stage, push, latch, siren }: Controls) {
+    const { moves, bars, hint } = stage!;
+    // With nothing else beside it, the moves stand in a column at the right.
+    const column = moves.length > 0 && !push && !latch && !bars.length && !siren;
+    return html`<div class=${bars.length ? 'stage barred' : 'stage'}>
+        <div class="main-col">
+          ${siren ? this.renderSiren(siren) : this.renderView(shown, stage!)}
+          ${
+            moves.length > 0 && !column
+              ? html`<div class="moving under">
+                  ${moves.map((choice) => this.renderWay(choice))}
+                </div>`
+              : hint
+                ? html`<p class="hint">${hint}</p>`
+                : nothing
+          }
+        </div>
+        ${column ? html`<div class="moving column">${moves.map((c) => this.renderWay(c))}</div>` : nothing}
+        ${bars.map((bar) => this.renderBar(bar))}
+      </div>
+      ${
+        siren?.volume
+          ? html`<div class="bar-col">
+              <zellige-bar
+                heading=${this.text('wall_volume')}
+                .value=${this.volume}
+                .step=${0.1}
+                .figure=${percentFigure}
+                empty=${this.text('wall_default')}
+                @zellige-set=${(event: CustomEvent<number>) => (this.volume = event.detail)}
+              ></zellige-bar>
+            </div>`
+          : nothing
+      }
+      ${push ? this.renderPush(push, siren ? () => this.sound(push) : undefined) : nothing}
+      ${latch ? this.renderPush(latch) : nothing}`;
+  }
+
+  private renderView({ view }: Shown, stage: Stage) {
+    const { scene, card, drag, figure } = stage;
+    if (!scene) {
+      return html`<div class=${card?.on ? 'view card on' : 'view card'} aria-hidden="true">
+        ${icon(card!.icon)}${card?.note ? html`<span class="by">${card.note}</span>` : nothing}
+      </div>`;
+    }
+    const { gauge } = view;
+    const value = drag && gauge ? this.gaugeValue(gauge) : undefined;
+    const closed = value === undefined ? scene.closed : scene.kind === 'awning' ? value : 1 - value;
+    const written = drag && gauge && this.drag !== undefined ? gauge.figure(this.drag) : figure;
+    return html`<div class="view">
+      ${sceneOf({ ...scene, closed })}
+      ${
+        written
+          ? html`<span class="shown" aria-hidden="true"
+              >${written.value}${written.unit ? html`<small> ${written.unit}</small>` : nothing}</span
+            >`
+          : nothing
+      }
+      ${
+        drag && gauge
+          ? html`<div
+              class="slide"
+              role="slider"
+              tabindex="0"
+              aria-label=${gauge.label}
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow=${Math.round(gauge.value * 100)}
+              @keydown=${this.arrows}
+              ${touch(() => this.dragging())}
+            ></div>`
+          : nothing
+      }
+    </div>`;
+  }
+
+  private renderWay(choice: Choice) {
+    return html`<button
+      type="button"
+      class=${choice.selected ? 'way on' : 'way'}
+      ${this.choose(choice)}
+    >
+      ${choice.icon ? icon(choice.icon) : nothing}<span>${choice.label}</span>
+    </button>`;
+  }
+
+  private renderBar({ title, value, step, figure, set, foot }: Bar) {
+    return html`<div class="bar-col">
+      <zellige-bar
+        heading=${title}
+        .value=${value}
+        .step=${step}
+        .figure=${figure}
+        empty=${this.text('wall_default')}
+        @zellige-set=${(event: CustomEvent<number>) => this.send(set(event.detail))}
+      ></zellige-bar>
+      ${foot?.map((choice) => this.renderPill(choice))}
+    </div>`;
+  }
+
+  private renderSiren({ tones, durations }: NonNullable<Controls['siren']>) {
+    const option = (label: string, on: boolean, pick: () => void) =>
+      html`<button
+        type="button"
+        class=${on ? 'pill on' : 'pill'}
+        aria-pressed=${String(on)}
+        ${touch(() => ({ tap: pick }))}
+      >
+        <span>${label}</span>
+      </button>`;
+    return html`<div class="options">
+      ${
+        tones.length
+          ? html`<span class="over">${this.text('wall_tone')}</span>
+              <div class="grid-of tones" data-list="tones">
+                ${tones.map(({ value, label }) =>
+                  option(label, this.tone === value, () => (this.tone = value)),
+                )}
+              </div>`
+          : nothing
+      }
+      ${
+        durations.length
+          ? html`<span class="over">${this.text('wall_duration')}</span>
+              <div class="grid-of">
+                ${durations.map((seconds) =>
+                  option(
+                    `${seconds} s`,
+                    this.duration === seconds,
+                    () => (this.duration = seconds),
+                  ),
+                )}
+              </div>`
+          : nothing
+      }
+    </div>`;
+  }
+
+  // The tone, the duration and the volume go with the push, and only with it.
+  private sound({ command }: Push) {
+    const data = {
+      ...(this.tone !== undefined ? { tone: this.tone } : {}),
+      ...(this.duration !== undefined ? { duration: this.duration } : {}),
+      ...(this.volume !== undefined ? { volume_level: Math.round(this.volume * 100) / 100 } : {}),
+    };
+    this.send({ ...command, data: { ...command.data, ...data } });
   }
 
   /** Alone, the gauge to push has the drawing of the device beside it. */
@@ -664,7 +846,11 @@ export class ZelligeSheet extends LitElement {
       }}
       @zellige-code=${(event: CustomEvent<{ code: string }>) =>
         this.send(enter, { code: event.detail.code })}
-      >${this.renderSide(controls)}</zellige-keypad
+      >${
+        keypad.choices?.length
+          ? html`<div class="modes keyed">${keypad.choices.map((c) => this.renderPill(c))}</div>`
+          : nothing
+      }</zellige-keypad
     >`;
   }
 

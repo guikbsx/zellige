@@ -2,6 +2,7 @@
 // lacks (research.md, R12).
 import { css } from 'lit';
 import { dialStyles } from '@zellige/shared/draw/dial';
+import { sceneStyles } from '@zellige/shared/draw/scene';
 
 export const sheetStyles = css`
   :host {
@@ -1660,6 +1661,230 @@ export const sheetStyles = css`
     color: var(--ink);
   }
   ${dialStyles}
+
+  /* What opens, locks and sounds (specs/008, FR-010). */
+  .stage {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+  }
+  .main-col {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+  .view {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    border: 1px solid var(--edge);
+    border-radius: 28px;
+  }
+  .view.card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: var(--tile);
+    color: var(--sub);
+  }
+  .view.card svg {
+    width: 120px;
+    height: 120px;
+    stroke-width: 1.2;
+  }
+  .view.card.on svg {
+    color: var(--accent);
+  }
+  .by {
+    margin-top: 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--sub);
+  }
+  .view .shown {
+    position: absolute;
+    left: 18px;
+    bottom: 18px;
+    font-size: 52px;
+    font-weight: 700;
+    line-height: 1;
+    color: #f4f4ee;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
+    pointer-events: none;
+  }
+  .view .shown small {
+    font-size: 24px;
+  }
+  .view .slide {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    cursor: ns-resize;
+    touch-action: none;
+  }
+  .moving {
+    display: flex;
+    flex: none;
+  }
+  .moving.column {
+    flex-direction: column;
+    width: 128px;
+    margin-left: 14px;
+  }
+  .moving.under {
+    height: 84px;
+    margin-top: 10px;
+  }
+  .way {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 0;
+    border-radius: 22px;
+    background: var(--tile);
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .way svg {
+    margin-bottom: 6px;
+    width: 24px;
+    height: 24px;
+  }
+  .moving.column .way + .way {
+    margin-top: 10px;
+  }
+  .moving.under .way + .way {
+    margin-left: 8px;
+  }
+  .way.on {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .hint {
+    flex: none;
+    margin: 16px 6px 6px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--sub);
+  }
+  .bar-col {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    width: 104px;
+    margin-left: 14px;
+  }
+  .bar-col .pill {
+    flex: none;
+    background: var(--tile);
+    height: 40px;
+    margin-top: 8px;
+  }
+  .options {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    touch-action: pan-y;
+  }
+  .options .over {
+    margin: 4px 0 8px;
+  }
+  .grid-of {
+    display: grid;
+    flex: none;
+    grid-template-columns: repeat(3, 1fr);
+    grid-gap: 8px;
+    margin-bottom: 8px;
+  }
+  .options .pill {
+    min-width: 0;
+    background: var(--tile);
+    height: 48px;
+    margin: 0;
+    padding: 0 4px;
+  }
+  .modes {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    touch-action: pan-y;
+  }
+  .modes .pill {
+    background: var(--tile);
+    display: flex;
+    flex: 1 0 56px;
+    align-items: center;
+    justify-content: flex-start;
+    margin: 0 0 10px;
+    padding: 0 20px;
+    border-radius: 22px;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .modes .pill:last-child {
+    margin-bottom: 0;
+  }
+  .modes .pill svg {
+    margin-right: 14px;
+  }
+  .modes.big .pill {
+    flex-direction: column;
+    justify-content: center;
+    font-size: 22px;
+  }
+  .modes.big .pill svg {
+    width: 34px;
+    height: 34px;
+    margin: 0 0 8px;
+  }
+  .options .pill.on,
+  .modes .pill.on {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .modes.keyed .pill {
+    flex: none;
+    min-height: 48px;
+  }
+
+  /* An alarm that rings: the whole screen in the warning colour, the pad dark on it. */
+  .sheet.triggered,
+  .sheet.triggered .backdrop {
+    background: #ff7b66;
+  }
+  .sheet.triggered {
+    --sub: #4a1c14;
+    --ink: #111210;
+    --line: #4a1c14;
+    color: #111210;
+  }
+  .sheet.triggered h1 {
+    font-size: 32px;
+  }
+  .sheet.triggered zellige-keypad {
+    --tile: #1d1e1a;
+    --key-ink: #f4f4ee;
+    --code-bg: transparent;
+    --code-ink: #111210;
+    --field-ink: #f4f4ee;
+  }
+  ${sceneStyles}
 `;
 
 /* The gauge to push, drawn once, in its own element: the same narrow shape everywhere. */
@@ -1766,7 +1991,7 @@ export const keypadStyles = css`
     grid-template-rows: repeat(4, 1fr);
     grid-gap: 10px;
     min-width: 0;
-    margin-right: 14px;
+    margin-left: 14px;
   }
   button {
     margin: 0;
@@ -1774,7 +1999,7 @@ export const keypadStyles = css`
     border: 0;
     border-radius: 22px;
     background: var(--tile);
-    color: inherit;
+    color: var(--key-ink, inherit);
     font: inherit;
     font-size: 28px;
     font-weight: 600;
@@ -1806,6 +2031,7 @@ export const keypadStyles = css`
   }
   .side {
     display: flex;
+    order: -1;
     flex: 1;
     flex-direction: column;
     min-width: 0;
@@ -1816,9 +2042,10 @@ export const keypadStyles = css`
     box-sizing: border-box;
     margin-bottom: 14px;
     padding: 13px 14px;
-    border: 1px solid var(--edge);
+    border: 1px solid var(--code-bg, var(--edge));
     border-radius: 20px;
-    background: var(--tile);
+    background: var(--code-bg, var(--tile));
+    color: var(--code-ink, inherit);
   }
   .over {
     display: block;
@@ -1839,7 +2066,7 @@ export const keypadStyles = css`
     border: 0;
     border-radius: 999px;
     background: var(--paper);
-    color: inherit;
+    color: var(--field-ink, inherit);
     font: inherit;
     font-size: 22px;
     line-height: 44px;
@@ -1857,5 +2084,80 @@ export const keypadStyles = css`
   }
   .field.asking {
     box-shadow: 0 0 0 2px var(--warn);
+  }
+`;
+
+/* A narrow gauge beside a picture. */
+export const barStyles = css`
+  :host {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    text-align: center;
+  }
+  .over {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--sub);
+  }
+  .figure {
+    display: block;
+    height: 32px;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 32px;
+    white-space: nowrap;
+  }
+  .figure small {
+    font-size: 14px;
+  }
+  .figure.word {
+    font-size: 16px;
+  }
+  .box {
+    position: relative;
+    box-sizing: border-box;
+    height: 222px;
+    margin-top: 6px;
+    overflow: hidden;
+    border: 1px solid var(--edge);
+    border-radius: 28px;
+    background: var(--tile);
+  }
+  .fill {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    background: repeating-linear-gradient(
+      -55deg,
+      var(--accent) 0,
+      var(--accent) 7px,
+      var(--accent-stripe) 7px,
+      var(--accent-stripe) 9px
+    );
+  }
+  .handle {
+    position: absolute;
+    left: 50%;
+    width: 44px;
+    height: 5px;
+    margin-left: -22px;
+    border-radius: 3px;
+    background: var(--on-accent);
+  }
+  .slide {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    cursor: ns-resize;
+    touch-action: none;
+  }
+  .slide:focus {
+    outline: 2px solid var(--ink);
+    outline-offset: -3px;
   }
 `;

@@ -2,6 +2,7 @@
 // no `gap` outside grids, `inset`, `min()` or `aspect-ratio` (research.md, R12).
 import { css } from 'lit';
 import { dialStyles } from './dial';
+import { sceneStyles } from './scene';
 
 /**
  * What a page draws: its header, its grid and its dots. The page is drawn in the tree of
@@ -735,6 +736,195 @@ export const tileStyles = css`
     opacity: 1;
   }
 
+  /* Wide, the name beside the circle (specs/008, FR-007). */
+  .beside .top {
+    justify-content: flex-start;
+  }
+  .beside .top .circle {
+    margin-right: 10px;
+  }
+  .medium.beside .label,
+  .medium.beside.moves .label {
+    max-width: none;
+    min-width: 0;
+    flex: 1;
+  }
+  .medium.beside .name,
+  .medium.beside.moves .name {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .medium.beside .word {
+    display: block;
+  }
+  .medium.beside.quiet .word,
+  .medium.beside.bold .word,
+  .medium.beside.asks .word:empty {
+    display: none;
+  }
+  .medium.beside.moves .word {
+    display: block;
+  }
+  .beside .chevron {
+    display: none;
+  }
+  .ask {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--sub);
+  }
+  .ask .chevron {
+    display: block;
+    position: static;
+  }
+  .ask.strong {
+    font-size: 15px;
+    font-weight: 700;
+    color: inherit;
+  }
+  .tile.lit .ask,
+  .tile.danger .ask {
+    color: inherit;
+  }
+  /* Filled with the warning colour, in the ink that reads on it. */
+  .tile.danger,
+  .tile.danger.lit {
+    border-color: #ff7b66;
+    background: #ff7b66;
+    color: #111210;
+  }
+  .tile.danger .word,
+  .tile.danger .name,
+  .tile.danger.lit .word {
+    background: none;
+    padding: 0;
+    color: #111210;
+  }
+  .tile.danger .circle,
+  .tile.danger .circle.on {
+    border-color: #111210;
+    background: #111210;
+    color: #ff7b66;
+  }
+
+  /* What opens: its picture fills the tile, its name over it (specs/008, FR-010). */
+  .window {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+  }
+  .window.framed {
+    top: 62px;
+    right: 8px;
+    bottom: 8px;
+    left: 8px;
+    overflow: hidden;
+    border-radius: 12px;
+  }
+  .tall .window.framed {
+    top: 86px;
+    bottom: 34px;
+  }
+  .scenic .head {
+    color: var(--on-accent);
+  }
+  .scenic .head .word {
+    color: inherit;
+  }
+  .scenic .head .circle {
+    background: var(--on-accent);
+    border-color: var(--on-accent);
+    color: var(--accent);
+  }
+  .scenic .head.bare .label {
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: rgba(17, 18, 16, 0.75);
+    color: #f4f4ee;
+  }
+  .scenic .window.framed ~ .head {
+    color: inherit;
+  }
+  .scenic .window.framed ~ .head .word {
+    color: var(--sub);
+  }
+  .scenic .window.framed ~ .head .circle {
+    border-color: var(--line);
+    background: none;
+    color: inherit;
+  }
+  .scenic .window.framed ~ .head .circle.on {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .count {
+    position: absolute;
+    left: 16px;
+    bottom: 14px;
+    color: #f4f4ee;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+  }
+  .count.framed {
+    left: 12px;
+    bottom: 10px;
+    color: inherit;
+    text-shadow: none;
+  }
+  .large .count.framed {
+    display: none;
+  }
+  .count .figure,
+  .tag .figure {
+    margin: 0;
+    font-size: calc(52px * var(--fit, 1));
+    line-height: 0.9;
+  }
+  .count .figure small,
+  .tag .figure small {
+    font-size: calc(22px * var(--fit, 1));
+    color: inherit;
+  }
+  .count.framed .figure,
+  .count.framed .state {
+    font-size: 17px;
+    font-weight: 700;
+  }
+  .tag {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    left: 8px;
+    padding: 6px 8px;
+    border-radius: 14px;
+    background: rgba(17, 18, 16, 0.78);
+    color: #f4f4ee;
+  }
+  .tag .label .word {
+    display: none;
+  }
+  .tag .name {
+    font-size: 13px;
+  }
+  .tag .figure {
+    display: block;
+    font-size: 24px;
+    line-height: 1.1;
+  }
+  .tag .figure small {
+    font-size: 14px;
+  }
+  .scenic .chevron {
+    z-index: 1;
+  }
+
   /* The buttons lie over the drawing, which only the eyes read. */
   button {
     position: absolute;
@@ -982,4 +1172,5 @@ export const tileStyles = css`
     }
   }
   ${dialStyles}
+  ${sceneStyles}
 `;

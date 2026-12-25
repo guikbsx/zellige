@@ -156,10 +156,14 @@ describe('the buttons of a wide tile', () => {
     expect(called(callService)).toEqual([['cover', 'close_cover', { entity_id: 'cover.one' }]]);
   });
 
-  it('ask on the full screen before opening a closed garage', async () => {
-    const { press, callService, opened } = await mount(COVER('garage'));
+  it('say what a push does on a closed garage, and ask on the full screen', async () => {
+    const { root, moves, callService, opened } = await mount(COVER('garage'));
+    expect(moves()).toHaveLength(0);
+    expect(root.querySelector('.ask')!.textContent).toContain('Push to open');
 
-    await press('Open');
+    const main = root.querySelector<HTMLElement>('.main')!;
+    pointer(main, 'pointerdown');
+    pointer(main, 'pointerup');
 
     expect(opened).toHaveBeenCalledTimes(1);
     expect(callService).not.toHaveBeenCalled();

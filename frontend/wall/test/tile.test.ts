@@ -534,8 +534,14 @@ describe('the gauge of a large tile (specs/005, FR-005, FR-006)', () => {
       const closed = entity(id, 'closed', { ...attributes, current_position: 0 });
       const { hass, callService } = fakeHass(states(closed));
       const { element, root, main } = await mount(hass, tile(id, { size: 'large' }));
-      const handle = () =>
-        Number.parseFloat(root.querySelector<HTMLElement>('.handle')!.style.bottom);
+      // The valve fills up to its handle; a garage and a gate uncover their picture.
+      const handle = () => {
+        const held = root.querySelector<HTMLElement>('.handle');
+        if (held) return Number.parseFloat(held.style.bottom);
+        const moved = root.querySelector<HTMLElement>('.scene .leaf, .scene .bars')!;
+        return 100 - Number.parseFloat(moved.style.height || moved.style.width);
+      };
+      const top = id.startsWith('valve') ? 135 : id.endsWith('garage') ? 92 : 90;
       const push = async (by: number, lift = true) => {
         pointer(main, 'pointerdown', 50, 300);
         pointer(main, 'pointermove', 50, 300 - by);
@@ -545,12 +551,12 @@ describe('the gauge of a large tile (specs/005, FR-005, FR-006)', () => {
 
       // Just short of the top: the handle has not reached it, and nothing is asked.
       await push(140, false);
-      expect(handle()).toBeLessThan(135);
+      expect(handle()).toBeLessThan(top);
       pointer(main, 'pointerup', 50, 160);
       expect(callService).not.toHaveBeenCalled();
 
       await push(146, false);
-      expect(handle()).toBe(135);
+      expect(handle()).toBe(top);
       pointer(main, 'pointerup', 50, 154);
 
       expect(callService).toHaveBeenCalledTimes(1);

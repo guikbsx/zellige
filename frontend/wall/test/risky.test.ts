@@ -153,7 +153,7 @@ describe('a lock', () => {
     await wall.change(entity('lock.front', 'unlocked', { friendly_name: 'Front door' }));
     await wall.hold(LOCK_AT);
 
-    await wall.press('Front door: Lock');
+    await wall.press('Lock');
 
     expect(wall.callService).toHaveBeenCalledWith(
       'lock',
@@ -268,7 +268,7 @@ describe('an opening', () => {
     );
   });
 
-  it('a shutter opens at a tap, and keeps the whole sheet of positions', async () => {
+  it('a shutter opens at a tap, and drags on the picture of its full screen', async () => {
     const wall = await mount();
 
     await wall.tap(SHUTTER_AT);
@@ -288,9 +288,7 @@ describe('an opening', () => {
     await wall.hold(SHUTTER_AT);
 
     expect(wall.read('h1')).toBe('Shutter');
-    // The positions repeat the gauge: one tap further, and « Stop » stays where it is.
-    await wall.press('Positions');
-    expect(wall.button('Half way')).toBeDefined();
+    expect(wall.sheet()!.shadowRoot!.querySelector('.view [role=slider]')).not.toBeNull();
     expect(wall.button('Stop')).toBeDefined();
   });
 

@@ -49,8 +49,8 @@ Colonnes : ce que fait ou montre chaque taille, puis le sous-écran. « — » v
 |---|---|---|---|---|---|
 | `light` lumière | 1 | Appui : allumer, éteindre | Pareil, avec l'intensité | Jauge d'intensité | Lumière plein écran |
 | `switch` prise | 1 | Appui : allumer, éteindre | Pareil, avec l'état | — | Aucun |
-| `cover` volet | 1 | Appui : ouvrir, fermer | Pareil, avec l'ouverture | Jauge de position | Volet plein écran |
-| `cover` garage, portail, porte | 1 | Appui : fermer ; ouvrir passe par le sous-écran | Pareil, avec l'état | Jauge de position ; fermé, la cellule porte un chevron, l'appui ouvre le sous-écran et le doigt poussé jusqu'en haut ouvre | Jauge à pousser pour ouvrir |
+| `cover` volet | 1 | Appui : ouvrir, fermer | Pareil, avec l'ouverture | Jauge de position | L'image de ce qui s'ouvre, qui se glisse au doigt, et les mouvements ; avec des lames, deux jauges fines, hauteur et lames |
+| `cover` garage, portail, porte | 1 | Appui : fermer ; ouvrir passe par le sous-écran | Pareil, avec l'état | Jauge de position ; fermé, la cellule porte un chevron, l'appui ouvre le sous-écran et le doigt poussé jusqu'en haut ouvre | Jauge à pousser pour ouvrir, à côté de l'image ; ouvert, la position redevient libre |
 | `climate` chauffage | 1 | Appui : ouvre le réglage | Mode et consigne | Jauge de consigne | Chauffage plein écran |
 | `media_player` média | 1 | Appui : ouvre la télécommande | État de lecture | Jauge de volume | Média plein écran |
 | `scene` scène | à la main si sans pièce | Appui : lancer | Nom et « Scène » ou « Active » | — | Aucun |
@@ -87,14 +87,14 @@ Colonnes : ce que fait ou montre chaque taille, puis le sous-écran. « — » v
 
 | Domaine | Niveau | Petit | Moyen | Grand | Sous-écran |
 |---|---|---|---|---|---|
-| `valve` vanne | 1 | Appui : fermer ; ouvrir passe par le sous-écran | Pareil, avec l'état | Jauge de position si la vanne la gère ; fermée, la cellule porte un chevron, l'appui ouvre le sous-écran et le doigt poussé jusqu'en haut ouvre | Jauge à pousser pour ouvrir |
+| `valve` vanne | 1 | Appui : fermer ; ouvrir passe par le sous-écran | Pareil, avec l'état | Jauge de position si la vanne la gère ; fermée, la cellule porte un chevron, l'appui ouvre le sous-écran et le doigt poussé jusqu'en haut ouvre | Jauge à pousser pour ouvrir, à côté de l'image ; ouvert, la position redevient libre |
 
 ### Verrou
 
 | Domaine | Niveau | Petit | Moyen | Grand | Sous-écran |
 |---|---|---|---|---|---|
-| `lock` serrure | 1 | Appui : verrouille ; sur une serrure verrouillée, ouvre le sous-écran | Pareil, avec l'état écrit (« Verrouillée », « Bloquée ») | — | Jauge à pousser jusqu'en haut pour déverrouiller, à redescendre pour verrouiller |
-| `siren` sirène | à la main | Appui : arrête la sirène ; silencieuse, ouvre le sous-écran | Pareil, avec l'état | — | Jauge à pousser pour déclencher |
+| `lock` serrure | 1 | Appui : verrouille ; sur une serrure verrouillée, ouvre le sous-écran | Pareil, avec l'état écrit (« Verrouillée », « Bloquée ») | — | Jauge à pousser jusqu'en haut pour déverrouiller, bouton « Verrouiller », seconde jauge si la serrure ouvre la porte, auteur du dernier changement ; avec un code, le pavé |
+| `siren` sirène | à la main | Appui : arrête la sirène ; silencieuse, ouvre le sous-écran | Pareil, avec l'état | — | Son, durée et volume si la sirène les accepte, puis jauge à pousser pour déclencher ; « Arrêter » quand elle sonne |
 
 ### Sélecteur
 
@@ -141,7 +141,7 @@ Pas de vignette dans la grille. En mode sombre, l'image reste celle que fournit 
 
 | Domaine | Niveau | Petit | Moyen | Grand | Sous-écran |
 |---|---|---|---|---|---|
-| `alarm_control_panel` alarme | à la main | Icône et état ; appui : ouvre le sous-écran | État écrit (« Désarmée », « Armée, absent ») | — | Modes d'armement en gros boutons, pavé numérique pour désarmer |
+| `alarm_control_panel` alarme | à la main | Icône et état ; appui : ouvre le sous-écran | État écrit (« Désarmée », « Armée, absent ») | — | Modes d'armement en gros boutons, jauge à pousser pour déclencher si l'alarme le permet sans code, pavé numérique pour désarmer ; déclenchée, plein écran corail |
 
 Sans code côté Home Assistant, désarmer se fait par la jauge à pousser. Une alarme déclenchée reprend l'alerte plein écran.
 

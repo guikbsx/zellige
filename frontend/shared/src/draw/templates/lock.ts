@@ -23,16 +23,21 @@ export const lock: Template = ({ hass, entityId, state, text }) => {
   const locked = state.state === 'locked';
   const view: View = {
     word: stateWord(hass, state),
-    active: state.state !== 'locked',
+    active: ['unlocked', 'unlocking', 'open', 'opening'].indexOf(state.state) >= 0,
     alert: state.state === 'jammed',
+    danger: state.state === 'jammed',
     icon: locked ? 'lock' : state.state === 'jammed' ? 'lock-jammed' : 'lock-open',
     sheet: true,
+    beside: true,
   };
   if (locked) {
     // Unlocking is the way that asks for a push: a tap only opens the screen.
     view.tap = 'sheet';
     view.circle = 'sheet';
     view.chevron = true;
+    view.ask = text('wall_push_to', {
+      verb: text('wall_unlock').toLocaleLowerCase(hass.language),
+    });
     return view;
   }
   const command = lockCommand(entityId, true);
@@ -64,8 +69,10 @@ export const siren: Template = ({ hass, entityId, state, text }) => {
     quiet: state.state === 'off',
     active: sounding,
     alert: sounding,
+    danger: sounding,
     icon: sounding ? 'siren' : 'siren-off',
     sheet: true,
+    beside: true,
   };
   if (!sounding) {
     // Sounding it is the way that asks for a push.
@@ -73,6 +80,9 @@ export const siren: Template = ({ hass, entityId, state, text }) => {
       view.tap = 'sheet';
       view.circle = 'sheet';
       view.chevron = true;
+      view.ask = text('wall_push_to', {
+        verb: text('wall_trigger').toLocaleLowerCase(hass.language),
+      });
     }
     return view;
   }

@@ -46,40 +46,77 @@ function arm(entityId: string, target: string, service: string): Command {
 
 export const protectedBy = (state: HassState) => typeof state.attributes.code_format === 'string';
 
-export const alarmSheet: Sheet = ({ entityId, state, text }) => {
+// AlarmControlPanelEntityFeature.TRIGGER.
+const TRIGGER = 8;
+
+function trigger(entityId: string): Command {
+  return {
+    entityId,
+    domain: 'alarm_control_panel',
+    service: 'alarm_trigger',
+    expected: { state: 'triggered' },
+    done: (state) => state.state === 'triggered' || UNDERWAY.indexOf(state.state) >= 0,
+  };
+}
+
+export const alarmSheet: Sheet = ({ hass, entityId, state, text }) => {
   const declared = number(state.attributes.supported_features, 0);
   const coded = protectedBy(state);
   const armed = state.state !== 'disarmed';
+  const ringing = state.state === 'triggered';
   // Without a word on it, Home Assistant asks the code to arm too.
   const codeToArm = coded && state.attributes.code_arm_required !== false;
-  const controls: Controls = { groups: [] };
+  const controls: Controls = { groups: [], noPower: true };
+  if (ringing) controls.triggered = true;
+  const by = state.attributes.changed_by;
 
-  const choices: Choice[] = MODES.filter(([, flag]) => declared & flag).map(
+  const modes: Choice[] = MODES.filter(([, flag]) => declared & flag).map(
     ([target, , service, label]) => ({
       label: text(label),
+      icon: `alarm-${target === 'armed_custom_bypass' ? 'custom' : target.slice('armed_'.length)}`,
       selected: state.state === target,
       coded: codeToArm,
       command: arm(entityId, target, service),
     }),
   );
-  if (choices.length) {
-    // « Away » or « Night » alone would not say what a tap does.
-    controls.groups.push({ title: text('wall_arm'), style: 'list', titled: true, choices });
+  // Armed, one only disarms: another mode is chosen once disarmed.
+  if (!armed && modes.length) {
+    controls.modes = modes;
+    controls.groups.push({ title: text('wall_arm'), style: 'list', choices: modes });
   }
 
   if (coded && (armed || codeToArm)) {
+    const verb = text(armed ? 'wall_disarm' : 'wall_arm').toLocaleLowerCase(hass.language);
     controls.keypad = {
-      heading: text(armed ? 'wall_disarm' : 'wall_arm'),
-      hint: text(armed ? 'wall_code_hint' : 'wall_code_arm_hint'),
+      heading: text('wall_code_to', { verb }),
+      hint:
+        armed && typeof by === 'string' && by
+          ? text('wall_changed_by', { name: by })
+          : text(armed ? 'wall_code_hint' : 'wall_code_arm_hint'),
       format: state.attributes.code_format === 'text' ? 'text' : 'number',
-      ...(armed ? { enter: disarm(entityId) } : {}),
+      ...(armed ? { enter: disarm(entityId) } : { choices: modes }),
     };
-  } else if (armed) {
+    return controls;
+  }
+  if (armed) {
     // No code in Home Assistant: a push stands in for it.
-    controls.push = {
-      label: text('wall_disarm'),
-      command: disarm(entityId),
+    controls.push = { label: text('wall_disarm'), command: disarm(entityId) };
+    controls.stage = {
+      card: {
+        icon: 'lock',
+        on: true,
+        ...(typeof by === 'string' && by ? { note: text('wall_changed_by', { name: by }) } : {}),
+      },
+      moves: [],
+      bars: [],
+      hint: text('wall_push_hint', {
+        verb: text('wall_disarm').toLocaleLowerCase(hass.language),
+      }),
     };
+    return controls;
+  }
+  if (declared & TRIGGER) {
+    controls.push = { label: text('wall_trigger'), command: trigger(entityId) };
   }
   return controls;
 };
