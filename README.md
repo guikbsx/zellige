@@ -12,7 +12,7 @@ Zellige ajoute un onglet « Zellige » dans la barre latérale de Home Assistant
 
 L'éditeur demande un navigateur récent : Chrome 100, Safari 15.4 ou Firefox 98 et plus. Le mur, lui, s'ouvre sur les navigateurs embarqués de 2018 (Chrome 67).
 
-L'affichage mural est une page de Home Assistant à l'adresse `/zellige_wall`, absente de la barre latérale et ouverte à tous les comptes : une tablette au mur ou un interrupteur à écran l'ouvre avec un compte sans droits d'administrateur, par l'application compagnon ou un navigateur en mode kiosque. Au premier affichage, le panneau propose les écrans et se souvient de son choix ; on peut aussi le brancher depuis l'éditeur (« Brancher un panneau »). `/zellige_wall/<identifiant de l'écran>` (ou `/zellige_wall?screen=<identifiant de l'écran>`) ouvre un écran précis sans rien enregistrer : c'est ce que fait « Voir sur le panneau ». Sur la page d'une pièce, l'en-tête montre la température et l'heure ; l'humidité n'y apparaît que sous 35 % ou au-dessus de 65 %, et le CO₂ au-dessus de 1 000 ppm. Les écrans d'exemple de `script/examples` servent à essayer le tout dans le Home Assistant de développement ; avec `--formats`, il y en a aussi un en portrait, un en paysage et un adaptatif.
+L'affichage mural est une page de Home Assistant à l'adresse `/zellige_wall`, absente de la barre latérale et ouverte à tous les comptes : une tablette au mur ou un interrupteur à écran l'ouvre avec un compte sans droits d'administrateur, par l'application compagnon ou un navigateur en mode kiosque. Au premier affichage, le panneau propose les écrans et se souvient de son choix ; on peut aussi le brancher depuis l'éditeur (« Brancher un panneau »). `/zellige_wall/<identifiant de l'écran>` (ou `/zellige_wall?screen=<identifiant de l'écran>`) ouvre un écran précis sans rien enregistrer : c'est ce que fait « Voir sur le panneau ». Sur la page d'une pièce, l'en-tête montre le nom, au plus trois informations choisies pour la pièce et l'heure ; une humidité sous 35 % ou au-dessus de 65 %, ou un CO₂ au-dessus de 1 000 ppm, passe en orange. Les écrans d'exemple de `script/examples` servent à essayer le tout dans le Home Assistant de développement ; avec `--formats`, il y en a aussi un en portrait, un en paysage et un adaptatif.
 
 ### Les actions, « Maison » et les formes (à partir de la version 0.4.0)
 
@@ -61,10 +61,18 @@ Home Assistant garde sa barre latérale, qui prend de la largeur au mur. Pour la
 
 L'application Android peut servir d'écran d'accueil et garder l'écran allumé ([documentation](https://github.com/home-assistant/companion.home-assistant/blob/5ef79e19e20c2a6e1beafdc02ced23129deb88be/docs/integrations/android-home-app-launcher.md?plain=1#L56)). Son réglage « Fullscreen » masque les barres d'Android, pas celle de Home Assistant. Sur iPad et iPhone, l'application a un [mode kiosque](https://github.com/home-assistant/companion.home-assistant/blob/5ef79e19e20c2a6e1beafdc02ced23129deb88be/docs/integrations/ios-kiosk-mode.md?plain=1#L54) qui masque la barre. Rien de cela n'a encore été essayé sur une vraie tablette.
 
+### Ce que la version 0.6.0 ajoute
+
+- **Des cases et des pleins écrans par appareil.** Chaque famille montre ce que l'appareil déclare : lumières (blancs, couleurs, effets, segments, lampes d'un groupe), chauffage, ventilation, volets, serrures et alarmes, médias, robots, minuteurs, listes. Les réglages et les mesures de l'appareil sont sur des pages « Réglages » puis « Infos », qu'on balaie.
+- **Capteurs, détecteurs, compteurs et mises à jour** ont des cases, ajoutées à la main.
+- **La barre de capsules.** La rangée d'actions défile et dit d'abord qui est là et ce qui se passe : urgence, sonnette, minuteur, ouverture laissée dix minutes. Son ordre et les évènements se règlent dans l'éditeur.
+- **L'énergie.** Des cases et des pages à partir du tableau de bord Énergie de Home Assistant, avec trois vues au choix dans les réglages de l'installation.
+
 ### Revenir à une version ancienne
 
 Les écrans sont enregistrés dans le dossier `.storage` de Home Assistant.
 
+- **De la 0.6.0 à la 0.5.0.** Un écran sans nouveauté se relit tel quel. Dès qu'on a utilisé une case de la 0.6.0 (énergie, capteur, compteur, mise à jour), réglé la barre ou choisi une autre vue d'énergie, la 0.5.0 ne sait plus lire ce qu'elle ne connaît pas : **ne pas supprimer Zellige**, revenir en 0.6.0, ou restaurer une sauvegarde faite avant la mise à jour.
 - **De la 0.5.0 à la 0.4.0.** La forme de ce qui est enregistré n'a pas changé : rien à perdre. Les tableaux de bord créés avec la 0.5.0 restent, en erreur : les supprimer dans **Paramètres**, **Tableaux de bord**, ou revenir en 0.5.0.
 - **De la 0.4.0 à la 0.3.0.** À la mise à jour, une copie du fichier d'avant est gardée (`.storage/zellige.layout_before_0_4`). Tant qu'on n'a rien modifié, la 0.3.0 ouvre tout ; une page « Maison » retouchée y reste un écran à part. Une fois les nouveautés utilisées (plusieurs pièces, rangée d'actions réglée), la 0.3.0 refuse le document sans le toucher : **ne pas supprimer Zellige**. Pour retrouver l'état d'avant, Home Assistant arrêté, copier `.storage/zellige.layout_before_0_4` sur `.storage/zellige.layout`.
 - **De la 0.3.0 à la 0.2.0.** La forme des écrans enregistrés n'a pas changé : rien à perdre, rien à faire.

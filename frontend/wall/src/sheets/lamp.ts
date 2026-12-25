@@ -157,7 +157,7 @@ function members(host: LampHost, group: string, ids: string[]) {
               const { state, on, name, word } = seen(host, id);
               return html`<div class="lamp-row" role="group" aria-label=${name}>
                 ${dot(host, id, name)}
-                <span class="names"
+                <span class="lamp-name"
                   ><span class="label">${name}</span><span class="now">${word}</span></span
                 >
                 ${

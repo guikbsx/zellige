@@ -79,6 +79,13 @@ describe('what happens now', () => {
         .map((one) => one.name)
         .slice(2),
     ).toEqual(['+2']);
+    // The two in front are narrowed so that « +2 » stays on the screen.
+    expect(frontCapsules(list).map((one) => one.look)).toEqual([
+      'urgent short',
+      expect.stringMatching(/ short$/),
+      'open',
+    ]);
+    expect(frontCapsules(list.slice(0, 3))[0]!.look).toBe('urgent');
     expect(frontCapsules(list.slice(0, 3))).toHaveLength(3);
   });
 });

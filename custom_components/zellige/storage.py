@@ -12,7 +12,16 @@ from homeassistant.util.hass_dict import HassKey
 from . import layout, upgrade
 from .const import DOMAIN
 from .domains import Domains
-from .layout import DEFAULT_FORMAT, HOME_OBJECT, Home, Layout, Screen, Unreadable
+from .layout import (
+    DEFAULT_FORMAT,
+    ENERGY_VIEWS,
+    HOME_OBJECT,
+    Home,
+    Layout,
+    Screen,
+    Settings,
+    Unreadable,
+)
 
 STORAGE_KEY: Final = f"{DOMAIN}.layout"
 # The file of 0.3.0 and before, as it was, kept once for whoever goes back to it.
@@ -166,6 +175,7 @@ class Screens:
             self._as_read.get(screen["id"]) or _screen_to_keep(screen)
             for screen in self.layout["screens"]
         ]
+        document["settings"] = _settings_to_keep(self.layout["settings"])
         document["home"] = self._as_read.get(HOME_OBJECT) or _home_to_keep(
             self.layout["home"]
         )
@@ -223,6 +233,13 @@ def _home_to_keep(home: Home) -> Mapping[str, Any]:
         del kept["actions"]
     if not kept["hidden_areas"]:
         del kept["hidden_areas"]
+    return kept
+
+
+def _settings_to_keep(settings: Settings) -> Mapping[str, Any]:
+    kept: dict[str, Any] = dict(settings)
+    if kept["energy_view"] == ENERGY_VIEWS[0]:
+        del kept["energy_view"]
     return kept
 
 

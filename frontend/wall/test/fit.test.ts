@@ -158,6 +158,15 @@ describe('the room a layout leaves to a figure', () => {
     expect(roomOf(layer.querySelector<HTMLElement>('.figure')!)).toBe(216 - 16 - 16);
   });
 
+  it('is the whole face for a figure under the circle, on a line of its own', () => {
+    const figure = flat(50, 'margin:0');
+    const face = figure.closest<HTMLElement>('.face')!;
+    face.style.flexDirection = 'column';
+    face.append(figure);
+
+    expect(roomOf(figure)).toBe(218 - 22);
+  });
+
   it('is nothing for a figure that is not in a layout', () => {
     expect(roomOf(document.createElement('span'))).toBe(0);
   });

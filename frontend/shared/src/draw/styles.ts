@@ -328,6 +328,9 @@ export const pageStyles = css`
   .capsule svg:only-child {
     margin: 0;
   }
+  .capsule.short {
+    max-width: 184px;
+  }
   .capsule small {
     margin-left: 7px;
     opacity: 0.75;
@@ -485,6 +488,10 @@ export const tileStyles = css`
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     white-space: normal;
+    /* A word longer than the tile is broken, not cut at its edge. */
+    hyphens: auto;
+    -webkit-hyphens: auto;
+    word-break: break-word;
   }
   .circle {
     display: flex;
@@ -1217,7 +1224,7 @@ export const tileStyles = css`
     color: var(--sub);
   }
   /* A heating: the dial and its name below, « less » and « more » inside the arc. */
-  .dialled .face .name {
+  .dialled.large .face .name {
     position: absolute;
     left: 12px;
     right: 12px;

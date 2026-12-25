@@ -110,9 +110,11 @@ Les tests s'écrivent avant le code (constitution V). Une vague = une branche et
 
 **Essai** : la version entière sur la maison d'essai, puis sur un vrai panneau.
 
-- [ ] T047 Ouvrir un écran 0.5.0 après la mise à jour : mêmes cases, mêmes places (SC-006)
+- [x] T047 Ouvrir un écran 0.5.0 après la mise à jour : mêmes cases, mêmes places (SC-006)
+      Vérifié par `tests/test_storage.py` (un fichier 1.4, celui de la 0.5.0, est repris tel quel) ; pas rejoué avec un fichier sorti d'une vraie installation.
 - [ ] T048 Lancer la veille Home Assistant et la relecture de code de l'ensemble
-- [ ] T049 Mettre à jour README, `AGENTS.md`, `docs/produit/`
+      Veille lancée le 2026-12-25 : la documentation a renommé HACS en « Marketplace » ; les règles sont à relire avec `veille-home-assistant`. La relecture de code de l'ensemble reste à faire.
+- [x] T049 Mettre à jour README, `AGENTS.md`, `docs/produit/`
 - [ ] T050 Essai sur un vrai panneau par le mainteneur, puis release avec son accord
 
 ## Dépendances

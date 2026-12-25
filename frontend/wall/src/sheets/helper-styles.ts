@@ -26,6 +26,8 @@ export const helperStyles = css`
     white-space: nowrap;
   }
   .huge small {
+    /* Kept in a flex line too, which would otherwise glue the unit to the figure. */
+    white-space: pre;
     font-size: 40px;
     letter-spacing: 0;
   }

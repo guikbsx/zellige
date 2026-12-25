@@ -107,7 +107,7 @@ export const energyScreenStyles = css`
     top: 74px;
     width: 138px;
     height: 104px;
-    padding: 10px 12px;
+    padding: 10px;
   }
   .nrg-src.sun {
     left: 17px;
@@ -156,6 +156,8 @@ export const energyScreenStyles = css`
   }
   .nrg-src .nrg-label {
     margin-top: 4px;
+    /* « Acheté au réseau » whole, in a card of 138. */
+    font-size: 13px;
   }
   .nrg-bat {
     position: absolute;

@@ -43,6 +43,9 @@ const climb = (from: number, by: number, inner: number, shape: Gauged) =>
 
 const same = (one: string, other: string) => one.replace(/\s/g, '') === other.replace(/\s/g, '');
 
+// Home Assistant writes the decimals of a state (« 15.0 »), a figure has dropped them.
+const bare = (written: string) => written.replace(/[.,]0+(?!\d)/, '');
+
 /** The colour of the installation, replaced by that of the lamp on its own tile. */
 export function tinted(colour: [number, number, number]): string {
   const accent = accentOf(hex(colour));
@@ -270,7 +273,7 @@ export class ZelligeTile extends LitElement {
         !view.keys &&
         !!view.figure &&
         !!(view.active || view.reading) &&
-        same(word, `${view.figure.value}${view.figure.unit}`));
+        same(bare(word), bare(`${view.figure.value}${view.figure.unit}`)));
     const figure = view.gauge && this.drag !== undefined ? view.gauge.figure(this.drag) : undefined;
     const spoken = [
       name,
