@@ -22,8 +22,9 @@ PROPOSED = {
         "time",
         "list",
         "image",
+        "measure",
     },
-    "small": {"switch", "action", "lock", "robot", "alarm"},
+    "small": {"switch", "action", "lock", "robot", "alarm", "detector", "update"},
 }
 TEMPLATES = {
     "light",
@@ -40,11 +41,14 @@ TEMPLATES = {
     "image",
     "alarm",
     "list",
+    "measure",
+    "detector",
+    "update",
 }
 
 
 def _rows_of_the_sheet() -> dict[str, tuple[str, set[str]]]:
-    """Read the tables of the 33 domains: how each is found, and its sizes.
+    """Read the tables of the 37 domains: how each is found, and its sizes.
 
     A dash means the size does not exist. The tall shape, a thin gauge, exists
     where the large one does (rule 1).
@@ -70,11 +74,11 @@ def _rows_of_the_sheet() -> dict[str, tuple[str, set[str]]]:
 
 
 def test_table_matches_the_sheet() -> None:
-    """The same 33 domains, each with the sizes of its row."""
+    """The same 37 domains, each with the sizes of its row."""
     table = json.loads(TABLE.read_text(encoding="utf-8"))
     sheet = _rows_of_the_sheet()
 
-    assert len(sheet) == 33
+    assert len(sheet) == 37
     assert {
         domain: (row["find"], set(row["sizes"])) for domain, row in table.items()
     } == sheet
@@ -84,13 +88,13 @@ def test_what_each_domain_proposes() -> None:
     """The size of the shape of each template, always one the domain has."""
     table = json.loads(TABLE.read_text(encoding="utf-8"))
 
-    assert len(table) == 33
+    assert len(table) == 37
     for domain, row in table.items():
         assert row["proposed"] in row["sizes"], domain
         assert row["template"] in PROPOSED[row["proposed"]], domain
 
 
-def test_table_uses_the_fourteen_templates() -> None:
+def test_table_uses_the_templates_of_the_sheet() -> None:
     """Every template of the sheet is used, and no other."""
     table = json.loads(TABLE.read_text(encoding="utf-8"))
 

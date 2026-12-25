@@ -163,11 +163,10 @@ def test_the_hidden_main_entity_gives_its_place_to_the_next(
 
 
 def test_domains_without_a_tile_never_come(hass: HomeAssistant, table: Domains) -> None:
-    """Sensors have their own list, and `update` or `text` no place at all."""
-    add_entity(hass, "update.firmware")
+    """`text`, `event` and `person` have no place at all."""
+    add_entity(hass, "event.ring")
+    add_entity(hass, "person.someone")
     add_entity(hass, "text.label")
-    add_entity(hass, "sensor.power", device_class="power")
-    add_entity(hass, "binary_sensor.door", device_class="door")
     add_entity(hass, "light.lamp")
 
     assert set(_entities(hass, table)) == {"light.lamp"}
@@ -258,7 +257,7 @@ def test_the_date_of_arrival_is_the_one_of_the_registry(
 def test_every_domain_comes_as_its_sheet_says(
     hass: HomeAssistant, table: Domains, domain: str
 ) -> None:
-    """Rule 7 for the 33 domains: found with a device, by hand, or with a room."""
+    """Rule 7 for every domain: found with a device, by hand, or with a room."""
     room = add_area(hass, "Salon")
     add_entity(hass, f"{domain}.alone")
     add_entity(hass, f"{domain}.placed", area_id=room)
@@ -442,8 +441,8 @@ def test_the_integrations_of_the_entities_sent(
     for platform, object_id in (("websocket_api", "a"), ("websocket_api", "b")):
         entry = entities.async_get_or_create("switch", platform, object_id)
         hass.states.async_set(entry.entity_id, "off")
-    # A sensor has no line, so its integration is not listed.
-    entities.async_get_or_create("sensor", "only_sensors", "c")
+    # A text has no line, so its integration is not listed.
+    entities.async_get_or_create("text", "only_texts", "c")
     # A diagnostic entity is never sent.
     entities.async_get_or_create(
         "switch", "only_diagnostic", "d", entity_category=EntityCategory.DIAGNOSTIC
@@ -493,3 +492,35 @@ def test_the_class_of_a_device(hass: HomeAssistant, table: Domains) -> None:
         "cover.bare": None,
         "switch.yaml": "outlet",
     }
+
+
+def test_readings_counters_and_updates_are_added_by_hand(
+    hass: HomeAssistant, table: Domains
+) -> None:
+    """A sensor, a detector, a counter, an update: found, never placed by itself."""
+    room = add_area(hass, "Salon")
+    device = add_device(hass, "Station", area_id=room)
+    add_entity(hass, "sensor.temperature", device=device, device_class="temperature")
+    add_entity(hass, "binary_sensor.window", device=device, device_class="window")
+    add_entity(hass, "counter.coffees", area_id=room)
+    add_entity(
+        hass,
+        "update.firmware",
+        device=device,
+        category=EntityCategory.CONFIG,
+    )
+    add_entity(hass, "sensor.signal", device=device, category=EntityCategory.DIAGNOSTIC)
+
+    snapshot = catalog.async_snapshot(hass, table)
+
+    assert {
+        entity["entity_id"]: (entity["level"], entity["why"])
+        for entity in snapshot["entities"]
+    } == {
+        "binary_sensor.window": (2, "hand"),
+        "counter.coffees": (2, "hand"),
+        "sensor.temperature": (2, "hand"),
+        "update.firmware": (2, "config"),
+    }
+    # The header still takes its measures from the sensors.
+    assert [one["entity_id"] for one in snapshot["sensors"]] == ["sensor.temperature"]

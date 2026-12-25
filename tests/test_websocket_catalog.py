@@ -84,6 +84,7 @@ async def test_rooms_devices_and_sensors(
         "light.lamp": (1, None),
         "select.mode": (2, "hand"),
         "light.hidden": (2, "hidden"),
+        "sensor.temperature": (2, "hand"),
     }
     assert catalog["sensors"] == [
         {

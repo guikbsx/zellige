@@ -9,6 +9,7 @@ import type { Catalog, CatalogEntity } from '@zellige/shared/websocket/catalog-s
 
 import { homeAssistantLocalize } from '../../shared/test/localize';
 import { go } from '../src/route';
+import { unplacedCount } from '../src/screen/devices';
 import {
   cleanScreenTests,
   click,
@@ -459,4 +460,72 @@ it('keeps up with a house of 300 entities', async () => {
   await type(panel, search(panel), 'lamp 29');
 
   expect(lineNames(panel).length).toBeGreaterThan(0);
+});
+
+describe('sensors and detectors (specs/008, FR-030)', () => {
+  const many = Array.from({ length: 500 }, (_, at) =>
+    entity(`sensor.probe_${at}`, `Probe ${at}`, 'living', { level: 2, why: 'hand' }),
+  );
+  const flooded: Catalog = {
+    ...HOUSE,
+    entities: [
+      ...HOUSE.entities,
+      ...many,
+      entity('binary_sensor.window', 'Window', 'living', { level: 2, why: 'hand' }),
+      entity('counter.coffees', 'Coffees', 'living', { level: 2, why: 'hand' }),
+      entity('update.firmware', 'Firmware', 'living', { level: 2, why: 'config' }),
+    ],
+  };
+  const folded = (panel: ZelligePanel) => inside<HTMLButtonElement>(list(panel), '.readings');
+
+  it('are folded in their room, and counted', async () => {
+    const panel = await open(salon(), flooded);
+
+    expect(headings(panel)).toEqual(['Living room (507)']);
+    expect(all(panel, 'li')).toHaveLength(6);
+    expect(words(folded(panel))).toBe('Sensors and detectors (501)');
+    expect(folded(panel).getAttribute('aria-expanded')).toBe('false');
+    expect(types(panel)).toEqual(
+      expect.arrayContaining(['Sensors 500', 'Detectors 1', 'Counters 1', 'Updates 1']),
+    );
+  });
+
+  it('open at a touch, a chunk at a time, and fold again', async () => {
+    const panel = await open(salon(), flooded);
+
+    await click(panel, folded(panel));
+    expect(folded(panel).getAttribute('aria-expanded')).toBe('true');
+    expect(all(panel, 'li').length).toBeGreaterThan(6);
+    expect(all(panel, 'li').length).toBeLessThan(200);
+    expect(list(panel).querySelector('.more.next')).not.toBeNull();
+
+    await click(panel, folded(panel));
+    expect(all(panel, 'li')).toHaveLength(6);
+    expect(list(panel).querySelector('.more.next')).toBeNull();
+  });
+
+  it('come unfolded when looked for, by typing or by their kind', async () => {
+    const panel = await open(salon(), flooded);
+
+    await type(panel, search(panel), 'probe 49');
+    expect(lineNames(panel)).toContain('Probe 49');
+    expect(list(panel).querySelector('.readings')).toBeNull();
+
+    await type(panel, search(panel), '');
+    await click(panel, inside(list(panel), '.type[data-type="binary_sensor"]'));
+    expect(lineNames(panel)).toEqual(['Window']);
+  });
+});
+
+describe('the devices left to place', () => {
+  it('are not the sensors, detectors, counters or updates', () => {
+    const catalog: Catalog = {
+      ...HOUSE,
+      entities: ['sensor.a', 'binary_sensor.b', 'counter.c', 'update.d', 'light.e'].map((id) =>
+        entity(id, id, 'living', id === 'light.e' ? {} : { level: 2, why: 'hand' }),
+      ),
+    };
+
+    expect(unplacedCount({ ...salon(), pages: [] }, catalog)).toBe(1);
+  });
 });

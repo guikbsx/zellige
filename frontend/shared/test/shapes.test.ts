@@ -57,7 +57,7 @@ describe('the shapes of a device', () => {
     expect(usefulSizes(hass('light.a', 'unavailable'), 'light.a')).toHaveLength(4);
     expect(usefulSizes(undefined, 'cover.a')).toHaveLength(4);
     expect(usefulSizes(undefined, 'switch.a')).toEqual(['small', 'medium']);
-    expect(usefulSizes(undefined, 'sensor.a')).toEqual([]);
+    expect(usefulSizes(undefined, 'text.a')).toEqual([]);
   });
 });
 

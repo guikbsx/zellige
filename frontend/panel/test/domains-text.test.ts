@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// The 33 domains in the list, the preview and the size selector (tasks.md, T166; SC-011, SC-012;
+// The 37 domains in the list, the preview and the size selector (tasks.md, T166; SC-011, SC-012;
 // research.md, R24), in French and in English, in light and in dark: every text is there and
 // whole, none is a raw key, a hole of a text or a technical message, and no rule of the editor
 // cuts a text with an ellipsis. The sizes themselves are looked at in a browser.
@@ -66,7 +66,7 @@ const tilesOf = (names: string[]): Tile[] =>
     kind: 'entity',
     entity_id: entityOf(domain),
   }));
-const PAGES = [0, 12, 24].map((from) => tilesOf(DOMAIN_NAMES.slice(from, from + 12)));
+const PAGES = [0, 12, 24, 36].map((from) => tilesOf(DOMAIN_NAMES.slice(from, from + 12)));
 
 async function mounted(language: 'en' | 'fr', mode: 'light' | 'dark') {
   const screen: Screen = screenOf('tous', 'Tous', {
@@ -93,14 +93,14 @@ const CASES = (['en', 'fr'] as const).flatMap((language) =>
   (['light', 'dark'] as const).map((mode) => [language, mode] as const),
 );
 
-describe.each(CASES)('the 33 domains, in %s, in %s', (language, mode) => {
+describe.each(CASES)('the 37 domains, in %s, in %s', (language, mode) => {
   beforeEach(resetScreenTests);
   afterEach(cleanScreenTests);
 
   it('has a tile of every domain of the table', async () => {
     const panel = await mounted(language, mode);
 
-    expect(PAGES.flat()).toHaveLength(33);
+    expect(PAGES.flat()).toHaveLength(37);
     expect(parts(panel).stage.shadowRoot!.querySelectorAll('.layer button')).toHaveLength(12);
   });
 
@@ -167,7 +167,7 @@ describe.each(CASES)('the 33 domains, in %s, in %s', (language, mode) => {
       }
     }
 
-    expect(checked).toBeGreaterThanOrEqual(33 * 2);
+    expect(checked).toBeGreaterThanOrEqual(37 * 2);
     expect(found).toEqual([]);
   });
 });

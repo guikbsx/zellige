@@ -31,5 +31,9 @@
   "vacuum": { "template": "robot", "find": "device", "sizes": ["small", "medium"], "proposed": "small" },
   "valve": { "template": "cover", "find": "device", "sizes": ["small", "medium", "tall", "large"], "proposed": "medium" },
   "water_heater": { "template": "climate", "find": "device", "sizes": ["small", "medium", "tall", "large"], "proposed": "medium" },
-  "weather": { "template": "list", "find": "hand", "sizes": ["small", "medium"], "proposed": "medium" }
+  "weather": { "template": "list", "find": "hand", "sizes": ["small", "medium"], "proposed": "medium" },
+  "sensor": { "template": "measure", "find": "hand", "sizes": ["small", "medium"], "proposed": "medium" },
+  "binary_sensor": { "template": "detector", "find": "hand", "sizes": ["small", "medium"], "proposed": "small" },
+  "counter": { "template": "value", "find": "hand", "sizes": ["small", "medium"], "proposed": "medium" },
+  "update": { "template": "update", "find": "hand", "sizes": ["small", "medium"], "proposed": "small" }
 }

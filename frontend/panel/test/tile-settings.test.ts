@@ -106,7 +106,7 @@ describe('the settings of a tile', () => {
     ['switch.plug', ['small', 'medium']],
     ['cover.shutter', ['small', 'medium', 'tall', 'large']],
     ['lock.door', ['small', 'medium']],
-    ['sensor.nothing', ['small']],
+    ['text.nothing', ['small']],
   ] as const)('offers the sizes of the domain of %s, and no others', async (id, sizes) => {
     const element = await mount([entity(id, 0, 0, 'small')], 0);
 

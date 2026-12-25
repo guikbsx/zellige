@@ -80,6 +80,9 @@ export function labelOf(tile: Tile, { hass, catalog, screens }: Names): string {
   return screens.find((other) => other.id === tile.screen_id)?.name ?? '';
 }
 
+/** Only read or looked after, and added by hand: none of them waits for a tile. */
+const BY_HAND = ['sensor', 'binary_sensor', 'counter', 'update'];
+
 /** The devices of the rooms of the screen that have no tile yet, hidden ones apart. */
 export function unplacedCount(screen: Screen, catalog: Catalog | undefined): number {
   const placed = placedEntities(screen);
@@ -90,6 +93,7 @@ export function unplacedCount(screen: Screen, catalog: Catalog | undefined): num
       rooms.includes(entity.area_id) &&
       entity.why !== 'hidden' &&
       !placed.has(entity.entity_id) &&
-      domainOf(entity.entity_id) in DOMAINS,
+      domainOf(entity.entity_id) in DOMAINS &&
+      BY_HAND.indexOf(domainOf(entity.entity_id)) < 0,
   ).length;
 }

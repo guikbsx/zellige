@@ -12,6 +12,7 @@ import { mediaPanel } from './media';
 import type { PanelOf } from './panel';
 import { mowerPanel, vacuumPanel } from './robot';
 import { numberPanel } from './number';
+import { counterPanel, readingPanel, updatePanel } from './readings';
 import { selectorPanel } from './selector';
 import { clockPanel, timerPanel } from './time';
 import { weatherPanel } from './weather';
@@ -34,6 +35,10 @@ const SHEETS: Record<string, Sheet> = {
 export const sheetFor = (domain: string): Sheet => SHEETS[domain] ?? (() => ({ groups: [] }));
 
 const PANELS: Record<string, PanelOf> = {
+  binary_sensor: readingPanel,
+  counter: counterPanel,
+  sensor: readingPanel,
+  update: updatePanel,
   calendar: calendarPanel,
   camera: imagePanel,
   image: imagePanel,

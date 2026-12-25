@@ -52,6 +52,9 @@ export interface Choice {
 /** The lines a choice shows before « Show the next », to leave room to what is around it. */
 const CHOICE_CHUNK = 8;
 
+/** A house has hundreds of them: folded in their room until looked for (FR-030). */
+const READINGS = ['sensor', 'binary_sensor'];
+
 export interface KeptFilters {
   screenId: string;
   filters: Filters;
@@ -76,6 +79,7 @@ export class ZelligeEdSearch extends LitElement {
     own: { state: true },
     panelOpen: { state: true },
     limit: { state: true },
+    unfolded: { state: true },
   };
 
   static override styles = [
@@ -307,6 +311,9 @@ export class ZelligeEdSearch extends LitElement {
 
   declare private limit: number;
 
+  /** The rooms whose sensors and detectors are shown. */
+  declare private unfolded: string[];
+
   readonly icons = new IconFollower(this);
 
   private readonly translated = new Translated(this);
@@ -321,6 +328,7 @@ export class ZelligeEdSearch extends LitElement {
     super();
     this.panelOpen = false;
     this.limit = CHUNK;
+    this.unfolded = [];
   }
 
   protected override willUpdate() {
@@ -329,6 +337,7 @@ export class ZelligeEdSearch extends LitElement {
       this.own = undefined;
       this.panelOpen = false;
       this.limit = this.chunk;
+      this.unfolded = [];
     }
     this.translated.load(this.hass, this.catalog);
   }
@@ -624,21 +633,50 @@ export class ZelligeEdSearch extends LitElement {
       room -= shown.length;
       return shown;
     };
-    const section = (label: string, total: number, all: Line[], elsewhere: boolean) => {
-      const shown = take(all);
-      if (shown.length === 0) return nothing;
+    // Looked for by a word or by a kind, they are lines like the others.
+    const folds =
+      !filters.query.trim() && !filters.type && !filters.domains.length && !filters.classes.length;
+    const folded = (line: Line) => folds && !line.at && READINGS.indexOf(line.domain) >= 0;
+    let total = 0;
+    const rows = (lines: Line[], elsewhere: boolean) =>
+      html`<ul>
+        ${repeat(
+          lines,
+          (line) => line.entityId,
+          (line) => renderLine(context, line, elsewhere),
+        )}
+      </ul>`;
+    const section = (label: string, id: string, all: Line[], elsewhere: boolean) => {
+      const plain = all.filter((line) => !folded(line));
+      const readings = all.filter(folded);
+      const open = this.unfolded.indexOf(id) >= 0;
+      total += plain.length + (open ? readings.length : 0);
+      const shown = take(plain);
+      // The fold comes after the last of the other lines of the room.
+      const fold = readings.length > 0 && shown.length === plain.length;
+      if (!fold && shown.length === 0) return nothing;
       return html`<section aria-label=${label}>
-        <h3>${label} (${total})</h3>
-        <ul>
-          ${repeat(
-            shown,
-            (line) => line.entityId,
-            (line) => renderLine(context, line, elsewhere),
-          )}
-        </ul>
+        <h3>${label} (${all.length})</h3>
+        ${rows(shown, elsewhere)}
+        ${
+          fold
+            ? html`<button
+                  class="more readings"
+                  type="button"
+                  aria-expanded=${open ? 'true' : 'false'}
+                  @click=${() => {
+                    this.unfolded = open
+                      ? this.unfolded.filter((one) => one !== id)
+                      : [...this.unfolded, id];
+                  }}
+                >
+                  ${this.text('editor_search_readings', { count: readings.length })}
+                </button>
+                ${open ? rows(take(readings), elsewhere) : nothing}`
+            : nothing
+        }
       </section>`;
     };
-    const total = found.count + found.elsewhere.length;
 
     return html`${
       nothingAtAll
@@ -665,9 +703,9 @@ export class ZelligeEdSearch extends LitElement {
             : nothing
     }
     ${found.groups.map((group) =>
-      section(roomName(group.room) ?? group.room, group.lines.length, group.lines, false),
+      section(roomName(group.room) ?? group.room, group.room, group.lines, false),
     )}
-    ${section(this.text('editor_search_elsewhere'), found.elsewhere.length, found.elsewhere, true)}
+    ${section(this.text('editor_search_elsewhere'), '*', found.elsewhere, true)}
     ${
       total > this.limit
         ? html`<button

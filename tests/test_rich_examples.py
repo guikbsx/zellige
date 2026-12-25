@@ -79,10 +79,10 @@ def test_nothing_is_made_twice() -> None:
 
 
 def test_every_domain_that_has_a_tile_is_in_the_house() -> None:
-    """The thirty-three of `docs/produit/domaines.md`, or the table's own list."""
+    """Those of `docs/produit/domaines.md`, or the table's own list."""
     table = domains.load()
 
-    assert len(table) == 33
+    assert len(table) == 37
     assert set(table) <= {item.domain for item in EVERYTHING}
 
 

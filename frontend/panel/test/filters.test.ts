@@ -95,7 +95,7 @@ const CATALOG: Catalog = {
     entity('switch.ailleurs', 'Prise volante', null),
     entity('light.disparu', 'Lampe perdue', 'cave'),
     // No tile: never a line.
-    entity('update.pont', 'Mise à jour', 'salon'),
+    entity('event.pont', 'Sonnette', 'salon'),
   ],
   sensors: [],
 };
@@ -177,7 +177,7 @@ describe('the lines of the search', () => {
   it('has a line for every entity that has a tile, and says where it stands', () => {
     const byId = new Map(lines().map((line) => [line.entityId, line]));
 
-    expect(byId.has('update.pont')).toBe(false);
+    expect(byId.has('event.pont')).toBe(false);
     expect(byId.get('light.plafond')).toMatchObject({
       domain: 'light',
       room: 'salon',

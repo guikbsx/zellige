@@ -9,6 +9,7 @@ import { fan, humidifier, light } from './light';
 import { lock, siren } from './lock';
 import { media } from './media';
 import { mower, vacuum } from './robot';
+import { counter, detector, sensor, update } from './readings';
 import { selector } from './selector';
 import { automation, plug, remote, virtual } from './switch';
 import { clock, timer } from './time';
@@ -18,10 +19,12 @@ import { value } from './value';
 const TEMPLATES: Record<string, Template> = {
   alarm_control_panel: alarm,
   automation,
+  binary_sensor: detector,
   button: action,
   calendar,
   camera: image,
   climate,
+  counter,
   cover: opening,
   fan,
   humidifier,
@@ -40,11 +43,13 @@ const TEMPLATES: Record<string, Template> = {
   scene: action,
   script: action,
   select: selector,
+  sensor,
   siren,
   switch: plug,
   time: clock,
   timer,
   todo,
+  update,
   vacuum,
   valve: opening,
   water_heater: waterHeater,

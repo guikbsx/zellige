@@ -68,8 +68,11 @@ def test_the_example_screens_cover_the_domains() -> None:
         if tile["kind"] == "entity"
     }
 
-    # The demo makes no `image`, and one that comes from the Internet is no example.
-    assert set(table) - shown == {"image"}
+    # The demo makes no `image`, and one from the Internet is no example. These screens
+    # also pin what a layout of the version 1.1 draws: what came later is tried in the
+    # house of `script/rich_house.py`.
+    later = {"binary_sensor", "counter", "sensor", "update"}
+    assert set(table) - shown == {"image"} | later
 
 
 def test_all_the_copies_share_the_config_of_the_main_one(tmp_path: Path) -> None:

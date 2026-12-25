@@ -7,6 +7,7 @@ export interface HassState {
   entity_id: string;
   state: string;
   attributes: Record<string, unknown>;
+  last_changed?: string;
 }
 
 export type States = Record<string, HassState | undefined>;

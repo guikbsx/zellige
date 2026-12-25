@@ -4,7 +4,7 @@
 
 ## Ce qui change avec la 0.6.0
 
-**Décidé le 2026-12-24** ([spécification](../../specs/008-screens-for-every-device/spec.md)). Les tableaux ci-dessous restent ceux du code publié : chaque vague de construction les met à jour avec sa table.
+**Décidé le 2026-12-24** ([spécification](../../specs/008-screens-for-every-device/spec.md)). Les tableaux ci-dessous suivent le code : chaque vague de construction les met à jour avec sa table.
 
 - La règle « il n'y a pas de cellule en lecture seule » est retirée.
 - `sensor` et `binary_sensor` : cellules petite et large, ajoutées à la main ; les mesures de diagnostic restent exclues des cellules.
@@ -14,20 +14,20 @@
 
 ## Résultat
 
-- 59 domaines passés en revue : 36 en v1, 23 jamais, aucun « plus tard ».
-- Sur les 36 de la v1 : 33 ont une cellule, 3 n'en ont pas (ils vivent dans l'en-tête ou en alerte).
+- 59 domaines passés en revue : 38 retenus, 21 jamais, aucun « plus tard ».
+- Sur les 38 retenus : 37 ont une cellule, `person` n'en a pas (il vit dans l'en-tête).
 - Ce qui reste « plus tard », ce sont des pièces d'interface, pas des domaines (liste en fin de fiche).
 
 ## Statut des verdicts
 
 - **Décidés un par un** (18) : `light`, `switch`, `cover`, `climate`, `scene`, `script`, `media_player`, `sensor`, `lock`, `select`, `input_select`, `binary_sensor`, `camera`, `alarm_control_panel`, `siren`, `valve`, `button`, `input_button`.
-- **Appliqués d'office** (41) : les 18 autres domaines de la v1 et les 23 « jamais ». Ils suivent les règles ci-dessous sans avoir été relus un par un : ils peuvent être corrigés.
+- **Appliqués d'office** (41) : les 18 autres domaines retenus en premier et les 23 alors « jamais ». Ils suivent les règles ci-dessous sans avoir été relus un par un : ils peuvent être corrigés.
 
 ## Règles
 
 1. **La forme fixe le niveau de contrôle.** Petit 1×1 = appui ; large 2×1 = appui, état affiché et, quand l'appareil s'y prête, boutons ; haut 1×2 = jauge fine, là où le grand carreau existe ; grand 2×2 = jauge verticale à glisser ; appui long = sous-écran (plein écran) ; pas de curseur horizontal dans la grille ; un appareil sans simple marche/arrêt ouvre son sous-écran à l'appui.
 2. **Tout ce qu'on sait dessiner entre en v1.**
-3. **Quatre places** : la cellule (on agit), l'en-tête (on lit), la veille, l'alerte plein écran. Une cellule sert à agir ; ouvrir un sous-écran compte comme agir ; il n'y a pas de cellule en lecture seule.
+3. **Quatre places** : la cellule (on agit), l'en-tête (on lit), la veille, l'alerte plein écran. Une cellule sert à agir ou à lire : depuis la 0.6.0, un capteur ou un détecteur a sa cellule en lecture seule.
 4. **Sens sûr, sens risqué.** Le sens sûr part au premier appui (verrouiller, fermer, arrêter). Le sens risqué (déverrouiller, ouvrir un garage, un portail ou une vanne, déclencher une sirène, redémarrer) ouvre le sous-écran, où il faut pousser la jauge verticale jusqu'en haut. Désarmer une alarme passe par son code. Sur le grand carreau d'un garage, d'un portail ou d'une vanne fermés, le doigt poussé jusqu'en haut vaut cette confirmation, sans sous-écran. Les classes `garage`, `gate` et `door` d'un `cover` suivent le sens risqué ; toute autre classe est un volet.
 5. **Pas de grande cellule quand il n'y a rien à doser.** La place reste vide, avec la mention « Pas de grande cellule, rien à régler ».
 6. **Un sous-écran n'affiche que ce que l'appareil sait faire** (ses fonctions déclarées).
@@ -39,9 +39,9 @@
 9. **Sans sous-écran, l'appui long agit comme un appui.** C'est le cas de la prise, de la scène, de l'action, de l'interrupteur virtuel, de l'automatisation, de la télécommande et du bouton ordinaire. Le bouton à sens risqué (redémarrer, mettre à jour un micrologiciel) garde sa confirmation.
 10. **Le rond de l'icône agit toujours.** Il allume ou éteint, ouvre ou ferme, lance ou arrête, selon le domaine, sans ouvrir de sous-écran : c'est vrai aussi là où un appui sur le reste de la cellule ouvre le réglage (chauffage, média). La règle 4 vaut pour lui. Exception depuis la 0.6.0 : chauffage et climatisation n'ont pas de rond marche/arrêt sur la grande cellule ni en plein écran, « Éteint » est un mode. Un domaine qui n'a rien de tel à proposer (liste de modes, nombre, heure, image, alarme) ouvre son sous-écran.
 
-## Domaines avec cellule (33)
+## Domaines avec cellule (37)
 
-Colonnes : ce que fait ou montre chaque taille, puis le sous-écran. « — » veut dire que la taille n'existe pas. Les domaines sont rangés par gabarit : 14 gabarits pour 33 domaines, pour ne dessiner et ne coder chaque forme qu'une fois.
+Colonnes : ce que fait ou montre chaque taille, puis le sous-écran. « — » veut dire que la taille n'existe pas. Les domaines sont rangés par gabarit : 17 gabarits pour 37 domaines, pour ne dessiner et ne coder chaque forme qu'une fois.
 
 ### Formes de base
 
@@ -153,26 +153,36 @@ Sans code côté Home Assistant, désarmer se fait par la jauge à pousser. Une 
 | `calendar` agenda | à la main | Icône ; appui : ouvre l'agenda | Prochain événement et son moment (« Aujourd'hui, 14:00 ») ; rempli pendant un événement | — | L'agenda du jour, en lecture, l'événement en cours rempli ; sans rien, le prochain |
 | `weather` météo | à la main | Pictogramme du temps ; appui : ouvre les prévisions | Pictogramme et température extérieure | — | Le temps qu'il fait, puis les jours ou les heures (ou le jour et la nuit) ; sans prévisions, les mesures |
 
-## Domaines sans cellule (3, plus la météo dans l'en-tête)
+### Lectures et mises à jour
+
+Depuis la 0.6.0, tous ajoutés à la main : ni la génération d'un écran, ni la page « Maison », ni les suggestions n'en ajoutent. La recherche de l'éditeur replie les capteurs et les détecteurs d'une pièce tant qu'on ne cherche ni ne filtre.
+
+| Domaine | Niveau | Petit | Moyen | Grand | Sous-écran |
+|---|---|---|---|---|---|
+| `sensor` capteur | à la main | Icône, nom et valeur avec son unité | La valeur en grand chiffre | — | La valeur en grand et l'heure de son dernier changement ; rien à toucher |
+| `binary_sensor` détecteur | à la main | Icône et état (« Ouverte », « Détecté ») ; rempli quand il est actif, en couleur d'alerte pour la fumée, le gaz, le monoxyde, la fuite et la sécurité | Pareil | — | L'état en grand et depuis quand ; rien à toucher |
+| `counter` compteur | à la main | Icône et nombre ; appui : ouvre le réglage | Le nombre en grand | — | Le nombre, moins, plus, « Remettre à zéro » |
+| `update` mise à jour | à la main | Icône et état (« Disponible », « À jour ») ; appui : ouvre le sous-écran | Pareil, avec l'avancement pendant l'installation | — | Versions installée et nouvelle, nouveautés ; pour un administrateur, « Ignorer » et « Installer », qui demande la jauge poussée ; une explication pour les autres comptes |
+
+## Domaines sans cellule (1, plus la météo, les ouvertures et la sécurité dans l'en-tête)
 
 | Domaine | Place |
 |---|---|
-| `sensor` | En-tête de la pièce : température et humidité, plus une troisième mesure au choix dans l'éditeur (CO₂, puissance, luminosité). Jamais de cellule. Batterie, signal, énergie cumulée : jamais. |
-| `binary_sensor` | Ouvertures (porte, fenêtre, garage) : une pastille dans l'en-tête, visible seulement quand quelque chose est ouvert (« 2 ouvertes ») ; sur la page « Maison », le compte de toute la maison. Sécurité (fumée, gaz, monoxyde, fuite d'eau) : alerte plein écran sur tous les écrans, qui les sort de veille (« Fumée détectée · Entrée »), fermée d'un appui, puis pastille dans l'en-tête tant que le capteur est actif. Mouvement, présence : jamais affichés. Batterie, problème, « en marche » : jamais. |
+| `sensor` | En plus de sa cellule, en-tête de la pièce : température et humidité, plus une troisième mesure au choix dans l'éditeur (CO₂, puissance, luminosité). Une mesure de diagnostic n'a pas de cellule. |
+| `binary_sensor` | Ouvertures (porte, fenêtre, garage) : une pastille dans l'en-tête, visible seulement quand quelque chose est ouvert (« 2 ouvertes ») ; sur la page « Maison », le compte de toute la maison. Sécurité (fumée, gaz, monoxyde, fuite d'eau) : alerte plein écran sur tous les écrans, qui les sort de veille (« Fumée détectée · Entrée »), fermée d'un appui, puis pastille dans l'en-tête tant que le capteur est actif. Mouvement, présence, batterie, problème, « en marche » : ni en-tête ni alerte, seulement leur cellule. |
 | `person` | En-tête de la page « Maison » : qui est là. |
 | `weather` | En-tête de la page « Maison » : pictogramme et température extérieure (en plus de sa cellule). |
 
 Dans l'en-tête, les pastilles d'ouverture et de sécurité remplacent la phrase d'état sous le nom de la pièce. La troisième mesure tient avec un nom de pièce court ; pour un nom long, le nom passe en plus petit, puis les mesures perdent leur pastille. L'alerte plein écran est la même en clair et en sombre.
 
-## Domaines jamais sur l'écran (23)
+## Domaines jamais sur l'écran (21)
 
 | Domaines | Raison |
 |---|---|
 | `text`, `input_text` | Pas de clavier sur un interrupteur. |
 | `date`, `datetime` | Pas de sélecteur de date. |
-| `counter`, `schedule` | Se règlent dans Home Assistant ; rien d'utile à toucher au mur. |
+| `schedule` | Se règle dans Home Assistant ; rien d'utile à toucher au mur. |
 | `event` | Ce sont des télécommandes physiques : rien à afficher. |
-| `update` | Affaire d'administration, pas de mur. |
 | `sun`, `zone`, `device_tracker`, `geo_location` | Rien à toucher ; `sun` peut servir en coulisse au mode clair ou sombre. |
 | `air_quality` | Déprécié par Home Assistant au profit des capteurs. |
 | `infrared`, `radio_frequency` | Émetteurs utilisés par d'autres intégrations. |
