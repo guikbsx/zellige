@@ -31,6 +31,7 @@ const SHEETS: Record<string, Sheet> = {
   media_player: mediaSheet,
   select: selectorSheet,
   siren: sirenSheet,
+  switch: () => ({ groups: [], plug: true }),
   time: clockSheet,
   timer: timerSheet,
   todo: todoSheet,

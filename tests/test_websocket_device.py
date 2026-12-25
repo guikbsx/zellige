@@ -82,12 +82,12 @@ async def test_the_entities_of_the_device_in_their_groups(
 
 
 @pytest.mark.usefixtures("static_dir")
-async def test_the_other_sockets_of_a_switch_are_not_its_settings(
+async def test_the_other_sockets_of_a_switch_stand_apart(
     hass: HomeAssistant,
     config_entry: MockConfigEntry,
     hass_ws_client: WebSocketGenerator,
 ) -> None:
-    """A power strip keeps its sockets to themselves; a light of its own too."""
+    """The sockets of a power strip are no settings; a light beside them is left out."""
     device = add_device(hass, "Power strip")
     for entity_id, category in (
         ("switch.first", None),
@@ -101,9 +101,9 @@ async def test_the_other_sockets_of_a_switch_are_not_its_settings(
 
     response = await _get(client, "switch.first")
 
-    assert [one["entity_id"] for one in response["result"]["entities"]] == [
-        "switch.child_lock"
-    ]
+    assert {
+        one["entity_id"]: one["group"] for one in response["result"]["entities"]
+    } == {"switch.second": "socket", "switch.child_lock": "settings"}
 
 
 @pytest.mark.usefixtures("static_dir")

@@ -54,7 +54,9 @@ export function devicePages(hass: Hass, siblings: Sibling[]): Page[] {
     if (!state) continue;
     const kind = group === 'info' ? 'measure' : SETTINGS[domainOf(id)];
     // A restart or an install is never one tap away (FR-011).
-    if (!kind || group === 'segment' || (kind === 'action' && needsPush(state))) continue;
+    // Segments and sockets have their own place on the full screen.
+    if (!kind || group === 'segment' || group === 'socket') continue;
+    if (kind === 'action' && needsPush(state)) continue;
     (group === 'info' ? info : settings).push({ id, name, kind, state });
   }
   const pages: Page[] = [
@@ -171,7 +173,7 @@ export function settingsPage(host: Host, { entries }: Page) {
 }
 
 /** The value as Home Assistant writes it, its unit apart to be written small. */
-function measured(hass: Hass, state: HassState, text: Say) {
+export function measured(hass: Hass, state: HassState, text: Say) {
   if (state.state === 'unavailable') return { value: text('wall_unavailable'), unit: '' };
   const installed = state.attributes.installed_version;
   if (domainOf(state.entity_id) === 'update' && typeof installed === 'string') {

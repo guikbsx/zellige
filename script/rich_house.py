@@ -1274,7 +1274,11 @@ def _settings(device: str) -> list[Item]:
                 state=("Océan", {}),
             ),
             add("switch", "Sens inversé de l'effet", {}, state=OFF),
-            add("button", "Redémarrer le ruban", {"press": NOOP}),
+            add(
+                "button",
+                "Redémarrer le ruban",
+                {"press": NOOP, "device_class": "restart"},
+            ),
         ]
     if device == "Decorative Lights":
         return [

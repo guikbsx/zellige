@@ -128,7 +128,7 @@ describe('a tile that is only drawn', () => {
     };
 
     expect(await word(false)).toBe('Sending…');
-    expect(await word(true)).toBe('word on');
+    expect(await word(true)).toBe('50 %');
   });
 
   it('does nothing even when its handlers are called directly', async () => {

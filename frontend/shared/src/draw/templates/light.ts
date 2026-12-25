@@ -16,6 +16,15 @@ export function percent(state: HassState): number | undefined {
   return Math.max(1, Math.round((brightness * 100) / 255));
 }
 
+const COLOURED = ['color_temp', 'hs', 'xy', 'rgb', 'rgbw', 'rgbww'];
+
+/** The colour a lamp shines, or nothing when it only dims. */
+export function tintOf(state: HassState): [number, number, number] | undefined {
+  const { color_mode: mode, rgb_color: rgb } = state.attributes;
+  if (state.state !== 'on' || !COLOURED.includes(mode as string)) return undefined;
+  return Array.isArray(rgb) && rgb.length === 3 ? (rgb as [number, number, number]) : undefined;
+}
+
 export function dimmable(state: HassState) {
   const modes = (state.attributes.supported_color_modes ?? []) as string[];
   return modes.some((mode) => !WITHOUT_BRIGHTNESS.includes(mode));
@@ -49,15 +58,26 @@ export const light: Template = ({ hass, entityId, state, level, text }) => {
   const toggle = power(entityId, !on, level);
   const view: View = {
     word: stateWord(hass, state),
+    // On a gauge; a tile without one writes it (`written`).
     quiet: onOff(state),
+    written: true,
     active: on,
     tap: toggle,
     circle: toggle,
     sheet: true,
   };
+  const tint = tintOf(state);
+  if (tint) view.tint = tint;
   if (!dimmable(state)) return view;
   const shown = percent(state);
-  if (shown !== undefined) view.figure = { value: String(shown), unit: '%' };
+  if (shown !== undefined) {
+    view.figure = { value: String(shown), unit: '%' };
+    view.note = `${shown} %`;
+  } else if (!on) {
+    // Off, the word stands where the figure was.
+    view.figure = { value: view.word, unit: '' };
+  }
+  view.keys = true;
   view.gauge = {
     label: text('wall_brightness'),
     // On without a known intensity: a full gauge until it arrives.

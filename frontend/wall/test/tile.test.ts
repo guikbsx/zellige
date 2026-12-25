@@ -50,10 +50,11 @@ describe('zellige-tile', () => {
 
     expect(root.querySelector('.tile')!.classList).toContain(size);
     expect(read('.name')).toBe('Desk lamp');
-    expect(read('.word')).toBe('word on');
+    // Without a gauge, the line under the name is the intensity; with one, the figure.
+    expect(read('.word')).toBe(size === 'large' ? 'word on' : '60 %');
     expect(main.getAttribute('aria-label')).toContain('Desk lamp, word on');
     expect(main.getAttribute('aria-pressed')).toBe('true');
-    expect(read('.figure')).toBe(size === 'small' ? undefined : '60 %');
+    expect(read('.figure')).toBe(size === 'large' ? '60 %' : undefined);
     expect(root.querySelector('.handle') !== null).toBe(size === 'large');
   });
 
@@ -182,12 +183,12 @@ describe('zellige-tile', () => {
     );
   });
 
-  it('acts on a long press of a plug, and not of a light', async () => {
+  it('acts on a long press without a full screen, and not of a light', async () => {
     vi.useFakeTimers();
-    const plug = entity('switch.fan', 'off');
-    const { hass, callService } = fakeHass(states(DESK, plug));
+    const guest = entity('input_boolean.guest', 'off');
+    const { hass, callService } = fakeHass(states(DESK, guest));
     const light = await mount(hass, tile('light.desk'));
-    const fan = await mount(hass, tile('switch.fan'));
+    const fan = await mount(hass, tile('input_boolean.guest'));
 
     pointer(light.main, 'pointerdown');
     vi.advanceTimersByTime(500);
@@ -273,7 +274,7 @@ describe('zellige-tile', () => {
     expect(fill.style.height).toBe('30px');
     expect(fill.classList).not.toContain('lit');
     expect(root.querySelector('.handle')).not.toBeNull();
-    expect(read('.figure')).toBe('0 %');
+    expect(read('.figure')).toBe('word off');
   });
 });
 
@@ -363,17 +364,10 @@ describe('the line of state (specs/005, FR-003)', () => {
   };
 
   it.each([
-    ['light.desk', 'on'],
-    ['light.desk', 'off'],
-    ['switch.plug', 'on'],
     ['fan.desk', 'off'],
     ['humidifier.room', 'on'],
-    ['input_boolean.guest', 'off'],
-    ['remote.tv', 'on'],
     ['media_player.tv', 'off'],
     ['media_player.tv', 'on'],
-    ['automation.lights', 'on'],
-    ['automation.lights', 'off'],
     ['siren.hall', 'off'],
     ['climate.room', 'off'],
     ['water_heater.tank', 'off'],
@@ -387,6 +381,22 @@ describe('the line of state (specs/005, FR-003)', () => {
     expect(root.querySelector('.main')!.getAttribute('aria-label')).toContain(
       root.querySelector('.word')!.textContent!,
     );
+  });
+
+  it.each([
+    ['light.desk', 'on'],
+    ['light.desk', 'off'],
+    ['switch.plug', 'on'],
+    ['input_boolean.guest', 'off'],
+    ['remote.tv', 'on'],
+    ['automation.lights', 'on'],
+    ['automation.lights', 'off'],
+  ])('is written under the name of a tile without a gauge: %s %s', async (id, state) => {
+    expect((await drawn(entity(id, state))).quiet).toBe(false);
+  });
+
+  it('is not written under the gauge of a light', async () => {
+    expect((await drawn(DESK, 'large')).quiet).toBe(true);
   });
 
   it.each([
@@ -409,7 +419,7 @@ describe('the line of state (specs/005, FR-003)', () => {
   });
 
   it('comes back while a command is on its way', async () => {
-    const { element, root, read, quiet } = await drawn(DESK);
+    const { element, root, read, quiet } = await drawn(DESK, 'large');
     expect(quiet).toBe(true);
 
     root.querySelector<HTMLElement>('.main')!.click();

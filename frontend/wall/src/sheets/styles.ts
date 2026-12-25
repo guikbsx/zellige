@@ -225,6 +225,42 @@ export const sheetStyles = css`
     bottom: 0;
     height: 384px;
   }
+  /* The gauge of a light: its figure at the top, and nothing to press on it. */
+  .gauge.lamp {
+    width: 240px;
+    margin: 0 auto;
+  }
+  .gauge.lamp.narrow {
+    width: 150px;
+    margin: 0 14px 0 0;
+  }
+  .gauge.lamp .steps,
+  .gauge.lamp .step {
+    display: none;
+  }
+  .gauge.lamp .layer .figure {
+    top: 30px;
+    right: 0;
+    bottom: auto;
+    left: 0;
+    text-align: center;
+    font-size: 64px;
+    letter-spacing: -3px;
+  }
+  .gauge.lamp.narrow .layer .figure {
+    font-size: 44px;
+    letter-spacing: -2px;
+  }
+  .gauge.lamp.narrow .layer .figure small {
+    font-size: 30px;
+  }
+  .gauge.lamp.word .layer .figure {
+    font-size: 40px;
+    letter-spacing: -1px;
+  }
+  .gauge.lamp.narrow.word .layer .figure {
+    font-size: 30px;
+  }
   /* The plus above the minus, under the thumb. */
   .steps {
     position: absolute;
@@ -931,6 +967,479 @@ export const sheetStyles = css`
   .measure .value small {
     font-size: 18px;
     letter-spacing: 0;
+  }
+
+  /* A light: what is in front, and its tabs at the foot (specs/008, FR-014). */
+  .lamp-side {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+  .colours {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-around;
+    min-height: 0;
+  }
+  zellige-wheel {
+    flex: none;
+    width: 250px;
+    height: 250px;
+  }
+  .pill.pure {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 78px;
+    margin: 0;
+    background: var(--tile);
+  }
+  .pill .swatch {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    margin: 0 12px 0 0;
+  }
+  .whites {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+  zellige-kelvin {
+    flex: none;
+    width: 92px;
+  }
+  .named {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    margin-left: 14px;
+  }
+  .pill.white {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    box-sizing: border-box;
+    max-height: none;
+    margin-top: 10px;
+    padding: 0 14px;
+    border: 2px solid transparent;
+    background: var(--tile);
+    text-align: left;
+  }
+  .pill.white:first-child {
+    margin-top: 0;
+  }
+  /* The whites are told by their dot: the one in force is ringed, not filled. */
+  .pill.white.on {
+    border-color: var(--ink);
+    background: var(--tile);
+  }
+  .pill.pure.on {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .tabs {
+    display: flex;
+    flex: none;
+    box-sizing: border-box;
+    height: 56px;
+    margin-top: 10px;
+    padding: 4px;
+    border-radius: 22px;
+    background: var(--tile);
+  }
+  .tabs button {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    border-radius: 18px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .tabs button.on {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  /* The lamps of a group. */
+  .members {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .columns {
+    display: flex;
+    flex: 1;
+    justify-content: center;
+    min-height: 0;
+  }
+  .lamp-column {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    max-width: 144px;
+    margin-left: 12px;
+  }
+  .lamp-column:first-child {
+    margin-left: 0;
+  }
+  .bar {
+    position: relative;
+    flex: 1;
+    overflow: hidden;
+    border: 1px solid var(--edge);
+    border-radius: 24px;
+    background: var(--tile);
+  }
+  .bar .fill {
+    background: var(--line);
+  }
+  .bar .fill.lit {
+    background: repeating-linear-gradient(
+      -55deg,
+      var(--accent) 0 7px,
+      var(--accent-stripe) 7px 9px
+    );
+  }
+  .bar .handle {
+    top: 14px;
+    width: 40px;
+    margin-left: -20px;
+  }
+  /* Over the bar, and touched only on its round button. */
+  .over-bar {
+    position: absolute;
+    top: 12px;
+    right: 4px;
+    left: 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    pointer-events: none;
+    text-align: center;
+  }
+  .over-bar .label,
+  .over-bar .now {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .over-bar .label {
+    margin-top: 8px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .over-bar .now {
+    margin: 0;
+    padding: 0;
+    color: var(--ink);
+    font-size: 18px;
+    font-weight: 700;
+  }
+  /* A full column puts its words on the colour: a soft ground keeps them read. */
+  .over-bar .label,
+  .over-bar .now {
+    padding: 0 5px;
+    border-radius: 6px;
+    background: var(--tile);
+  }
+  .lamp-dot {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: var(--tile);
+    pointer-events: auto;
+  }
+  .lamp-dot span {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .lamp-dot.on {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .lamp-row {
+    display: flex;
+    align-items: center;
+    height: 64px;
+    margin-bottom: 8px;
+    padding: 0 10px;
+    border-radius: 22px;
+    background: var(--tile);
+  }
+  .lamp-row .names {
+    flex: 1;
+    min-width: 0;
+    margin: 0 12px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .lamp-row .label {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .lamp-row .now {
+    display: block;
+    margin: 0;
+    padding: 0;
+    font-size: 13px;
+  }
+  .lamp-row .notch {
+    width: 44px;
+    height: 44px;
+    margin-left: 10px;
+    font-size: 22px;
+  }
+  .feet {
+    display: flex;
+    flex: none;
+    margin-top: 12px;
+  }
+  .feet .pill {
+    flex: 1;
+    height: 52px;
+    margin: 0;
+    background: var(--tile);
+  }
+  .feet .pill + .pill {
+    margin-left: 10px;
+  }
+  /* The segments of a strip. */
+  .segments {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+  .chips {
+    display: grid;
+    flex: none;
+    grid-template-columns: repeat(5, 1fr);
+    grid-gap: 8px;
+    max-height: 148px;
+    overflow-y: auto;
+    touch-action: pan-y;
+  }
+  .chip {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-width: 0;
+    height: 70px;
+    border: 3px solid transparent;
+    border-radius: 18px;
+    background: var(--tile);
+    touch-action: pan-y;
+  }
+  .chip.on {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .chip.chosen {
+    border-color: var(--ink);
+    box-shadow: inset 0 0 0 2px var(--paper);
+  }
+  .chip b {
+    font-size: 18px;
+  }
+  .chip span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+  }
+  .segment {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    margin-top: 14px;
+  }
+  .segment-gauge {
+    position: relative;
+    display: flex;
+    flex: none;
+    width: 96px;
+  }
+  .segment-gauge > .now {
+    position: absolute;
+    top: 14px;
+    right: 6px;
+    left: 6px;
+    margin: 0;
+    padding: 0;
+    border-radius: 8px;
+    background: var(--tile);
+    color: var(--ink);
+    pointer-events: none;
+    text-align: center;
+    font-size: 20px;
+    font-weight: 700;
+  }
+  .segment-rest {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    margin-left: 14px;
+  }
+  .palette {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 0;
+  }
+  .palette zellige-wheel {
+    width: 196px;
+    height: 196px;
+  }
+  .palette .pill {
+    width: 100%;
+    background: var(--tile);
+  }
+  .palette .pill.on {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .swatches {
+    display: grid;
+    grid-template-columns: repeat(2, 44px);
+    grid-gap: 7px;
+  }
+  .swatches button {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+  }
+  .pill.same {
+    flex: none;
+    height: 54px;
+    margin: 10px 0 0;
+    background: var(--tile);
+  }
+  /* A plug: its switch in large, beside what it measures. */
+  .plug,
+  .strip {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+  }
+  .strip {
+    flex-direction: column;
+  }
+  .big-switch {
+    display: flex;
+    flex: 1.6;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    border-radius: 32px;
+    background: var(--tile);
+    font-size: 26px;
+    font-weight: 700;
+  }
+  .big-switch svg {
+    width: 80px;
+    height: 80px;
+    margin-bottom: 26px;
+  }
+  .big-switch.on {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .big-switch .now {
+    margin: 0;
+    padding: 0;
+    color: inherit;
+    font-weight: 700;
+  }
+  .plug-measures {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    margin-left: 10px;
+  }
+  .plug-measures .measure,
+  .strip-measure .measure {
+    flex: 1;
+    height: auto;
+  }
+  .plug-measures .measure + .measure {
+    margin-top: 10px;
+  }
+  .strip-measure {
+    display: flex;
+    flex: none;
+    height: 116px;
+    margin-top: 8px;
+  }
+  .sockets {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-gap: 8px 10px;
+  }
+  .socket {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    height: 96px;
+    padding: 0 10px;
+    border-radius: 22px;
+    background: var(--tile);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .socket .label {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .socket .now {
+    margin: 4px 0 0;
+    padding: 0;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .socket.on {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .socket.on .now {
+    color: var(--on-accent);
   }
 
   @media (prefers-reduced-motion: reduce) {

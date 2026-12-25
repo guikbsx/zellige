@@ -113,7 +113,7 @@
                           <path d="8:77a75bbe">
             <zellige-tile style="grid-column:3 / span 1;grid-row:2 / span 1">
               #shadow
-                <div class="tile small    lit     quiet  ">
+                <div class="tile small    lit        written">
                   <div aria-hidden="true" class="face">
                     <span class="top">
                       <span class="circle on">

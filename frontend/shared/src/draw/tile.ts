@@ -4,6 +4,7 @@ import { html, LitElement, nothing, type PropertyValues } from 'lit';
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 
 import type { Hass, Localize } from '../hass';
+import { accentOf, hex } from '../theme/accent';
 import { iconBody } from '../icons';
 import type { Rooms, Screen, Tile } from '../layout';
 import { sayer } from '../strings';
@@ -37,6 +38,17 @@ const climb = (from: number, by: number, inner: number, shape: Gauged) =>
   Math.min(1, Math.max(0, from + (by * inner) / course(inner, shape)));
 
 const same = (one: string, other: string) => one.replace(/\s/g, '') === other.replace(/\s/g, '');
+
+/** The colour of the installation, replaced by that of the lamp on its own tile. */
+export function tinted(colour: [number, number, number]): string {
+  const accent = accentOf(hex(colour));
+  return [
+    `--accent:${accent.color}`,
+    `--accent-stripe:${accent.stripe}`,
+    `--on-accent:${accent.ink}`,
+    `--on-accent-sub:${accent.soft}`,
+  ].join(';');
+}
 
 export class ZelligeTile extends LitElement {
   readonly icons = new IconFollower(this);
@@ -208,21 +220,24 @@ export class ZelligeTile extends LitElement {
     const shown = this.shown();
     const { name, word, view } = shown;
     const shape = this.shape();
+    // Without a gauge, a state is written whether on or off.
+    const written = !!view.written && !shape;
     const switched = view.circle && !(view.noSwitch && shape === 'large');
     // On is what colours the circle; an action is never on.
     const on = view.active && !view.go;
     const off = !on && !view.go && !view.reading && !shown.unavailable;
     // A lit tile is filled with the colour. A gauge stays neutral above its fill, which says
     // how much.
-    const lit = on && !(shape && view.gauge);
+    const lit = on && !view.unlit && !(shape && view.gauge);
     const moves = this.moves(view, shown);
     // What the word says must be seen: it waits, it failed, or something is wrong.
     const telling = !!this.pending?.status || shown.unavailable || !!view.alert;
     // Nothing is written twice: not a state that is the name itself, and not what the figure
     // of a medium tile says in large.
     const echoed =
-      same(word.toLowerCase(), name.toLowerCase()) ||
+      same((written ? (view.note ?? word) : word).toLowerCase(), name.toLowerCase()) ||
       (this.tile.size === 'medium' &&
+        !view.keys &&
         !!view.figure &&
         !!(view.active || view.reading) &&
         same(word, `${view.figure.value}${view.figure.unit}`));
@@ -245,11 +260,19 @@ export class ZelligeTile extends LitElement {
       view.chevron ? 'nav' : '',
       view.plain ? 'plain' : '',
       view.alert ? 'alert' : '',
-      view.quiet || echoed ? 'quiet' : '',
+      (view.quiet && !written) || echoed ? 'quiet' : '',
       this.pressed ? 'pressed' : '',
       this.poked ? 'poked' : '',
-    ].join(' ');
-    return html`<div class=${classes} style=${stretched ? `--inner:${this.inner}px` : nothing}>
+    ]
+      .join(' ')
+      .concat(written ? ' written' : '', moves.length > 0 && view.keys ? ' keys' : '');
+    const style = [
+      stretched ? `--inner:${this.inner}px` : '',
+      view.tint && view.active ? tinted(view.tint) : '',
+    ]
+      .filter(Boolean)
+      .join(';');
+    return html`<div class=${classes} style=${style || nothing}>
       ${shape ? this.renderGauged(shown, figure, shape) : this.renderFlat(shown)}
       ${
         this.readonly
@@ -286,7 +309,7 @@ export class ZelligeTile extends LitElement {
     if (moves.length === 0) return nothing;
     const drawn = (move: Button) =>
       html`<span class="ring"
-        ><svg viewBox="0 0 24 24">${unsafeSVG(iconBody(move.icon))}</svg></span
+        >${move.text ?? html`<svg viewBox="0 0 24 24">${unsafeSVG(iconBody(move.icon))}</svg>`}</span
       >`;
     return html`<span class="buttons" aria-hidden=${this.readonly ? 'true' : nothing}>
       ${moves.map((move, at) =>
@@ -316,12 +339,26 @@ export class ZelligeTile extends LitElement {
   private renderFlat(shown: Shown) {
     const { name, word, view } = shown;
     const medium = this.tile!.size === 'medium';
+    // Keys, a switch or a ring take the top right of a wide tile, in the place of the figure.
+    const figure =
+      medium && !view.keys && (view.active || view.reading) && view.figure
+        ? this.renderFigure(view.figure)
+        : '';
+    const label = html`<span class="label"
+      ><span class="name">${name}</span
+      ><span class="word">${view.written ? (view.note ?? word) : word}</span></span
+    >`;
     return html`<div class="face" aria-hidden="true">
       <span class="top">
-        ${this.renderCircle(shown)}
-        ${medium && (view.active || view.reading) && view.figure ? this.renderFigure(view.figure) : ''}
+        ${this.renderCircle(shown)} ${figure}
+        ${medium && view.toggle ? html`<span class=${view.active ? 'flip on' : 'flip'}></span>` : ''}
+        ${medium && view.busy ? html`<span class="ring-busy"></span>` : ''}
       </span>
-      <span class="label"><span class="name">${name}</span><span class="word">${word}</span></span>
+      ${
+        medium && view.cue
+          ? html`<span class="foot">${label}<span class="cue">${view.cue}</span></span>`
+          : label
+      }
       ${view.chevron ? this.renderChevron() : ''}
     </div>`;
   }

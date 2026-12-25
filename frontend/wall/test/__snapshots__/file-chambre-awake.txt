@@ -68,7 +68,7 @@
                   <button aria-label="Hvac: Turn off" class="hit none" type="button">
             <zellige-tile style="grid-column:3 / span 1;grid-row:1 / span 1">
               #shadow
-                <div class="tile small    lit     quiet  ">
+                <div class="tile small    lit        written">
                   <div aria-hidden="true" class="face">
                     <span class="top">
                       <span class="circle on">
@@ -80,12 +80,12 @@
                       <span class="name">
                         Chevet
                       <span class="word">
-                        word on
+                        50 %
                   <button aria-label="Chevet, word on, 50 %" aria-pressed="true" class="main" type="button">
                   <button aria-label="Chevet: Turn off" class="hit" type="button">
             <zellige-tile style="grid-column:4 / span 1;grid-row:1 / span 1">
               #shadow
-                <div class="tile small    lit     quiet  ">
+                <div class="tile small    lit        written">
                   <div aria-hidden="true" class="face">
                     <span class="top">
                       <span class="circle on">

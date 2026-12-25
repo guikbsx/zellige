@@ -45,6 +45,8 @@ export interface Button {
   icon: string;
   /** Nothing when a press would change nothing; 'sheet' asks on the full screen. */
   command: Command | 'sheet' | undefined;
+  /** Written in the button instead of a drawing: « I », « O ». */
+  text?: string;
 }
 
 /** What the circle of a tile does, in words and in a drawing. */
@@ -88,6 +90,22 @@ export interface View {
   noSwitch?: boolean;
   /** The icon of the circle turns: the device runs. */
   spins?: boolean;
+  /** Tiles without a gauge write their state too, whether on or off (specs/008, FR-007). */
+  written?: boolean;
+  /** What those tiles write in the place of the word: the intensity of a lamp. */
+  note?: string;
+  /** Written at the bottom right of a wide tile: what a tap does now. */
+  cue?: string;
+  /** A ring turns at the top right of a wide tile: it is running. */
+  busy?: boolean;
+  /** The buttons of a wide tile stand at its top right, as keys. */
+  keys?: boolean;
+  /** The wide tile draws a switch, on or off. */
+  toggle?: boolean;
+  /** The circle is lit and the tile is not filled: enabled, not running. */
+  unlit?: boolean;
+  /** The colour of the lamp, which fills its tile and its gauge. */
+  tint?: [number, number, number];
 }
 
 export type Template = (context: Context) => View;
@@ -183,8 +201,43 @@ export interface Picture {
   refresh: number;
 }
 
+/** What a lamp shows in front: its members, its colours, its whites or its effects. */
+export type LampTab = 'lamps' | 'colour' | 'white' | 'effects';
+
+/** What the full screen of a light offers, as the light declares it (specs/008, FR-014). */
+export interface Lamp {
+  /** In the order they are offered; more than one draws a bar of tabs. */
+  tabs: Array<{ key: LampTab; title: string }>;
+  /** The one in front until another is asked for. */
+  first: LampTab | undefined;
+  subtitle: (tab: LampTab | undefined) => string;
+  wheel?: {
+    /** Degrees, and percent; nothing when the lamp shows no colour. */
+    hue: number | undefined;
+    saturation: number;
+    pick: (hue: number, saturation: number) => Command;
+  };
+  /** The white of a colour strip that has no temperature. */
+  pure?: Choice;
+  temperature?: {
+    min: number;
+    max: number;
+    value: number | undefined;
+    set: (kelvin: number) => Command;
+  };
+  whites?: Choice[];
+  effects?: Choice[];
+  /** The lamps of a group. */
+  members?: string[];
+}
+
 /** What a full screen offers beside the gauge and the switch of its tile. */
 export interface Controls {
+  lamp?: Lamp;
+  /** A switch in large, with the measures and the other sockets of its device. */
+  plug?: boolean;
+  /** In the place of the state, under the name. */
+  subtitle?: string;
   groups: Group[];
   rows?: Rows;
   picture?: Picture;

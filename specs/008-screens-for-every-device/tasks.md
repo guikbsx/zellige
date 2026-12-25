@@ -27,10 +27,10 @@ Les tests s'écrivent avant le code (constitution V). Une vague = une branche et
 
 **Essai** : toutes les variantes de lumières (segments et groupes compris), prises qui mesurent, scènes, scripts, automatisations, boutons.
 
-- [ ] T010 [US2] Tester puis redessiner les cases de lumière, prise, scène, script, automatisation et bouton (`frontend/shared/src/draw/`)
-- [ ] T011 [US2] Tester puis redessiner le plein écran des lumières : blancs, couleurs, blanc pur, effets, segments, groupes (FR-014)
-- [ ] T012 [US2] Tester puis écrire le plein écran d'une prise et d'une multiprise, et la confirmation « Redémarrer » (FR-011)
-- [ ] T013 [US2] Textes dans `custom_components/zellige/translations/en.json` et `fr.json`, essai sur la maison d'essai, poids relevé
+- [x] T010 [US2] Tester puis redessiner les cases de lumière, prise, scène, script, automatisation et bouton (`frontend/shared/src/draw/`)
+- [x] T011 [US2] Tester puis redessiner le plein écran des lumières : blancs, couleurs, blanc pur, effets, segments, groupes (FR-014)
+- [x] T012 [US2] Tester puis écrire le plein écran d'une prise et d'une multiprise, et la confirmation « Redémarrer » (FR-011)
+- [x] T013 [US2] Textes dans `custom_components/zellige/translations/en.json` et `fr.json`, essai sur la maison d'essai, poids relevé
 
 ## Vague 3 - Chaleur et air (US2)
 

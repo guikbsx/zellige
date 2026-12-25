@@ -247,18 +247,14 @@ describe('the pages of a device', () => {
 });
 
 describe('the effects of a light', () => {
-  const effects = async () => {
-    const wall = await open([]);
-    await wall.press('Effects');
-    return wall;
-  };
+  // Alone, the effects are the screen itself: no tab leads to them.
+  const effects = () => open([]);
 
-  it('are two columns under their own title, beside a narrow gauge', async () => {
+  it('are two columns beside a narrow gauge, under the name of the one that runs', async () => {
     const wall = await effects();
 
-    expect(wall.read('h1')).toBe('Effects');
-    expect(wall.read('header .state')).toBe('Strip');
-    expect(wall.all('.gauge.slim')).toHaveLength(1);
+    expect(wall.read('h1')).toBe('Strip');
+    expect(wall.read('header .state')).toBe('fire');
     expect(wall.all('.list.choices .pill').map((pill) => pill.textContent!.trim())).toEqual([
       'off',
       'candle',
@@ -281,15 +277,6 @@ describe('the effects of a light', () => {
     );
   });
 
-  it('ring their button only while one runs', async () => {
-    const wall = await open([]);
-    expect(wall.all('.more.current')).toHaveLength(1);
-
-    await wall.change({ ...STRIP, attributes: { ...STRIP.attributes, effect: 'off' } });
-
-    expect(wall.all('.more.current')).toHaveLength(0);
-  });
-
   it('are not offered by a light that declares none', async () => {
     const wall = await open([]);
     await wall.change({ ...STRIP, attributes: { ...STRIP.attributes, supported_features: 0 } });
@@ -302,7 +289,6 @@ describe('a list longer than its place', () => {
   it('opens on the choice in force, then stays where it was left', async () => {
     vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockReturnValue(300);
     const wall = await open([]);
-    await wall.press('Effects');
     const list = () => wall.all('.list.choices')[0]!;
 
     expect(list().scrollTop).toBe(300);
