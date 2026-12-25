@@ -45,10 +45,10 @@ Les tests s'écrivent avant le code (constitution V). Une vague = une branche et
 
 **Essai** : volets, stores, lames, garage, portail, porte, vannes, serrures, alarmes, sirènes ; aucun sens risqué en un appui.
 
-- [ ] T018 [US2] Tester puis redessiner volets et accès (`sheets/cover.ts`), jauges à poignée (FR-012)
-- [ ] T019 [US2] Tester puis redessiner vannes, serrures, sirènes (`sheets/lock.ts`, `push.ts`)
-- [ ] T020 [US2] Tester puis redessiner l'alarme et son clavier (`sheets/alarm.ts`, `keypad.ts` ; FR-011)
-- [ ] T021 [US2] Essai avec un compte sans droits, textes dans `custom_components/zellige/translations/en.json` et `fr.json`, poids relevé
+- [x] T018 [US2] Tester puis redessiner volets et accès (`sheets/cover.ts`), jauges à poignée (FR-012)
+- [x] T019 [US2] Tester puis redessiner vannes, serrures, sirènes (`sheets/lock.ts`, `push.ts`)
+- [x] T020 [US2] Tester puis redessiner l'alarme et son clavier (`sheets/alarm.ts`, `keypad.ts` ; FR-011)
+- [x] T021 [US2] Essai avec un compte sans droits, textes dans `custom_components/zellige/translations/en.json` et `fr.json`, poids relevé
 
 ## Vague 5 - Médias, caméra, robots (US2)
 

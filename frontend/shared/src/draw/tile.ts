@@ -11,6 +11,7 @@ import { sayer } from '../strings';
 
 import { NOTHING_ON_ITS_WAY, type Pending, type Sender } from './commands';
 import { dialFace } from './dial';
+import { type Scene, sceneOf } from './scene';
 import { fitFigures, onFontLoaded } from './fit';
 import { listen } from './gestures';
 import { IconFollower } from './icon-follower';
@@ -284,6 +285,11 @@ export class ZelligeTile extends LitElement {
         written ? ' written' : '',
         moves.length > 0 && view.keys ? ' keys' : '',
         dialled ? ' dialled' : '',
+        view.beside && this.tile.size === 'medium' ? ' beside' : '',
+        view.ask && this.tile.size === 'medium' ? ' asks' : '',
+        view.bold && this.tile.size === 'medium' ? ' bold' : '',
+        view.scene && shape ? ' scenic' : '',
+        view.danger ? ' danger' : '',
       );
     const style = [
       stretched ? `--inner:${this.inner}px` : '',
@@ -402,6 +408,7 @@ export class ZelligeTile extends LitElement {
     const label = html`<span class="label"
       ><span class="name">${name}</span><span class="word">${line}</span></span
     >`;
+    if (medium && view.beside) return this.renderBeside(shown, label);
     return html`<div class="face" aria-hidden="true">
       <span class="top">
         ${this.renderCircle(shown)} ${figure}
@@ -413,10 +420,61 @@ export class ZelligeTile extends LitElement {
     </div>`;
   }
 
+  // Wide: the name beside the circle, and at the bottom the state, or what a push does.
+  private renderBeside(shown: Shown, label: unknown) {
+    const { view, word } = shown;
+    return html`<div class="face" aria-hidden="true">
+      <span class="top">${this.renderCircle(shown)}${label}</span>
+      ${
+        view.ask && !shown.unavailable
+          ? html`<span class="ask"><span>${view.ask}</span>${this.renderChevron()}</span>`
+          : view.bold
+            ? html`<span class="ask strong">${word}</span>`
+            : ''
+      }
+    </div>`;
+  }
+
+  // A shutter, a garage: their picture in the place of the fill, and its edge to hold.
+  private renderScene(
+    shown: Shown,
+    dragged: Figure | undefined,
+    shape: Gauged,
+    line: string,
+    scene: Scene,
+  ) {
+    const { name, view } = shown;
+    const framed = ['garage', 'gate', 'door'].indexOf(scene.kind) >= 0;
+    const value = view.gauge ? this.gaugeValue(view) : undefined;
+    const closed = value === undefined ? scene.closed : scene.kind === 'awning' ? value : 1 - value;
+    const figure = dragged ?? view.figure;
+    const written = figure ? this.renderFigure(figure) : '';
+    // Over the sky, the name needs a ground of its own.
+    const bare = !framed && closed < 0.35;
+    const label = html`<span class="label"
+      ><span class="name">${name}</span><span class="word">${line}</span></span
+    >`;
+    return html`<div class="face" aria-hidden="true">
+      <span class=${framed ? 'window framed' : 'window'}>${sceneOf({ ...scene, closed })}</span>
+      <span class=${bare ? 'head bare' : 'head'}
+        >${this.renderCircle(shown)}${shape === 'large' || framed ? label : ''}</span
+      >
+      ${
+        shape === 'tall' && !framed
+          ? html`<span class="tag">${label}${written}</span>`
+          : html`<span class=${framed ? 'count framed' : 'count'}
+              >${written || (framed ? html`<span class="state">${line}</span>` : '')}</span
+            >`
+      }
+      ${view.chevron ? this.renderChevron() : ''}
+    </div>`;
+  }
+
   private renderGauged(shown: Shown, dragged: Figure | undefined, shape: Gauged, line: string) {
     const { name, view } = shown;
     const { dial } = view;
     if (dial && shape === 'large') return this.renderDial(name, view, dragged);
+    if (view.scene) return this.renderScene(shown, dragged, shape, line, view.scene);
     const gauge = dial ? undefined : view.gauge;
     const value = gauge ? this.gaugeValue(view) : 0;
     const lit = value > 0 && (view.active || this.drag !== undefined);

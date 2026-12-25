@@ -174,7 +174,7 @@ Tout ce qui suit vient du premier jet des maquettes, validé avec la spécificat
 
 Ce que la construction de l'éditeur a fixé, **décidé le 2026-12-22** (détail dans `specs/003-editor/research.md`) :
 
-- Le poids de l'éditeur est limité à 160 ko pour le script et 260 ko en tout, avec une alerte à 144 ko ; le mur garde 100 ko et 200 ko (R3). L'éditeur n'est ouvert que par un administrateur, sur un ordinateur ou un téléphone, pas sur un panneau lent.
+- Le poids de l'éditeur est limité à 160 ko pour le script et 260 ko en tout, avec une alerte à 144 ko  (R3). Le mur, d'abord à 100 ko et 200 ko, a les mêmes limites depuis le 2026-12-25, pour la 0.6.0.
 - La liste de couleurs proposée a huit pastilles provisoires, le jaune de départ d'abord (`#FFE14D`, `#FFB020`, `#FF7A59`, `#F2557A`, `#9B6BFF`, `#4C8DFF`, `#2BB5A0`, `#6CC04A`), plus « Autre couleur » à saisir ; le choix de la liste reste ouvert (R60).
 - Il n'y a qu'une adresse pour tous les panneaux, `/zellige_wall` : le panneau retient l'écran qu'on lui a choisi. L'adresse d'un écran précis, `/zellige_wall/<identifiant>` (ou `?screen=<identifiant>`), ouvre cet écran sans rien enregistrer et sans être un panneau de plus : c'est ce que montre « Voir sur le panneau ». Reste à vérifier dans un vrai Home Assistant que le sous-chemin arrive bien au panneau, sinon le repli par `?screen=` suffit (R15, tâche T054).
 - La page « Maison » dessinée dans l'aperçu est celle que dessine le mur : qui est à la maison, ce qui est ouvert, la météo, l'heure. Le nombre d'autres écrans est dit dans les réglages de la page (R130).

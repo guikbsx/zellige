@@ -4,6 +4,7 @@ import type { Hass, HassState } from '../../hass';
 import type { Say } from '../../strings';
 
 import type { Command } from '../commands';
+import type { Scene } from '../scene';
 
 export interface Context {
   hass: Hass;
@@ -148,6 +149,16 @@ export interface View {
   dial?: Dial;
   /** Written in the place of the word on a wide tile. */
   wide?: string | undefined;
+  /** The picture of what opens, in the place of the fill of a gauge. */
+  scene?: Scene;
+  /** The name of a wide tile stands beside its circle, not below it. */
+  beside?: boolean;
+  /** Written under it, with a chevron: what a push on the full screen does. */
+  ask?: string;
+  /** The word is written large at the bottom of a wide tile. */
+  bold?: boolean;
+  /** Something is wrong or sounds: the whole tile is filled with the warning colour. */
+  danger?: boolean;
   /** Written in the place of the word under the name of a tile two cells tall. */
   head?: string | undefined;
   /** The figure stands on small and medium tiles too, on or off. */
@@ -219,6 +230,8 @@ export interface Keypad {
   format: 'number' | 'text';
   /** The check mark sends it, with the typed code. */
   enter?: Command;
+  /** Buttons that take the code with them: a latch, a mode. */
+  choices?: Choice[];
 }
 
 /** One line of a list: a thing to tick, an event, a day of forecast. */
@@ -277,6 +290,44 @@ export interface Lamp {
   members?: string[];
 }
 
+/** A narrow gauge of a stage: it sends once the finger lets go. */
+export interface Bar {
+  title: string;
+  /** From 0 to 1; nothing while nothing was chosen. */
+  value: number | undefined;
+  step: number;
+  figure: (value: number) => Figure;
+  set: (value: number) => Command;
+  /** The buttons under it: « Closed » and « Open » of the slats. */
+  foot?: Choice[];
+}
+
+/**
+ * What opens, locks or sounds (specs/008, FR-010): its picture or a card on the left, what
+ * moves it beside it or below, then the narrow gauges and the gauges to push.
+ */
+export interface Stage {
+  scene?: Scene;
+  /** The picture follows the finger, as the gauge of the tile does. */
+  drag?: boolean;
+  /** Written large on the picture. */
+  figure?: Figure;
+  /** In the place of a picture, a drawing with a line under it. */
+  card?: { icon: string; note?: string; on?: boolean };
+  /** The buttons under the picture or beside it: the labels are written under the drawings. */
+  moves: Choice[];
+  bars: Bar[];
+  /** How to push, written under the picture. */
+  hint?: string;
+}
+
+/** What is chosen before a siren sounds: it goes with the push, never on its own. */
+export interface SirenOptions {
+  tones: Array<{ value: string | number; label: string }>;
+  durations: number[];
+  volume: boolean;
+}
+
 /** What a full screen offers beside the gauge and the switch of its tile. */
 export interface Controls {
   lamp?: Lamp;
@@ -291,7 +342,17 @@ export interface Controls {
   /** Written under the reading, in the card of its own. */
   help?: string[];
   push?: Push;
+  /** A second gauge to push: the latch of a door. */
+  latch?: Push;
   keypad?: Keypad;
+  stage?: Stage;
+  siren?: SirenOptions;
+  /** An alarm that rings fills the screen with the warning colour. */
+  triggered?: boolean;
+  /** No round switch in the header: the screen has its own buttons. */
+  noPower?: boolean;
+  /** Its modes in large, in one column. */
+  modes?: Choice[];
   /** What stands beside the gauge fits in a column: the gauge takes the rest. */
   narrow?: boolean;
   /**

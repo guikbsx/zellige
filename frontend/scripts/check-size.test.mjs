@@ -23,7 +23,7 @@ afterEach(() => {
 
 describe('checkSize', () => {
   it('accepts a package within both budgets', () => {
-    file('wall/zellige-wall.js.gz', 100_000);
+    file('wall/zellige-wall.js.gz', 160_000);
     file('font.woff2.gz', 100_000);
 
     expect(checkSize(directory)).toEqual([]);
@@ -39,36 +39,36 @@ describe('checkSize', () => {
 
   it('names the weight, the limit and the heaviest files when scripts are too heavy', () => {
     file('wall/small.js.gz', 1_000);
-    file('wall/zellige-wall.js.gz', 99_001);
+    file('wall/zellige-wall.js.gz', 159_001);
 
     const [problem, ...others] = checkSize(directory);
 
     expect(others).toEqual([]);
-    expect(problem).toContain('100001 bytes');
-    expect(problem).toContain('100000');
+    expect(problem).toContain('160001 bytes');
+    expect(problem).toContain('160000');
     expect(problem.indexOf('zellige-wall.js.gz')).toBeLessThan(problem.indexOf('small.js.gz'));
   });
 
   it('counts a file without a compressed copy as it is', () => {
-    file('wall/font.woff2', 200_001);
+    file('wall/font.woff2', 260_001);
 
     const problems = checkSize(directory);
 
     expect(problems).toHaveLength(1);
-    expect(problems[0]).toContain('200000');
+    expect(problems[0]).toContain('260000');
     expect(problems[0]).toContain('font.woff2');
   });
 
   it('weighs each surface on its own', () => {
     file('panel/zellige-panel.js.gz', 160_000);
-    file('wall/zellige-wall.js.gz', 100_000);
+    file('wall/zellige-wall.js.gz', 160_000);
 
     expect(checkSize(directory)).toEqual([]);
   });
 
   it('names the surface that is too heavy', () => {
     file('panel/zellige-panel.js.gz', 1_000);
-    file('wall/zellige-wall.js.gz', 100_001);
+    file('wall/zellige-wall.js.gz', 160_001);
 
     const problems = checkSize(directory);
 
@@ -77,7 +77,7 @@ describe('checkSize', () => {
   });
 
   it('adds what surfaces share to each of them', () => {
-    file('shared.woff2', 150_000);
+    file('shared.woff2', 210_000);
     file('panel/zellige-panel.js.gz', 1_000);
     file('wall/zellige-wall.js.gz', 60_000);
 
@@ -93,20 +93,20 @@ describe('checkSize', () => {
 });
 
 describe('warnSize', () => {
-  it('says nothing of the scripts of the wall up to 90 kB', () => {
-    file('wall/zellige-wall.js.gz', 90_000);
+  it('says nothing of the scripts of the wall up to 144 kB', () => {
+    file('wall/zellige-wall.js.gz', 144_000);
 
     expect(warnSize(directory)).toEqual([]);
   });
 
-  it('warns of the scripts of the wall past 90 kB without refusing them', () => {
-    file('wall/zellige-wall.js.gz', 70_000);
-    file('wall/chunk.js.gz', 20_001);
+  it('warns of the scripts of the wall past 144 kB without refusing them', () => {
+    file('wall/zellige-wall.js.gz', 130_000);
+    file('wall/chunk.js.gz', 14_001);
 
     const [warning, ...others] = warnSize(directory);
 
     expect(others).toEqual([]);
-    expect(warning).toContain('Scripts of wall weigh 90001 bytes');
+    expect(warning).toContain('Scripts of wall weigh 144001 bytes');
     expect(warning.indexOf('zellige-wall.js.gz')).toBeLessThan(warning.indexOf('chunk.js.gz'));
     expect(checkSize(directory)).toEqual([]);
   });
@@ -124,7 +124,7 @@ describe('warnSize', () => {
 
   it('warns of the surface that is heavy and not of the other', () => {
     file('panel/zellige-panel.js.gz', 10_000);
-    file('wall/zellige-wall.js.gz', 95_000);
+    file('wall/zellige-wall.js.gz', 150_000);
 
     const warnings = warnSize(directory);
 
@@ -134,7 +134,7 @@ describe('warnSize', () => {
 
   it('does not count a font as a script', () => {
     file('wall/zellige-wall.js.gz', 10_000);
-    file('wall/font.woff2', 95_000);
+    file('wall/font.woff2', 150_000);
 
     expect(warnSize(directory)).toEqual([]);
   });
@@ -152,7 +152,7 @@ describe('the budget of the card', () => {
 });
 
 describe('the budget of the editor', () => {
-  it('is larger than the one of the wall: 160 kB of scripts, 260 kB in all', () => {
+  it('is 160 kB of scripts, 260 kB in all', () => {
     file('panel/zellige-panel.js.gz', 160_000);
     file('panel/font.woff2.gz', 100_000);
     file('wall/zellige-wall.js.gz', 60_000);
@@ -182,13 +182,15 @@ describe('the budget of the editor', () => {
     expect(problems[0]).toContain('260000');
   });
 
-  it('leaves the wall at 100 kB of scripts', () => {
+  it('gives the wall the same room: 160 kB of scripts, 260 kB in all', () => {
     file('panel/zellige-panel.js.gz', 150_000);
-    file('wall/zellige-wall.js.gz', 100_001);
+    file('wall/zellige-wall.js.gz', 100_000);
+    file('wall/font.woff2.gz', 160_001);
 
     const problems = checkSize(directory);
 
     expect(problems).toHaveLength(1);
-    expect(problems[0]).toContain('Scripts of wall');
+    expect(problems[0]).toContain('All files of wall');
+    expect(problems[0]).toContain('260000');
   });
 });

@@ -13,6 +13,9 @@ export type TextKey = keyof typeof english;
  */
 export const TEXT_VALUES = {
   wall_push_to: ['verb'],
+  wall_push_hint: ['verb'],
+  wall_code_to: ['verb'],
+  wall_changed_by: ['name'],
   wall_towards: ['state', 'value'],
   wall_it_is: ['value'],
   wall_measured: ['value'],

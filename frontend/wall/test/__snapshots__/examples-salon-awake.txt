@@ -239,7 +239,7 @@
           <div class="grid" style="top:116px">
             <zellige-tile style="grid-column:1 / span 2;grid-row:1 / span 1">
               #shadow
-                <div class="tile medium moves moves-3   lit       ">
+                <div class="tile medium moves moves-3   lit        beside">
                   <div aria-hidden="true" class="face">
                     <span class="top">
                       <span class="circle on">
@@ -248,15 +248,11 @@
                           <path d="12:fe42d8b2">
                           <path d="8:73e15b12">
                           <path d="15:49de6101">
-                      <span class="figure">
-                        50
-                        <small>
-                          %
-                    <span class="label">
-                      <span class="name">
-                        Volet
-                      <span class="word">
-                        word open
+                      <span class="label">
+                        <span class="name">
+                          Volet
+                        <span class="word">
+                          word open
                   <button aria-label="Volet, word open, 50 %" class="main" type="button">
                   <button aria-label="Volet: Close" class="hit" type="button">
                   <span class="buttons">

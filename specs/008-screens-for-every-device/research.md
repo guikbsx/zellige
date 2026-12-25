@@ -9,7 +9,7 @@ Vérifié le 2026-12-24 dans le code de Home Assistant installé par le dépôt.
 | R3 | Énergie | `energy/get_prefs` et `recorder/statistics_during_period` sont ouverts à tout compte ; seuls l'écriture et quelques diagnostics sont réservés. | Le mur les lit directement. Rien n'est recopié. |
 | R4 | Prévisions, agenda, tâches, médias | `weather/subscribe_forecast`, `calendar/event/subscribe`, `todo/item/subscribe`, `media_player/browse_media` existent. | Lectures directes par le mur, abonnements libérés à la fermeture (B-19). Ce que fait déjà la 0.5.0 est repris. |
 | R5 | Appareils rattachés (pages Réglages, Infos, segments) | Le mur ne lit pas les registres (décidé, `AGENTS.md`). | Nouvelle commande `zellige/device/get` (contracts). |
-| R6 | Poids du mur | Le script compressé du mur pèse 79 ko sur un budget de 100 ko. La version ajoute une trentaine de pleins écrans, l'énergie et la barre : le budget sera dépassé. | Mesurer à chaque vague. Relèvement à demander au mainteneur (question 1). |
+| R6 | Poids du mur | Le script compressé du mur pèse 79 ko sur un budget de 100 ko. La version ajoute une trentaine de pleins écrans, l'énergie et la barre : le budget sera dépassé. | Mesurer à chaque vague. Relevé à 160 ko de code et 260 ko en tout le 2026-12-25, avec une alerte à 144 ko (voir `specs/001-foundation/contracts/checks.md`). |
 | R7 | Dépendances | Aucune nouvelle dépendance nécessaire : dessins en SVG et CSS, comme aujourd'hui. | Rien à demander. |
 | R8 | Tables des domaines | Un test tient `domains.json` égal aux tableaux de `domaines.md`. | Chaque vague modifie les deux ensemble. |
 | R9 | Capteurs en masse | Une installation compte des centaines de capteurs ; le catalogue les envoie déjà pour l'en-tête. | `find: hand`, sections repliées, jamais cochés d'avance ; essai de la recherche avec au moins 500 capteurs inventés. |
@@ -17,6 +17,6 @@ Vérifié le 2026-12-24 dans le code de Home Assistant installé par le dépôt.
 
 ## Questions au mainteneur
 
-1. **Poids de l'écran mural** : autoriser un budget plus grand (conseillé : 160 ko de code, 300 ko en tout, à ajuster après la vague 2), ou retirer des choses ? À trancher avant la fusion de la première vague qui dépasse.
+1. **Poids de l'écran mural** : tranché le 2026-12-25 par le mainteneur : 160 ko de code, 260 ko en tout (comme l'éditeur), alerte à 144 ko.
 2. **Mises à jour depuis le mur** : Home Assistant réserve l'installation aux administrateurs, et une tablette au mur tourne avec un compte ordinaire. Conseillé : la jauge seulement pour un administrateur, une explication sinon.
 3. **Cases de capteurs** : elles n'ont pas été dessinées. Je propose des maquettes avant la vague 7.

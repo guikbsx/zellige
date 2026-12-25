@@ -20,7 +20,7 @@ Refaire les cases et les pleins écrans du mur sur des règles communes, ajouter
 
 **Performance Goals**: un carreau ne se redessine que si son état change ; évènement visible en moins de 2 s
 
-**Constraints**: budget de poids du mur (100 ko de code, 200 ko en tout) insuffisant à terme, voir [research.md](./research.md) R6 ; sans Internet
+**Constraints**: budget de poids du mur relevé à 160 ko de code et 260 ko en tout le 2026-12-25, voir [research.md](./research.md) R6 ; sans Internet
 
 **Scale/Scope**: une trentaine de familles d'appareils, 7 histoires en 12 vagues
 
@@ -31,7 +31,7 @@ Refaire les cases et les pleins écrans du mur sur des règles communes, ajouter
 | I. Home Assistant d'abord | Passe : lectures vérifiées (research R1 à R5) ; chaque vague relit les règles A-21 à A-23, A-34, B-12 à B-19, B-31, B-35 et lance la veille avant la release. |
 | II. Grille figée, gestes simples | Passe : formes inchangées, sens risqué poussé, aucun curseur horizontal dans la grille. La barre défile sur le côté, hors de la grille. Les listes défilent dans un plein écran, jamais une page. |
 | III. Une seule source | Passe : table des domaines et `domaines.md` changent ensemble ; textes traduits en anglais et français. |
-| IV. Léger et local | **À surveiller** : le budget de poids sera dépassé ; son relèvement doit être accepté par le mainteneur avant la fusion concernée. Aucune dépendance. |
+| IV. Léger et local | Passe : budget relevé avec le mainteneur le 2026-12-25, mesuré à chaque vague. Aucune dépendance. |
 | V. Vérifié avant fusion | Passe : tests d'abord, regard sur la maison d'essai à chaque vague ; vrai panneau avant la release. |
 | VI. Ce qui est publié ne casse pas | Passe : migration 1.4 vers 1.5, commandes seulement complétées, nouveaux noms figés à la publication. |
 | VII. Décider au grand jour | Passe : décisions notées ; trois questions ouvertes dans research.md. |

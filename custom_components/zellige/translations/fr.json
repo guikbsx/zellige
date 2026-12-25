@@ -1023,8 +1023,6 @@
     "wall_open_water": "Ouvrir l'eau",
     "wall_trigger": "Déclencher",
     "wall_move": "Mouvement",
-    "wall_half": "Mi-hauteur",
-    "wall_positions": "Positions",
     "wall_opening": "Ouverture",
     "wall_scene": "Scène",
     "wall_assumed_on": "Supposé allumé",
@@ -1171,7 +1169,18 @@
     "server_home_screen": "Ma maison",
     "server_home_portrait": "portrait",
     "server_home_landscape": "paysage",
-    "server_home_adaptive": "adaptatif"
+    "server_home_adaptive": "adaptatif",
+    "wall_push_hint": "Pousser jusqu'en haut pour {verb}.",
+    "wall_changed_by": "Modifié par {name}",
+    "wall_height": "Hauteur",
+    "wall_slats": "Lames",
+    "wall_slats_open": "Ouvert",
+    "wall_slats_close": "Fermé",
+    "wall_position": "Position",
+    "wall_open_latch": "Ouvrir la porte",
+    "wall_code_to": "Code pour {verb}",
+    "wall_tone": "Son",
+    "wall_default": "Par défaut"
   },
   "exceptions": {
     "frontend_missing": {

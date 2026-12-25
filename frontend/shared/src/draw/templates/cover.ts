@@ -5,8 +5,10 @@
 import { domainOf } from '../../domains';
 import type { HassState } from '../../hass';
 import { hasIcon, iconName } from '../../icons';
+import { sceneKind } from '../scene';
 
 import type { Command } from '../commands';
+import { COLD } from './climate';
 import { type Action, type Button, number, stateWord, type Template, type View } from './types';
 
 // CoverEntityFeature and ValveEntityFeature of Home Assistant agree on these.
@@ -95,7 +97,10 @@ export const opening: Template = ({ hass, entityId, state, text }) => {
     active: lit,
     icon: drawing(state, lit),
     sheet: true,
+    beside: true,
   };
+  const water = domain === 'valve' && state.attributes.device_class === 'water';
+  if (water) view.tint = COLD;
   if (here !== undefined) view.figure = { value: String(here), unit: '%' };
 
   const act = (command: Command | undefined, label: Action) => {
@@ -131,14 +136,33 @@ export const opening: Template = ({ hass, entityId, state, text }) => {
     view.circle = 'sheet';
   }
 
+  if (domain === 'cover') {
+    const kind = sceneKind(domain, state.attributes.device_class);
+    const part = here !== undefined ? here / 100 : shut ? 0 : 1;
+    const tilt = state.attributes.current_tilt_position;
+    view.scene = {
+      kind,
+      // An awning covers as it opens; everything else uncovers.
+      closed: kind === 'awning' ? part : 1 - part,
+      ...(typeof tilt === 'number' ? { tilt: tilt / 100 } : {}),
+    };
+  }
+
   if (!open && !close) return view;
   // Closed, or on its way, a guarded device opens by the push alone.
   const pushOnly = risky && !free;
   const ends = (part: number) => (part >= 1 ? open : part <= 0 ? close : undefined);
-  if (domain === 'cover') {
-    const up = pushOnly ? 'sheet' : open;
+  if (pushOnly && shut && open) {
+    view.ask = text('wall_push_to', {
+      verb: text(water ? 'wall_open_water' : 'wall_open').toLocaleLowerCase(hass.language),
+    });
+  }
+  // A guarded way is asked for below, not offered beside the others.
+  if (domain === 'cover' && !(pushOnly && shut)) {
     view.buttons = [
-      ...(open ? [{ label: ways.open.label, icon: ways.open.icon, command: up }] : []),
+      ...(open && !pushOnly
+        ? [{ label: ways.open.label, icon: ways.open.icon, command: open }]
+        : []),
       ...(stop ? [{ label: ways.stop.label, icon: ways.stop.icon, command: stop }] : []),
       ...(close ? [{ label: ways.close.label, icon: ways.close.icon, command: close }] : []),
     ] as Button[];
