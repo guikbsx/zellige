@@ -161,6 +161,16 @@ export interface View {
   ask?: string;
   /** The word is written large at the bottom of a wide tile. */
   bold?: boolean;
+  /** Written small above that word: when an event is. */
+  over?: string;
+  /** A count in the corner of a small tile. */
+  badge?: string;
+  /** Nothing is waiting: what is large is written grey. */
+  dim?: boolean;
+  /** The weather: the drawing of the sky stands large, with no ring round it. */
+  sky?: boolean;
+  /** A gauge two cells tall is filled with the colour, the circle too. */
+  lights?: boolean;
   /** Something is wrong or sounds: the whole tile is filled with the warning colour. */
   danger?: boolean;
   /** Written in the place of the word under the name of a tile two cells tall. */
@@ -236,25 +246,6 @@ export interface Keypad {
   enter?: Command;
   /** Buttons that take the code with them: a latch, a mode. */
   choices?: Choice[];
-}
-
-/** One line of a list: a thing to tick, an event, a day of forecast. */
-export interface Row {
-  label: string;
-  note?: string;
-  icon?: string;
-  /** A box to tick: what its tap sends. */
-  check?: { done: boolean; command: Command };
-}
-
-/** A list the device keeps, read and not written, but for its boxes. */
-export interface Rows {
-  title: string;
-  rows: Row[];
-  /** Written when there is nothing to list. */
-  empty: string;
-  /** The rows say what they are by themselves: the title is only read aloud. */
-  quiet?: boolean;
 }
 
 /** An image the device makes, shown whole; brought again every `refresh` ms. */
@@ -340,7 +331,6 @@ export interface Controls {
   /** In the place of the state, under the name. */
   subtitle?: string;
   groups: Group[];
-  rows?: Rows;
   picture?: Picture;
   reading?: Reading;
   /** Written under the reading, in the card of its own. */

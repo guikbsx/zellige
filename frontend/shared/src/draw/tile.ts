@@ -226,6 +226,7 @@ export class ZelligeTile extends LitElement {
     const shown = this.shown();
     const { name, word, view } = shown;
     const shape = this.shape();
+    if (shape && view.lights) view.active = true;
     // Without a gauge, a state is written whether on or off.
     const written = !!view.written && !shape;
     const switched = view.circle && !(view.noSwitch && shape === 'large');
@@ -249,6 +250,8 @@ export class ZelligeTile extends LitElement {
     // of a medium tile says in large.
     const echoed =
       same(line.toLowerCase(), name.toLowerCase()) ||
+      // The gauge of a number writes its value large already.
+      (!!shape && !!view.lights) ||
       (this.tile.size === 'medium' &&
         !view.keys &&
         !!view.figure &&
@@ -259,6 +262,7 @@ export class ZelligeTile extends LitElement {
       name,
       view.wide ?? word,
       view.active &&
+        !view.lights &&
         view.figure &&
         !view.wide?.endsWith(view.figure.value) &&
         `${view.figure.value} ${view.figure.unit}`.trim(),
@@ -291,6 +295,8 @@ export class ZelligeTile extends LitElement {
         view.bold && this.tile.size === 'medium' ? ' bold' : '',
         view.scene && shape ? ' scenic' : '',
         view.danger ? ' danger' : '',
+        view.sky ? ' sky' : '',
+        view.dim ? ' dim' : '',
       );
     const style = [
       stretched ? `--inner:${this.inner}px` : '',
@@ -418,6 +424,7 @@ export class ZelligeTile extends LitElement {
         ${medium && view.toggle ? html`<span class=${view.active ? 'flip on' : 'flip'}></span>` : ''}
         ${medium && view.busy ? html`<span class="ring-busy"></span>` : ''}
         ${view.dot ? html`<span class="rec"></span>` : ''}
+        ${!medium && view.badge ? html`<span class="badge">${view.badge}</span>` : ''}
       </span>
       ${foot ? html`<span class="foot">${label}${foot}</span>` : label}
       ${view.chevron ? this.renderChevron() : ''}
@@ -433,7 +440,9 @@ export class ZelligeTile extends LitElement {
         view.ask && !shown.unavailable
           ? html`<span class="ask"><span>${view.ask}</span>${this.renderChevron()}</span>`
           : view.bold
-            ? html`<span class="ask strong">${word}</span>`
+            ? html`<span class="ask strong"
+                >${view.over ? html`<span class="over">${view.over}</span>` : ''}${word}</span
+              >`
             : ''
       }
     </div>`;

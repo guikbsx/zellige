@@ -1,5 +1,5 @@
-// The full screens that have their own layout (specs/008, FR-010): players, cameras and
-// robots. Each says what stands under its name, in its header and in its body; the full
+// The full screens that have their own layout (specs/008, FR-010): players, cameras,
+// robots, helpers, lists and the weather. Each says what stands under its name, in its header and in its body; the full
 // screen keeps the close button, the switch, the pages and the levels.
 import { html, nothing, type TemplateResult } from 'lit';
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
@@ -17,6 +17,15 @@ export interface PanelHost {
   entityId: string;
   /** The state to show: the one asked for while a command waits. */
   state: HassState;
+  /** The name of the device, as the header writes it. */
+  name: string;
+  /** What the screen asked Home Assistant for: a list, a forecast. */
+  data: unknown;
+  /** What is being chosen on the screen, before or without being sent. */
+  draft: number | undefined;
+  setDraft(value: number): void;
+  /** Removes the ticked items of a to-do list, and asks for the list again. */
+  clearDone(): void;
   text: Say;
   send(command: Command): void;
   /** The level asked for over the screen, and the way to it and back. */
@@ -47,6 +56,8 @@ export interface Level {
 }
 
 export interface Panel {
+  /** In the place of the name of the device. */
+  title?: string;
   /** Under the name: the state, a single thing. */
   subtitle: string;
   /** In the header, before the switch. */
@@ -65,6 +76,12 @@ export type PanelOf = (host: PanelHost) => Panel | undefined;
 
 export const icon = (name: string) =>
   html`<svg viewBox="0 0 24 24">${unsafeSVG(iconBody(name))}</svg>`;
+
+/** A large button with a drawing alone: a step of a value or of a time. */
+export const slab = (label: string, symbol: string, run: () => void) =>
+  html`<button type="button" class="slab" aria-label=${label} ${touch(() => ({ tap: run }))}>
+    ${icon(symbol)}
+  </button>`;
 
 interface Key {
   label: string;

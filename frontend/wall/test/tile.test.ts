@@ -367,8 +367,6 @@ describe('the line of state (specs/005, FR-003)', () => {
     ['media_player.tv', 'off'],
     ['media_player.tv', 'on'],
     ['siren.hall', 'off'],
-    ['timer.eggs', 'idle'],
-    ['timer.eggs', 'active'],
   ])('is not written when the colour says it: %s %s', async (id, state) => {
     const { quiet, root } = await drawn(entity(id, state));
 
@@ -391,6 +389,8 @@ describe('the line of state (specs/005, FR-003)', () => {
     ['remote.tv', 'on'],
     ['automation.lights', 'on'],
     ['automation.lights', 'off'],
+    ['timer.eggs', 'idle'],
+    ['timer.eggs', 'active'],
   ])('is written under the name of a tile without a gauge: %s %s', async (id, state) => {
     expect((await drawn(entity(id, state))).quiet).toBe(false);
   });

@@ -63,9 +63,9 @@ Les tests s'écrivent avant le code (constitution V). Une vague = une branche et
 
 **Essai** : minuteurs, nombres, listes de choix, heures, tâches, agendas, météo et ses prévisions.
 
-- [ ] T026 [US2] Tester puis redessiner minuteur, nombre, choix et heure (`sheets/time.ts`, `selector.ts`)
-- [ ] T027 [US2] Tester puis redessiner tâches, agenda et météo (`sheets/list.ts`)
-- [ ] T028 [US2] Textes dans `custom_components/zellige/translations/en.json` et `fr.json`, essai, poids relevé
+- [x] T026 [US2] Tester puis redessiner minuteur, nombre, choix et heure (`sheets/time.ts`, `selector.ts`)
+- [x] T027 [US2] Tester puis redessiner tâches, agenda et météo (`sheets/list.ts`)
+- [x] T028 [US2] Textes dans `custom_components/zellige/translations/en.json` et `fr.json`, essai, poids relevé
 
 ## Vague 7 - Capteurs, détecteurs, compteurs, mises à jour (US7)
 

@@ -97,17 +97,22 @@ export function lasting(entityId: string, minutes: number): Command {
   };
 }
 
-export const timer: Template = ({ hass, entityId, state, text }) => {
+export const timer: Template = ({ entityId, state, text }) => {
   const running = state.state === 'active';
   const paused = state.state === 'paused';
   const command = ask(entityId, running ? 'pause' : 'start');
+  const word = text(running ? 'wall_running' : paused ? 'wall_paused' : 'wall_ready');
+  const left = countdown(remaining(state));
   const view: View = {
-    word: stateWord(hass, state),
-    // Running or not is the colour; paused is something else.
-    quiet: running || state.state === 'idle',
+    word,
     active: running,
-    figure: { value: countdown(remaining(state)), unit: '' },
+    icon: running ? 'media-pause' : 'media-play',
+    figure: { value: left, unit: '' },
     reading: true,
+    // A wide tile says what the timer does; a small one, what is left.
+    written: true,
+    wide: word,
+    note: left,
     tap: command,
     circle: command,
     action: {
@@ -117,15 +122,5 @@ export const timer: Template = ({ hass, entityId, state, text }) => {
     sheet: true,
   };
   if (running) view.ticking = true;
-  const minutes = Math.round(seconds(state.attributes.duration) / 60);
-  view.gauge = {
-    label: text('wall_duration'),
-    value: Math.min(1, minutes / 60),
-    step: 5 / 60,
-    figure: (part) => ({ value: String(Math.max(1, Math.round(part * 60))), unit: 'min' }),
-    // Letting go starts it for that long; nothing at the very bottom.
-    set: (part) =>
-      Math.round(part * 60) >= 1 ? lasting(entityId, Math.round(part * 60)) : undefined,
-  };
   return view;
 };
