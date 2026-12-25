@@ -1,6 +1,7 @@
 // The measures are those of the mockups. As in styles.ts, nothing Chrome 67
 // lacks (research.md, R12).
 import { css } from 'lit';
+import { dialStyles } from '@zellige/shared/draw/dial';
 
 export const sheetStyles = css`
   :host {
@@ -1447,6 +1448,218 @@ export const sheetStyles = css`
       transition: none;
     }
   }
+  /* Heat and air: one column that scrolls, and the modes under it (specs/008). */
+  .stack {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+  .column {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .column button {
+    touch-action: pan-y;
+  }
+  .column .over {
+    margin: 4px 0 6px;
+  }
+  .dial-box {
+    position: relative;
+    height: 244px;
+  }
+  .dial-box .dial {
+    transform: scale(1.25);
+    transform-origin: 50% 0;
+  }
+  .dial-box .slide {
+    right: 100px;
+    bottom: 30px;
+    left: 100px;
+  }
+  .dial-steps {
+    display: flex;
+    justify-content: center;
+    margin: -48px 0 12px;
+  }
+  .dial-steps.two {
+    margin-top: -14px;
+  }
+  .steps-row {
+    display: flex;
+    margin: 0 14px;
+  }
+  .stack .round {
+    position: relative;
+    width: 48px;
+    height: 48px;
+    margin: 0 4px;
+    background: var(--tile);
+  }
+  .stack .round.hot {
+    color: var(--hot);
+  }
+  .stack .round.cold {
+    color: var(--cold);
+  }
+  .pair {
+    display: flex;
+    height: 290px;
+    margin-bottom: 10px;
+  }
+  .beside {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+  }
+  .stepper {
+    margin-bottom: 14px;
+    text-align: center;
+  }
+  .stepper .big {
+    margin-bottom: 8px;
+  }
+  .stepper .steps-row {
+    justify-content: center;
+  }
+  .gauge.bare .steps,
+  .gauge.bare .step,
+  .gauge.mute .figure {
+    display: none;
+  }
+  .gauge.tank {
+    width: 196px;
+    border: 4px solid var(--line);
+    border-radius: 60px;
+  }
+  .level {
+    position: absolute;
+    right: 0;
+    left: 0;
+    border-top: 2px dashed var(--ink);
+  }
+  .cut {
+    position: absolute;
+    right: 0;
+    left: 0;
+    height: 2px;
+    background: var(--paper);
+  }
+  .rotor {
+    display: flex;
+    align-self: center;
+    align-items: center;
+    justify-content: center;
+    width: 200px;
+    height: 200px;
+    border: 5px solid var(--line);
+    border-radius: 50%;
+    color: var(--sub);
+  }
+  .rotor.spin {
+    color: var(--accent);
+  }
+  .rotor svg {
+    width: 150px;
+    height: 150px;
+    stroke-width: 1.2;
+  }
+  .rotor.spin svg {
+    animation: turn 2s linear infinite;
+  }
+  @keyframes turn {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rotor.spin svg {
+      animation: none;
+    }
+  }
+  .pills {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0 -4px;
+  }
+  .pills .pill {
+    display: flex;
+    flex: 1 0 96px;
+    align-items: center;
+    justify-content: center;
+    height: 44px;
+    margin: 0 4px 8px;
+    padding: 0 10px;
+  }
+  .pills .pill:not(.on) {
+    background: var(--tile);
+  }
+  .pill svg {
+    margin-right: 6px;
+  }
+  .pills.big .pill {
+    flex: 1 0 40%;
+    flex-direction: column;
+    height: 100px;
+    max-height: none;
+  }
+  .pills.big .pill svg {
+    width: 28px;
+    height: 28px;
+    margin: 0 0 8px;
+  }
+  .bar {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    margin-top: 8px;
+    padding: 3px;
+    border: 1px solid var(--edge);
+    border-radius: 28px;
+    background: var(--tile);
+  }
+  .mode {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    height: 44px;
+    padding: 0 6px;
+    border-radius: 22px;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 14px;
+    text-align: left;
+    word-break: break-word;
+  }
+  .bar.wrap .mode {
+    flex: 1 0 30%;
+  }
+  .mode svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin-right: 6px;
+  }
+  .mode.on.hot {
+    background: var(--hot);
+    color: var(--on-tone);
+  }
+  .mode.on.cold {
+    background: var(--cold);
+    color: var(--on-tone);
+  }
+  .mode.on.off {
+    background: var(--line);
+    color: var(--ink);
+  }
+  ${dialStyles}
 `;
 
 /* The gauge to push, drawn once, in its own element: the same narrow shape everywhere. */

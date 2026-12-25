@@ -13,6 +13,10 @@ export type TextKey = keyof typeof english;
  */
 export const TEXT_VALUES = {
   wall_push_to: ['verb'],
+  wall_towards: ['state', 'value'],
+  wall_it_is: ['value'],
+  wall_measured: ['value'],
+  wall_wanted: ['value'],
   editor_common_unreadable_one: ['count'],
   editor_common_unreadable_many: ['count'],
   editor_create_devices_one: ['count'],

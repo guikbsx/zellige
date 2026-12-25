@@ -364,13 +364,9 @@ describe('the line of state (specs/005, FR-003)', () => {
   };
 
   it.each([
-    ['fan.desk', 'off'],
-    ['humidifier.room', 'on'],
     ['media_player.tv', 'off'],
     ['media_player.tv', 'on'],
     ['siren.hall', 'off'],
-    ['climate.room', 'off'],
-    ['water_heater.tank', 'off'],
     ['timer.eggs', 'idle'],
     ['timer.eggs', 'active'],
   ])('is not written when the colour says it: %s %s', async (id, state) => {
@@ -386,6 +382,10 @@ describe('the line of state (specs/005, FR-003)', () => {
   it.each([
     ['light.desk', 'on'],
     ['light.desk', 'off'],
+    ['fan.desk', 'off'],
+    ['humidifier.room', 'on'],
+    ['climate.room', 'off'],
+    ['water_heater.tank', 'off'],
     ['switch.plug', 'on'],
     ['input_boolean.guest', 'off'],
     ['remote.tv', 'on'],

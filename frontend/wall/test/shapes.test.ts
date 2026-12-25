@@ -126,20 +126,20 @@ describe('the buttons of a wide tile', () => {
   });
 
   it('move a setpoint by one step, down or up', async () => {
-    const climate = entity('climate.one', 'heat', {
+    const heater = entity('water_heater.one', 'eco', {
       friendly_name: 'Radiator',
       temperature: 20,
-      target_temp_step: 0.5,
+      min_temp: 10,
+      max_temp: 60,
       supported_features: 1,
-      hvac_modes: ['off', 'heat'],
     });
-    const { press, callService, moves } = await mount(climate);
+    const { press, callService, moves } = await mount(heater);
     expect(moves()).toHaveLength(2);
 
     await press('Lower');
 
     expect(called(callService)).toEqual([
-      ['climate', 'set_temperature', { entity_id: 'climate.one', temperature: 19.5 }],
+      ['water_heater', 'set_temperature', { entity_id: 'water_heater.one', temperature: 19 }],
     ]);
   });
 

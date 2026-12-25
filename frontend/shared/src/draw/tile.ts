@@ -10,6 +10,7 @@ import type { Rooms, Screen, Tile } from '../layout';
 import { sayer } from '../strings';
 
 import { NOTHING_ON_ITS_WAY, type Pending, type Sender } from './commands';
+import { dialFace } from './dial';
 import { fitFigures, onFontLoaded } from './fit';
 import { listen } from './gestures';
 import { IconFollower } from './icon-follower';
@@ -68,6 +69,7 @@ export class ZelligeTile extends LitElement {
     drag: { state: true },
     pressed: { state: true },
     poked: { state: true },
+    picked: { state: true },
   };
 
   static override styles = tileStyles;
@@ -110,6 +112,9 @@ export class ZelligeTile extends LitElement {
   declare private pressed: boolean;
 
   declare private poked: boolean;
+
+  /** The setpoint of two that « less » and « more » move. */
+  declare private picked: number | undefined;
 
   private level: number | undefined;
 
@@ -230,12 +235,19 @@ export class ZelligeTile extends LitElement {
     // how much.
     const lit = on && !view.unlit && !(shape && view.gauge);
     const moves = this.moves(view, shown);
+    const dialled = !!shape && !!view.dial;
+    // What the state line says: each shape has its own words.
+    const line = !shape
+      ? written
+        ? (this.tile.size === 'medium' && view.wide) || view.note || word
+        : word
+      : (view.head ?? word);
     // What the word says must be seen: it waits, it failed, or something is wrong.
     const telling = !!this.pending?.status || shown.unavailable || !!view.alert;
     // Nothing is written twice: not a state that is the name itself, and not what the figure
     // of a medium tile says in large.
     const echoed =
-      same((written ? (view.note ?? word) : word).toLowerCase(), name.toLowerCase()) ||
+      same(line.toLowerCase(), name.toLowerCase()) ||
       (this.tile.size === 'medium' &&
         !view.keys &&
         !!view.figure &&
@@ -244,8 +256,11 @@ export class ZelligeTile extends LitElement {
     const figure = view.gauge && this.drag !== undefined ? view.gauge.figure(this.drag) : undefined;
     const spoken = [
       name,
-      word,
-      view.active && view.figure && `${view.figure.value} ${view.figure.unit}`.trim(),
+      view.wide ?? word,
+      view.active &&
+        view.figure &&
+        !view.wide?.endsWith(view.figure.value) &&
+        `${view.figure.value} ${view.figure.unit}`.trim(),
     ];
     // A tile two cells tall is drawn at the height of the mockups unless the page stretches it.
     const stretched = !!shape && this.inner !== undefined && this.inner !== HEIGHT;
@@ -265,15 +280,19 @@ export class ZelligeTile extends LitElement {
       this.poked ? 'poked' : '',
     ]
       .join(' ')
-      .concat(written ? ' written' : '', moves.length > 0 && view.keys ? ' keys' : '');
+      .concat(
+        written ? ' written' : '',
+        moves.length > 0 && view.keys ? ' keys' : '',
+        dialled ? ' dialled' : '',
+      );
     const style = [
       stretched ? `--inner:${this.inner}px` : '',
-      view.tint && view.active ? tinted(view.tint) : '',
+      view.tint && view.active && (shape || !view.tintGauge) ? tinted(view.tint) : '',
     ]
       .filter(Boolean)
       .join(';');
     return html`<div class=${classes} style=${style || nothing}>
-      ${shape ? this.renderGauged(shown, figure, shape) : this.renderFlat(shown)}
+      ${shape ? this.renderGauged(shown, figure, shape, line) : this.renderFlat(shown, line)}
       ${
         this.readonly
           ? nothing
@@ -289,7 +308,7 @@ export class ZelligeTile extends LitElement {
                 aria-label=${`${name}: ${view.action?.label ?? this.text(view.active ? 'wall_turn_off' : 'wall_turn_on')}`}
               ></button>`
       }
-      ${this.renderMoves(name, moves)}
+      ${this.renderMoves(name, moves)} ${this.renderEnds(view, shape)}
     </div>`;
   }
 
@@ -301,8 +320,35 @@ export class ZelligeTile extends LitElement {
 
   /** The round buttons of a wide tile, where nothing scrolls under the finger. */
   private moves(view: View, shown: Shown): Button[] {
-    if (this.tile!.size !== 'medium' || this.scrolls || shown.unavailable) return [];
-    return view.buttons ?? [];
+    const { size } = this.tile!;
+    if (this.scrolls || shown.unavailable) return [];
+    if (size === 'large' && view.dial) return this.steps(view);
+    return size === 'medium' ? (view.buttons ?? []) : [];
+  }
+
+  private steps({ dial }: View): Button[] {
+    const end = dial!.ends[this.picked ?? 0] ?? dial!.ends[0]!;
+    if (!end.less && !end.more) return [];
+    return [
+      { label: this.text('wall_lower'), icon: 'ui-minus', command: end.less },
+      { label: this.text('wall_raise'), icon: 'ui-plus', command: end.more },
+    ];
+  }
+
+  // The two setpoints are touched to say which one the buttons move.
+  private renderEnds({ dial }: View, shape: Gauged | undefined) {
+    if (this.readonly || shape !== 'large' || !dial || dial.ends.length < 2) return nothing;
+    return html`<span class="ends"
+      >${dial.ends.map(
+        (end, index) =>
+          html`<button
+            type="button"
+            aria-label=${end.text}
+            aria-pressed=${String(index === (this.picked ?? 0))}
+            ${touch(() => ({ tap: () => (this.picked = index) }))}
+          ></button>`,
+      )}</span
+    >`;
   }
 
   private renderMoves(name: string, moves: Button[]) {
@@ -333,20 +379,28 @@ export class ZelligeTile extends LitElement {
 
   // Read again when pressed: the next step of a setpoint follows the last one asked for.
   private press(at: number) {
-    this.act(this.shown().view.buttons?.[at]?.command);
+    const { view } = this.shown();
+    this.act((this.shape() ? this.steps(view) : view.buttons)?.[at]?.command);
   }
 
-  private renderFlat(shown: Shown) {
-    const { name, word, view } = shown;
+  private renderFlat(shown: Shown, line: string) {
+    const { name, view } = shown;
     const medium = this.tile!.size === 'medium';
+    const on = medium && (view.active || view.reading);
     // Keys, a switch or a ring take the top right of a wide tile, in the place of the figure.
     const figure =
-      medium && !view.keys && (view.active || view.reading) && view.figure
+      view.figure && (view.shows ? !(medium && view.keys) : on && !view.keys)
         ? this.renderFigure(view.figure)
         : '';
+    // Under keys, a figure that still has to be read stands at the bottom right.
+    const foot =
+      medium && view.keys && view.shows && !view.wide && view.figure
+        ? this.renderFigure(view.figure)
+        : medium && view.cue
+          ? html`<span class="cue">${view.cue}</span>`
+          : undefined;
     const label = html`<span class="label"
-      ><span class="name">${name}</span
-      ><span class="word">${view.written ? (view.note ?? word) : word}</span></span
+      ><span class="name">${name}</span><span class="word">${line}</span></span
     >`;
     return html`<div class="face" aria-hidden="true">
       <span class="top">
@@ -354,25 +408,23 @@ export class ZelligeTile extends LitElement {
         ${medium && view.toggle ? html`<span class=${view.active ? 'flip on' : 'flip'}></span>` : ''}
         ${medium && view.busy ? html`<span class="ring-busy"></span>` : ''}
       </span>
-      ${
-        medium && view.cue
-          ? html`<span class="foot">${label}<span class="cue">${view.cue}</span></span>`
-          : label
-      }
+      ${foot ? html`<span class="foot">${label}${foot}</span>` : label}
       ${view.chevron ? this.renderChevron() : ''}
     </div>`;
   }
 
-  private renderGauged(shown: Shown, dragged: Figure | undefined, shape: Gauged) {
-    const { name, word, view } = shown;
-    const { gauge } = view;
-    const value = this.gaugeValue(view);
+  private renderGauged(shown: Shown, dragged: Figure | undefined, shape: Gauged, line: string) {
+    const { name, view } = shown;
+    const { dial } = view;
+    if (dial && shape === 'large') return this.renderDial(name, view, dragged);
+    const gauge = dial ? undefined : view.gauge;
+    const value = gauge ? this.gaugeValue(view) : 0;
     const lit = value > 0 && (view.active || this.drag !== undefined);
     const inner = this.inner ?? HEIGHT;
     const height = gauge ? Math.round(REST + course(inner, shape) * value) : 0;
     const figure = dragged ?? view.figure ?? gauge?.figure(gauge.value);
     const written = figure ? this.renderFigure(figure) : '';
-    const layer = lit ? 'layer' : 'layer off';
+    const layer = lit || (dial && view.active) ? 'layer' : 'layer off';
     const chevron = view.chevron ? this.renderChevron() : '';
     const circle = view.noSwitch && shape === 'large' ? '' : this.renderCircle(shown);
     // The figure is drawn twice, on the tile and on the fill, each in the ink that reads
@@ -382,7 +434,7 @@ export class ZelligeTile extends LitElement {
         <span class="head">
           ${circle}
           <span class="label"
-            ><span class="name">${name}</span><span class="word">${word}</span></span
+            ><span class="name">${name}</span><span class="word">${line}</span></span
           >
         </span>
         ${written}
@@ -392,10 +444,27 @@ export class ZelligeTile extends LitElement {
           ? html`<span class=${lit ? 'fill lit' : 'fill'} style="height:${height}px">
                 <span class="hatch"></span><span class=${layer}>${written}</span>
               </span>
+              ${
+                gauge.mark === undefined
+                  ? ''
+                  : html`<span
+                      class="level"
+                      style="bottom:${Math.round(REST + course(inner, shape) * gauge.mark)}px"
+                    ></span>`
+              }
               <span class="handle" style="bottom:${height - 15}px"></span>`
           : ''
       }
       ${chevron}
+    </div>`;
+  }
+
+  // Dragged up or down as a gauge is; the name stands under the arc.
+  private renderDial(name: string, view: View, dragged: Figure | undefined) {
+    const drag = dragged && { at: this.drag!, text: dragged.value };
+    return html`<div class="face" aria-hidden="true">
+      ${dialFace(view.dial!, { ...(drag ? { drag } : {}), picked: this.picked ?? 0 })}
+      <span class="name">${name}</span>
     </div>`;
   }
 
@@ -471,6 +540,8 @@ export class ZelligeTile extends LitElement {
     const gauge = shape ? this.shown().view.gauge : undefined;
     // A closed garage or valve on a tall tile: nothing moves, a tap asks on the full screen.
     if (!shape || !gauge || (gauge.pushOnly && shape === 'tall')) return {};
+    // A tall tile of a heating shows no gauge to move.
+    if (shape === 'tall' && this.shown().view.dial) return {};
     // It moves from where it stands, not to where the finger is.
     const from = gauge.value;
     const height = () => this.inner ?? HEIGHT;

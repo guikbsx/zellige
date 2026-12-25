@@ -23,18 +23,25 @@ export function usefulSizes(hass: Hass | undefined, entityId: string): Size[] {
   const state = hass?.states?.[entityId];
   // Nothing to go by: a device that does not answer says nothing of what it can do.
   if (!hass || !answers(state)) return sizes;
-  return drawn(hass, domain, state).gauge ? sizes : sizes.filter((size) => !GAUGES.includes(size));
+  const view = drawn(hass, domain, state);
+  // A heating of two setpoints has a dial and no gauge.
+  return view.gauge || view.dial ? sizes : sizes.filter((size) => !GAUGES.includes(size));
 }
 
 /** The domains whose wide tile can carry round buttons (FR-032). */
-const BUTTONED = new Set(['climate', 'cover', 'light', 'media_player']);
+const BUTTONED = new Set(['cover', 'light', 'media_player']);
 
 /** Those that hide their buttons while off, with a state that shows them. */
-const AWAKE: Record<string, string> = { climate: 'heat', media_player: 'playing' };
+const AWAKE: Record<string, string> = {
+  fan: 'on',
+  humidifier: 'on',
+  media_player: 'playing',
+  water_heater: 'on',
+};
 
 /**
  * Whether the wide tile of a device carries buttons, asked of the drawing of the wall itself: a
- * fan, a valve or a water heater has none, nor a light that only switches.
+ * heating or a valve has none, nor a light that only switches.
  */
 export function hasWideButtons(hass: Hass | undefined, entityId: string): boolean {
   const domain = domainOf(entityId);
@@ -46,8 +53,12 @@ export function hasWideButtons(hass: Hass | undefined, entityId: string): boolea
       ? {
           ...state,
           state: awake,
-          // A thermostat that is off may not say its target: the buttons come with it.
-          attributes: { ...state.attributes, temperature: state.attributes.temperature ?? 20 },
+          // Off, a device may not say its target: the buttons come with it.
+          attributes: {
+            ...state.attributes,
+            temperature: state.attributes.temperature ?? 50,
+            humidity: state.attributes.humidity ?? 50,
+          },
         }
       : state;
   return !!drawn(hass, domain, asked).buttons;
