@@ -7,11 +7,9 @@ import type { Hass, HassState } from '@zellige/shared/hass';
 export type Loader = (hass: Hass, state: HassState) => Promise<unknown>;
 
 // WeatherEntityFeature of Home Assistant.
-const FORECAST = [
-  { flag: 1, type: 'daily' },
-  { flag: 4, type: 'twice_daily' },
-  { flag: 2, type: 'hourly' },
-];
+const DAILY = 1;
+const HOURLY = 2;
+const TWICE_DAILY = 4;
 
 interface Answer {
   response?: Record<string, { events?: unknown[]; forecast?: unknown[] }>;
@@ -57,16 +55,23 @@ const LOADERS: Record<string, Loader> = {
   },
   async weather(hass, state) {
     const features = Number(state.attributes.supported_features ?? 0);
-    const type = FORECAST.find((kind) => features & kind.flag)?.type;
-    if (!type) return [];
-    const forecast = await respond(
-      hass,
-      'weather',
-      'get_forecasts',
-      { entity_id: state.entity_id, type },
-      state.entity_id,
-    );
-    return forecast?.forecast ?? [];
+    const ask = async (type: string | undefined) => {
+      if (!type) return [];
+      const answer = await respond(
+        hass,
+        'weather',
+        'get_forecasts',
+        { entity_id: state.entity_id, type },
+        state.entity_id,
+      );
+      return answer?.forecast ?? [];
+    };
+    const daily = features & DAILY ? 'daily' : features & TWICE_DAILY ? 'twice_daily' : undefined;
+    const [days, hours] = await Promise.all([
+      ask(daily),
+      ask(features & HOURLY ? 'hourly' : undefined),
+    ]);
+    return { days, hours, twice: daily === 'twice_daily' };
   },
 };
 

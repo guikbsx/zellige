@@ -85,6 +85,8 @@ export function shownDevice(device: Device): Shown {
     delete view.note;
     delete view.wide;
     delete view.head;
+    delete view.over;
+    delete view.badge;
   }
   return {
     name: name!,

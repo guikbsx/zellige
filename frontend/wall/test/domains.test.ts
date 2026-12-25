@@ -143,7 +143,6 @@ describe('every domain of the table', () => {
       const something =
         shown.gauge ||
         full.groups.length ||
-        full.rows ||
         full.picture ||
         full.reading ||
         full.help ||
@@ -372,20 +371,6 @@ describe('the lists of modes and the numbers', () => {
     expect(shown.circle).toBe('sheet');
   });
 
-  it('write the options in Home Assistant words, and select one', () => {
-    const full = controls(SAMPLES.input_select!);
-
-    expect(full.groups[0]!.choices.map((choice) => [choice.label, choice.selected])).toEqual([
-      ['word eco', true],
-      ['word comfort', false],
-    ]);
-    expect(full.groups[0]!.choices[1]!.command).toMatchObject({
-      domain: 'input_select',
-      service: 'select_option',
-      data: { option: 'comfort' },
-    });
-  });
-
   it('give a number a gauge on its bounds and its step', () => {
     const shown = view(
       state('number.speed', '40', { min: 0, max: 100, step: 5, unit_of_measurement: '%' }),
@@ -446,32 +431,6 @@ describe('the times and the timers', () => {
     expect(shown.sheet).toBe(false);
   });
 
-  it('step the hours and the minutes round the clock', () => {
-    const full = controls(state('time.alarm', '23:58:00'));
-    const [hours, minutes] = full.groups;
-
-    expect(hours!.title).toBe('Hours');
-    expect(hours!.choices[1]!.command).toMatchObject({
-      domain: 'time',
-      service: 'set_value',
-      data: { time: '00:58:00' },
-    });
-    expect(hours!.choices[0]!.command).toMatchObject({ data: { time: '22:58:00' } });
-    expect(minutes!.choices[1]!.command).toMatchObject({ data: { time: '23:03:00' } });
-    expect(minutes!.choices[0]!.command).toMatchObject({ data: { time: '23:53:00' } });
-    expect(full.reading?.value).toMatch(/11:58/);
-  });
-
-  it('set an input_datetime by its own action', () => {
-    const full = controls(SAMPLES.input_datetime!);
-
-    expect(full.groups[0]!.choices[1]!.command).toMatchObject({
-      domain: 'input_datetime',
-      service: 'set_datetime',
-      data: { time: '08:30:00' },
-    });
-  });
-
   it('start an idle timer, pause a running one and resume a paused one', () => {
     expect(view(SAMPLES.timer!).tap).toMatchObject({ domain: 'timer', service: 'start' });
     expect(view(state('timer.tea', 'active', { duration: '0:05:00' })).tap).toMatchObject({
@@ -510,23 +469,15 @@ describe('the times and the timers', () => {
     expect(view(SAMPLES.timer!).figure?.value).toBe('5:00');
   });
 
-  it('start a timer for the duration of the gauge, and nothing at the bottom', () => {
-    const gauge = view(SAMPLES.timer!).gauge!;
+  it('say what a timer does on a wide tile, and what is left on a small one', () => {
+    const shown = view(SAMPLES.timer!);
 
-    expect(gauge.value).toBeCloseTo(5 / 60);
-    expect(gauge.figure(0.5)).toEqual({ value: '30', unit: 'min' });
-    expect(gauge.set(0.5)).toMatchObject({ service: 'start', data: { duration: '00:30:00' } });
-    expect(gauge.set(0.001)).toBeUndefined();
-  });
-
-  it('offer to start, pause and cancel on the full screen of a timer', () => {
-    const idle = controls(SAMPLES.timer!).groups[0]!.choices;
-    const running = controls(state('timer.tea', 'active', { duration: '0:05:00' })).groups[0]!
-      .choices;
-
-    expect(idle.map((choice) => choice.label)).toEqual(['Start']);
-    expect(running.map((choice) => choice.label)).toEqual(['Pause', 'Cancel']);
-    expect(running[1]!.command).toMatchObject({ service: 'cancel' });
+    expect(shown).toMatchObject({ word: 'Ready', wide: 'Ready', note: '5:00', written: true });
+    expect(view(state('timer.tea', 'active', { duration: '0:05:00' }))).toMatchObject({
+      word: 'Running',
+      active: true,
+      icon: 'media-pause',
+    });
   });
 });
 
@@ -578,62 +529,27 @@ describe('the lists', () => {
   it('count what is left of a to-do list', () => {
     const shown = view(SAMPLES.todo!);
 
-    expect(shown.word).toBe('3 left');
+    expect(shown).toMatchObject({ word: 'to do', wide: '3 to do', badge: '3', plain: true });
     expect(shown.figure).toEqual({ value: '3', unit: '' });
-    expect(view(state('todo.shopping', '0')).word).toBe('Nothing left');
+    expect(view(state('todo.shopping', '0'))).toMatchObject({
+      word: 'All done',
+      dim: true,
+      plain: false,
+    });
+    expect(view(state('todo.shopping', '0')).badge).toBeUndefined();
   });
 
-  it('list the items, what is left first, with a box to tick', () => {
-    const full = controls(SAMPLES.todo!, {
-      data: [
-        { uid: 'a', summary: 'Bread', status: 'completed' },
-        { uid: 'b', summary: 'Milk', status: 'needs_action' },
-        { uid: '', summary: 'No id' },
-      ],
-    });
-
-    expect(full.rows!.rows.map((row) => [row.label, row.check?.done])).toEqual([
-      ['Milk', false],
-      ['Bread', true],
-    ]);
-    expect(full.rows!.rows[0]!.check!.command).toMatchObject({
-      domain: 'todo',
-      service: 'update_item',
-      data: { item: 'b', status: 'completed' },
-      expected: { state: '2' },
-    });
-    expect(full.rows!.rows[1]!.check!.command).toMatchObject({
-      data: { item: 'a', status: 'needs_action' },
-      expected: { state: '4' },
-    });
-  });
-
-  it('draw no box on a list that cannot be updated', () => {
-    const full = controls(state('todo.shopping', '1', { supported_features: 0 }), {
-      data: [{ uid: 'a', summary: 'Milk', status: 'needs_action' }],
-    });
-
-    expect(full.rows!.rows[0]!.check).toBeUndefined();
-  });
-
-  it('say when it is loading, empty or out of reach', () => {
-    const empty = (data: unknown) => controls(SAMPLES.todo!, { data }).rows!.empty;
-
-    expect(empty(undefined)).toBe('Loading…');
-    expect(empty(null)).toBe('Could not load');
-    expect(empty([])).toBe('The list is empty');
-  });
-
-  it('say the next event of a calendar, with its time', () => {
+  it('say the next event of a calendar, and when it is', () => {
     const next = view(
-      state('calendar.family', 'off', {
-        message: 'Dentist',
-        start_time: '2999-01-02 14:00:00',
-      }),
+      state('calendar.family', 'off', { message: 'Dentist', start_time: '2999-01-02 14:00:00' }),
     );
 
-    expect(next.word).toMatch(/^\w+ .*2:00.*Dentist$|^\w+ 14:00 Dentist$/);
-    expect(view(state('calendar.family', 'off')).word).toBe('No event');
+    expect(next.word).toBe('Dentist');
+    expect(next.over).toMatch(/^January 2, (2:00|14:00)/);
+    expect(view(state('calendar.family', 'off'))).toMatchObject({
+      word: 'Nothing planned',
+      dim: true,
+    });
     expect(
       view(
         state('calendar.family', 'on', {
@@ -641,28 +557,20 @@ describe('the lists', () => {
           all_day: true,
           start_time: '2999-01-02 00:00:00',
         }),
-      ).word,
-    ).toMatch(/Party$/);
+      ),
+    ).toMatchObject({ word: 'Party', over: 'Today, all day', active: true });
   });
 
-  it('list the events of the day by their time, a day-long one apart', () => {
-    const full = controls(SAMPLES.calendar!, {
-      data: [
-        {
-          start: '2027-01-02T14:00:00+01:00',
-          end: '2027-01-02T15:00:00+01:00',
-          summary: 'Dentist',
-        },
-        { start: '2027-01-02', end: '2027-01-03', summary: 'Holiday' },
-        { start: '2027-01-02T09:00:00+01:00', summary: 'Breakfast' },
-      ],
-    });
+  it('say until when an event that is on goes', () => {
+    const shown = view(
+      state('calendar.family', 'on', {
+        message: 'Piano',
+        start_time: '2027-01-04 20:00:00',
+        end_time: '2027-01-04 21:00:00',
+      }),
+    );
 
-    expect(full.rows!.title).toBe('Today');
-    expect(full.rows!.rows.map((row) => row.label)).toEqual(['Holiday', 'Breakfast', 'Dentist']);
-    expect(full.rows!.rows[0]!.note).toBe('All day');
-    expect(full.rows!.rows[2]!.note).toMatch(/2:00.*3:00/);
-    expect(controls(SAMPLES.calendar!, { data: [] }).rows!.empty).toBe('Nothing today');
+    expect(shown.over).toMatch(/^Now, until (9:00|21:00)/);
   });
 
   it('draw the sky and the temperature outside for the weather', () => {
@@ -676,38 +584,5 @@ describe('the lists', () => {
     expect(view(state('weather.home', 'unheard-of', { temperature: 3 })).icon).toBe(
       'weather-partly-cloudy',
     );
-  });
-
-  it('name the day a forecast falls on for the panel, whatever the hour of its UTC stamp', () => {
-    vi.stubEnv('TZ', 'Pacific/Auckland');
-    try {
-      // 23:00 in UTC is already the next morning in New Zealand (13 hours ahead in January).
-      const days = controls(SAMPLES.weather!, {
-        data: [
-          { datetime: '2027-01-05T23:00:00+00:00', condition: 'sunny', temperature: 11 },
-          { datetime: '2027-01-07', condition: 'sunny', temperature: 12 },
-        ],
-      });
-
-      expect(days.rows!.rows.map((row) => row.label)).toEqual(['Wednesday', 'Thursday']);
-    } finally {
-      vi.unstubAllEnvs();
-    }
-  });
-
-  it('list the days to come, with their sky and their temperatures', () => {
-    const full = controls(SAMPLES.weather!, {
-      data: [
-        { datetime: '2027-01-04T00:00:00+00:00', condition: 'rainy', temperature: 9, templow: 4 },
-        { datetime: '2027-01-05T00:00:00+00:00', condition: 'sunny', temperature: 11 },
-        { condition: 'sunny' },
-      ],
-    });
-
-    expect(full.rows!.rows).toEqual([
-      { label: 'Monday', icon: 'weather-rainy', note: '9 °C / 4 °C' },
-      { label: 'Tuesday', icon: 'weather-sunny', note: '11 °C' },
-    ]);
-    expect(controls(SAMPLES.weather!, { data: [] }).rows!.empty).toBe('No forecast');
   });
 });

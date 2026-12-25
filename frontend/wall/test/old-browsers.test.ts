@@ -2,6 +2,7 @@
 import './setup';
 import { describe, expect, it } from 'vitest';
 
+import { helperStyles } from '../src/sheets/helper-styles';
 import { barStyles, keypadStyles, pushStyles, sheetStyles } from '../src/sheets/styles';
 import { tileStyles } from '@zellige/shared/draw/styles';
 import { ZelligeKelvin, ZelligeWheel } from '../src/sheets/colour';
@@ -21,6 +22,7 @@ describe.each([
   ['the page', wallStyles],
   ['the tiles', tileStyles],
   ['the full screens', sheetStyles],
+  ['the helpers, the lists and the weather', helperStyles],
   ['the gauge to push', pushStyles],
   ['the keypad', keypadStyles],
   ['the narrow gauges', barStyles],

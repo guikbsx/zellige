@@ -3,6 +3,7 @@
 // itself is on the full screen.
 import type { Hass } from '../../hass';
 import { hasIcon } from '../../icons';
+import type { Say } from '../../strings';
 
 import { written } from './time';
 import { degrees } from './room';
@@ -29,21 +30,6 @@ const opens = (label: string, icon: string): Pick<View, 'tap' | 'circle' | 'acti
   sheet: true,
 });
 
-export const todo: Template = ({ state, text }) => {
-  const left = parseInt(state.state, 10);
-  const counted = !Number.isNaN(left);
-  return {
-    word: !counted
-      ? text('wall_unavailable')
-      : left === 0
-        ? text('wall_todo_none')
-        : text('wall_todo_left', { count: left }),
-    active: counted && left > 0,
-    ...(counted ? { figure: { value: String(left), unit: '' }, reading: true } : {}),
-    ...opens(text('wall_show'), 'todo'),
-  };
-};
-
 /** "2026-12-21 14:00:00", written by Home Assistant in the time of its home. */
 export function parseLocal(value: unknown): Date | undefined {
   const match =
@@ -61,29 +47,71 @@ export function parseLocal(value: unknown): Date | undefined {
   );
 }
 
-const sameDay = (a: Date, b: Date) =>
-  a.getFullYear() === b.getFullYear() &&
-  a.getMonth() === b.getMonth() &&
-  a.getDate() === b.getDate();
-
-/** "14:00" today, "Tue 14:00" another day, the day alone for a day-long event. */
-export function when(hass: Hass, start: Date, allDay: boolean, now = new Date()): string {
+/** "Today", "Tomorrow", a weekday within the week, or the date. */
+export function dayWord(hass: Hass, date: Date, text: Say, now = new Date()): string {
+  const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((midnight(date) - midnight(now)) / 86400000);
+  if (days === 0) return text('wall_today');
+  if (days === 1) return text('wall_tomorrow');
+  if (days === -1) return text('wall_yesterday');
   const language = hass.locale?.language ?? hass.language;
-  const day = new Intl.DateTimeFormat(language, { weekday: 'short' }).format(start);
-  if (allDay) return sameDay(start, now) ? '' : day;
-  const time = written(hass, start.getHours(), start.getMinutes());
-  return sameDay(start, now) ? time : `${day} ${time}`;
+  const word = new Intl.DateTimeFormat(
+    language,
+    days > 1 && days < 7 ? { weekday: 'long' } : { day: 'numeric', month: 'long' },
+  ).format(date);
+  return word.charAt(0).toLocaleUpperCase(language) + word.slice(1);
 }
 
-export const calendar: Template = ({ hass, state, text }) => {
-  const message = state.attributes.message;
-  const start = parseLocal(state.attributes.start_time);
-  let word = text('wall_calendar_none');
-  if (typeof message === 'string' && message) {
-    const at = start ? when(hass, start, state.attributes.all_day === true) : '';
-    word = at ? `${at} ${message}` : message;
+export const todo: Template = ({ state, text }) => {
+  const left = parseInt(state.state, 10);
+  if (Number.isNaN(left)) {
+    return { word: text('wall_unavailable'), active: false, ...opens(text('wall_show'), 'todo') };
   }
-  return { word, active: state.state === 'on', ...opens(text('wall_show'), 'calendar') };
+  const word = text(left ? 'wall_todo_pending' : 'wall_todo_none');
+  const view: View = {
+    word,
+    // Said in full to whoever does not see the count.
+    wide: left ? `${left} ${word}` : word,
+    active: false,
+    figure: { value: String(left), unit: '' },
+    reading: true,
+    // A small tile has the count in its corner, or says that all is done.
+    plain: left > 0,
+    dim: left === 0,
+    ...opens(text('wall_show'), 'todo'),
+  };
+  if (left) view.badge = String(left);
+  return view;
+};
+
+export const calendar: Template = ({ hass, state, text }) => {
+  const { message, start_time, end_time, all_day } = state.attributes;
+  const start = parseLocal(start_time);
+  const end = parseLocal(end_time);
+  const on = state.state === 'on';
+  const view: View = {
+    word: text('wall_calendar_none'),
+    active: on,
+    // The name beside the drawing, what is next below it.
+    beside: true,
+    bold: true,
+    plain: true,
+    dim: true,
+    ...opens(text('wall_show'), 'calendar'),
+  };
+  if (typeof message !== 'string' || !message) return view;
+  view.word = message;
+  view.dim = false;
+  if (!start) return view;
+  const time = (at: Date) => written(hass, at.getHours(), at.getMinutes());
+  if (on && !all_day && end) {
+    view.over = text('wall_now_until', { value: time(end) });
+  } else {
+    // An event of the whole day that has started is today's.
+    const day = dayWord(hass, on ? new Date() : start, text);
+    view.over = `${day}, ${all_day ? text('wall_all_day').toLocaleLowerCase(hass.language) : time(start)}`;
+  }
+  return view;
 };
 
 export const weather: Template = ({ hass, state, text }) => {
@@ -92,6 +120,8 @@ export const weather: Template = ({ hass, state, text }) => {
     word: stateWord(hass, state),
     active: false,
     icon: skyIcon(state.state),
+    sky: true,
+    plain: true,
     ...opens(text('wall_show'), skyIcon(state.state)),
   };
   if (outside) {

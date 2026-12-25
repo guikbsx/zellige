@@ -806,9 +806,47 @@ export const tileStyles = css`
     position: static;
   }
   .ask.strong {
-    font-size: 15px;
+    display: block;
+    overflow: hidden;
+    font-size: 17px;
     font-weight: 700;
     color: inherit;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ask .over {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    opacity: 0.7;
+  }
+  .tile.dim .figure,
+  .tile.dim .ask.strong {
+    color: var(--sub);
+  }
+  .badge {
+    min-width: 24px;
+    padding: 0 6px;
+    border-radius: 12px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 24px;
+    text-align: center;
+  }
+  .tile.sky .circle {
+    width: 48px;
+    height: 48px;
+    border: 0;
+  }
+  .tile.sky .circle svg {
+    width: 40px;
+    height: 40px;
+  }
+  .tile.sky.small .face {
+    align-items: center;
+    text-align: center;
   }
   .tile.lit .ask,
   .tile.danger .ask {

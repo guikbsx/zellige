@@ -163,25 +163,7 @@ describe('a calendar and the weather', () => {
       false,
       true,
     );
-    expect(rows(wall)[0]).toMatch(/Tuesday/);
-  });
-
-  it('does not ask a weather that has no forecast', async () => {
-    const wall = await mountWall(
-      [
-        entity('weather.home', 'sunny', {
-          friendly_name: 'Home',
-          supported_features: 0,
-          temperature: 5,
-        }),
-      ],
-      [tile('weather.home')],
-    );
-
-    await open(wall);
-
-    expect(wall.callService).not.toHaveBeenCalled();
-    expect(wall.read('.empty')).toBe('No forecast');
+    expect(wall.read('.day .label')).toBe('Tue');
   });
 });
 

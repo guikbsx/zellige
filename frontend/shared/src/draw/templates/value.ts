@@ -53,6 +53,7 @@ export const value: Template = ({ hass, entityId, state, text }) => {
     );
     return Number(snapped.toFixed(digits));
   };
+  view.lights = true;
   view.gauge = {
     label: text('wall_value'),
     value: Math.min(1, Math.max(0, (current - min) / (max - min))),

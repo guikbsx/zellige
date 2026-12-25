@@ -1,8 +1,9 @@
 // The full screen of a tile (FR-006): it grows out of the tile and goes back
 // into it. A device with settings or measures has more pages, turned sideways.
-import { html, LitElement, nothing, type PropertyValues } from 'lit';
+import { css, html, LitElement, nothing, type PropertyValues } from 'lit';
 import { unsafeSVG } from 'lit/directives/unsafe-svg.js';
 
+import { domainOf } from '@zellige/shared/domains';
 import type { Hass, HassState, Localize } from '@zellige/shared/hass';
 import { iconBody } from '@zellige/shared/icons';
 import { IconFollower } from '@zellige/shared/draw/icon-follower';
@@ -28,7 +29,6 @@ import type {
   Picture,
   Push,
   Reading,
-  Rows,
   Stage,
   Stepper,
 } from '@zellige/shared/draw/templates/types';
@@ -49,6 +49,7 @@ import {
   settingsPage,
 } from './pages';
 import { loaderFor } from './remote';
+import { helperStyles } from './helper-styles';
 import { sheetStyles } from './styles';
 import './bar';
 import './keypad';
@@ -133,7 +134,9 @@ export class ZelligeSheet extends LitElement {
     volume: { state: true },
   };
 
-  static override styles = sheetStyles;
+  static override styles = css`
+    ${sheetStyles}${helperStyles}
+  `;
 
   declare hass?: Hass;
 
@@ -394,7 +397,7 @@ export class ZelligeSheet extends LitElement {
       const key = list.dataset.list!;
       if (this.placed.get(list) === key) continue;
       this.placed.set(list, key);
-      const item = list.querySelector<HTMLElement>('[aria-pressed="true"]');
+      const item = list.querySelector<HTMLElement>('[aria-pressed="true"], [aria-current="true"]');
       list.scrollTop = item
         ? Math.max(0, item.offsetTop - (list.clientHeight - item.offsetHeight) / 2)
         : 0;
@@ -434,10 +437,7 @@ export class ZelligeSheet extends LitElement {
     // The tab asked for, as long as the lamp still offers it.
     const tab = lamp?.tabs.some(({ key }) => key === this.tab) ? this.tab : lamp?.first;
     const side =
-      controls.groups.length > 0 ||
-      controls.reading !== undefined ||
-      controls.help !== undefined ||
-      controls.rows !== undefined;
+      controls.groups.length > 0 || controls.reading !== undefined || controls.help !== undefined;
     const ways =
       panel ||
       gauge ||
@@ -545,7 +545,12 @@ export class ZelligeSheet extends LitElement {
             ${level || deeper || chosen ? this.renderBack() : this.renderClose()}
             <div class="titles">
               <h1>
-                ${level?.title ?? deeper?.title ?? chosen?.name ?? (controls.triggered ? shown.word : name)}
+                ${
+                  level?.title ??
+                  deeper?.title ??
+                  chosen?.name ??
+                  (controls.triggered ? shown.word : (!turned && panel?.title) || name)
+                }
               </h1>
               ${subtitle ? html`<span class="state">${subtitle}</span>` : nothing}
             </div>
@@ -656,10 +661,16 @@ export class ZelligeSheet extends LitElement {
   private panelHost(shown: Shown): PanelHost {
     const { entityId, state } = shown.context!;
     const { gauge } = shown.view;
+    const domain = domainOf(entityId);
     return {
       hass: this.hass!,
       entityId,
       state,
+      name: shown.name,
+      data: this.data,
+      draft: this.duration,
+      setDraft: (value) => (this.duration = value),
+      clearDone: () => void this.clearDone(entityId),
       text: this.text,
       send: (command) => this.send(command),
       level: this.unfolded,
@@ -671,9 +682,22 @@ export class ZelligeSheet extends LitElement {
       rooms: this.rooms?.areas ?? [],
       area: shown.context!.area,
       cleans: shown.context!.cleans,
-      gauge: () => (gauge ? this.renderGauge(shown, gauge, 'slim upright', '', UPRIGHT) : nothing),
+      gauge: () => {
+        if (!gauge) return nothing;
+        // The gauge of a number is filled with the colour, whatever its tile does.
+        return domain === 'number' || domain === 'input_number'
+          ? this.renderGauge({ ...shown, view: { ...shown.view, active: true } }, gauge, 'number')
+          : this.renderGauge(shown, gauge, 'slim upright', '', UPRIGHT);
+      },
       pill: (choice) => this.renderPill(choice),
     };
+  }
+
+  // The list says nothing new when ticked items go: it is asked again.
+  private async clearDone(entityId: string) {
+    await this.hass!.callService?.('todo', 'remove_completed_items', { entity_id: entityId });
+    this.loadedFor = undefined;
+    this.requestUpdate();
   }
 
   private renderPower({ name, view }: Shown, look: string) {
@@ -899,6 +923,21 @@ export class ZelligeSheet extends LitElement {
     >`;
   }
 
+  private renderGaugeSteps() {
+    return html`<button
+        type="button"
+        class="step raise"
+        aria-label=${this.text('wall_raise')}
+        ${touch(() => ({ tap: () => this.step(1) }))}
+      ></button>
+      <button
+        type="button"
+        class="step lower"
+        aria-label=${this.text('wall_lower')}
+        ${touch(() => ({ tap: () => this.step(-1) }))}
+      ></button>`;
+  }
+
   private renderGauge({ view }: Shown, gauge: Gauge, look: string, style = '', tall = HEIGHT) {
     const value = this.gaugeValue(gauge);
     const lit = value > 0 && (view.active || this.drag !== undefined);
@@ -955,18 +994,10 @@ export class ZelligeSheet extends LitElement {
         @keydown=${this.arrows}
         ${touch(() => this.dragging(tall))}
       ></div>
-      <button
-        type="button"
-        class="step raise"
-        aria-label=${this.text('wall_raise')}
-        ${touch(() => ({ tap: () => this.step(1) }))}
-      ></button>
-      <button
-        type="button"
-        class="step lower"
-        aria-label=${this.text('wall_lower')}
-        ${touch(() => ({ tap: () => this.step(-1) }))}
-      ></button>
+      ${
+        // The number has its two large steps beside the gauge.
+        look === 'number' ? nothing : this.renderGaugeSteps()
+      }
     </div>`;
   }
 
@@ -1119,40 +1150,9 @@ export class ZelligeSheet extends LitElement {
     return html`<div class="picture"><img src=${url} alt=${label} /></div>`;
   }
 
-  private renderRows({ title, rows, empty, quiet }: Rows) {
-    return html`<div class="card grow" role="group" aria-label=${title}>
-      ${quiet ? nothing : html`<span class="over">${title}</span>`}
-      <div class="rows">
-        ${
-          rows.length
-            ? rows.map((row) => {
-                const { check } = row;
-                const body = html`${
-                    row.icon ? html`<span class="mark">${icon(row.icon)}</span>` : nothing
-                  }<span class="label">${row.label}</span>${
-                    row.note ? html`<span class="when">${row.note}</span>` : nothing
-                  }`;
-                return check
-                  ? html`<button
-                      type="button"
-                      class=${check.done ? 'row done' : 'row'}
-                      role="checkbox"
-                      aria-checked=${String(check.done)}
-                      ${this.choose({ label: row.label, selected: check.done, command: check.command })}
-                    >
-                      <span class="box">${check.done ? icon('ui-check') : nothing}</span>${body}
-                    </button>`
-                  : html`<div class="row">${body}</div>`;
-              })
-            : html`<span class="empty">${empty}</span>`
-        }
-      </div>
-    </div>`;
-  }
-
   // What is folded takes the place of the rest once asked for, with the way back
   // (specs/005, FR-012). The round buttons stay beside it: « Stop » must not be a tap away.
-  private renderSide({ groups, reading, help, rows, narrow }: Controls) {
+  private renderSide({ groups, reading, help, narrow }: Controls) {
     const opened = groups.find((group) => group.folded && group.title === this.unfolded);
     const shown = groups.filter((group) =>
       opened ? group === opened || group.style === 'moves' : !group.folded,
@@ -1171,7 +1171,7 @@ export class ZelligeSheet extends LitElement {
         opened
           ? nothing
           : html`${reading ? this.renderReading(reading) : nothing}
-            ${help ? this.renderHelp(help) : nothing} ${rows ? this.renderRows(rows) : nothing}`
+            ${help ? this.renderHelp(help) : nothing}`
       }
       ${moves.map((group) => this.renderMoves(group, moves.length > 1 || !!group.titled))}
       ${dots.map((group) => this.renderDots(group))}

@@ -100,7 +100,7 @@ Colonnes : ce que fait ou montre chaque taille, puis le sous-écran. « — » v
 
 | Domaine | Niveau | Petit | Moyen | Grand | Sous-écran |
 |---|---|---|---|---|---|
-| `select`, `input_select` liste de modes | à la main | Icône, nom, option en cours ; appui : ouvre la liste | Option en cours écrite en grand (« Éco ») | — | Les options en gros boutons, six par écran, au-delà la liste défile |
+| `select`, `input_select` liste de modes | à la main | Icône, nom, option en cours ; appui : ouvre la liste | Option en cours écrite en grand (« Éco ») | — | Les options en grandes cases, deux par ligne ; jusqu’à quatre elles remplissent l’écran, au-delà la liste défile |
 
 Les radiateurs au fil pilote, que certaines intégrations exposent comme une liste de modes, prennent cette forme avec une icône de radiateur. Libellés : ceux qu'affiche Home Assistant.
 
@@ -108,13 +108,13 @@ Les radiateurs au fil pilote, que certaines intégrations exposent comme une lis
 
 | Domaine | Niveau | Petit | Moyen | Grand | Sous-écran |
 |---|---|---|---|---|---|
-| `number`, `input_number` nombre | à la main | Icône et valeur ; appui : ouvre le réglage | Valeur en grand chiffre, avec son unité | Jauge, aux bornes et au pas de l'entité | Jauge et valeur |
+| `number`, `input_number` nombre | à la main | Icône et valeur ; appui : ouvre le réglage | Valeur en grand chiffre, avec son unité | Jauge, aux bornes et au pas de l'entité ; la valeur n'y est écrite qu'une fois | Les bornes sous le nom, jauge et deux grands boutons ; un nombre à saisir (mode `box`, ou plus de 256 pas) : la valeur seule entre ses deux boutons |
 
 ### Temps
 
 | Domaine | Niveau | Petit | Moyen | Grand | Sous-écran |
 |---|---|---|---|---|---|
-| `timer` minuteur | à la main | Appui : lancer, mettre en pause | Pareil, avec le temps restant en grand | — | Durée (jauge des minutes), lancer, pause, annuler |
+| `timer` minuteur | à la main | Appui : lancer, mettre en pause | L'état (prêt, en cours, en pause) et le temps restant en grand | — | Un cadran : tourné puis lancé quand il est prêt ; en cours, l'heure de fin, une minute de plus ou de moins, pause, annuler, terminer |
 | `time`, `input_datetime` heure | à la main | Icône et heure ; appui : ouvre le réglage | Heure en grand | — | Heure en grand ; heures et minutes réglées par pas (− et +), de 5 en 5 pour les minutes (2026-12-21, à revoir sur un vrai panneau) |
 
 Un `input_datetime` qui porte une date n'est pas pris : il n'y a pas de sélecteur de date.
@@ -149,9 +149,9 @@ Sans code côté Home Assistant, désarmer se fait par la jauge à pousser. Une 
 
 | Domaine | Niveau | Petit | Moyen | Grand | Sous-écran |
 |---|---|---|---|---|---|
-| `todo` liste | à la main | Icône et nombre restant ; appui : ouvre la liste | Nombre d'articles restants en grand chiffre | — | La liste ; un appui coche ou décoche. Pas d'ajout |
-| `calendar` agenda | à la main | Icône ; appui : ouvre l'agenda | Prochain événement (« 14:00 Dentiste ») | — | L'agenda du jour, en lecture |
-| `weather` météo | à la main | Pictogramme du temps ; appui : ouvre les prévisions | Pictogramme et température extérieure | — | Prévisions des prochains jours |
+| `todo` liste | à la main | Icône et nombre restant ; appui : ouvre la liste | Nombre d'articles restants en grand chiffre | — | La liste, avec notes et échéances ; un appui coche ou décoche ; retirer les articles faits. Pas d'ajout |
+| `calendar` agenda | à la main | Icône ; appui : ouvre l'agenda | Prochain événement et son moment (« Aujourd'hui, 14:00 ») ; rempli pendant un événement | — | L'agenda du jour, en lecture, l'événement en cours rempli ; sans rien, le prochain |
+| `weather` météo | à la main | Pictogramme du temps ; appui : ouvre les prévisions | Pictogramme et température extérieure | — | Le temps qu'il fait, puis les jours ou les heures (ou le jour et la nuit) ; sans prévisions, les mesures |
 
 ## Domaines sans cellule (3, plus la météo dans l'en-tête)
 
