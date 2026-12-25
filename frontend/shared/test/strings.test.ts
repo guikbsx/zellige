@@ -119,7 +119,7 @@ describe('the texts that carry values (FR-036)', () => {
     expect(say('wall_page_of', { page: 2, total: 5 })).toBe('Page 2 sur 5');
     expect(say('wall_back_to', { name: 'Salon' })).toBe('Retour à Salon');
     expect(say('wall_items_many', { count: 3 })).toBe('3 articles');
-    expect(say('wall_alert_more', { count: 2 })).toBe('et 2 autres');
+    expect(say('wall_alert_more', { count: 2 })).toBe('et 2 de plus');
     expect(sayer(() => homeAssistantLocalize('en'))('wall_page_of', { page: 1, total: 2 })).toBe(
       'Page 1 of 2',
     );
@@ -151,5 +151,27 @@ describe('the texts that carry values (FR-036)', () => {
     );
 
     expect(bare).toEqual([]);
+  });
+});
+
+describe('the French of the whole integration', () => {
+  const every = (value: unknown): string[] =>
+    typeof value === 'string' ? [value] : Object.values(value as object).flatMap(every);
+
+  it('says « tu », never « vous »', () => {
+    // « chez », « assez » and « nez » end like an imperative of « vous » and are none.
+    const formal = /\b(vous|votre|vos)\b|(?<!\b(ch|ass|n))ez\b/i;
+
+    expect(every(read('fr')).filter((text) => formal.test(text))).toEqual([]);
+  });
+
+  it('names the filter of what is not placed as the filter does', () => {
+    const label = french['editor_search_place_free']!;
+    const named = Object.values(french).flatMap((text) =>
+      Array.from(text.matchAll(/« (Pas encore [^»]+?) »/g), (match) => match[1]),
+    );
+
+    expect(named.length).toBeGreaterThan(0);
+    expect(named).toEqual(named.map(() => label));
   });
 });

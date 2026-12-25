@@ -774,11 +774,11 @@ describe('a name that is too long for the header', () => {
     expect(await fit()).toBe('flat');
   });
 
-  it('goes no further: the name is cut with dots', async () => {
+  it('then gives up what stands open: the name is cut with dots', async () => {
     room = 100;
     measure({ small: 120, flat: 150 });
 
-    expect(await fit()).toBe('flat');
+    expect(await fit()).toBe('bare');
   });
 
   it('is fitted again when the name changes', async () => {

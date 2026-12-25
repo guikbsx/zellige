@@ -159,8 +159,8 @@ describe('the settings of a tile', () => {
     expect(shapes).toEqual([
       'Small One tap',
       'Wide With buttons',
-      'Tall A thin gauge',
-      'Large A big gauge',
+      'Tall Narrow and tall',
+      'Large The most room',
     ]);
     expect(words(picker(element)!.querySelector('legend')!)).toBe('Shape');
   });

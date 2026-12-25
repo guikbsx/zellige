@@ -272,7 +272,7 @@ describe('the header of a page that changes its width', () => {
     });
 
     await wall.resize(390, 844);
-    expect(head.getAttribute('data-fit')).toBe('flat');
+    expect(head.getAttribute('data-fit')).toBe('bare');
 
     await wall.resize(1280, 800);
     expect(head.hasAttribute('data-fit')).toBe(false);

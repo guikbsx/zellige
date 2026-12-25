@@ -105,8 +105,8 @@
     "editor_create_why_title": "Pourquoi ces tailles",
     "editor_create_why_all": "Voir les {count}",
     "editor_create_why_less": "En voir moins",
-    "editor_create_unplaced_one": "{count} appareil n'a pas tenu sur cinq pages, le maximum d'un écran. Il attendra dans « Pas encore placés » : {names}.",
-    "editor_create_unplaced_many": "{count} appareils n'ont pas tenu sur cinq pages, le maximum d'un écran. Ils attendront dans « Pas encore placés » : {names}.",
+    "editor_create_unplaced_one": "{count} appareil n'a pas tenu sur cinq pages, le maximum d'un écran. Il attendra dans « Pas encore placées » : {names}.",
+    "editor_create_unplaced_many": "{count} appareils n'ont pas tenu sur cinq pages, le maximum d'un écran. Ils attendront dans « Pas encore placées » : {names}.",
     "editor_create_leave_title": "Quitter sans créer cet écran ?",
     "editor_create_leave_hint": "Ce que tu as changé dans la proposition sera perdu.",
     "editor_create_leave_stay": "Continuer à retoucher",
@@ -225,7 +225,7 @@
     "editor_format_adaptive": "Adaptatif",
     "editor_format_left_title": "Changer de format ?",
     "editor_format_left": "Ces cellules ne tiennent pas dans le nouveau format et quittent l’écran :",
-    "editor_format_left_back": "Leurs appareils retournent dans « Pas encore placés ».",
+    "editor_format_left_back": "Leurs appareils retournent dans « Pas encore placées ».",
     "editor_format_left_yes": "Changer le format",
     "editor_color_title": "Couleur",
     "editor_color_installation": "Celle de l’installation",
@@ -376,8 +376,8 @@
     "editor_pages_delete": "Supprimer cette page",
     "editor_pages_delete_last": "Un écran garde au moins une page.",
     "editor_pages_delete_title": "Supprimer {page} ?",
-    "editor_pages_delete_one": "Cette page a {count} cellule. Elle part avec la page ; son appareil retourne dans « Pas encore placés ».",
-    "editor_pages_delete_many": "Cette page a {count} cellules. Elles partent avec la page ; leurs appareils retournent dans « Pas encore placés ».",
+    "editor_pages_delete_one": "Cette page a {count} cellule. Elle part avec la page ; son appareil retourne dans « Pas encore placées ».",
+    "editor_pages_delete_many": "Cette page a {count} cellules. Elles partent avec la page ; leurs appareils retournent dans « Pas encore placées ».",
     "editor_pages_delete_yes": "Supprimer la page",
     "editor_pages_keep": "Garder la page",
     "editor_pages_reorder": "Glisse pour changer l’ordre, ou appuie sur Maj et une flèche.",
@@ -417,8 +417,8 @@
     "editor_shape_state": "Avec son état",
     "editor_shape_buttons": "Avec des boutons",
     "editor_shape_no_buttons": "Pareil, avec l'état écrit.",
-    "editor_shape_thin": "Une jauge fine",
-    "editor_shape_big": "Une grande jauge",
+    "editor_shape_thin": "En hauteur",
+    "editor_shape_big": "Le plus de place",
     "editor_tile_shapes_hint": "Seules les formes utiles à l'appareil sont proposées.",
     "editor_tile_blocked_occupied": "La place voisine est prise par {name}.",
     "editor_tile_blocked_edge": "Trop près du bord de la grille.",
@@ -436,12 +436,12 @@
     "editor_size_image_medium": "Pareil, avec son état ou son nom écrit.",
     "editor_size_climate_small": "Un appui ouvre le réglage.",
     "editor_size_climate_medium": "Le mode et la consigne, avec des boutons moins et plus.",
-    "editor_size_climate_tall": "Une jauge verticale fine pour la consigne.",
-    "editor_size_climate_large": "Une jauge verticale à glisser pour la consigne.",
+    "editor_size_climate_tall": "Sa température, en hauteur ; un chauffe-eau a en plus sa jauge.",
+    "editor_size_climate_large": "La consigne en grand : un cadran pour le chauffage, une jauge pour l'eau.",
     "editor_size_cover_small": "Un appui ferme ou ouvre. Un garage, un portail ou une vanne s'ouvre depuis son écran, avec une jauge à pousser.",
     "editor_size_cover_medium": "Pareil, avec l'ouverture et des boutons pour monter et descendre.",
-    "editor_size_cover_tall": "Une jauge verticale fine pour la position. Un garage, un portail ou une vanne fermés s'ouvrent depuis leur écran.",
-    "editor_size_cover_large": "Une jauge verticale pour la position.",
+    "editor_size_cover_tall": "Son dessin, étroit, avec une poignée pour la position. Un garage, un portail ou une vanne fermés s'ouvrent depuis leur écran.",
+    "editor_size_cover_large": "Son dessin, avec une poignée pour la position.",
     "editor_size_light_small": "Un appui allume ou éteint.",
     "editor_size_light_medium": "Pareil, avec son niveau et des boutons moins et plus.",
     "editor_size_light_tall": "Une jauge verticale fine pour le niveau.",
@@ -1056,7 +1056,7 @@
     "wall_sockets_one": "{count} prise allumée",
     "wall_sockets_many": "{count} prises allumées",
     "wall_confirmation": "Confirmation",
-    "wall_help_let_go": "Si vous lâchez avant le haut, rien ne se passe.",
+    "wall_help_let_go": "Si tu lâches avant le haut, rien ne se passe.",
     "wall_color_yellow": "Jaune",
     "wall_color_pink": "Rose",
     "wall_active": "En cours",
@@ -1145,7 +1145,7 @@
     "wall_ready": "Prêt",
     "wall_running": "En cours",
     "wall_finish": "Terminer",
-    "wall_dial_hint": "Tournez pour la durée",
+    "wall_dial_hint": "Tourne pour la durée",
     "wall_ends_at": "Fin à {value}",
     "wall_of": "sur {value}",
     "wall_since": "Depuis {time}",
@@ -1188,7 +1188,7 @@
     "wall_alert_moisture": "Fuite d'eau",
     "wall_alert_alarm": "Alarme déclenchée",
     "wall_alert_seen": "J'ai vu",
-    "wall_alert_more": "et {count} autres",
+    "wall_alert_more": "et {count} de plus",
     "wall_actions": "Actions",
     "wall_all_on": "Tout allumer",
     "wall_covers_open": "Ouvrir volets",
@@ -1350,7 +1350,7 @@
     "editor_size_energy_tall": "Haute",
     "editor_size_energy_large": "Grande",
     "editor_search_energy": "Énergie",
-    "editor_search_energy_none": "Pour mettre l'énergie sur un écran, réglez le tableau de bord Énergie dans Home Assistant : Paramètres, Tableaux de bord, Énergie.",
+    "editor_search_energy_none": "Pour mettre l'énergie sur un écran, règle le tableau de bord Énergie dans Home Assistant : Paramètres, Tableaux de bord, Énergie.",
     "editor_energy_title": "Vue de l'énergie",
     "editor_energy_a": "Maison au centre",
     "editor_energy_a_note": "Un schéma avec des fils.",
@@ -1361,13 +1361,13 @@
   },
   "exceptions": {
     "frontend_missing": {
-      "message": "L'interface de Zellige est absente. Réinstallez Zellige, puis redémarrez Home Assistant."
+      "message": "L'interface de Zellige est absente. Réinstalle Zellige, puis redémarre Home Assistant."
     },
     "storage_invalid": {
-      "message": "Les écrans Zellige enregistrés sont illisibles. Restaurez une sauvegarde, ou supprimez Zellige puis ajoutez-le à nouveau pour repartir sans écran."
+      "message": "Les écrans Zellige enregistrés sont illisibles. Restaure une sauvegarde, ou supprime Zellige puis ajoute-le à nouveau pour repartir sans écran."
     },
     "storage_too_new": {
-      "message": "Les écrans ou panneaux Zellige enregistrés ont été écrits par une version plus récente de Zellige. Mettez Zellige à jour, ou restaurez une sauvegarde."
+      "message": "Les écrans ou panneaux Zellige enregistrés ont été écrits par une version plus récente de Zellige. Mets Zellige à jour, ou restaure une sauvegarde."
     }
   }
 }

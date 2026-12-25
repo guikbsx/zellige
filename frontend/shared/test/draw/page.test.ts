@@ -309,30 +309,29 @@ describe('the name of a page, in a page that changes width', () => {
   };
   const HEAD = { name: 'Salon', phrase: '', time: '9:00' };
 
-  it('drops the name of the way back when the side still goes past the edge', () => {
-    // The side does not shrink: on a square page, three measures, the way back and the clock
-    // leave the screen, clock first.
-    const spills = (wide: number) => (element: HTMLElement) =>
-      element.localName === 'header' ? wide : 0;
-    const size = (property: 'scrollWidth' | 'clientWidth', wide: number) =>
+  it('gives up what stands open, then the plain measures, rather than spill', () => {
+    // The side does not shrink: on a square page, three measures, what stands open, the clock
+    // and the way to « Maison » go past the edge. Each header fits from the step it is named by.
+    const size = (property: 'scrollWidth' | 'clientWidth', wide: (e: HTMLElement) => number) =>
       vi.spyOn(HTMLElement.prototype, property, 'get').mockImplementation(function (
         this: HTMLElement,
       ) {
-        return spills(wide)(this);
+        return this.localName === 'header' ? wide(this) : 0;
       });
-    size('scrollWidth', 508);
-    size('clientWidth', 440);
-    const back = document.createElement('header');
-    back.innerHTML = '<h1>Salon</h1><button class="pill back">Chambre</button>';
-    const own = document.createElement('header');
-    own.innerHTML = '<h1>Salon</h1>';
+    size('scrollWidth', (element) =>
+      element.getAttribute('data-fit') === element.dataset['enough'] ? 440 : 479,
+    );
+    size('clientWidth', () => 440);
+    const headers = ['bare', 'never'].map((enough) => {
+      const header = document.createElement('header');
+      header.dataset['enough'] = enough;
+      header.innerHTML = '<h1>Salon</h1>';
+      fitHeader(header);
+      return header.getAttribute('data-fit');
+    });
 
-    fitHeader(back);
-    fitHeader(own);
-
-    expect(back.getAttribute('data-fit')).toBe('tight');
-    // Nothing more to give up without a way back.
-    expect(own.getAttribute('data-fit')).toBe('flat');
+    // The measures that are not a warning go last, and only for lack of room.
+    expect(headers).toEqual(['bare', 'least']);
   });
 
   it('is measured again when asked to, though the same words are written', () => {
@@ -345,10 +344,10 @@ describe('the name of a page, in a page that changes width', () => {
     header.innerHTML = '<h1>Salon</h1>';
 
     fitHeader(header);
-    expect(header.getAttribute('data-fit')).toBe('flat');
+    expect(header.getAttribute('data-fit')).toBe('bare');
     room = 200;
     fitHeader(header);
-    expect(header.getAttribute('data-fit')).toBe('flat');
+    expect(header.getAttribute('data-fit')).toBe('bare');
     fitHeader(header, true);
     expect(header.getAttribute('data-fit')).toBeNull();
   });
@@ -364,7 +363,7 @@ describe('the name of a page, in a page that changes width', () => {
       box: geometryOf('adaptive', { width: 300, height: 800 }),
     });
     const header = () => page.querySelector('header')!;
-    expect(header().getAttribute('data-fit')).toBe('flat');
+    expect(header().getAttribute('data-fit')).toBe('bare');
 
     room = 200;
     page.box = geometryOf('adaptive', { width: 1280, height: 800 });
