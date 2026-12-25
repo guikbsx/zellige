@@ -7,10 +7,9 @@ import { pathToFileURL } from 'node:url';
 
 import { COMPRESSIBLE, STATIC_DIR } from './compress.mjs';
 
-// The wall runs on slow panels, so it keeps the tight budget. The editor is opened by an
-// administrator on a computer or a phone: its budget is larger (maintainer's accord of
-// 2026-12-22, specs/003-editor/research.md, R3).
-const WALL_LIMITS = { all: 200_000, scripts: 100_000 };
+// Each limit was raised with the maintainer: the editor on 2026-12-22
+// (specs/003-editor/research.md, R3), the wall on 2026-12-25 (specs/008, research.md).
+const WALL_LIMITS = { all: 260_000, scripts: 160_000 };
 // The loader of the dashboard card is downloaded by every page of Home Assistant, whether or not
 // anyone has a Zellige dashboard (specs/007, plan.md).
 const LIMITS = {

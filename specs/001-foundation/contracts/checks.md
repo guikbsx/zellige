@@ -45,13 +45,13 @@ Le budget se mesure par surface : le mur, l'éditeur et le chargeur de la carte 
 
 | Mesure | Mur | Éditeur | Chargeur de la carte |
 | --- | --- | --- | --- |
-| Tous les fichiers | 200 ko | 260 ko | 5 ko |
-| Fichiers `.js` | 100 ko | 160 ko | 5 ko |
-| Avertissement, sans échec | 90 ko de `.js` | 144 ko de `.js` | 4,5 ko de `.js` |
+| Tous les fichiers | 260 ko | 260 ko | 5 ko |
+| Fichiers `.js` | 160 ko | 160 ko | 5 ko |
+| Avertissement, sans échec | 144 ko de `.js` | 144 ko de `.js` | 4,5 ko de `.js` |
 
 Le chargeur de la carte (`static/card/`, specs/007) est téléchargé par toutes les pages de Home Assistant, d'où son budget de 5 ko ; il n'importe le mur qu'à la première carte.
 
-Le mur tourne sur des panneaux lents : il garde le budget d'origine. L'éditeur est ouvert par un administrateur sur un ordinateur ou un téléphone ; son budget a été relevé le 2026-12-22 avec le mainteneur (`specs/003-editor/research.md`, R3).
+Le budget de l'éditeur a été relevé le 2026-12-22 avec le mainteneur (`specs/003-editor/research.md`, R3). Celui du mur, qui était de 200 ko dont 100 ko de code, a été relevé au même niveau le 2026-12-25 pour la 0.6.0 (`specs/008-screens-for-every-device/research.md`, R6) : le mur tourne sur des panneaux lents, ce poids reste à essayer sur un vrai panneau.
 
 En cas de dépassement, le message donne le poids, la limite et les fichiers les plus lourds.
 
