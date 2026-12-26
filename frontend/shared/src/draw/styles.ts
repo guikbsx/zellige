@@ -482,17 +482,6 @@ export const tileStyles = css`
   .medium .name {
     font-size: 15px;
   }
-  /* A small tile has the room for a second line, not for more. */
-  .small .name {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    white-space: normal;
-    /* A word longer than the tile is broken, not cut at its edge. */
-    hyphens: auto;
-    -webkit-hyphens: auto;
-    word-break: break-word;
-  }
   .circle {
     display: flex;
     flex: none;
@@ -816,8 +805,7 @@ export const tileStyles = css`
     display: block;
   }
   .medium.beside.quiet .word,
-  .medium.beside.bold .word,
-  .medium.beside.asks .word:empty {
+  .medium.beside.bold .word {
     display: none;
   }
   .medium.beside.moves .word {
@@ -826,17 +814,28 @@ export const tileStyles = css`
   .beside .chevron {
     display: none;
   }
+  /* « Pousser pour <verbe> » and its chevron, at the top right (specs/008, FR-006). */
   .ask {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
+    align-items: flex-start;
+    justify-content: flex-end;
+    min-width: 0;
+    margin: 6px 0 0 8px;
     font-size: 12px;
-    font-weight: 600;
+    font-weight: 500;
+    line-height: 1.25;
+    text-align: right;
     color: var(--sub);
   }
-  .ask .chevron {
-    display: block;
-    position: static;
+  /* « Pousser pour » and the verb below, as the mockups break it. */
+  .ask > span {
+    max-width: 104px;
+  }
+  .ask svg {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    margin-left: 2px;
   }
   .ask.strong {
     display: block;
@@ -1158,18 +1157,11 @@ export const tileStyles = css`
   .medium.moves-3 .label {
     max-width: 68px;
   }
-  .medium.moves .name {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    white-space: normal;
-  }
   .medium.moves .word {
     display: none;
   }
   .medium.moves.telling .word {
     display: block;
-    white-space: normal;
   }
   /* The buttons over the fill of a large tile. */
   .low .buttons {

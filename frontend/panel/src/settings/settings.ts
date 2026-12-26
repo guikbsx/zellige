@@ -72,6 +72,15 @@ const MEASURES: Array<[Slot, PlainKey]> = [
   ['third', 'editor_settings_header_third'],
 ];
 
+// What a sensor of the header measures, by its device class (those the server offers).
+const KINDS: Record<string, PlainKey> = {
+  temperature: 'editor_measure_temperature',
+  humidity: 'editor_measure_humidity',
+  power: 'editor_measure_power',
+  carbon_dioxide: 'editor_measure_carbon_dioxide',
+  illuminance: 'editor_measure_illuminance',
+};
+
 /** The rooms a screen holds at most (the server's rule). */
 const MAX_ROOMS = 20;
 
@@ -672,12 +681,17 @@ export class ZelligeEdScreenSettings extends LitElement {
       </label>`;
   }
 
-  /** The places of the header that are filled, by their names. */
+  /** What the header of the screen shows: the measure of each place that is filled. */
   private headerValue(screen: Screen) {
-    const filled = MEASURES.filter(([slot]) => screen.header[slot]).map(([, label]) =>
-      this.text(label),
-    );
-    return filled.length ? this.listed(filled) : this.text('editor_settings_header_none');
+    const chosen = MEASURES.flatMap(([slot]) => screen.header[slot] ?? []).map((id) => {
+      const state = this.hass?.states?.[id];
+      const kind = KINDS[String(state?.attributes.device_class)];
+      if (kind) return this.text(kind);
+      // A sensor that says nothing of its kind any more is named.
+      const name = state?.attributes.friendly_name;
+      return typeof name === 'string' ? name : id;
+    });
+    return chosen.length ? this.listed(chosen) : this.text('editor_settings_header_none');
   }
 
   private renderHeader(screen: Screen) {

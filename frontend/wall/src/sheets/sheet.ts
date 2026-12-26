@@ -106,6 +106,10 @@ const percentFigure = (part: number) => ({ value: String(Math.round(part * 100))
 
 const icon = (name: string) => html`<svg viewBox="0 0 24 24">${unsafeSVG(iconBody(name))}</svg>`;
 
+// « Chauffage/Climatisation » goes to the next line after its slash, never within a word.
+const breakable = (label: string) =>
+  label.split('/').map((part, at) => (at ? html`/<wbr />${part}` : part));
+
 export class ZelligeSheet extends LitElement {
   readonly icons = new IconFollower(this);
 
@@ -1088,7 +1092,14 @@ export class ZelligeSheet extends LitElement {
     const { view } = shown;
     const { gauge } = view;
     const tint = view.tint && view.active ? tinted(view.tint) : '';
-    const beside = html`${stepper ? this.renderStepper(stepper) : nothing}${
+    // Under a dial there is one line left for a value: it must be seen whole.
+    const under = top === 'dial' && !!view.dial && !!stepper;
+    const column = !under
+      ? 'column'
+      : view.dial!.ends.length > 1
+        ? 'column under two'
+        : 'column under';
+    const beside = html`${stepper ? this.renderStepper(stepper, under) : nothing}${
       reading ? this.renderReading(reading) : nothing
     }`;
     const pair =
@@ -1108,7 +1119,7 @@ export class ZelligeSheet extends LitElement {
             </div>`
           : html`${top === 'dial' && view.dial ? this.renderDial(shown, tint) : nothing}${beside}`;
     return html`<div class="stack">
-      <div class="column">
+      <div class=${column}>
         ${pair}
         ${groups.map(
           (group) =>
@@ -1131,7 +1142,7 @@ export class ZelligeSheet extends LitElement {
                     aria-pressed=${String(choice.selected)}
                     ${this.choose(choice)}
                   >
-                    ${icon(choice.icon!)}<span>${choice.label}</span>
+                    ${icon(choice.icon!)}<span>${breakable(choice.label)}</span>
                   </button>`,
               )}
             </div>`
@@ -1163,7 +1174,18 @@ export class ZelligeSheet extends LitElement {
     >`;
   }
 
-  private renderStepper({ title, value, unit, note, less, more }: Stepper) {
+  private renderStepper({ title, value, unit, note, less, more }: Stepper, line = false) {
+    if (line) {
+      return html`<div class="stepper line" role="group" aria-label=${title}>
+        ${this.renderStep(this.text('wall_lower'), 'ui-minus', () => this.send(less))}
+        <span class="said"
+          ><span class="over">${title}</span
+          ><span class="big">${value}${unit ? html`<small> ${unit}</small>` : nothing}</span
+          >${note ? html`<span class="note">${note}</span>` : nothing}</span
+        >
+        ${this.renderStep(this.text('wall_raise'), 'ui-plus', () => this.send(more))}
+      </div>`;
+    }
     return html`<div class="stepper" role="group" aria-label=${title}>
       <span class="over">${title}</span>
       <span class="big">${value}${unit ? html`<small> ${unit}</small>` : nothing}</span>

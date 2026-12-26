@@ -43,8 +43,26 @@ describe('the styles of a tile', () => {
     expect(css()).not.toMatch(/\.dialled \.face \.name/);
   });
 
-  it('breaks a word too long for a small tile rather than cutting it', () => {
-    expect(css()).toMatch(/\.small \.name \{[^}]*word-break: break-word;/);
-    expect(css()).toMatch(/\.small \.name \{[^}]*hyphens: auto;/);
+  it('keeps the name of a tile on one line, at every size', () => {
+    expect(css()).toMatch(/\.name,\s*\.word \{[^}]*white-space: nowrap;/);
+    // No shape gives the name more lines back.
+    expect(css()).not.toMatch(/\.name \{[^}]*(line-clamp|white-space: normal|word-break)/);
+    expect(css()).not.toMatch(/\.medium\.moves\.telling \.word \{[^}]*white-space: normal;/);
+  });
+
+  it('writes what a push does at the top right of a wide tile, the name below', async () => {
+    const { hass } = fakeHass(states(entity('lock.door', 'locked', { friendly_name: 'Door' })));
+    const element = new ZelligeTile();
+    element.commands = new Commands(() => element.requestUpdate());
+    element.hass = hass;
+    element.tile = tile('lock.door', { size: 'medium' });
+    document.body.append(element);
+    await element.updateComplete;
+
+    const root = element.shadowRoot!;
+    expect(root.querySelector('.top .ask')).not.toBeNull();
+    expect(root.querySelector('.tile')!.classList).not.toContain('beside');
+    expect(root.querySelector('.face > .label .name')!.textContent).toBe('Door');
+    expect(root.querySelector('.face > .chevron')).toBeNull();
   });
 });

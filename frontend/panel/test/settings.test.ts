@@ -135,7 +135,7 @@ describe('the groups of the page (FR-023)', () => {
       words(value),
     );
 
-    expect(values).toEqual(['Salon', 'First measure', '1 min', 'Screen Salon']);
+    expect(values).toEqual(['Salon', 'Temperature', '1 min', 'Screen Salon']);
   });
 
   it('explain nothing in paragraphs', async () => {
@@ -280,6 +280,15 @@ describe('the header', () => {
 
     expect(offered).toContainEqual(['sensor.cave_humidity', 'Cave humidity (Cave)']);
     expect(offered).toContainEqual(['sensor.salon_temperature', 'Salon temperature (Salon)']);
+  });
+
+  it('says on its folded line what is chosen, not the places of the header', async () => {
+    const panel = await openSettings(new FakeSettings());
+    const said = () => words(page(panel).querySelectorAll('summary .value')[1]!);
+
+    expect(said()).toBe('Temperature');
+    await choose(panel, select(page(panel), 'select[name="third"]'), 'sensor.salon_co2');
+    expect(said()).toBe('Temperature and CO₂');
   });
 
   it('writes the sensor chosen, and null for none', async () => {

@@ -126,7 +126,12 @@ export const STATES_OF_SETTINGS = {
   'sensor.salon_temperature': {
     entity_id: 'sensor.salon_temperature',
     state: '21',
-    attributes: { friendly_name: 'Salon temperature' },
+    attributes: { friendly_name: 'Salon temperature', device_class: 'temperature' },
+  },
+  'sensor.salon_co2': {
+    entity_id: 'sensor.salon_co2',
+    state: '600',
+    attributes: { friendly_name: 'Salon CO2', device_class: 'carbon_dioxide' },
   },
 };
 
