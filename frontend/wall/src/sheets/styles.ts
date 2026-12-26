@@ -1446,6 +1446,44 @@ export const sheetStyles = css`
   .stack .round.cold {
     color: var(--cold);
   }
+  /* A value under a dial: « less », what it is, « more », in the room left above the modes. */
+  .column.under .dial-box {
+    height: 234px;
+  }
+  .column.under.two .dial-box {
+    height: 196px;
+  }
+  .column.under.two .dial {
+    transform: scale(1.05);
+  }
+  .column.under .dial-steps {
+    margin-bottom: 0;
+  }
+  .column.under.two .dial-steps {
+    margin-top: -10px;
+  }
+  .stepper.line {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+  }
+  .stepper.line .said {
+    min-width: 0;
+    margin: 0 10px;
+  }
+  .stepper.line .over {
+    margin: 0 0 4px;
+  }
+  .stepper.line .big {
+    display: inline-block;
+    margin: 0;
+    font-size: 24px;
+  }
+  .stepper.line .note {
+    display: inline-block;
+    margin: 0 0 0 8px;
+  }
   .pair {
     display: flex;
     height: 290px;
@@ -1569,7 +1607,8 @@ export const sheetStyles = css`
     flex: 1;
     align-items: center;
     justify-content: center;
-    min-width: 0;
+    /* Never narrower than its longest word: a word is not broken. */
+    min-width: auto;
     height: 44px;
     padding: 0 6px;
     border-radius: 22px;
@@ -1577,7 +1616,6 @@ export const sheetStyles = css`
     font-weight: 600;
     line-height: 14px;
     text-align: left;
-    word-break: break-word;
   }
   .bar.wrap .mode {
     flex: 1 0 30%;

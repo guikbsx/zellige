@@ -135,3 +135,45 @@ describe('the tiles of the heat and the air', () => {
     expect(water.gauge!.mark).toBe(0.5);
   });
 });
+
+describe('the full screen of an air conditioner', () => {
+  const AIR = {
+    friendly_name: 'Air',
+    hvac_modes: ['off', 'heat_cool', 'cool'],
+    // A temperature, and a humidity to reach.
+    supported_features: 1 | 4,
+    temperature: 22,
+    current_temperature: 23,
+    humidity: 50,
+  };
+
+  async function opened() {
+    const wall = await mountWall(
+      [entity('climate.air', 'cool', AIR)],
+      [tile('climate.air', { size: 'large' })],
+      {
+        formatEntityState: (_: unknown, state?: string) =>
+          state === 'heat_cool' ? 'Heat/Cool' : String(state),
+      },
+    );
+    await wall.hold(0);
+    return wall.sheet()!.shadowRoot!;
+  }
+
+  it('gives the humidity one line under the dial, so that it is seen whole', async () => {
+    const root = await opened();
+
+    expect(root.querySelector('.column')!.classList).toContain('under');
+    const line = root.querySelector('.stepper.line')!;
+    expect(line.querySelector('.over')).not.toBeNull();
+    expect(line.querySelectorAll('button')).toHaveLength(2);
+  });
+
+  it('breaks the name of a mode after its slash only', async () => {
+    const root = await opened();
+    const mode = root.querySelector('.mode span')!;
+
+    expect(mode.textContent).toBe('Heat/Cool');
+    expect(mode.querySelector('wbr')).not.toBeNull();
+  });
+});

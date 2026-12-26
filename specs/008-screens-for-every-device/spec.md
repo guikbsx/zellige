@@ -153,7 +153,7 @@ Un capteur ou un détecteur se place comme n'importe quel appareil. Un compteur 
 - **FR-004**: Chauffage et climatisation NE DOIVENT PAS avoir de rond marche/arrêt, ni en plein écran ni sur la grande case ; « Éteint » est un mode.
 - **FR-005**: Un choix en cours DOIT être un bouton plein (jaune, ou chaud et froid pour les températures) ; les autres, des boutons neutres sans contour.
 - **FR-006**: La jauge à pousser DOIT avoir la même forme partout, avec « Pousser pour <verbe> », puis « Lâcher » en haut.
-- **FR-007**: Les cases DOIVENT garder une même disposition par forme ; une information n'est pas écrite deux fois.
+- **FR-007**: Les cases DOIVENT garder une même disposition par forme ; une information n'est pas écrite deux fois. Le titre d'une case tient sur une seule ligne, coupé par « … », à toutes les tailles. Sur une case large, « Pousser pour <verbe> » et son chevron sont en haut à droite.
 - **FR-008**: Aucun texte du mur, de l'éditeur ou des traductions NE DOIT contenir « · », y compris les textes déjà publiés.
 - **FR-009**: Les points de page ne paraissent que s'il y a plusieurs pages.
 

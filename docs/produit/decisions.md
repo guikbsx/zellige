@@ -44,6 +44,8 @@ Demandé après le premier essai en vrai, sur maquettes. Le détail est dans [sp
 | Un carreau allumé est rempli de la couleur de l'écran ; un carreau éteint est neutre. | Décidé le 2026-12-22 |
 | L'en-tête d'une pièce montre le nom, la température et l'heure ; l'humidité et le CO₂ n'apparaissent que hors de la normale. | Décidé le 2026-12-22 |
 | La jauge s'arrête sous le titre du carreau. | Décidé le 2026-12-22 |
+| Le titre d'un carreau tient sur une seule ligne, coupé par « … », quelle que soit sa taille, au mur, dans la carte et dans l'aperçu de l'éditeur. L'état qu'un carreau écrit sous son titre tient aussi sur une ligne. | Décidé le 2026-12-26 |
+| Sur un carreau large, « Pousser pour <verbe> » et son chevron sont en haut à droite ; le nom et l'état restent en bas. | Décidé le 2026-12-26 (maquettes) |
 
 ## La règle de geste
 

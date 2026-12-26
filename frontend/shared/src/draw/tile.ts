@@ -307,8 +307,7 @@ export class ZelligeTile extends LitElement {
         moves.length > 0 && view.keys ? ' keys' : '',
         moves.length > 0 && shape === 'large' && !dialled ? ' low' : '',
         dialled ? ' dialled' : '',
-        view.beside && this.tile.size === 'medium' ? ' beside' : '',
-        view.ask && this.tile.size === 'medium' ? ' asks' : '',
+        this.asking(shown) ? ' asks' : view.beside && this.tile.size === 'medium' ? ' beside' : '',
         view.bold && this.tile.size === 'medium' ? ' bold' : '',
         view.scene && shape ? ' scenic' : '',
         view.danger ? ' danger' : '',
@@ -340,6 +339,11 @@ export class ZelligeTile extends LitElement {
       }
       ${this.renderMoves(name, moves)} ${this.renderEnds(view, shape)}
     </div>`;
+  }
+
+  /** A wide tile whose risky way is pushed: its words stand at the top right. */
+  private asking({ view, unavailable }: Shown) {
+    return this.tile!.size === 'medium' && !!view.ask && !unavailable;
   }
 
   /** A tile two cells tall has a gauge: the large one, or the narrow tall one. */
@@ -434,33 +438,40 @@ export class ZelligeTile extends LitElement {
     const label = html`<span class="label"
       ><span class="name">${name}</span><span class="word">${line}</span></span
     >`;
-    if (medium && view.beside) return this.renderBeside(shown, label);
+    const asking = this.asking(shown);
+    if (medium && view.beside && !asking) return this.renderBeside(shown, label);
     return html`<div class="face" aria-hidden="true">
       <span class="top">
         ${this.renderCircle(shown)} ${figure}
         ${medium && view.toggle ? html`<span class=${view.active ? 'flip on' : 'flip'}></span>` : ''}
         ${medium && view.busy ? html`<span class="ring-busy"></span>` : ''}
         ${view.dot ? html`<span class="rec"></span>` : ''}
+        ${
+          asking
+            ? html`<span class="ask"
+                ><span>${view.ask}</span
+                ><svg viewBox="0 0 24 24">${unsafeSVG(iconBody('ui-up'))}</svg></span
+              >`
+            : ''
+        }
         ${!medium && view.badge ? html`<span class="badge">${view.badge}</span>` : ''}
       </span>
       ${foot ? html`<span class="foot">${label}${foot}</span>` : label}
-      ${view.chevron ? this.renderChevron() : ''}
+      ${view.chevron && !asking ? this.renderChevron() : ''}
     </div>`;
   }
 
-  // Wide: the name beside the circle, and at the bottom the state, or what a push does.
+  // Wide: the name beside the circle, and at the bottom the state, or a large word.
   private renderBeside(shown: Shown, label: unknown) {
     const { view, word } = shown;
     return html`<div class="face" aria-hidden="true">
       <span class="top">${this.renderCircle(shown)}${label}</span>
       ${
-        view.ask && !shown.unavailable
-          ? html`<span class="ask"><span>${view.ask}</span>${this.renderChevron()}</span>`
-          : view.bold
-            ? html`<span class="ask strong"
-                >${view.over ? html`<span class="over">${view.over}</span>` : ''}${word}</span
-              >`
-            : ''
+        view.bold
+          ? html`<span class="ask strong"
+              >${view.over ? html`<span class="over">${view.over}</span>` : ''}${word}</span
+            >`
+          : ''
       }
     </div>`;
   }
