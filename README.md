@@ -85,7 +85,7 @@ Version minimale : Home Assistant 2026.12.3.
 <!-- ha-marketplace:exclude-start -->
 ## Installation
 
-Zellige n'est pas encore dans le catalogue de la Marketplace (HACS) : il s'ajoute comme dépôt personnalisé. La Marketplace est dans les **Paramètres** de Home Assistant, et demande de connecter un compte GitHub pour ajouter un dépôt personnalisé.
+Zellige n'est pas encore dans le catalogue de la Marketplace (HACS) : il s'ajoute comme dépôt personnalisé. La Marketplace est dans les **Paramètres** de Home Assistant, et demande de connecter un compte GitHub pour ajouter un dépôt personnalisé. Seul un administrateur peut le faire, et les mises à jour ne sont cherchées que tant que ce compte reste connecté.
 
 [![Ouvrir Zellige dans la Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=guikbsx&repository=zellige&category=integration)
 

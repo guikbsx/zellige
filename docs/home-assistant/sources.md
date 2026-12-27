@@ -6,14 +6,14 @@ Les règles de ce dossier ne sont pas écrites de mémoire. Elles viennent de hu
 
 | Source | Dépôt | Lu au commit | Ce qui a été lu |
 | --- | --- | --- | --- |
-| Documentation des développeurs Home Assistant | `home-assistant/contributors.home-assistant.io` | `734df15`, du 2026-12-22 | dans `src/content/`, les pages de `docs/` citées par une règle, les guides de la Marketplace, et les billets de `blog/` (lus de 2025-01 à 2026-12) |
-| Consignes aux agents du cœur de Home Assistant | `home-assistant/core` | `454105a`, du 2026-12-22 | `AGENTS.md` |
-| Interface de Home Assistant | `home-assistant/frontend` | `350fd03`, du 2026-12-22 | `.browserslistrc`, la liste des navigateurs pris en charge |
+| Documentation des développeurs Home Assistant | `home-assistant/contributors.home-assistant.io` | `7e756f3`, du 2026-12-24 | dans `src/content/`, les pages de `docs/` citées par une règle, les guides de la Marketplace, et les billets de `blog/` (lus de 2025-01 à 2026-12) |
+| Consignes aux agents du cœur de Home Assistant | `home-assistant/core` | `137a82d`, du 2026-12-27 | `AGENTS.md` |
+| Interface de Home Assistant | `home-assistant/frontend` | `d4e8337`, du 2026-12-27 | `.browserslistrc`, la liste des navigateurs pris en charge |
 | Documentation de HACS | `hacs/documentation` | `4f06a5b`, du 2026-10-17 | `source/docs/publish/` |
-| Spook | `frenck/spook` | `adede62`, du 2026-12-22 | `AGENTS.md`, README, manifeste, workflows, code du panneau et des fichiers statiques, `frontend/` |
+| Spook | `frenck/spook` | `3745013`, du 2026-12-27 | `AGENTS.md`, README, manifeste, workflows, code du panneau et des fichiers statiques, `frontend/` |
 | Gabarit communautaire d'intégration | `ludeeus/integration_blueprint` | `cd399da`, du 2026-07-19 | tout le dépôt |
-| Documentation des utilisateurs de Home Assistant | `home-assistant/home-assistant.io` | `52f2a2c`, du 2026-12-22 | la page sur la barre latérale |
-| Documentation de l'application compagnon | `home-assistant/companion.home-assistant` | `5ef79e1`, du 2026-12-16 | la page des gestes |
+| Documentation des utilisateurs de Home Assistant | `home-assistant/home-assistant.io` | `58d4a1f`, du 2026-12-27 | la page sur la barre latérale |
+| Documentation de l'application compagnon | `home-assistant/companion.home-assistant` | `85ae84b`, du 2026-12-25 | la page des gestes |
 
 La version exacte de cette table, lisible par un programme, est dans [sources.json](sources.json) : commits complets, chemins surveillés et fichiers cités par au moins une règle.
 

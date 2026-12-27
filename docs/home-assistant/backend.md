@@ -84,7 +84,7 @@ Chaque règle renvoie à la ligne de sa source, au commit noté dans [sources.md
 
 - **Règle.** Écrire `async_unload_entry`. Inscrire chaque nettoyage avec `entry.async_on_unload(...)` : panneau, désabonnements, minuteries. Le déchargement doit enlever le panneau de la barre latérale.
 - **Pourquoi.** C'est une règle argent. `async_on_unload` seul ne suffit pas.
-- **Sources.** [doc développeurs · core/quality-scale/config-entry-unloading.md, l. 46][a26] · [Spook · spook/__init__.py, l. 380][a27]
+- **Sources.** [doc développeurs · core/quality-scale/config-entry-unloading.md, l. 46][a26] · [Spook · spook/__init__.py, l. 385][a27]
 
 ### A-14 Suppression : effacer nos fichiers `.storage`
 
@@ -148,25 +148,25 @@ Chaque règle renvoie à la ligne de sa source, au commit noté dans [sources.md
 
 - **Règle.** Déclarer chaque commande avec `@websocket_api.websocket_command({...})`. Ajouter `@websocket_api.async_response` dès qu'elle attend quelque chose, une écriture du `Store` par exemple. L'enregistrer avec `websocket_api.async_register_command(hass, handler)` dans `async_setup`, donc une seule fois par processus. Un `async_setup` demande aussi `CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)`, que hassfest exige. Une commande ne se désenregistre pas : si l'entrée n'est pas chargée, elle répond par une erreur plutôt que d'utiliser des objets périmés.
 - **Pourquoi.** La doc enregistre les commandes dans `async_setup`. D'après Spook, une commande enregistrée ne se retire plus, et la réenregistrer remplace silencieusement la précédente.
-- **Sources.** [doc développeurs · frontend/extending/websocket-api.md, l. 54][a39] · [doc développeurs · core/internals/websocket-api.md, l. 573][a111] · [doc développeurs · core/integrations/yaml.md, l. 21][a112] · [Spook · spook/base/websocket.py, l. 15][a40]
+- **Sources.** [doc développeurs · frontend/extending/websocket-api.md, l. 54][a39] · [doc développeurs · core/internals/websocket-api.md, l. 573][a111] · [doc développeurs · core/integrations/yaml.md, l. 21][a112] · [Spook · spook/base/websocket.py, l. 16][a40]
 
 ### A-22 Nommage des commandes
 
 - **Règle.** Nommer les commandes `zellige/<zone>/<verbe>`, en snake_case, par exemple `zellige/screens/list` ou `zellige/screens/save`. Considérer un nom publié comme définitif.
 - **Pourquoi.** Un frontend déjà déployé, par exemple sur une tablette qui n'a pas rechargé la page, appelle les commandes par leur nom.
-- **Source.** [Spook · spook/base/websocket.py, l. 6][a41]
+- **Source.** [Spook · spook/base/websocket.py, l. 7][a41]
 
 ### A-23 Droits : décider pour chaque commande
 
 - **Règle.** Chaque commande déclare si elle est réservée aux administrateurs. Les commandes qui écrivent (créer, modifier ou supprimer un écran) prennent `@websocket_api.require_admin`. Ce décorateur se place au-dessus des autres. Pour les lectures, vérifier `connection.user` au besoin.
 - **Pourquoi.** La doc fournit `require_admin` pour cela. Spook impose que chaque commande le déclare, sans valeur par défaut.
-- **Sources.** [doc développeurs · core/internals/websocket-api.md, l. 610][a42] · [Spook · spook/base/websocket.py, l. 63][a43]
+- **Sources.** [doc développeurs · core/internals/websocket-api.md, l. 610][a42] · [Spook · spook/base/websocket.py, l. 64][a43]
 
 ### A-24 Réponses et erreurs
 
 - **Règle.** Répondre par `connection.send_result(msg["id"], ...)` avec un `dict` qui se sérialise en JSON. En cas d'échec, `connection.send_error(msg["id"], code, message)` avec un code stable que le frontend peut tester, par exemple `not_found` ou `not_loaded`.
 - **Pourquoi.** C'est le contrat de l'API WebSocket. Un code d'erreur propre permet au frontend de distinguer les cas.
-- **Sources.** [doc développeurs · frontend/extending/websocket-api.md, l. 40][a44] · [Spook · spook/base/websocket.py, l. 55][a45]
+- **Sources.** [doc développeurs · frontend/extending/websocket-api.md, l. 40][a44] · [Spook · spook/base/websocket.py, l. 56][a45]
 
 ### A-25 Agir au nom de l'utilisateur
 
@@ -362,20 +362,20 @@ Cas où une page et une autre source ne disent pas la même chose :
 - Spook importe `panel_custom` sans le déclarer dans `dependencies`, qui contient `frontend` et `http`. La doc ne dit pas si `panel_custom` doit y figurer ; hassfest accepte qu'on l'importe sans le déclarer.
 - Le billet de 2026-09-28 invite à supprimer la clé locale `single_instance_allowed`. Zellige ne descend pas sous 2026.11 : la clé locale est inutile.
 
-[a1]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/integrations/manifest.md?plain=1#L34
+[a1]: https://github.com/home-assistant/contributors.home-assistant.io/blob/7e756f322df106f32ae6646adbec82b367c77bb5/src/content/docs/core/integrations/manifest.md?plain=1#L34
 [a2]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/integrations/file-structure.md?plain=1#L9
-[a3]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/integrations/manifest.md?plain=1#L220
-[a4]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/integrations/manifest.md?plain=1#L69
-[a5]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/integrations/manifest.md?plain=1#L75
+[a3]: https://github.com/home-assistant/contributors.home-assistant.io/blob/7e756f322df106f32ae6646adbec82b367c77bb5/src/content/docs/core/integrations/manifest.md?plain=1#L220
+[a4]: https://github.com/home-assistant/contributors.home-assistant.io/blob/7e756f322df106f32ae6646adbec82b367c77bb5/src/content/docs/core/integrations/manifest.md?plain=1#L69
+[a5]: https://github.com/home-assistant/contributors.home-assistant.io/blob/7e756f322df106f32ae6646adbec82b367c77bb5/src/content/docs/core/integrations/manifest.md?plain=1#L75
 [a6]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/custom_components/spook/manifest.json#L100
-[a7]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/integrations/manifest.md?plain=1#L63
+[a7]: https://github.com/home-assistant/contributors.home-assistant.io/blob/7e756f322df106f32ae6646adbec82b367c77bb5/src/content/docs/core/integrations/manifest.md?plain=1#L63
 [a8]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/custom_components/spook/manifest.json#L101
-[a9]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/integrations/manifest.md?plain=1#L139
+[a9]: https://github.com/home-assistant/contributors.home-assistant.io/blob/7e756f322df106f32ae6646adbec82b367c77bb5/src/content/docs/core/integrations/manifest.md?plain=1#L139
 [a10]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2024-02-26-single-instance-only-manifest-option.md?plain=1#L17
-[a11]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/integrations/manifest.md?plain=1#L178
+[a11]: https://github.com/home-assistant/contributors.home-assistant.io/blob/7e756f322df106f32ae6646adbec82b367c77bb5/src/content/docs/core/integrations/manifest.md?plain=1#L178
 [a12]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/frontend/extending/websocket-api.md?plain=1#L52
-[a13]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/integrations/manifest.md?plain=1#L151
-[a14]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/integrations/manifest.md?plain=1#L46
+[a13]: https://github.com/home-assistant/contributors.home-assistant.io/blob/7e756f322df106f32ae6646adbec82b367c77bb5/src/content/docs/core/integrations/manifest.md?plain=1#L151
+[a14]: https://github.com/home-assistant/contributors.home-assistant.io/blob/7e756f322df106f32ae6646adbec82b367c77bb5/src/content/docs/core/integrations/manifest.md?plain=1#L46
 [a15]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/integrations/file-structure.md?plain=1#L57
 [a16]: https://github.com/home-assistant/core/blob/454105a479c32624746b2b963a4a0a572799637b/AGENTS.md?plain=1#L73
 [a17]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/quality-scale/config-flow.md?plain=1#L13
@@ -388,7 +388,7 @@ Cas où une page et une autre source ne disent pas la même chose :
 [a24]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/quality-scale/strict-typing.md?plain=1#L34
 [a25]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2024-05-01-improved-hass-data-typing.md?plain=1#L19
 [a26]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/quality-scale/config-entry-unloading.md?plain=1#L46
-[a27]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/custom_components/spook/__init__.py#L380
+[a27]: https://github.com/frenck/spook/blob/3745013ed32ab223afe933f4895ac378559dfef2/custom_components/spook/__init__.py#L385
 [a28]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/integrations/config-entries.md?plain=1#L131
 [a29]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/custom_components/spook/frontend/sidebar_shortcuts.py#L608
 [a30]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/integrations/setup-failures.md?plain=1#L77
@@ -401,12 +401,12 @@ Cas où une page et une autre source ne disent pas la même chose :
 [a37]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/custom_components/spook/frontend/sidebar_shortcuts.py#L580
 [a38]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2026-09-30-probatio-validation-engine.md?plain=1#L33
 [a39]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/frontend/extending/websocket-api.md?plain=1#L54
-[a40]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/custom_components/spook/base/websocket.py#L15
-[a41]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/custom_components/spook/base/websocket.py#L6
+[a40]: https://github.com/frenck/spook/blob/3745013ed32ab223afe933f4895ac378559dfef2/custom_components/spook/base/websocket.py#L16
+[a41]: https://github.com/frenck/spook/blob/3745013ed32ab223afe933f4895ac378559dfef2/custom_components/spook/base/websocket.py#L7
 [a42]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/internals/websocket-api.md?plain=1#L610
-[a43]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/custom_components/spook/base/websocket.py#L63
+[a43]: https://github.com/frenck/spook/blob/3745013ed32ab223afe933f4895ac378559dfef2/custom_components/spook/base/websocket.py#L64
 [a44]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/frontend/extending/websocket-api.md?plain=1#L40
-[a45]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/custom_components/spook/base/websocket.py#L55
+[a45]: https://github.com/frenck/spook/blob/3745013ed32ab223afe933f4895ac378559dfef2/custom_components/spook/base/websocket.py#L56
 [a46]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/internals/permissions.md?plain=1#L56
 [a47]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/internals/permissions.md?plain=1#L84
 [a48]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2021-01-29-custom-integration-changes.md?plain=1#L45
@@ -445,7 +445,7 @@ Cas où une page et une autre source ne disent pas la même chose :
 [a81]: https://github.com/home-assistant/core/blob/454105a479c32624746b2b963a4a0a572799637b/AGENTS.md?plain=1#L44
 [a82]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2020-04-16-hassfest.md?plain=1#L11
 [a83]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/quality-scale/tiers.md?plain=1#L92
-[a84]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/marketplace/guides/integrations.md?plain=1#L225
+[a84]: https://github.com/home-assistant/contributors.home-assistant.io/blob/7e756f322df106f32ae6646adbec82b367c77bb5/src/content/docs/marketplace/guides/integrations.md?plain=1#L225
 [a85]: https://github.com/home-assistant/core/blob/454105a479c32624746b2b963a4a0a572799637b/AGENTS.md?plain=1#L78
 [a86]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2025-02-19-new-config-entry-states.md?plain=1#L35
 [a87]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2025-03-01-config-flow-unique-id.md?plain=1#L13
@@ -466,15 +466,15 @@ Cas où une page et une autre source ne disent pas la même chose :
 [a102]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2026-09-17-Use-config-entry-exc-in-migration.md?plain=1#L17
 [a103]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2026-09-28-central-config-flow-abort-reasons.md?plain=1#L11
 [a104]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2026-09-30-probatio-validation-engine.md?plain=1#L91
-[a105]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/integrations/manifest.md?plain=1#L50
-[a106]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/marketplace/guides/integrations.md?plain=1#L103
+[a105]: https://github.com/home-assistant/contributors.home-assistant.io/blob/7e756f322df106f32ae6646adbec82b367c77bb5/src/content/docs/core/integrations/manifest.md?plain=1#L50
+[a106]: https://github.com/home-assistant/contributors.home-assistant.io/blob/7e756f322df106f32ae6646adbec82b367c77bb5/src/content/docs/marketplace/guides/integrations.md?plain=1#L103
 [a107]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/integrations/config-entries.md?plain=1#L70
 [a108]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/integrations/config-entries.md?plain=1#L211
 [a109]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2026-10-23-config-entry-methods-return-none.md?plain=1#L11
 [a110]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2026-10-23-flow-results-require-step-id.md?plain=1#L42
 [a111]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/internals/websocket-api.md?plain=1#L573
 [a112]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/integrations/yaml.md?plain=1#L21
-[a113]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/marketplace/guides/integrations.md?plain=1#L133
+[a113]: https://github.com/home-assistant/contributors.home-assistant.io/blob/7e756f322df106f32ae6646adbec82b367c77bb5/src/content/docs/marketplace/guides/integrations.md?plain=1#L133
 [a114]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/frontend/custom-ui/panel.md?plain=1#L77
 [a115]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/frontend/custom-ui/panel.md?plain=1#L75
 [a116]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/integrations/repairs.md?plain=1#L100
