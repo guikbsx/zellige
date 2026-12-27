@@ -1,12 +1,12 @@
 {
-  "checked_on": "2026-12-23",
+  "checked_on": "2026-12-27",
   "sources": [
     {
       "id": "ha-dev-docs",
       "repository": "home-assistant/contributors.home-assistant.io",
       "branch": "main",
-      "commit": "734df15800e735723b1ecfac3ca59291e8a2fdd1",
-      "commit_date": "2026-12-22",
+      "commit": "7e756f322df106f32ae6646adbec82b367c77bb5",
+      "commit_date": "2026-12-24",
       "watched_paths": [
         "src/content/docs",
         "src/content/blog"
@@ -108,6 +108,7 @@
         "src/content/docs/marketplace/guides/integrations.md",
         "src/content/docs/marketplace/guides/releases.md",
         "src/content/docs/marketplace/guides/testing.md",
+        "src/content/docs/marketplace/how-it-works.md",
         "src/content/docs/marketplace/reference/hacs-json.md",
         "src/content/docs/marketplace/reference/repository-structure.md",
         "src/content/docs/marketplace/reference/validation.md",
@@ -118,8 +119,8 @@
       "id": "ha-core",
       "repository": "home-assistant/core",
       "branch": "dev",
-      "commit": "454105a479c32624746b2b963a4a0a572799637b",
-      "commit_date": "2026-12-22",
+      "commit": "137a82d69d9b6bb4ab55c5d508243523cc381395",
+      "commit_date": "2026-12-27",
       "watched_paths": [
         "AGENTS.md"
       ],
@@ -131,8 +132,8 @@
       "id": "ha-frontend",
       "repository": "home-assistant/frontend",
       "branch": "dev",
-      "commit": "350fd0314c6be60e107b2ae619637e6184add4fd",
-      "commit_date": "2026-12-22",
+      "commit": "d4e8337112790d9a79797f86b468ac7c2033beb4",
+      "commit_date": "2026-12-27",
       "watched_paths": [
         ".browserslistrc"
       ],
@@ -161,8 +162,8 @@
       "id": "spook",
       "repository": "frenck/spook",
       "branch": "main",
-      "commit": "adede62942d6b0c5a2d23ae4f28efeb06cf69fb6",
-      "commit_date": "2026-12-22",
+      "commit": "3745013ed32ab223afe933f4895ac378559dfef2",
+      "commit_date": "2026-12-27",
       "watched_paths": [
         "AGENTS.md",
         "CLAUDE.md",
@@ -240,8 +241,8 @@
       "id": "ha-user-docs",
       "repository": "home-assistant/home-assistant.io",
       "branch": "current",
-      "commit": "52f2a2ccd9fadfad64511792780a7ff7aedc5d44",
-      "commit_date": "2026-12-22",
+      "commit": "58d4a1f1720571af6744ff5ca3431c65de2398c1",
+      "commit_date": "2026-12-27",
       "watched_paths": [
         "source/dashboards/customizing-the-sidebar.markdown"
       ],
@@ -253,8 +254,8 @@
       "id": "ha-companion-docs",
       "repository": "home-assistant/companion.home-assistant",
       "branch": "master",
-      "commit": "5ef79e19e20c2a6e1beafdc02ced23129deb88be",
-      "commit_date": "2026-12-16",
+      "commit": "85ae84b9e71a9402928fea5768b2c3e6b0ff1790",
+      "commit_date": "2026-12-25",
       "watched_paths": [
         "docs/integrations"
       ],

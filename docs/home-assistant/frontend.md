@@ -71,7 +71,7 @@ Chaque règle renvoie à la ligne de sa source, au commit noté dans [sources.md
 
 - **Règle.** Protéger `customElements.define` par `customElements.get(...)`. Les noms de balises, de commandes et de fichiers d'entrée sont définitifs une fois publiés.
 - **Pourquoi.** Le même paquet peut se retrouver deux fois sur une page, et renommer casse les configurations des utilisateurs.
-- **Sources.** [Spook · frontend/README.md, l. 98][b17] · [Spook · frontend/README.md, l. 266][b18]
+- **Sources.** [Spook · frontend/README.md, l. 98][b17] · [Spook · frontend/README.md, l. 268][b18]
 
 ## 2. Données en direct, services, WebSocket
 
@@ -109,13 +109,13 @@ Chaque règle renvoie à la ligne de sa source, au commit noté dans [sources.md
 
 - **Règle.** Pour chaque commande, un fichier Python côté intégration et un fichier TypeScript côté frontend (forme de la réponse et fonction d'appel). Noms en minuscules `zellige/<zone>/<verbe>`.
 - **Pourquoi.** C'est la convention de Spook, qui garde les deux côtés alignés.
-- **Sources.** [Spook · frontend/README.md, l. 236][b25] · [Spook · frontend/README.md, l. 288][b26]
+- **Sources.** [Spook · frontend/README.md, l. 236][b25] · [Spook · frontend/README.md, l. 290][b26]
 
 ### B-18 Prévoir l'intégration en cours de rechargement
 
 - **Règle.** Traiter un code d'erreur dédié (`not_loaded`) renvoyé quand l'intégration se recharge, et réessayer plus tard au lieu d'afficher une panne.
 - **Pourquoi.** Une commande appelée pendant un rechargement échoue alors que rien n'est cassé.
-- **Source.** [Spook · frontend/README.md, l. 247][b27]
+- **Source.** [Spook · frontend/README.md, l. 249][b27]
 
 ### B-19 Abonnements : toujours se désabonner
 
@@ -168,7 +168,7 @@ Chaque règle renvoie à la ligne de sa source, au commit noté dans [sources.md
 - **Règle.** Partir du principe qu'un panneau s'affiche dans le cadre de Home Assistant (barre latérale, éventuellement repliée quand `narrow` vaut vrai). Aucune option documentée ne masque la barre latérale pour un panneau. Le panneau est responsable de toute sa page : sur un écran étroit, il fournit lui-même un en-tête et un moyen d'ouvrir la barre latérale.
 - **Pourquoi.** La doc place le panneau à côté de la barre latérale et lui laisse le reste.
 - **Par l'utilisateur.** La personne peut la masquer sur un appareil donné : profil, « This browser » (« This mobile app » dans l'application compagnon), « Always hide the sidebar ». C'est un réglage, pas une option du panneau : Zellige ne le pose pas. La doc renvoie ensuite au bouton en haut à gauche, qu'un panneau doit fournir lui-même ; l'application compagnon a aussi un geste « Show sidebar ».
-- **Sources.** [doc développeurs · frontend/custom-ui/panel.md, l. 90][b91] · [doc développeurs · frontend/custom-ui/panel.md, l. 7][b41] · [Spook · frontend/panel/src/main.ts, l. 41][b42] · [doc utilisateur · dashboards/customizing-the-sidebar, l. 92][b98] · [doc application · integrations/gestures.md, l. 29][b99]
+- **Sources.** [doc développeurs · frontend/custom-ui/panel.md, l. 90][b91] · [doc développeurs · frontend/custom-ui/panel.md, l. 7][b41] · [Spook · frontend/panel/src/main.ts, l. 41][b42] · [doc utilisateur · dashboards/customizing-the-sidebar, l. 92][b98] · [doc application · integrations/gestures.md, l. 26][b99]
 
 ### B-27 Le mode kiosque documenté appartient aux applications compagnon
 
@@ -187,8 +187,8 @@ Chaque règle renvoie à la ligne de sa source, au commit noté dans [sources.md
 ### B-29 Suivre le mode sombre de Home Assistant, pas celui du navigateur
 
 - **Règle.** Choisir entre la variante claire et la variante sombre d'un thème Zellige selon `hass.themes.darkMode === true` (clair tant que la valeur n'est pas `true`), et non selon `prefers-color-scheme`. Désactiver le mode couleur automatique des bibliothèques.
-- **Pourquoi.** On peut avoir Home Assistant en sombre sur un système clair ; juste après le chargement, `darkMode` peut ne pas être encore connu.
-- **Sources.** [Spook · frontend/panel/src/theme.ts, l. 17][b48] · [Spook · frontend/panel/vite.config.ts, l. 60][b49]
+- **Pourquoi.** On peut avoir Home Assistant en sombre sur un système clair ; juste après le chargement, `darkMode` peut ne pas être encore connu. Limite connue (Spook) : un thème sans section `modes` est annoncé clair même si ses couleurs sont sombres. Depuis le 2026-12, Spook regarde alors le fond de la page parente.
+- **Sources.** [Spook · frontend/panel/src/theme.ts, l. 87][b48] · [Spook · frontend/panel/src/theme.ts, l. 72][b108] · [Spook · frontend/panel/vite.config.ts, l. 60][b49]
 
 ## 6. Langue et formats
 
@@ -202,7 +202,7 @@ Chaque règle renvoie à la ligne de sa source, au commit noté dans [sources.md
 
 - **Règle.** Afficher les valeurs avec `hass.formatEntityState`, `hass.formatEntityAttributeValue` et `hass.formatEntityName` (ce dernier depuis 2026.4) au lieu de formater soi-même nombres, unités et dates. Pour le reste, lire `hass.language` et `hass.locale`, documentés sans le détail de leurs champs (`time_format` et `time_zone` viennent de Spook).
 - **Pourquoi.** Ces fonctions appliquent la langue, le format des nombres, des dates, le fuseau et l'unité choisis dans le profil.
-- **Sources.** [doc développeurs · frontend/reference/hass-object.md, l. 117][b53] · [doc développeurs · blog/2026-05-11-format-entity-name-helper.md, l. 11][b54] · [doc développeurs · frontend/reference/hass-object.md, l. 39][b99]
+- **Sources.** [doc développeurs · frontend/reference/hass-object.md, l. 117][b53] · [doc développeurs · blog/2026-05-11-format-entity-name-helper.md, l. 11][b54] · [doc développeurs · frontend/reference/hass-object.md, l. 39][b107]
 
 ### B-32 Déclarer la langue du document de l'iframe
 
@@ -222,7 +222,7 @@ Chaque règle renvoie à la ligne de sa source, au commit noté dans [sources.md
 
 - **Règle.** Fixer explicitement la cible (Spook : ES2020) et la vérifier sur la plus vieille WebView des panneaux muraux. En dessous de Chrome 80, `?.` et `??` ne se lisent pas et l'élément ne s'affiche pas.
 - **Pourquoi.** La version ancienne de l'interface de Home Assistant descend jusqu'à Chrome 67 et Safari 15.4 : c'est écrit dans la configuration de son frontend, et Spook dit la même chose. La page de la doc donne encore Chrome 59 et Safari 12, mais elle renvoie à ce fichier, qui fait foi.
-- **Sources.** [frontend · .browserslistrc, l. 39][b95] · [Spook · frontend/README.md, l. 305][b59] · [Spook · frontend/README.md, l. 306][b60] · [doc développeurs · frontend/index.md, l. 24][b61]
+- **Sources.** [frontend · .browserslistrc, l. 39][b95] · [Spook · frontend/README.md, l. 307][b59] · [Spook · frontend/README.md, l. 308][b60] · [doc développeurs · frontend/index.md, l. 24][b61]
 
 ## 8. Gestes et accessibilité
 
@@ -270,13 +270,13 @@ Chaque règle renvoie à la ligne de sa source, au commit noté dans [sources.md
 
 - Pile technique : un espace de travail npm (`shared`, `dashboard`, `panel`). Cartes en Lit ; panneau en Vue avec Nuxt UI et Tailwind, chargé dans un iframe. ([Spook · frontend/README.md, l. 8][b66])
 - Cartes : un seul module ES chargé sur toutes les pages par `add_extra_js_url`. ([Spook · spook/frontend/dashboard_bundle.py, l. 4][b67])
-- Construction : Vite, cible `es2020`, sortie dans `custom_components/spook/static/` (hors git, construit à la publication). ([Spook · frontend/README.md, l. 304][b68])
+- Construction : Vite, cible `es2020`, sortie dans `custom_components/spook/static/` (hors git, construit à la publication). ([Spook · frontend/README.md, l. 306][b68])
 - Tests : Vitest en trois projets, happy-dom pour les cartes ; ESLint et Prettier, vérification de types (`vue-tsc` pour le panneau). ([Spook · frontend/README.md, l. 26][b69])
-- Intégration continue : lint, types, tests, construction, budget de poids, puis vérification que l'archive contient le paquet et que le panneau tient en un seul script. ([Spook · .github/workflows/frontend.yaml, l. 124][b70])
+- Intégration continue : lint, types, tests, construction, budget de poids, puis vérification que l'archive contient le paquet et que le panneau tient en un seul script. ([Spook · .github/workflows/frontend.yaml, l. 163][b70])
 - Livraison : servi par l'intégration sous `/api/spook/static/` avec cache d'un mois, hash du contenu dans l'URL. ([Spook · spook/frontend/static_files.py, l. 78][b71])
 - Réception de `hass` : `<spook-panel>` reçoit `hass` par un setter et le transmet à l'application Vue sous forme de ref. ([Spook · frontend/README.md, l. 212][b72])
 - Enregistrement : `panel_custom.async_register_panel` avec iframe et accès administrateur. ([Spook · spook/frontend/panel.py, l. 3][b73])
-- Essai local : un script lance la dernière Home Assistant stable dans Docker avec Spook monté depuis le dépôt. ([Spook · frontend/README.md, l. 317][b74])
+- Essai local : un script lance la dernière Home Assistant stable dans Docker avec Spook monté depuis le dépôt. ([Spook · frontend/README.md, l. 319][b74])
 
 ## Changements récents
 
@@ -291,6 +291,7 @@ Chaque règle renvoie à la ligne de sa source, au commit noté dans [sources.md
 - 2026-08-19 : registre des appareils par WebSocket, anciens champs supprimés en 2027.8, `remove_config_entry` en 2027.9. ([doc développeurs · blog/2026-08-19-device-registry-websocket-api-changes.md, l. 94][b83])
 - 2026-10-16 : la documentation des développeurs déménage vers `contributors.home-assistant.io`, et ses pages sont réécrites. Les liens de cette page y mènent depuis le 2026-12-21. Règles corrigées à cette occasion : B-01 à B-06, B-14 à B-16, B-22, B-23, B-26, B-28, B-30, B-31, B-33 et B-34.
 - 2026-10-28 (2026.11) : `ha-md-list` et `ha-formfield` supprimés, `--mdc-typography-*` sans effet (voir B-23). ([doc développeurs · blog/2026-10-28-frontend-component-updates-2026.11.md, l. 49][b90])
+- 2026-12-27 : relecture de Spook. B-29 note la limite de `darkMode` avec un thème sans section `modes` ([Spook · frontend/panel/src/theme.ts, l. 72][b108]) ; la source « format des valeurs » de B-31, qui menait à la page des gestes par un numéro de lien en double, est corrigée.
 - 2026-10-28 (2026.11) : un thème de Home Assistant peut peindre le fond de tous les panneaux. Zellige peint le sien. ([doc développeurs · blog/2026-10-28-frontend-component-updates-2026.11.md, l. 53][b96])
 - 2026-11-25 (2026.12) : `ha-list` et ses variantes supprimés, plus aucun composant Material Web dans l'interface (voir B-22). ([doc développeurs · blog/2026-11-25-frontend-component-updates-2026.12.md, l. 15][b97])
 - 2026-12-23 : B-38 à B-40 ajoutées pour les tableaux de bord (specs/007-search-dashboards-motion).
@@ -314,8 +315,8 @@ Chaque règle renvoie à la ligne de sa source, au commit noté dans [sources.md
 [b4]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/frontend/custom-ui/panel.md?plain=1#L87
 [b5]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/frontend/custom-ui/panel.md?plain=1#L94
 [b6]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2018-06-01-071-custom-panels.md?plain=1#L21
-[b7]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/README.md?plain=1#L223
-[b8]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/README.md?plain=1#L218
+[b7]: https://github.com/frenck/spook/blob/3745013ed32ab223afe933f4895ac378559dfef2/frontend/README.md?plain=1#L223
+[b8]: https://github.com/frenck/spook/blob/3745013ed32ab223afe933f4895ac378559dfef2/frontend/README.md?plain=1#L218
 [b9]: https://github.com/home-assistant/contributors.home-assistant.io/blob/734df15800e735723b1ecfac3ca59291e8a2fdd1/src/content/docs/frontend/custom-ui/index.md?plain=1#L33
 [b10]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/custom_components/spook/frontend/panel.py#L221
 [b11]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/custom_components/spook/frontend/static_files.py#L34
@@ -323,24 +324,24 @@ Chaque règle renvoie à la ligne de sa source, au commit noté dans [sources.md
 [b13]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/frontend/custom-ui/resources.md?plain=1#L16
 [b14]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/custom_components/spook/frontend/panel.py#L100
 [b15]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/panel/vite.config.ts#L97
-[b16]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/README.md?plain=1#L40
-[b17]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/README.md?plain=1#L98
-[b18]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/README.md?plain=1#L266
+[b16]: https://github.com/frenck/spook/blob/3745013ed32ab223afe933f4895ac378559dfef2/frontend/README.md?plain=1#L40
+[b17]: https://github.com/frenck/spook/blob/3745013ed32ab223afe933f4895ac378559dfef2/frontend/README.md?plain=1#L98
+[b18]: https://github.com/frenck/spook/blob/3745013ed32ab223afe933f4895ac378559dfef2/frontend/README.md?plain=1#L268
 [b19]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/frontend/reference/hass-object.md?plain=1#L10
 [b20]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2026-03-25-frontend-lazy-context.md?plain=1#L18
 [b21]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/frontend/development/run.md?plain=1#L128
 [b22]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/frontend/reference/hass-object.md?plain=1#L79
 [b23]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/frontend/reference/hass-object.md?plain=1#L95
 [b24]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/frontend/extending/websocket-api.md?plain=1#L130
-[b25]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/README.md?plain=1#L236
-[b26]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/README.md?plain=1#L288
-[b27]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/README.md?plain=1#L247
+[b25]: https://github.com/frenck/spook/blob/3745013ed32ab223afe933f4895ac378559dfef2/frontend/README.md?plain=1#L236
+[b26]: https://github.com/frenck/spook/blob/3745013ed32ab223afe933f4895ac378559dfef2/frontend/README.md?plain=1#L290
+[b27]: https://github.com/frenck/spook/blob/3745013ed32ab223afe933f4895ac378559dfef2/frontend/README.md?plain=1#L249
 [b28]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/frontend/architecture/index.md?plain=1#L51
 [b29]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/frontend/architecture/data.md?plain=1#L64
 [b30]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/frontend/custom-ui/card.md?plain=1#L120
 [b31]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2026-03-25-frontend-lazy-context.md?plain=1#L60
 [b32]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2026-05-04-frontend-context-groups-decorators.md?plain=1#L50
-[b33]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/shared/src/hass.ts#L5
+[b33]: https://github.com/frenck/spook/blob/3745013ed32ab223afe933f4895ac378559dfef2/frontend/shared/src/hass.ts#L5
 [b34]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2026-03-25-frontend-component-updates-2026.4.md?plain=1#L12
 [b35]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2026-07-31-frontend-component-updates-2026.8.md?plain=1#L17
 [b36]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2026-05-04-frontend-component-updates-2026.5.md?plain=1#L116
@@ -355,7 +356,7 @@ Chaque règle renvoie à la ligne de sa source, au commit noté dans [sources.md
 [b45]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/frontend/reference/external-auth.md?plain=1#L11
 [b46]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2026-07-31-frontend-component-updates-2026.8.md?plain=1#L149
 [b47]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2026-07-31-frontend-component-updates-2026.8.md?plain=1#L160
-[b48]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/panel/src/theme.ts#L17
+[b48]: https://github.com/frenck/spook/blob/3745013ed32ab223afe933f4895ac378559dfef2/frontend/panel/src/theme.ts#L87
 [b49]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/panel/vite.config.ts#L60
 [b50]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/core/integrations/translations.md?plain=1#L337
 [b51]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/shared/src/localize.ts#L46
@@ -364,24 +365,24 @@ Chaque règle renvoie à la ligne de sa source, au commit noté dans [sources.md
 [b54]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2026-05-11-format-entity-name-helper.md?plain=1#L11
 [b55]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/panel/src/language.ts#L4
 [b56]: https://github.com/home-assistant/contributors.home-assistant.io/blob/734df15800e735723b1ecfac3ca59291e8a2fdd1/src/content/docs/frontend/index.md?plain=1#L21
-[b57]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/README.md?plain=1#L194
-[b58]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/README.md?plain=1#L84
-[b59]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/README.md?plain=1#L305
-[b60]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/README.md?plain=1#L306
+[b57]: https://github.com/frenck/spook/blob/3745013ed32ab223afe933f4895ac378559dfef2/frontend/README.md?plain=1#L194
+[b58]: https://github.com/frenck/spook/blob/3745013ed32ab223afe933f4895ac378559dfef2/frontend/README.md?plain=1#L84
+[b59]: https://github.com/frenck/spook/blob/3745013ed32ab223afe933f4895ac378559dfef2/frontend/README.md?plain=1#L307
+[b60]: https://github.com/frenck/spook/blob/3745013ed32ab223afe933f4895ac378559dfef2/frontend/README.md?plain=1#L308
 [b61]: https://github.com/home-assistant/contributors.home-assistant.io/blob/734df15800e735723b1ecfac3ca59291e8a2fdd1/src/content/docs/frontend/index.md?plain=1#L24
 [b62]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/dashboard/src/elements/time-set-feature.ts#L683
 [b63]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2026-06-23-frontend-component-updates-2026.7.md?plain=1#L44
 [b64]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2026-08-19-device-registry-websocket-api-changes.md?plain=1#L35
 [b65]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2026-02-24-brands-proxy-api.md?plain=1#L11
-[b66]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/README.md?plain=1#L8
+[b66]: https://github.com/frenck/spook/blob/3745013ed32ab223afe933f4895ac378559dfef2/frontend/README.md?plain=1#L8
 [b67]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/custom_components/spook/frontend/dashboard_bundle.py#L4
-[b68]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/README.md?plain=1#L304
-[b69]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/README.md?plain=1#L26
-[b70]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/.github/workflows/frontend.yaml#L124
+[b68]: https://github.com/frenck/spook/blob/3745013ed32ab223afe933f4895ac378559dfef2/frontend/README.md?plain=1#L306
+[b69]: https://github.com/frenck/spook/blob/3745013ed32ab223afe933f4895ac378559dfef2/frontend/README.md?plain=1#L26
+[b70]: https://github.com/frenck/spook/blob/3745013ed32ab223afe933f4895ac378559dfef2/.github/workflows/frontend.yaml#L163
 [b71]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/custom_components/spook/frontend/static_files.py#L78
-[b72]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/README.md?plain=1#L212
+[b72]: https://github.com/frenck/spook/blob/3745013ed32ab223afe933f4895ac378559dfef2/frontend/README.md?plain=1#L212
 [b73]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/custom_components/spook/frontend/panel.py#L3
-[b74]: https://github.com/frenck/spook/blob/78bfe5bc8e9f96097c12e7a22443daa1c4f28b35/frontend/README.md?plain=1#L317
+[b74]: https://github.com/frenck/spook/blob/3745013ed32ab223afe933f4895ac378559dfef2/frontend/README.md?plain=1#L319
 [b75]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2026-02-24-brands-proxy-api.md?plain=1#L63
 [b76]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2026-03-25-frontend-lazy-context.md?plain=1#L22
 [b77]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2026-03-25-frontend-component-updates-2026.4.md?plain=1#L19
@@ -406,12 +407,13 @@ Chaque règle renvoie à la ligne de sa source, au commit noté dans [sources.md
 [b96]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2026-10-28-frontend-component-updates-2026.11.md?plain=1#L53
 [b97]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/blog/2026-11-25-frontend-component-updates-2026.12.md?plain=1#L15
 [b98]: https://github.com/home-assistant/home-assistant.io/blob/08fc5a5d5d5e0d9ecaf0efc3299faf8a9bb6dc11/source/dashboards/customizing-the-sidebar.markdown?plain=1#L92
-[b99]: https://github.com/home-assistant/companion.home-assistant/blob/5ef79e19e20c2a6e1beafdc02ced23129deb88be/docs/integrations/gestures.md?plain=1#L29
-[b99]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/frontend/reference/hass-object.md?plain=1#L39
-[b100]: https://github.com/home-assistant/contributors.home-assistant.io/blob/734df15800e735723b1ecfac3ca59291e8a2fdd1/src/content/docs/marketplace/guides/integrations.md?plain=1#L104
-[b101]: https://github.com/home-assistant/contributors.home-assistant.io/blob/734df15800e735723b1ecfac3ca59291e8a2fdd1/src/content/docs/marketplace/guides/integrations.md?plain=1#L158
+[b99]: https://github.com/home-assistant/companion.home-assistant/blob/85ae84b9e71a9402928fea5768b2c3e6b0ff1790/docs/integrations/gestures.md?plain=1#L26
+[b107]: https://github.com/home-assistant/contributors.home-assistant.io/blob/353bcaf2663b037d4702c8daf67c04608ef8836b/src/content/docs/frontend/reference/hass-object.md?plain=1#L39
+[b100]: https://github.com/home-assistant/contributors.home-assistant.io/blob/7e756f322df106f32ae6646adbec82b367c77bb5/src/content/docs/marketplace/guides/integrations.md?plain=1#L104
+[b101]: https://github.com/home-assistant/contributors.home-assistant.io/blob/7e756f322df106f32ae6646adbec82b367c77bb5/src/content/docs/marketplace/guides/integrations.md?plain=1#L158
 [b102]: https://github.com/home-assistant/contributors.home-assistant.io/blob/734df15800e735723b1ecfac3ca59291e8a2fdd1/src/content/docs/frontend/custom-ui/strategy.md?plain=1#L21
 [b103]: https://github.com/home-assistant/contributors.home-assistant.io/blob/734df15800e735723b1ecfac3ca59291e8a2fdd1/src/content/docs/frontend/custom-ui/strategy.md?plain=1#L183
 [b104]: https://github.com/home-assistant/contributors.home-assistant.io/blob/734df15800e735723b1ecfac3ca59291e8a2fdd1/src/content/docs/frontend/custom-ui/strategy.md?plain=1#L244
 [b105]: https://github.com/home-assistant/contributors.home-assistant.io/blob/734df15800e735723b1ecfac3ca59291e8a2fdd1/src/content/docs/frontend/custom-ui/card.md?plain=1#L80
 [b106]: https://github.com/home-assistant/contributors.home-assistant.io/blob/734df15800e735723b1ecfac3ca59291e8a2fdd1/src/content/docs/frontend/custom-ui/card.md?plain=1#L81
+[b108]: https://github.com/frenck/spook/blob/3745013ed32ab223afe933f4895ac378559dfef2/frontend/panel/src/theme.ts#L72
