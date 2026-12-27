@@ -325,7 +325,9 @@ export function devicePage(
   const hours = todayOf(hass, [device.stat], changed);
   const values = hours ? added(hours, [device.stat]) : [];
   const now = device.rate ? watts(hass.states, device.rate) : null;
-  const plug = siblings.find((one) => one.main && one.entity_id.startsWith('switch.'))?.entity_id;
+  // With several sockets, nothing says which one the appliance is on: none is offered.
+  const plugs = siblings.filter((one) => one.main && one.entity_id.startsWith('switch.'));
+  const plug = plugs.length === 1 ? plugs[0]!.entity_id : undefined;
   const on = plug ? hass.states?.[plug]?.state === 'on' : false;
   const figure = now === null ? undefined : power(hass, now);
   return html`<div class="nrg-page">
