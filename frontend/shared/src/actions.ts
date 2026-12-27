@@ -17,6 +17,13 @@ export const ACTION_DOMAINS: readonly string[] = [
 /** The classes of button the wall asks to confirm: `update` installs a firmware. */
 export const RISKY_BUTTONS: readonly string[] = ['restart', 'update'];
 
+// Said by its name alone when an integration gives a restart button no class.
+const RESTARTS = /(^|_)(restart|reboot|redemarr[a-z]*)(_|$)/;
+
+/** Whether a button restarts or installs, by its class or its name (FR-011). */
+export const riskyButton = (entityId: string, deviceClass?: unknown): boolean =>
+  RISKY_BUTTONS.includes(String(deviceClass)) || RESTARTS.test(entityId.split('.')[1] ?? '');
+
 /** The actions a row holds at most. */
 export const MAX_ACTIONS = 8;
 
@@ -30,7 +37,7 @@ export const SHUTTERS: readonly string[] = ['awning', 'blind', 'curtain', 'shade
 export function allowedEntity(entityId: string, deviceClass?: unknown): boolean {
   const domain = domainOf(entityId);
   if (!ACTION_DOMAINS.includes(domain)) return false;
-  return domain !== 'button' || !RISKY_BUTTONS.includes(String(deviceClass));
+  return domain !== 'button' || !riskyButton(entityId, deviceClass);
 }
 
 const DEFAULT_ROW: RowAction[] = [{ kind: 'lights' }];

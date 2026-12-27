@@ -344,6 +344,9 @@ export class ZelligeSheet extends LitElement {
       return;
     }
     this.siblingsOf = id;
+    // Never those of the device looked at before, while the answer is on its way.
+    this.siblings = [];
+    this.players = [];
     getDevice(this.hass, id).then(
       ({ entities, players }) => {
         if (!this.isConnected || this.siblingsOf !== id) return;

@@ -522,7 +522,8 @@ export class ZelligeWall extends LitElement {
     this.happens = list;
     this.ahead = frontCapsules(list);
     clearTimeout(this.nextLook);
-    if (next !== undefined) {
+    // Drawn once more after leaving the page: no timer to start for nobody.
+    if (next !== undefined && this.isConnected) {
       this.nextLook = setTimeout(() => this.requestUpdate(), Math.min(next, 60_000) + 20);
     }
   }

@@ -1,22 +1,20 @@
 // The scenes, actions and buttons (docs/produit/domaines.md). They run at a
 // tap. A button that restarts a device, or installs its firmware, asks first, by
 // a gauge to push on its full screen (FR-011).
-import { RISKY_BUTTONS } from '../../actions';
+import { riskyButton } from '../../actions';
 import { domainOf } from '../../domains';
 import type { HassState } from '../../hass';
 
 import type { Command } from '../commands';
 import type { Template, View } from './types';
 
-// Said by its name alone when an integration gives a restart button no class: a
-// restart is never one touch away (FR-011), and a push too many costs little.
-const RESTARTS = /(^|_)(restart|reboot|redemarr[a-z]*)(_|$)/;
-
-/** Whether a button restarts or installs: then it asks for a push. */
+/**
+ * Whether a button restarts or installs: then it asks for a push. A restart is never one touch
+ * away (FR-011), and a push too many costs little.
+ */
 export const needsPush = (state: HassState) =>
   domainOf(state.entity_id) === 'button' &&
-  (RISKY_BUTTONS.includes(state.attributes.device_class as string) ||
-    RESTARTS.test(state.entity_id.split('.')[1] ?? ''));
+  riskyButton(state.entity_id, state.attributes.device_class);
 
 const SERVICES: Record<string, string> = {
   // From the row of actions only: the tile of an automation switches it on or off.
